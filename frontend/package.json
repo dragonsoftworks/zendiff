@@ -25,6 +25,7 @@
     "@angular/material": "22.3.4",
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
+    "monaco-editor": "0.58.0",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
   },
@@ -44,5 +45,8 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
+  },
+  "overrides": {
+    "dompurify": "3.5.0"
   }
 }

@@ -8,7 +8,12 @@ export const routes: Routes = [
     path: "settings",
     loadChildren: () => import("./features/settings/settings.routes"),
   },
-  // Day 0 has no main feature yet: Settings doubles as home. Point "" at the first real feature.
+  {
+    path: "review",
+    canMatch: [firstRunGuard],
+    loadChildren: () => import("./features/review/review.routes"),
+  },
+  // Settings doubles as home until the inbox reads real pull requests (M2); then point "" at review.
   {
     path: "",
     canMatch: [firstRunGuard],

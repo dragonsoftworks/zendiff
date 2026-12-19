@@ -34,6 +34,11 @@ import { SettingsFacade } from "../data/settings.facade";
       </ul>
     }
   `,
+  styles: `
+    :host {
+      padding: 24px;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPage {

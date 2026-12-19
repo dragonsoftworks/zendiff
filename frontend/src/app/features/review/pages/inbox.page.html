@@ -1,0 +1,91 @@
+<div class="inbox">
+  <div class="filter">
+    <mat-form-field
+      class="search"
+      [appearance]="'outline'"
+      [subscriptSizing]="'dynamic'"
+    >
+      <span matPrefix class="search-icon" aria-hidden="true"></span>
+      <input
+        #filterInput
+        matInput
+        type="text"
+        i18n-placeholder="@@review.filter.placeholder"
+        placeholder="Filter open PRs…"
+        i18n-aria-label="@@review.filter.label"
+        aria-label="Filter open PRs"
+        [value]="text()"
+        (input)="onText($event)"
+      />
+      <kbd matSuffix>{{ shortcut }}</kbd>
+    </mat-form-field>
+  </div>
+
+  <div class="list-header">
+    <span class="caption" i18n="@@review.list.title"
+      >Open pull requests ({{ rows().length }})</span
+    >
+    <mat-button-toggle-group
+      hideSingleSelectionIndicator
+      [value]="quick()"
+      (change)="onQuick($event.value)"
+      i18n-aria-label="@@review.quick.label"
+      aria-label="Quick filter"
+    >
+      <mat-button-toggle [value]="QuickFilter.All" i18n="@@review.quick.all"
+        >All ({{ allCount() }})</mat-button-toggle
+      >
+      <mat-button-toggle [value]="QuickFilter.Mine" i18n="@@review.quick.mine"
+        >Created by me ({{ mineCount() }})</mat-button-toggle
+      >
+    </mat-button-toggle-group>
+  </div>
+
+  <cdk-virtual-scroll-viewport
+    [itemSize]="rowHeight"
+    class="list"
+    role="listbox"
+    tabindex="0"
+    [attr.aria-activedescendant]="activeRowId()"
+    (keydown)="onListKey($event)"
+    i18n-aria-label="@@review.list.label"
+    aria-label="Open pull requests"
+  >
+    <div
+      *cdkVirtualFor="let pr of rows(); trackBy: trackId"
+      class="row"
+      [id]="rowId(pr.id)"
+      [class.selected]="pr.id === selectedId()"
+      (click)="onSelect(pr.id)"
+      tabindex="-1"
+      (keydown.enter)="onSelect(pr.id)"
+      role="option"
+      [attr.aria-selected]="pr.id === selectedId()"
+    >
+      <div class="body">
+        <div class="line1">
+          <span class="title">{{ pr.title }}</span>
+          @if (pr.draft) {
+          <span class="badge" i18n="@@review.draft">Draft</span>
+          }
+          <span class="age">{{ pr.age }}</span>
+        </div>
+        <div class="line2 muted">
+          <span class="pr-id">#{{ pr.id }}</span>
+          <span class="tag">{{ pr.repo }}</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span>{{ pr.author }}</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span>{{ pr.target }} ← {{ pr.source }}</span>
+          @if (pr.comments > 0) {
+          <span class="sep" aria-hidden="true">·</span>
+          <span i18n="@@review.comments"
+            >{pr.comments, plural, =1 {1 comment} other {{{ pr.comments }}
+            comments}}</span
+          >
+          }
+        </div>
+      </div>
+    </div>
+  </cdk-virtual-scroll-viewport>
+</div>

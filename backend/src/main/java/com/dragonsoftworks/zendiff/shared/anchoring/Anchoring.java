@@ -14,15 +14,25 @@ public final class Anchoring {
      * @param anchor the range on {@code from}
      * @param from file content of the revision the anchor was made on
      * @param to file content of the later revision, same side
-     * @return the moved anchor, or the best-known position flagged outdated
+     * @return the moved anchor, or the best-known position flagged outdated. {@link
+     *     OutdatedReason#DELETED} only when nothing sits between the nearest unchanged lines around
+     *     the range; an edited line next to the deleted range (above or below) fills that gap, so
+     *     the anchor is {@link OutdatedReason#EDITED} at that line.
      */
     public static Placement place(Anchor anchor, String from, String to) {
         List<String> old = lines(from);
-        if (anchor.endLine() > old.size()) {
+        requireInside(anchor, old);
+        return place(anchor, old, lines(to));
+    }
+
+    private static void requireInside(Anchor anchor, List<String> lines) {
+        if (anchor.endLine() > lines.size()) {
             throw new IllegalArgumentException(
-                    "anchor " + anchor + " is outside a file of " + old.size() + " lines");
+                    "anchor " + anchor + " is outside a file of " + lines.size() + " lines");
         }
-        List<String> next = lines(to);
+    }
+
+    private static Placement place(Anchor anchor, List<String> old, List<String> next) {
         int[] map = LineDiff.match(old, next);
         int first = anchor.startLine() - 1;
         int last = anchor.endLine() - 1;
@@ -48,7 +58,8 @@ public final class Anchoring {
 
     /**
      * Places an anchor across a chain of revisions R1 to Rn. Once outdated it stays outdated with
-     * its first reason, and its best-known position keeps following later revisions.
+     * its first reason, and its best-known position keeps following later revisions; after a
+     * revision that emptied the file, it sits on line 1 of the next revision.
      *
      * @param anchor the range on the first revision
      * @param revisions file contents, oldest first; the anchor was made on the first
@@ -59,8 +70,16 @@ public final class Anchoring {
             throw new IllegalArgumentException("at least one revision is required");
         }
         Placement placement = new Placement.Placed(anchor);
+        List<String> old = lines(revisions.getFirst());
+        requireInside(anchor, old);
         for (int i = 1; i < revisions.size(); i++) {
-            Placement step = place(placement.anchor(), revisions.get(i - 1), revisions.get(i));
+            List<String> next = lines(revisions.get(i));
+            Placement step =
+                    old.isEmpty()
+                            ? new Placement.Outdated(
+                                    new Anchor(anchor.side(), 1, 1), OutdatedReason.DELETED)
+                            : place(placement.anchor(), old, next);
+            old = next;
             placement =
                     switch (placement) {
                         case Placement.Placed _ -> step;
@@ -80,12 +99,16 @@ public final class Anchoring {
         return true;
     }
 
-    /** Splits content into lines; a final line terminator does not start an extra line. */
+    /**
+     * Splits content into lines on LF, CRLF and CR only, as the providers do; other separators
+     * (form feed, U+2028, ...) stay inside a line. A final line terminator does not start an extra
+     * line.
+     */
     static List<String> lines(String content) {
         if (content.isEmpty()) {
             return List.of();
         }
-        String[] parts = content.split("\\R", -1);
+        String[] parts = content.split("\r\n|\r|\n", -1);
         int count =
                 content.endsWith("\n") || content.endsWith("\r") ? parts.length - 1 : parts.length;
         return List.of(parts).subList(0, count);

@@ -11,7 +11,14 @@ public sealed interface Placement {
      *
      * @param anchor the same lines on the later revision
      */
-    record Placed(Anchor anchor) implements Placement {}
+    record Placed(Anchor anchor) implements Placement {
+
+        public Placed {
+            if (anchor == null) {
+                throw new IllegalArgumentException("anchor is required");
+            }
+        }
+    }
 
     /**
      * The anchored lines changed.
@@ -19,5 +26,15 @@ public sealed interface Placement {
      * @param anchor best-known position on the later revision
      * @param reason why the anchor is outdated
      */
-    record Outdated(Anchor anchor, OutdatedReason reason) implements Placement {}
+    record Outdated(Anchor anchor, OutdatedReason reason) implements Placement {
+
+        public Outdated {
+            if (anchor == null) {
+                throw new IllegalArgumentException("anchor is required");
+            }
+            if (reason == null) {
+                throw new IllegalArgumentException("reason is required");
+            }
+        }
+    }
 }

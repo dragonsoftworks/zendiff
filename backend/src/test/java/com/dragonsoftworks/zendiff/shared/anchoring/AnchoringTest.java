@@ -2,10 +2,16 @@ package com.dragonsoftworks.zendiff.shared.anchoring;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import com.dragonsoftworks.zendiff.ZendiffApplication;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.modulith.core.ApplicationModules;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Random;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -180,5 +186,114 @@ class AnchoringTest {
                 .mapToObj(i ->
                         i == editedLine ? "edited\n" : (i % 10 == 0 ? "}\n" : "line " + i + "\n"))
                 .collect(Collectors.joining());
+    }
+
+    @Test
+    void editAtLineOneIsOutdated() {
+        assertThat(Anchoring.place(right(1, 1), BASE, "A\nb\nc\nd\ne\n"))
+                .isEqualTo(outdated(1, 1, OutdatedReason.EDITED));
+    }
+
+    @Test
+    void deleteAtLineOneIsDeletedAtTheNewFirstLine() {
+        assertThat(Anchoring.place(right(1, 1), BASE, "b\nc\nd\ne\n"))
+                .isEqualTo(outdated(1, 1, OutdatedReason.DELETED));
+    }
+
+    @Test
+    void rangeToEndOfFileEditedIsOutdatedToTheEnd() {
+        assertThat(Anchoring.place(right(4, 5), BASE, "a\nb\nc\nD\nE\n"))
+                .isEqualTo(outdated(4, 5, OutdatedReason.EDITED));
+    }
+
+    /** Documented on place: an edit just above a deleted range fills the gap, so it is EDITED. */
+    @Test
+    void deletedLineWithEditAboveIsEditedAtTheEditedLine() {
+        assertThat(Anchoring.place(right(3, 3), BASE, "a\nB\nd\ne\n"))
+                .isEqualTo(outdated(2, 2, OutdatedReason.EDITED));
+    }
+
+    @Test
+    void chainThroughAnEmptiedFileStaysDeleted() {
+        assertThat(Anchoring.placeAcross(right(2, 3), List.of(BASE, "", BASE)))
+                .isEqualTo(outdated(1, 1, OutdatedReason.DELETED));
+    }
+
+    @Test
+    void onlyLfCrlfAndCrSplitLines() {
+        assertThat(Anchoring.lines("a\fb\u2028c\u2029d\u000Be\u0085f\r\ng\rh\n"))
+                .containsExactly("a\fb\u2028c\u2029d\u000Be\u0085f", "g", "h");
+    }
+
+    @Test
+    void fullRewriteOfALargeFileIsOutdatedInBoundedTime() {
+        String from = numbered(8000, -1);
+        String to = from.replace("line", "rewritten").replace("}", "{");
+        Placement placement =
+                assertTimeoutPreemptively(
+                        Duration.ofSeconds(5), () -> Anchoring.place(right(4000, 4000), from, to));
+        assertThat(placement).isInstanceOf(Placement.Outdated.class);
+        assertThat(placement.anchor()).isEqualTo(right(1, 8000));
+    }
+
+    @Test
+    void placementsRejectNulls() {
+        assertThatThrownBy(() -> new Placement.Placed(null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Placement.Outdated(null, OutdatedReason.EDITED))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Placement.Outdated(right(1, 1), null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void anchoringIsANamedInterfaceModulesMayUse() {
+        assertThat(
+                        ApplicationModules.of(ZendiffApplication.class)
+                                .getModuleByName("shared")
+                                .orElseThrow()
+                                .getNamedInterfaces()
+                                .getByName("anchoring"))
+                .isPresent();
+    }
+
+    @Test
+    void lineDiffMatchesALongestCommonSubsequence() {
+        Random random = new Random(7);
+        for (int run = 0; run < 2000; run++) {
+            List<String> from = randomLines(random);
+            List<String> to = randomLines(random);
+            int[] map = LineDiff.match(from, to);
+            int matched = 0;
+            int last = -1;
+            for (int i = 0; i < map.length; i++) {
+                if (map[i] >= 0) {
+                    assertThat(map[i]).isGreaterThan(last);
+                    assertThat(to.get(map[i])).isEqualTo(from.get(i));
+                    last = map[i];
+                    matched++;
+                }
+            }
+            assertThat(matched).as("%s -> %s", from, to).isEqualTo(lcs(from, to));
+        }
+    }
+
+    private static List<String> randomLines(Random random) {
+        return IntStream.range(0, random.nextInt(12))
+                .mapToObj(i -> String.valueOf((char) ('a' + random.nextInt(3))))
+                .toList();
+    }
+
+    private static int lcs(List<String> a, List<String> b) {
+        int[][] t = new int[a.size() + 1][b.size() + 1];
+        for (int i = 1; i <= a.size(); i++) {
+            for (int j = 1; j <= b.size(); j++) {
+                t[i][j] =
+                        a.get(i - 1).equals(b.get(j - 1))
+                                ? t[i - 1][j - 1] + 1
+                                : Math.max(t[i - 1][j], t[i][j - 1]);
+            }
+        }
+        return t[a.size()][b.size()];
     }
 }

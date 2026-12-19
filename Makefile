@@ -16,9 +16,13 @@ else
 JLINK_EXTRA := ,jdk.crypto.mscapi
 endif
 
-.PHONY: check frontend backend dsw desktop-resources desktop-jre desktop-aot
+.PHONY: check hooks frontend backend dsw desktop-resources desktop-jre desktop-aot
 
-check: frontend backend dsw
+check: hooks frontend backend dsw
+
+# 0. Git pre-commit hook (.githooks/pre-commit, from bin/preset): per-change gates on staged files. Safe to rerun; skipped outside git.
+hooks:
+	@if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks && git config dsw.root "$(DSW)"; fi
 
 # 1. Frontend: install, regenerate the client and diff, lint, test, translation ids, build.
 frontend:

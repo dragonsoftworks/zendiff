@@ -1,15 +1,53 @@
 @use "@angular/material" as mat;
 
+// Graphite + emerald, hand-picked. Dark by default; add the class "light" to html for light.
 // System fonts only: the desktop CSP blocks remote fonts and the app works offline.
 html {
-  color-scheme: light dark;
+  color-scheme: dark;
   @include mat.theme(
     (
-      color: mat.$azure-palette,
       typography: system-ui,
-      density: 0,
+      density: -2,
     )
   );
+
+  --mat-sys-surface: #08090a;
+  --mat-sys-background: #08090a;
+  --mat-sys-surface-dim: #08090a;
+  --mat-sys-surface-bright: #222326;
+  --mat-sys-surface-container-lowest: #08090a;
+  --mat-sys-surface-container-low: #0f1011;
+  --mat-sys-surface-container: #141516;
+  --mat-sys-surface-container-high: #1a1b1e;
+  --mat-sys-surface-container-highest: #222326;
+  --mat-sys-surface-variant: #222326;
+  --mat-sys-surface-tint: #34d399;
+  --mat-sys-on-surface: #ededef;
+  --mat-sys-on-background: #ededef;
+  --mat-sys-on-surface-variant: #8a8f98;
+  --mat-sys-outline-variant: #1c1d20;
+  --mat-sys-outline: #2e3035;
+  --mat-sys-primary: #34d399;
+  --mat-sys-on-primary: #04120c;
+  --mat-sys-primary-container: #0f3d2e;
+  --mat-sys-on-primary-container: #a7f3d0;
+  --mat-sys-secondary: #b4bbc4;
+  --mat-sys-on-secondary: #0f1011;
+  --mat-sys-secondary-container: #2b3138;
+  --mat-sys-on-secondary-container: #ededef;
+  --mat-sys-tertiary: #a3abb5;
+  --mat-sys-on-tertiary: #0f1011;
+  --mat-sys-tertiary-container: #222326;
+  --mat-sys-on-tertiary-container: #d5d9de;
+  --mat-sys-error: #ffb4ab;
+  --mat-sys-on-error: #690005;
+  --mat-sys-error-container: #4a1a17;
+  --mat-sys-on-error-container: #ffdad6;
+  --mat-sys-inverse-surface: #ededef;
+  --mat-sys-inverse-on-surface: #111418;
+  --mat-sys-inverse-primary: #047857;
+  --mat-sys-scrim: #000000;
+  --mat-sys-shadow: #000000;
 }
 
 body {
@@ -17,4 +55,97 @@ body {
   font-family: system-ui, sans-serif;
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
+}
+
+// Angular shapes: every M3 corner token is square or 2px at most.
+html {
+  --mat-sys-corner-extra-large: 2px;
+  --mat-sys-corner-large: 2px;
+  --mat-sys-corner-medium: 2px;
+  --mat-sys-corner-small: 2px;
+  --mat-sys-corner-extra-small: 0;
+  --mat-sys-corner-full: 2px;
+  --mat-sys-corner-none: 0;
+}
+
+// Light scheme, for the M4 toggle: add the class "light" to html.
+html.light {
+  color-scheme: light;
+  --mat-sys-surface: #ffffff;
+  --mat-sys-background: #ffffff;
+  --mat-sys-surface-dim: #e2e6ea;
+  --mat-sys-surface-bright: #ffffff;
+  --mat-sys-surface-container-lowest: #ffffff;
+  --mat-sys-surface-container-low: #f6f7f9;
+  --mat-sys-surface-container: #f0f2f4;
+  --mat-sys-surface-container-high: #e9ecef;
+  --mat-sys-surface-container-highest: #e2e6ea;
+  --mat-sys-surface-variant: #e2e6ea;
+  --mat-sys-surface-tint: #047857;
+  --mat-sys-on-surface: #111418;
+  --mat-sys-on-background: #111418;
+  --mat-sys-on-surface-variant: #5b6470;
+  --mat-sys-outline-variant: #e3e6ea;
+  --mat-sys-outline: #c4cad1;
+  --mat-sys-primary: #047857;
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: #d1fae5;
+  --mat-sys-on-primary-container: #064e3b;
+  --mat-sys-secondary: #4b5563;
+  --mat-sys-on-secondary: #ffffff;
+  --mat-sys-secondary-container: #e9ecef;
+  --mat-sys-on-secondary-container: #111418;
+  --mat-sys-tertiary: #5b6470;
+  --mat-sys-on-tertiary: #ffffff;
+  --mat-sys-tertiary-container: #e2e6ea;
+  --mat-sys-on-tertiary-container: #111418;
+  --mat-sys-error: #ba1a1a;
+  --mat-sys-on-error: #ffffff;
+  --mat-sys-error-container: #fbdcd9;
+  --mat-sys-on-error-container: #410002;
+  --mat-sys-inverse-surface: #111418;
+  --mat-sys-inverse-on-surface: #e6e8eb;
+  --mat-sys-inverse-primary: #34d399;
+}
+
+// Custom roles beyond M3 (UI.md section 6). AA contrast on surface in both schemes.
+html {
+  --app-success: light-dark(#1b6e2d, #7fd68f);
+  --app-warning: light-dark(#8a5100, #ffb95c);
+  --app-danger: light-dark(#ba1a1a, #ffb4ab);
+  --app-diff-add: light-dark(#d4f2d9, #12341b);
+  --app-diff-remove: light-dark(#fbdcd9, #4a1a17);
+}
+
+// Plain, compact search field of the review inbox: outlined, small radius, primary accent on focus.
+html {
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 2px,
+      outlined-outline-color: var(--mat-sys-outline-variant),
+      outlined-hover-outline-color: var(--mat-sys-outline),
+      outlined-focus-outline-color: var(--mat-sys-primary),
+      outlined-input-text-placeholder-color: var(--mat-sys-on-surface-variant),
+      container-height: 36px,
+    )
+  );
+  @include mat.button-toggle-overrides(
+    (
+      height: 28px,
+      shape: 2px,
+      background-color: transparent,
+      text-color: var(--mat-sys-on-surface-variant),
+      selected-state-background-color: var(--mat-sys-surface-container-high),
+      selected-state-text-color: var(--mat-sys-on-surface),
+      divider-color: var(--mat-sys-outline-variant),
+      state-layer-color: var(--mat-sys-on-surface),
+      label-text-size: 12px,
+      label-text-weight: 500,
+      label-text-line-height: 16px,
+    )
+  );
+}
+
+.mat-button-toggle-group {
+  border-color: var(--mat-sys-outline-variant);
 }

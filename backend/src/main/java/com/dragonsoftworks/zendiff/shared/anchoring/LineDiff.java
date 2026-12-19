@@ -1,16 +1,33 @@
 package com.dragonsoftworks.zendiff.shared.anchoring;
 
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Myers' O(ND) line diff. Strips the common prefix and suffix first, then keeps one slice of the
- * frontier per edit step, so memory grows with the square of the edit count, not the file size.
+ * Myers' O(ND) line diff in linear space (divide and conquer on the middle snake, Myers 1986,
+ * section 4b). Memory grows with the file size, never with the square of the edit count. Past
+ * {@link #MAX_EDITS} edits in one part, that part keeps no matched lines (anchors in it become
+ * outdated), which bounds the time to O((N+M) * MAX_EDITS).
  */
 final class LineDiff {
 
-    private LineDiff() {}
+    /** Edit count past which a part is treated as fully rewritten. */
+    static final int MAX_EDITS = 20_000;
+
+    private final int[] a;
+    private final int[] b;
+    private final int[] map;
+    private int[] forward = new int[0];
+    private int[] backward = new int[0];
+
+    private LineDiff(int[] a, int[] b) {
+        this.a = a;
+        this.b = b;
+        this.map = new int[a.length];
+        Arrays.fill(map, -1);
+    }
 
     /**
      * Matches unchanged lines.
@@ -19,78 +36,142 @@ final class LineDiff {
      *     it was deleted or edited
      */
     static int[] match(List<String> from, List<String> to) {
-        int[] map = new int[from.size()];
-        Arrays.fill(map, -1);
-        int prefix = 0;
-        while (prefix < from.size()
-                && prefix < to.size()
-                && from.get(prefix).equals(to.get(prefix))) {
-            map[prefix] = prefix;
-            prefix++;
-        }
-        int suffix = 0;
-        while (suffix < from.size() - prefix
-                && suffix < to.size() - prefix
-                && from.get(from.size() - 1 - suffix).equals(to.get(to.size() - 1 - suffix))) {
-            map[from.size() - 1 - suffix] = to.size() - 1 - suffix;
-            suffix++;
-        }
-        List<String> a = from.subList(prefix, from.size() - suffix);
-        List<String> b = to.subList(prefix, to.size() - suffix);
-        myers(a, b, map, prefix);
-        return map;
+        Map<String, Integer> ids = new HashMap<>();
+        LineDiff diff = new LineDiff(intern(from, ids), intern(to, ids));
+        diff.diff(0, from.size(), 0, to.size());
+        return diff.map;
     }
 
-    private static void myers(List<String> a, List<String> b, int[] map, int shift) {
-        int n = a.size();
-        int m = b.size();
-        int max = n + m;
-        int offset = max + 1;
-        int[] v = new int[2 * max + 3];
-        List<int[]> trace = new ArrayList<>();
-        for (int d = 0; d <= max; d++) {
-            trace.add(Arrays.copyOfRange(v, offset - d, offset + d + 1));
+    private static int[] intern(List<String> lines, Map<String, Integer> ids) {
+        int[] out = new int[lines.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = ids.computeIfAbsent(lines.get(i), _ -> ids.size());
+        }
+        return out;
+    }
+
+    private void diff(int fromLo, int fromHi, int toLo, int toHi) {
+        int aLo = fromLo;
+        int aHi = fromHi;
+        int bLo = toLo;
+        int bHi = toHi;
+        while (aLo < aHi && bLo < bHi && a[aLo] == b[bLo]) {
+            map[aLo] = bLo;
+            aLo++;
+            bLo++;
+        }
+        while (aLo < aHi && bLo < bHi && a[aHi - 1] == b[bHi - 1]) {
+            aHi--;
+            bHi--;
+            map[aHi] = bHi;
+        }
+        if (aLo == aHi || bLo == bHi) {
+            return;
+        }
+        int[] snake = new Search(aLo, aHi, bLo, bHi).middleSnake();
+        if (snake.length == 0) {
+            return;
+        }
+        int x = aLo + snake[0];
+        int y = bLo + snake[1];
+        int length = snake[2] - snake[0];
+        for (int i = 0; i < length; i++) {
+            map[x + i] = y + i;
+        }
+        diff(aLo, x, bLo, y);
+        diff(x + length, aHi, y + length, bHi);
+    }
+
+    private static int next(int[] v, int offset, int k, int d) {
+        boolean down = k == -d || (k != d && v[offset + k - 1] < v[offset + k + 1]);
+        return down ? v[offset + k + 1] : v[offset + k - 1] + 1;
+    }
+
+    /** One middle-snake search on a part whose ends differ, so its edit count is at least 2. */
+    private final class Search {
+
+        private static final int[] NONE = new int[0];
+
+        private final int aLo;
+        private final int aHi;
+        private final int bLo;
+        private final int bHi;
+        private final int n;
+        private final int m;
+        private final int delta;
+        private final boolean odd;
+        private final int max;
+        private final int offset;
+
+        Search(int aLo, int aHi, int bLo, int bHi) {
+            this.aLo = aLo;
+            this.aHi = aHi;
+            this.bLo = bLo;
+            this.bHi = bHi;
+            this.n = aHi - aLo;
+            this.m = bHi - bLo;
+            this.delta = n - m;
+            this.odd = (delta & 1) != 0;
+            this.max = (n + m + 1) / 2;
+            this.offset = max + 1;
+        }
+
+        /**
+         * Finds the middle snake of an optimal path.
+         *
+         * @return start x, start y and end x relative to the part, or empty past the cap
+         */
+        int[] middleSnake() {
+            int size = 2 * max + 3;
+            if (forward.length < size) {
+                forward = new int[size];
+                backward = new int[size];
+            }
+            forward[offset + 1] = 0;
+            backward[offset + 1] = 0;
+            int limit = Math.min(max, MAX_EDITS / 2 + 1);
+            for (int d = 0; d <= limit; d++) {
+                int[] snake = forwardStep(d);
+                if (snake.length == 0) {
+                    snake = backwardStep(d);
+                }
+                if (snake.length > 0) {
+                    return snake;
+                }
+            }
+            return NONE;
+        }
+
+        private int[] forwardStep(int d) {
             for (int k = -d; k <= d; k += 2) {
-                int x = takesInsert(v, offset, k, d) ? v[offset + k + 1] : v[offset + k - 1] + 1;
-                int y = x - k;
-                while (x < n && y < m && a.get(x).equals(b.get(y))) {
+                int startX = next(forward, offset, k, d);
+                int x = startX;
+                while (x < n && x - k < m && a[aLo + x] == b[bLo + x - k]) {
                     x++;
-                    y++;
                 }
-                v[offset + k] = x;
-                if (x >= n && y >= m) {
-                    backtrack(trace, n, m, map, shift);
-                    return;
+                forward[offset + k] = x;
+                int c = delta - k;
+                if (odd && Math.abs(c) <= d - 1 && x + backward[offset + c] >= n) {
+                    return new int[] {startX, startX - k, x};
                 }
             }
+            return NONE;
         }
-    }
 
-    private static boolean takesInsert(int[] v, int offset, int k, int d) {
-        return k == -d || (k != d && v[offset + k - 1] < v[offset + k + 1]);
-    }
-
-    private static void backtrack(List<int[]> trace, int n, int m, int[] map, int shift) {
-        int x = n;
-        int y = m;
-        for (int d = trace.size() - 1; d >= 0; d--) {
-            int[] snap = trace.get(d);
-            int k = x - y;
-            int prevX = 0;
-            int prevY = 0;
-            if (d > 0) {
-                boolean insert = takesInsert(snap, d, k, d);
-                int prevK = insert ? k + 1 : k - 1;
-                prevX = snap[d + prevK];
-                prevY = prevX - prevK;
+        private int[] backwardStep(int d) {
+            for (int c = -d; c <= d; c += 2) {
+                int startX = next(backward, offset, c, d);
+                int x = startX;
+                while (x < n && x - c < m && a[aHi - 1 - x] == b[bHi - 1 - x + c]) {
+                    x++;
+                }
+                backward[offset + c] = x;
+                int k = delta - c;
+                if (!odd && Math.abs(k) <= d && x + forward[offset + k] >= n) {
+                    return new int[] {n - x, m - x + c, n - startX};
+                }
             }
-            while (x > prevX && y > prevY) {
-                x--;
-                y--;
-                map[shift + x] = shift + y;
-            }
-            x = prevX;
-            y = prevY;
+            return NONE;
         }
     }
 }

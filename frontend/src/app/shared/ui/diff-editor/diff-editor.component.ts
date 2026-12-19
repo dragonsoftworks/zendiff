@@ -1,0 +1,170 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  PendingTasks,
+  effect,
+  inject,
+  input,
+  viewChild,
+} from "@angular/core";
+import type { ElementRef } from "@angular/core";
+import type * as Monaco from "monaco-editor/editor/editor.api.js";
+
+/**
+ * Monaco reads `globalThis.MonacoEnvironment` when its module first loads, so the
+ * worker factory is installed here, before the lazy import below resolves. Workers
+ * are bundled as same-origin ESM chunks (`new URL(..., import.meta.url)`), never
+ * `blob:` and never a CDN, so the desktop CSP (`worker-src 'self'` through
+ * `default-src 'self'`) allows them.
+ */
+globalThis.MonacoEnvironment = {
+  getWorker(): Worker {
+    return new Worker(new URL("./editor.worker.ts", import.meta.url), {
+      type: "module",
+    });
+  },
+};
+
+/**
+ * A diff view backed by Monaco. It lazy-loads the editor and its workers, creates
+ * a read-only side-by-side (or inline) diff of `original` against `modified` for
+ * the given `language`, and disposes every Monaco object on destroy.
+ */
+@Component({
+  selector: "app-diff-editor",
+  template: `<div class="diff-editor" #host></div>`,
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+      min-height: 200px;
+    }
+    .diff-editor {
+      width: 100%;
+      height: 100%;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DiffEditorComponent {
+  readonly original = input.required<string>();
+  readonly modified = input.required<string>();
+  readonly language = input("plaintext");
+  readonly sideBySide = input(true);
+
+  private readonly host = viewChild.required<ElementRef<HTMLElement>>("host");
+  private readonly destroyRef = inject(DestroyRef);
+
+  private editor: Monaco.editor.IStandaloneDiffEditor | undefined;
+  private readonly models: Monaco.editor.ITextModel[] = [];
+  private readonly pendingTasks = inject(PendingTasks);
+  private readonly monacoPromise: Promise<typeof Monaco>;
+  private destroyed = false;
+
+  constructor() {
+    this.monacoPromise = this.loadMonaco();
+    this.destroyRef.onDestroy(() => this.dispose());
+    effect(() => {
+      const original = this.original();
+      const modified = this.modified();
+      const language = this.language();
+      const sideBySide = this.sideBySide();
+      void this.pendingTasks.run(() =>
+        this.render(original, modified, language, sideBySide),
+      );
+    });
+  }
+
+  private async loadMonaco(): Promise<typeof Monaco> {
+    const monaco = await import("monaco-editor/editor/editor.api.js");
+    // Registers the tokenizers (Java included) the `language` input relies on.
+    await import("monaco-editor/basic-languages/monaco.contribution.js");
+    return monaco;
+  }
+
+  private async render(
+    original: string,
+    modified: string,
+    language: string,
+    sideBySide: boolean,
+  ): Promise<void> {
+    const monaco = await this.monacoPromise;
+    // Monaco loads asynchronously: the component may be gone by the time it arrives.
+    if (this.destroyed) {
+      return;
+    }
+    if (!this.editor) {
+      this.editor = this.create(
+        monaco,
+        original,
+        modified,
+        language,
+        sideBySide,
+      );
+    } else {
+      this.update(
+        this.editor,
+        monaco,
+        original,
+        modified,
+        language,
+        sideBySide,
+      );
+    }
+  }
+
+  private create(
+    monaco: typeof Monaco,
+    original: string,
+    modified: string,
+    language: string,
+    sideBySide: boolean,
+  ): Monaco.editor.IStandaloneDiffEditor {
+    const originalModel = monaco.editor.createModel(original, language);
+    const modifiedModel = monaco.editor.createModel(modified, language);
+    this.models.push(originalModel, modifiedModel);
+    const editor = monaco.editor.createDiffEditor(this.host().nativeElement, {
+      automaticLayout: true,
+      readOnly: true,
+      renderSideBySide: sideBySide,
+    });
+    editor.setModel({ original: originalModel, modified: modifiedModel });
+    return editor;
+  }
+
+  private update(
+    editor: Monaco.editor.IStandaloneDiffEditor,
+    monaco: typeof Monaco,
+    original: string,
+    modified: string,
+    language: string,
+    sideBySide: boolean,
+  ): void {
+    editor.updateOptions({ renderSideBySide: sideBySide });
+    const originalModel = editor.getOriginalEditor().getModel();
+    if (originalModel) {
+      if (originalModel.getValue() !== original) {
+        originalModel.setValue(original);
+      }
+      monaco.editor.setModelLanguage(originalModel, language);
+    }
+    const modifiedModel = editor.getModifiedEditor().getModel();
+    if (modifiedModel) {
+      if (modifiedModel.getValue() !== modified) {
+        modifiedModel.setValue(modified);
+      }
+      monaco.editor.setModelLanguage(modifiedModel, language);
+    }
+  }
+
+  private dispose(): void {
+    this.destroyed = true;
+    // The editor goes first: it still shows the models.
+    this.editor?.dispose();
+    this.editor = undefined;
+    for (const model of this.models.splice(0)) {
+      model.dispose();
+    }
+  }
+}
