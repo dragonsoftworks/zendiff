@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { RouterLink, RouterOutlet } from "@angular/router";
+import { FooterStatus } from "./footer-status";
 
 /** App frame: top bar, the routed page and the footer. The bars' slots stay empty until real data exists (M2). */
 @Component({
@@ -19,7 +20,9 @@ import { RouterLink, RouterOutlet } from "@angular/router";
       >
     </header>
     <main><router-outlet /></main>
-    <footer class="footer"></footer>
+    <footer class="footer">
+      <span class="status">{{ status.text() }}</span>
+    </footer>
   `,
   styles: `
     :host {
@@ -43,6 +46,12 @@ import { RouterLink, RouterOutlet } from "@angular/router";
       border-top: 1px solid var(--mat-sys-outline-variant);
       font: var(--mat-sys-body-small);
     }
+    .status {
+      overflow: hidden;
+      color: var(--mat-sys-on-surface-variant);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .logo {
       color: var(--mat-sys-primary);
     }
@@ -62,4 +71,6 @@ import { RouterLink, RouterOutlet } from "@angular/router";
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ShellComponent {}
+export class ShellComponent {
+  protected readonly status = inject(FooterStatus);
+}

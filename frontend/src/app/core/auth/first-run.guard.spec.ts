@@ -1,12 +1,12 @@
 import { TestBed } from "@angular/core/testing";
 import type { Route } from "@angular/router";
 import { Router } from "@angular/router";
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
 import { SettingsService } from "../../api";
 import { firstRunGuard } from "./first-run.guard";
 
 // TestBed only supplies the injector; both collaborators are stubs.
-function run(complete: boolean) {
+function run(status: () => unknown) {
   TestBed.configureTestingModule({
     providers: [
       {
@@ -15,7 +15,7 @@ function run(complete: boolean) {
       },
       {
         provide: SettingsService,
-        useValue: { settingsStatus: () => of({ complete, settings: [] }) },
+        useValue: { settingsStatus: status },
       },
     ],
   });
@@ -26,10 +26,18 @@ function run(complete: boolean) {
 
 describe("firstRunGuard", () => {
   it("lets the user in when setup is complete", async () => {
-    expect(await run(true)).toBe(true);
+    expect(await run(() => of({ complete: true, settings: [] }))).toBe(true);
   });
 
   it("redirects to /settings until setup is complete", async () => {
-    expect(await run(false)).toBe("/settings");
+    expect(await run(() => of({ complete: false, settings: [] }))).toBe(
+      "/settings",
+    );
+  });
+
+  it("redirects to /settings when the status call fails", async () => {
+    expect(await run(() => throwError(() => new Error("boom")))).toBe(
+      "/settings",
+    );
   });
 });

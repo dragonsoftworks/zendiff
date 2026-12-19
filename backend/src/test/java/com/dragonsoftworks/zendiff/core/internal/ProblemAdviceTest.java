@@ -1,7 +1,10 @@
 package com.dragonsoftworks.zendiff.core.internal;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -69,6 +72,14 @@ class ProblemAdviceTest {
                 .andExpect(jsonPath("$.errors[0].code").value("validation.not-blank"));
     }
 
+    @Test
+    void unexpectedExceptionIs500WithCodeAndNoLeak() throws Exception {
+        mvc.perform(get("/boom"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("http.500"))
+                .andExpect(content().string(not(containsString("secret user text"))));
+    }
+
     record Named(@NotBlank String name) {}
 
     @RestController
@@ -77,6 +88,11 @@ class ProblemAdviceTest {
         @PostMapping("/validated")
         String validated(@Valid @RequestBody Named body) {
             return body.name();
+        }
+
+        @GetMapping("/boom")
+        void boom() {
+            throw new IllegalStateException("secret user text");
         }
 
         @GetMapping("/lost-update")

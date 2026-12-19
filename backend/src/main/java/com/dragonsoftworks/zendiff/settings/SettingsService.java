@@ -49,6 +49,6 @@ public class SettingsService {
 
     private static SettingStatusResponse item(String key, Setting setting) {
         boolean set = setting != null && !setting.getValue().isBlank();
-        return new SettingStatusResponse(key, REQUIRED.contains(key), set, set);
+        return new SettingStatusResponse(key, REQUIRED.contains(key), set, null);
     }
 }

@@ -50,6 +50,24 @@ html {
   --mat-sys-shadow: #000000;
 }
 
+// Monaco's icon font (gutter, folding, minimap controls), bundled as a same-origin asset.
+@font-face {
+  font-family: codicon;
+  font-display: block;
+  src: url("/assets/fonts/codicon.ttf") format("truetype");
+}
+
+.codicon[class*="codicon-"] {
+  display: inline-block;
+  font: normal normal normal 16px/1 codicon;
+  text-align: center;
+  text-decoration: none;
+  text-rendering: auto;
+  text-transform: none;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -106,15 +124,19 @@ html.light {
   --mat-sys-inverse-surface: #111418;
   --mat-sys-inverse-on-surface: #e6e8eb;
   --mat-sys-inverse-primary: #34d399;
+  --app-diff-add: #d4f2d9;
+  --app-diff-remove: #fbdcd9;
 }
 
 // Custom roles beyond M3 (UI.md section 6). AA contrast on surface in both schemes.
+// --app-diff-add/remove are plain per-scheme values, not light-dark(): the diff
+// editor reads them with getComputedStyle, which returns light-dark() unresolved.
 html {
   --app-success: light-dark(#1b6e2d, #7fd68f);
   --app-warning: light-dark(#8a5100, #ffb95c);
   --app-danger: light-dark(#ba1a1a, #ffb4ab);
-  --app-diff-add: light-dark(#d4f2d9, #12341b);
-  --app-diff-remove: light-dark(#fbdcd9, #4a1a17);
+  --app-diff-add: #12341b;
+  --app-diff-remove: #4a1a17;
 }
 
 // Plain, compact search field of the review inbox: outlined, small radius, primary accent on focus.

@@ -13,6 +13,6 @@ export interface SettingStatusResponse {
     key: string;
     required: boolean;
     set: boolean;
-    works: boolean;
+    works?: boolean;
 }
 

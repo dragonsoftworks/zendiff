@@ -98,7 +98,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "key", "required", "set", "works" ]
+        "required" : [ "key", "required", "set" ]
       },
       "SettingsStatusResponse" : {
         "type" : "object",

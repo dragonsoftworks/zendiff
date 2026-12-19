@@ -5,6 +5,8 @@ import {
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  afterRenderEffect,
   computed,
   inject,
   viewChild,
@@ -14,6 +16,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
+import { FooterStatus } from "../../../core/shell/footer-status";
 import { QuickFilter, ReviewFacade } from "../data/review.facade";
 import { isApplePlatform } from "../../../shared/util/platform";
 
@@ -36,6 +39,7 @@ const ROW_HEIGHT = 40;
 })
 export class InboxPage {
   private readonly facade = inject(ReviewFacade);
+  private readonly footer = inject(FooterStatus);
   private readonly filterInput =
     viewChild<ElementRef<HTMLInputElement>>("filterInput");
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
@@ -53,6 +57,18 @@ export class InboxPage {
     const id = this.selectedId();
     return id === undefined ? null : this.rowId(id);
   });
+
+  constructor() {
+    const status = computed(
+      () => this.facade.selected()?.url ?? this.facade.statusMessage(),
+    );
+    this.footer.setSource(status);
+    inject(DestroyRef).onDestroy(() => this.footer.setSource(undefined));
+    afterRenderEffect(() => {
+      this.facade.selectedId();
+      this.scrollToSelected();
+    });
+  }
 
   protected rowId(id: number): string {
     return `pr-row-${id}`;
@@ -91,14 +107,43 @@ export class InboxPage {
     }
   }
 
-  /** Arrow keys move the selection while the list has focus. */
+  /** Mouse presses keep the focus on the list instead of moving it to a row. */
+  protected onRowMouseDown(event: MouseEvent): void {
+    event.preventDefault();
+    this.viewport()?.elementRef.nativeElement.focus();
+  }
+
+  /** Arrow, Home, End and Page keys move the selection; Enter keeps it. */
   protected onListKey(event: KeyboardEvent): void {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
-      return;
+    const page = Math.max(
+      1,
+      Math.floor((this.viewport()?.getViewportSize() ?? 0) / ROW_HEIGHT) - 1,
+    );
+    switch (event.key) {
+      case "ArrowDown":
+        this.facade.move(1);
+        break;
+      case "ArrowUp":
+        this.facade.move(-1);
+        break;
+      case "PageDown":
+        this.facade.move(page);
+        break;
+      case "PageUp":
+        this.facade.move(-page);
+        break;
+      case "Home":
+        this.facade.move(-Infinity);
+        break;
+      case "End":
+        this.facade.move(Infinity);
+        break;
+      case "Enter":
+        break;
+      default:
+        return;
     }
     event.preventDefault();
-    this.facade.move(event.key === "ArrowDown" ? 1 : -1);
-    this.scrollToSelected();
   }
 
   /** Scrolls the virtual viewport just far enough to show the selected row. */

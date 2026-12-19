@@ -22,10 +22,12 @@ import { SettingsFacade } from "../data/settings.facade";
             {{ setting.key }}:
             @if (!setting.set) {
               <span i18n="@@settings.notSet">not set</span>
-            } @else if (setting.works) {
+            } @else if (setting.works === true) {
               <span i18n="@@settings.works">works</span>
-            } @else {
+            } @else if (setting.works === false) {
               <span i18n="@@settings.broken">set, not working</span>
+            } @else {
+              <span i18n="@@settings.set">set</span>
             }
           </li>
         } @empty {

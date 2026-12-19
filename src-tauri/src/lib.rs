@@ -9,7 +9,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
-use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 
 const MAIN_CLASS: &str = "com.dragonsoftworks.zendiff.ZendiffApplication";
@@ -48,7 +48,13 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(SharedBackend::default())
         .setup(move |app| {
-            setup(app.handle(), &port)?;
+            if let Err(error) = setup(app.handle(), &port) {
+                // The dialog blocks, so it must not run on the main thread that drives setup.
+                let app = app.handle().clone();
+                let log_dir = app.path().app_log_dir().unwrap_or_default();
+                let reason = format!("the backend could not start ({error})");
+                thread::spawn(move || fail(&app, &log_dir, &reason));
+            }
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -91,28 +97,71 @@ fn setup(app: &AppHandle, port: &Arc<OnceLock<u16>>) -> Result<(), Box<dyn std::
 
     let app = app.clone();
     let port = Arc::clone(port);
-    thread::spawn(move || match rx.recv_timeout(READY_TIMEOUT) {
-        Ok(Startup::Ready(p)) => {
-            let _ = port.set(p);
-            match Url::parse(&format!("http://127.0.0.1:{p}/")) {
-                Ok(url) => {
+    thread::spawn(move || {
+        match rx.recv_timeout(READY_TIMEOUT) {
+            Ok(Startup::Ready(p)) => {
+                let _ = port.set(p);
+                if let Ok(url) = Url::parse(&format!("http://127.0.0.1:{p}/")) {
                     let _ = window.navigate(url);
+                } else {
+                    fail(&app, &log_dir, "the backend reported an invalid port");
+                    return;
                 }
-                Err(_) => fail(&app, &log_dir, "the backend reported an invalid port"),
+            }
+            Ok(Startup::Exited) | Err(RecvTimeoutError::Disconnected) => {
+                fail(&app, &log_dir, "the backend stopped during start");
+                return;
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                fail(
+                    &app,
+                    &log_dir,
+                    "the backend did not start within 30 seconds",
+                );
+                return;
             }
         }
-        Ok(Startup::Exited) | Err(RecvTimeoutError::Disconnected) => {
-            fail(&app, &log_dir, "the backend stopped during start");
-        }
-        Err(RecvTimeoutError::Timeout) => {
-            fail(
-                &app,
-                &log_dir,
-                "the backend did not start within 30 seconds",
-            );
+        // Ready: keep listening; an exit we did not ask for is a crash.
+        while let Ok(event) = rx.recv() {
+            let running = app
+                .state::<SharedBackend>()
+                .lock()
+                .is_ok_and(|b| b.child.is_some());
+            if is_crash(&event, running) {
+                backend_stopped(&app, &log_dir);
+                return;
+            }
         }
     });
     Ok(())
+}
+
+/// An exit is a crash only while we still hold the child (`stop` takes it first).
+fn is_crash(event: &Startup, child_held: bool) -> bool {
+    matches!(event, Startup::Exited) && child_held
+}
+
+/// "Backend stopped" dialog: restart relaunches the app, otherwise quit.
+fn backend_stopped(app: &AppHandle, log_dir: &Path) {
+    let log = log_dir.join("app.log");
+    let restart = app
+        .dialog()
+        .message(format!(
+            "The backend stopped.\n\nDetails are in {}",
+            log.display()
+        ))
+        .title("Backend stopped")
+        .kind(MessageDialogKind::Error)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Restart".into(),
+            "Quit".into(),
+        ))
+        .blocking_show();
+    stop(app);
+    if restart {
+        app.restart();
+    }
+    app.exit(1);
 }
 
 /// 32 random bytes, hex: the only key to the local API.
@@ -261,4 +310,16 @@ fn stop(app: &AppHandle) {
     }
     let _ = child.kill();
     let _ = child.wait();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exit_is_a_crash_only_while_the_child_is_held() {
+        assert!(is_crash(&Startup::Exited, true));
+        assert!(!is_crash(&Startup::Exited, false));
+        assert!(!is_crash(&Startup::Ready(1), true));
+    }
 }

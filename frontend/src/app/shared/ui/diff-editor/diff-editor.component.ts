@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  signal,
   viewChild,
 } from "@angular/core";
 import type { ElementRef } from "@angular/core";
@@ -33,16 +34,30 @@ globalThis.MonacoEnvironment = {
  */
 @Component({
   selector: "app-diff-editor",
-  template: `<div class="diff-editor" #host></div>`,
+  template: `
+    @if (failed()) {
+      <p class="diff-error" i18n="@@diffEditor.loadFailed">
+        The diff editor could not be loaded.
+      </p>
+    } @else {
+      <div class="diff-editor" #host></div>
+    }
+  `,
   styles: `
     :host {
       display: block;
+      position: relative;
       height: 100%;
       min-height: 200px;
+      overflow: hidden;
     }
     .diff-editor {
-      width: 100%;
-      height: 100%;
+      position: absolute;
+      inset: 0;
+    }
+    .diff-error {
+      padding: 16px;
+      color: var(--mat-sys-error);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,6 +77,9 @@ export class DiffEditorComponent {
   private readonly monacoPromise: Promise<typeof Monaco>;
   private destroyed = false;
 
+  /** True when the Monaco import failed; the template shows an error instead of the editor. */
+  protected readonly failed = signal(false);
+
   constructor() {
     this.monacoPromise = this.loadMonaco();
     this.destroyRef.onDestroy(() => this.dispose());
@@ -80,7 +98,48 @@ export class DiffEditorComponent {
     const monaco = await import("monaco-editor/editor/editor.api.js");
     // Registers the tokenizers (Java included) the `language` input relies on.
     await import("monaco-editor/basic-languages/monaco.contribution.js");
+    if (!this.destroyed) {
+      this.followTheme(monaco);
+    }
     return monaco;
+  }
+
+  /** Defines the dark and light themes from the palette and switches them with `html.light`. */
+  private followTheme(monaco: typeof Monaco): void {
+    const root = document.documentElement;
+    const apply = (): void => {
+      const light = root.classList.contains("light");
+      const style = getComputedStyle(root);
+      const color = (name: string): string =>
+        style.getPropertyValue(name).trim();
+      monaco.editor.defineTheme("zendiff", {
+        base: light ? "vs" : "vs-dark",
+        inherit: true,
+        rules: [],
+        colors: {
+          "editor.background": color("--mat-sys-surface"),
+          "editor.foreground": color("--mat-sys-on-surface"),
+          "editorGutter.background": color("--mat-sys-surface"),
+          "editorLineNumber.foreground": color("--mat-sys-on-surface-variant"),
+          "editor.lineHighlightBackground": color(
+            "--mat-sys-surface-container-low",
+          ),
+          "editor.selectionBackground": color("--mat-sys-primary-container"),
+          "editorWidget.background": color("--mat-sys-surface-container"),
+          "scrollbarSlider.background": color("--mat-sys-outline") + "80",
+          "diffEditor.insertedTextBackground":
+            color("--mat-sys-primary") + "40",
+          "diffEditor.removedTextBackground": color("--mat-sys-error") + "40",
+          "diffEditor.insertedLineBackground": color("--app-diff-add"),
+          "diffEditor.removedLineBackground": color("--app-diff-remove"),
+        },
+      });
+      monaco.editor.setTheme("zendiff");
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    this.destroyRef.onDestroy(() => observer.disconnect());
   }
 
   private async render(
@@ -89,7 +148,16 @@ export class DiffEditorComponent {
     language: string,
     sideBySide: boolean,
   ): Promise<void> {
-    const monaco = await this.monacoPromise;
+    let monaco: typeof Monaco;
+    try {
+      monaco = await this.monacoPromise;
+    } catch {
+      // The import rejected: show the error state instead of an unhandled rejection.
+      if (!this.destroyed) {
+        this.failed.set(true);
+      }
+      return;
+    }
     // Monaco loads asynchronously: the component may be gone by the time it arrives.
     if (this.destroyed) {
       return;
@@ -126,6 +194,7 @@ export class DiffEditorComponent {
     this.models.push(originalModel, modifiedModel);
     const editor = monaco.editor.createDiffEditor(this.host().nativeElement, {
       automaticLayout: true,
+      scrollBeyondLastLine: false,
       readOnly: true,
       renderSideBySide: sideBySide,
     });

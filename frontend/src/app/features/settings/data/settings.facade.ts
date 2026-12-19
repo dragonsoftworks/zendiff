@@ -23,8 +23,4 @@ export class SettingsFacade {
     const error = this.statusResource.error();
     return error ? AppError.from(error) : undefined;
   });
-
-  reload(): void {
-    this.statusResource.reload();
-  }
 }

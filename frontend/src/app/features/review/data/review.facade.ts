@@ -6,7 +6,9 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { ORIGINAL, MODIFIED } from "./diff-demo.fixture";
+import { rxResource } from "@angular/core/rxjs-interop";
+import { map, of } from "rxjs";
+import type { Observable } from "rxjs";
 import { fakePullRequests } from "./review.fixture";
 import { QuickFilter, ageLabel, filterPullRequests } from "./review.model";
 import type { PullRequest, PullRequestRow } from "./review.model";
@@ -16,22 +18,37 @@ export type { PullRequest, PullRequestRow } from "./review.model";
 
 /** Where the facade gets the open pull requests from; defaults to the fake fixture until M2. */
 export const PULL_REQUEST_SOURCE = new InjectionToken<
-  (now: number) => PullRequest[]
+  (now: number) => Observable<PullRequest[]>
 >("PULL_REQUEST_SOURCE", {
   providedIn: "root",
-  factory: () => fakePullRequests,
+  factory: () => (now) => of(fakePullRequests(now)),
 });
 
 /** Review inbox state: the open pull requests, the filters and the selection. */
 @Injectable({ providedIn: "root" })
 export class ReviewFacade {
-  /** Moment the list was loaded; ages are measured from it. */
-  private readonly now = Date.now();
   private readonly locale = inject(LOCALE_ID);
-  private readonly all = inject(PULL_REQUEST_SOURCE)(this.now);
+  private readonly source = inject(PULL_REQUEST_SOURCE);
 
-  /** Sample texts of the diff demo page. */
-  readonly demoDiff = { original: ORIGINAL, modified: MODIFIED };
+  /** The loaded list with the moment it arrived; ages are measured from that moment. */
+  private readonly loaded = rxResource({
+    params: () => ({}),
+    stream: () => {
+      const now = Date.now();
+      return this.source(now).pipe(map((list) => ({ now, list })));
+    },
+  });
+  readonly loading = this.loaded.isLoading;
+  readonly error = this.loaded.error;
+  private readonly all = computed(() =>
+    this.loaded.hasValue() ? this.loaded.value().list : [],
+  );
+  /** Text for the footer once the list is loaded. */
+  readonly statusMessage = computed(() =>
+    this.loaded.hasValue()
+      ? $localize`:@@review.status.loaded:Loaded · ${this.loaded.value().list.length}:count: PRs`
+      : "",
+  );
 
   private readonly textState = signal("");
   private readonly quickState = signal<QuickFilter>(QuickFilter.All);
@@ -41,7 +58,7 @@ export class ReviewFacade {
   readonly quick = this.quickState.asReadonly();
 
   private readonly textMatches = computed(() =>
-    filterPullRequests(this.all, this.text()),
+    filterPullRequests(this.all(), this.text()),
   );
   readonly allCount = computed(() => this.textMatches().length);
   readonly mineCount = computed(
@@ -62,9 +79,10 @@ export class ReviewFacade {
         return unreachable;
       }
     }
+    const now = this.loaded.hasValue() ? this.loaded.value().now : 0;
     return matches.map((pr) => ({
       ...pr,
-      age: ageLabel(pr.updatedAt, this.now, this.locale),
+      age: ageLabel(pr.updatedAt, now, this.locale),
     }));
   });
   /** The chosen row; when it is not in the list (or none is chosen) the first row. */

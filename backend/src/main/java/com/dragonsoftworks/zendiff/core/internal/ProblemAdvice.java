@@ -3,6 +3,8 @@ package com.dragonsoftworks.zendiff.core.internal;
 import com.dragonsoftworks.zendiff.core.AppException;
 import com.dragonsoftworks.zendiff.core.Throttled;
 
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
@@ -24,12 +26,20 @@ import java.util.Map;
 /**
  * The one error advice (spring.md section 3): every error leaves as a ProblemDetail with a code.
  */
+@Slf4j
 @RestControllerAdvice
 class ProblemAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AppException.class)
     ProblemDetail handleApp(AppException e) {
         return Problems.of(e.getStatus(), e.getCode(), e.getMessage());
+    }
+
+    /** Last resort: every response has a code, never the message; the log keeps the stack trace. */
+    @ExceptionHandler(Exception.class)
+    ProblemDetail handleUnexpected(Exception e) {
+        log.error("Unhandled {}", e.getClass().getName(), e);
+        return Problems.of(HttpStatus.INTERNAL_SERVER_ERROR, "http.500", "Unexpected error");
     }
 
     @ExceptionHandler(Throttled.class)

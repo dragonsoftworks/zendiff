@@ -16,7 +16,8 @@ class SpaResourceResolver extends PathResourceResolver {
     @Override
     protected Resource getResource(String resourcePath, Resource location) throws IOException {
         for (String prefix : BACKEND) {
-            if (resourcePath.startsWith(prefix)) {
+            if (resourcePath.startsWith(prefix)
+                    || resourcePath.equals(prefix.substring(0, prefix.length() - 1))) {
                 return null;
             }
         }

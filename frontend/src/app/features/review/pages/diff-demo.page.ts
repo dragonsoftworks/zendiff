@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { DiffEditorComponent } from "../../../shared/ui/diff-editor/diff-editor.component";
-import { ReviewFacade } from "../data/review.facade";
+import { MODIFIED, ORIGINAL } from "../data/diff-demo.fixture";
 
 @Component({
   selector: "app-diff-demo-page",
@@ -31,5 +31,5 @@ import { ReviewFacade } from "../data/review.facade";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DiffDemoPage {
-  protected readonly demo = inject(ReviewFacade).demoDiff;
+  protected readonly demo = { original: ORIGINAL, modified: MODIFIED };
 }

@@ -7,6 +7,7 @@
     "error.validation.not-blank": "This field is required.",
     "error.validation.not-null": "This field is required.",
     "error.validation.size": "The length is not allowed.",
+    "diffEditor.loadFailed": "The diff editor could not be loaded.",
     "review.comments": "{VAR_PLURAL, plural, =1 {1 comment} other {{INTERPOLATION} comments}}",
     "review.draft": "Draft",
     "review.filter.label": "Filter open PRs",
@@ -21,12 +22,14 @@
     "restart.body": " The app lost its connection to its engine. Close it and open it again. ",
     "restart.title": "Please restart the app",
     "review.diffDemo.title": "Diff demo",
+    "review.status.loaded": "Loaded · {$count} PRs",
     "settings.broken": "set, not working",
     "settings.complete": "Setup is complete.",
     "settings.empty": "Nothing to configure yet.",
     "settings.incomplete": "Some required settings are missing.",
     "settings.loading": "Loading…",
     "settings.notSet": "not set",
+    "settings.set": "set",
     "settings.title": "Settings",
     "settings.works": "works"
   }

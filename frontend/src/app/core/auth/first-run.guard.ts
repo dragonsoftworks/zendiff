@@ -7,6 +7,13 @@ import { SettingsService } from "../../api";
 /** Sends the user to Settings until every required setting is set and works. */
 export const firstRunGuard: CanMatchFn = async () => {
   const router = inject(Router);
-  const status = await firstValueFrom(inject(SettingsService).settingsStatus());
-  return status.complete || router.createUrlTree(["/settings"]);
+  try {
+    const status = await firstValueFrom(
+      inject(SettingsService).settingsStatus(),
+    );
+    return status.complete || router.createUrlTree(["/settings"]);
+  } catch {
+    // A failed status call means "settings" too: the page shows the error.
+    return router.createUrlTree(["/settings"]);
+  }
 };

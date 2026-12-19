@@ -51,14 +51,14 @@
     i18n-aria-label="@@review.list.label"
     aria-label="Open pull requests"
   >
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- keys and focus live on the listbox (aria-activedescendant); rows never take focus -->
     <div
       *cdkVirtualFor="let pr of rows(); trackBy: trackId"
       class="row"
       [id]="rowId(pr.id)"
       [class.selected]="pr.id === selectedId()"
       (click)="onSelect(pr.id)"
-      tabindex="-1"
-      (keydown.enter)="onSelect(pr.id)"
+      (mousedown)="onRowMouseDown($event)"
       role="option"
       [attr.aria-selected]="pr.id === selectedId()"
     >

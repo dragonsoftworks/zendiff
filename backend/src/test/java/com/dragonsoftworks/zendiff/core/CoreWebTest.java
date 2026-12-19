@@ -46,6 +46,17 @@ class CoreWebTest {
     }
 
     @Test
+    void bareBackendPrefixesAre404NotIndex() throws Exception {
+        HttpResponse<String> v3 = get("/v3", TOKEN);
+        assertThat(v3.statusCode()).isEqualTo(404);
+        assertThat(v3.body()).contains("\"code\":\"http.404\"");
+        // bare /api is caught by the security rule for /api/** first: a problem, never index.html
+        HttpResponse<String> api = get("/api", null);
+        assertThat(api.statusCode()).isEqualTo(401);
+        assertThat(api.body()).doesNotContain("<html");
+    }
+
+    @Test
     void clientRouteFallsBackToIndexWithCsp() throws Exception {
         HttpResponse<String> response = get("/settings", null);
         assertThat(response.statusCode()).isEqualTo(200);

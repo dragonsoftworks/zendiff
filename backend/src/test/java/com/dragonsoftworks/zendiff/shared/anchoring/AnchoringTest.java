@@ -237,6 +237,18 @@ class AnchoringTest {
     }
 
     @Test
+    void rewriteBeyondTheEditCapIsOutdatedInBoundedTime() {
+        int lines = LineDiff.MAX_EDITS * 3 / 4;
+        String from = numbered(lines, -1);
+        String to = from.replace("line", "rewritten").replace("}", "{");
+        Placement placement =
+                assertTimeoutPreemptively(
+                        Duration.ofSeconds(5),
+                        () -> Anchoring.place(right(lines / 2, lines / 2), from, to));
+        assertThat(placement).isInstanceOf(Placement.Outdated.class);
+    }
+
+    @Test
     void placementsRejectNulls() {
         assertThatThrownBy(() -> new Placement.Placed(null))
                 .isInstanceOf(IllegalArgumentException.class);

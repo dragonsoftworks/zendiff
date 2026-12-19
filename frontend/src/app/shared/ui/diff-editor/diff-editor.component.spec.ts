@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import type { ComponentFixture } from "@angular/core/testing";
 import { DiffEditorComponent } from "./diff-editor.component";
 
 const mocks = vi.hoisted(() => {
@@ -29,7 +30,17 @@ const mocks = vi.hoisted(() => {
     dispose: vi.fn(() => calls.push("editor")),
   }));
   const setModelLanguage = vi.fn();
-  return { calls, models, createModel, createDiffEditor, setModelLanguage };
+  const defineTheme = vi.fn();
+  const setTheme = vi.fn();
+  return {
+    calls,
+    models,
+    createModel,
+    createDiffEditor,
+    setModelLanguage,
+    defineTheme,
+    setTheme,
+  };
 });
 
 vi.mock("monaco-editor/editor/editor.api.js", () => ({
@@ -37,6 +48,8 @@ vi.mock("monaco-editor/editor/editor.api.js", () => ({
     createModel: mocks.createModel,
     createDiffEditor: mocks.createDiffEditor,
     setModelLanguage: mocks.setModelLanguage,
+    defineTheme: mocks.defineTheme,
+    setTheme: mocks.setTheme,
   },
 }));
 vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
@@ -57,6 +70,8 @@ describe("DiffEditorComponent", () => {
     mocks.createModel.mockClear();
     mocks.createDiffEditor.mockClear();
     mocks.setModelLanguage.mockClear();
+    mocks.defineTheme.mockClear();
+    mocks.setTheme.mockClear();
   });
 
   it("creates a diff editor from the original and modified inputs", async () => {
@@ -113,5 +128,29 @@ describe("DiffEditorComponent", () => {
 
     expect(mocks.createDiffEditor).not.toHaveBeenCalled();
     expect(mocks.createModel).not.toHaveBeenCalled();
+  });
+});
+
+describe("DiffEditorComponent theme", () => {
+  let fixture: ComponentFixture<DiffEditorComponent> | undefined;
+
+  afterEach(() => {
+    document.documentElement.classList.remove("light");
+    fixture?.destroy();
+  });
+
+  it("redefines the theme when html.light changes", async () => {
+    fixture = create("a", "b");
+    await fixture.whenStable();
+    expect(mocks.defineTheme).toHaveBeenLastCalledWith(
+      "zendiff",
+      expect.objectContaining({ base: "vs-dark" }),
+    );
+    document.documentElement.classList.add("light");
+    await Promise.resolve();
+    expect(mocks.defineTheme).toHaveBeenLastCalledWith(
+      "zendiff",
+      expect.objectContaining({ base: "vs" }),
+    );
   });
 });
