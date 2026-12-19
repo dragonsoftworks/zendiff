@@ -1,0 +1,12 @@
+# One SQLite file per test JVM, built by Flyway (desktop.md section 3); no APP_DATA_DIR or APP_LOG_DIR.
+app:
+  launch-token: test-launch-token
+spring:
+  datasource:
+    url: jdbc:sqlite:target/test-${random.uuid}.db?journal_mode=WAL&busy_timeout=5000&foreign_keys=true&synchronous=NORMAL
+springdoc:
+  api-docs:
+    enabled: true
+logging:
+  file:
+    name: target/test.log

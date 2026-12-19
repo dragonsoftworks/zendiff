@@ -1,0 +1,67 @@
+package com.dragonsoftworks.zendiff.core;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+/** spring.md section 8, core web tests, with the launch token in place of a JWT. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class CoreWebTest {
+
+    private static final String TOKEN = "test-launch-token";
+
+    @LocalServerPort private int port;
+
+    @Test
+    void apiWithoutTokenIs401ProblemWithoutSession() throws Exception {
+        HttpResponse<String> response = get("/api/settings/status", null);
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.body()).contains("\"code\":\"auth.unauthenticated\"");
+        assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
+    }
+
+    @Test
+    void apiWithWrongTokenIs401() throws Exception {
+        assertThat(get("/api/settings/status", "wrong").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void apiWithTokenIs200() throws Exception {
+        assertThat(get("/api/settings/status", TOKEN).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void unknownApiPathIs404Problem() throws Exception {
+        HttpResponse<String> response = get("/api/nothing-here", TOKEN);
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(response.body()).contains("\"code\":\"http.404\"");
+    }
+
+    @Test
+    void clientRouteFallsBackToIndexWithCsp() throws Exception {
+        HttpResponse<String> response = get("/settings", null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("<html");
+        assertThat(response.headers().firstValue("Content-Security-Policy"))
+                .hasValue("default-src 'self'; style-src 'self' 'unsafe-inline'");
+    }
+
+    private HttpResponse<String> get(String path, String token)
+            throws IOException, InterruptedException {
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+        if (token != null) {
+            request.header("X-App-Token", token);
+        }
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        }
+    }
+}

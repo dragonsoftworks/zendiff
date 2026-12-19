@@ -1,0 +1,102 @@
+package com.dragonsoftworks.zendiff.core.internal;
+
+import com.dragonsoftworks.zendiff.core.AppException;
+import com.dragonsoftworks.zendiff.core.Throttled;
+
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The one error advice (spring.md section 3): every error leaves as a ProblemDetail with a code.
+ */
+@RestControllerAdvice
+class ProblemAdvice extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(AppException.class)
+    ProblemDetail handleApp(AppException e) {
+        return Problems.of(e.getStatus(), e.getCode(), e.getMessage());
+    }
+
+    @ExceptionHandler(Throttled.class)
+    ResponseEntity<ProblemDetail> handleThrottled(Throttled e) {
+        return ResponseEntity.status(e.getStatus())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfter().toSeconds()))
+                .body(Problems.of(e.getStatus(), e.getCode(), e.getMessage()));
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        var problem =
+                Problems.of(HttpStatus.CONTENT_TOO_LARGE, "upload.too-large", "Upload too large");
+        return ResponseEntity.status(status).body(problem);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleLostUpdate(OptimisticLockingFailureException e) {
+        return Problems.of(HttpStatus.CONFLICT, "edit.conflict", "Changed by someone else");
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    ProblemDetail handleBadSort(PropertyReferenceException e) {
+        return Problems.of(HttpStatus.BAD_REQUEST, "paging.bad-sort", e.getMessage());
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        var problem = Problems.of(HttpStatus.BAD_REQUEST, "validation", "Invalid request");
+        List<Map<String, String>> errors =
+                ex.getBindingResult().getFieldErrors().stream()
+                        .map(f ->
+                                Map.of(
+                                        "field", f.getField(),
+                                        "code", fieldCode(f.getCode()),
+                                        "message", String.valueOf(f.getDefaultMessage())))
+                        .toList();
+        problem.setProperty(Problems.ERRORS, errors);
+        return ResponseEntity.badRequest().body(problem);
+    }
+
+    /** {@code NotBlank} becomes {@code validation.not-blank} (the frontend's message id). */
+    private static String fieldCode(String constraint) {
+        if (constraint == null) {
+            return "validation";
+        }
+        return "validation."
+                + constraint.replaceAll("([a-z0-9])([A-Z])", "$1-$2").toLowerCase(Locale.ROOT);
+    }
+
+    @Override
+    protected ResponseEntity<Object> createResponseEntity(
+            Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        if (body instanceof ProblemDetail problem
+                && (problem.getProperties() == null
+                        || !problem.getProperties().containsKey(Problems.CODE))) {
+            problem.setProperty(Problems.CODE, "http." + statusCode.value());
+            problem.setProperty(Problems.ERRORS, List.of());
+        }
+        return super.createResponseEntity(body, headers, statusCode, request);
+    }
+}

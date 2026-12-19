@@ -1,0 +1,8 @@
+# Generated or copied from dsw-guidelines: never formatted here.
+src/app/api/
+dsw.*
+tsconfig.dsw.json
+dist/
+.angular/
+coverage/
+package-lock.json

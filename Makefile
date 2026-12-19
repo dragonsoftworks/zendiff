@@ -1,0 +1,66 @@
+# Gates and desktop resources (spring.md section 7, desktop.md sections 2 and 6).
+# DSW points at a dsw-guidelines checkout; CI passes its own (make check DSW=...).
+DSW ?= /home/dimitrios/projects/dsw-guidelines
+MAIN := com.dragonsoftworks.zendiff.ZendiffApplication
+UNAME := $(shell uname -s)
+# jscpd for bin/check comes pinned from the frontend's devDependencies.
+export PATH := $(CURDIR)/frontend/node_modules/.bin:$(PATH)
+
+# Same flags as the launch line in src-tauri/src/lib.rs (desktop.md section 2 step 2), minus the per-run paths.
+JVM_FLAGS := -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms128m -Xmx1g -XX:+ExitOnOutOfMemoryError \
+	-XX:-UsePerfData -Djava.net.useSystemProxies=true
+ifeq ($(UNAME),Darwin)
+JVM_FLAGS += -Djna.boot.library.path=natives -Dorg.sqlite.lib.path=natives
+JLINK_EXTRA :=
+else
+JLINK_EXTRA := ,jdk.crypto.mscapi
+endif
+
+.PHONY: check frontend backend dsw desktop-resources desktop-jre desktop-aot
+
+check: frontend backend dsw
+
+# 1. Frontend: install, regenerate the client and diff, lint, test, translation ids, build.
+frontend:
+	cd frontend && npm ci && npm run api
+	@test -z "$$(git diff --name-only -- frontend/src/app/api; git ls-files --others --exclude-standard -- frontend/src/app/api)" || \
+		{ git status --short -- frontend/src/app/api; echo "stale client: commit the output of npm run api"; exit 1; }
+	cd frontend && npm run lint && npm test && npm run i18n && npm run build
+
+# 2. Backend: all tests (architecture, module tests, the spec writer), Enforcer; then the spec diff.
+backend:
+	cd backend && ./mvnw -B -ntp verify
+	@test -z "$$(git diff --name-only -- backend/openapi.json; git ls-files --others --exclude-standard -- backend/openapi.json)" || \
+		{ git diff -- backend/openapi.json; echo "stale spec: commit backend/openapi.json and rerun npm run api"; exit 1; }
+
+# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks.
+dsw:
+	"$(DSW)/bin/check" .
+
+# Tauri bundle resources (desktop.md section 1): backend/target/{jre,app,app.aot} and, on macOS, natives.
+desktop-resources: desktop-jre desktop-aot
+
+# Jar, extract, jlink, natives. CI signs between this and desktop-aot (a changed jar drops the cache).
+desktop-jre:
+	cd frontend && npm ci && npm run build
+	cd backend && ./mvnw -B -ntp package -DskipTests
+	cd backend/target && rm -rf app jre natives app.aot && java -Djarmode=tools -jar app.jar extract --destination app
+	cd backend/target && jlink --strip-debug --no-man-pages --no-header-files --output jre --add-modules \
+		"$$(jdeps --ignore-missing-deps --print-module-deps --multi-release 25 --class-path 'app/lib/*' app/app.jar),jdk.localedata,jdk.charsets$(JLINK_EXTRA)"
+	chmod -R u+w backend/target/jre  # jlink writes read-only files; tauri copies them on every build
+ifeq ($(UNAME),Darwin)
+	cd backend/target && mkdir -p natives && arch="$$(uname -m)" && \
+		jna="$$(ls app/lib/jna-[0-9]*.jar)" && sqlite="$$(ls app/lib/sqlite-jdbc-*.jar)" && \
+		jdir="darwin-$$( [ "$$arch" = arm64 ] && echo aarch64 || echo x86-64)" && \
+		sdir="org/sqlite/native/Mac/$$( [ "$$arch" = arm64 ] && echo aarch64 || echo x86_64)" && \
+		unzip -oj "$$jna" "com/sun/jna/$$jdir/libjnidispatch.jnilib" -d natives && \
+		unzip -oj "$$sqlite" "$$sdir/libsqlitejdbc.dylib" -d natives && \
+		zip -dq "$$jna" 'com/sun/jna/darwin*' && zip -dq "$$sqlite" 'org/sqlite/native/Mac/*'
+endif
+
+# AOT training run (desktop.md section 2 step 10): the jlinked JRE, the launch classpath, a throwaway data dir.
+desktop-aot:
+	cd backend/target && tmp="$$(mktemp -d)" && \
+		APP_LAUNCH_TOKEN=train APP_DATA_DIR="$$tmp" APP_LOG_DIR="$$tmp" \
+		jre/bin/java -XX:AOTCacheOutput=app.aot $(JVM_FLAGS) -Dspring.context.exit=onRefresh \
+		-cp app/app.jar $(MAIN) --server.port=0; rc=$$?; rm -rf "$$tmp"; exit $$rc

@@ -1,0 +1,61 @@
+import {
+  HttpErrorResponse,
+  HttpHeaders,
+  HttpRequest,
+  type HttpEvent,
+} from "@angular/common/http";
+import { TestBed } from "@angular/core/testing";
+import { Router } from "@angular/router";
+import { firstValueFrom, throwError, type Observable } from "rxjs";
+import { AppError } from "../shared/util/app-error";
+import { errorInterceptor } from "./error.interceptor";
+
+// TestBed only supplies the injector; the interceptor runs as a plain function with a fake `next`.
+async function failWith(error: HttpErrorResponse): Promise<{
+  caught: AppError;
+  navigateByUrl: ReturnType<typeof vi.fn>;
+}> {
+  const navigateByUrl = vi.fn();
+  TestBed.configureTestingModule({
+    providers: [{ provide: Router, useValue: { navigateByUrl } }],
+  });
+  const next = (): Observable<HttpEvent<unknown>> => throwError(() => error);
+  const caught = await TestBed.runInInjectionContext(() =>
+    firstValueFrom(errorInterceptor(new HttpRequest("GET", "/api/x"), next)),
+  ).catch((e: unknown) => e as AppError);
+  return { caught: caught as AppError, navigateByUrl };
+}
+
+describe("errorInterceptor", () => {
+  it("sends a 401 (wrong launch token) to the restart page", async () => {
+    const { caught, navigateByUrl } = await failWith(
+      new HttpErrorResponse({ status: 401, error: {} }),
+    );
+    expect(caught.status).toBe(401);
+    expect(navigateByUrl).toHaveBeenCalledWith("/restart");
+  });
+
+  it("turns an HTTP error into an AppError", async () => {
+    const { caught, navigateByUrl } = await failWith(
+      new HttpErrorResponse({
+        status: 404,
+        error: { code: "not_found", detail: "Missing" },
+      }),
+    );
+    expect(caught).toBeInstanceOf(AppError);
+    expect(caught.code).toBe("not_found");
+    expect(navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it("keeps the code of a Blob error body and reads Retry-After", async () => {
+    const { caught } = await failWith(
+      new HttpErrorResponse({
+        status: 503,
+        headers: new HttpHeaders({ "Retry-After": "30" }),
+        error: new Blob([JSON.stringify({ code: "demo.throttled" })]),
+      }),
+    );
+    expect(caught.code).toBe("demo.throttled");
+    expect(caught.retryAfterSeconds).toBe(30);
+  });
+});

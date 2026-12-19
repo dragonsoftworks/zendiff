@@ -1,0 +1,16 @@
+# Working docs (not committed)
+.wip/
+CLAUDE.local.md
+
+# Build output and local data (desktop.md section 7).
+.data/
+backend/target/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+src-tauri/target/
+src-tauri/gen/
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,80 @@
+# One file, no production profile (desktop.md section 4). APP_DATA_DIR and APP_LOG_DIR come from Tauri.
+app:
+  tenancy:
+    enabled: false
+server:
+  address: 127.0.0.1
+  port: 0
+  forward-headers-strategy: none
+  compression:
+    enabled: false
+  tomcat:
+    connection-timeout: 5s
+    keep-alive-timeout: 10s
+spring:
+  main:
+    banner-mode: off # stdout carries only APP_READY
+  application:
+    name: zendiff
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 2s # 2 s + 2 s below stay under Tauri's 5 s stop timeout
+  task:
+    execution:
+      shutdown:
+        await-termination: true
+        await-termination-period: 2s
+  datasource:
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:${APP_DATA_DIR}/zendiff.db?journal_mode=WAL&busy_timeout=5000&foreign_keys=true&synchronous=NORMAL
+    hikari:
+      maximum-pool-size: 1
+      minimum-idle: 1
+      connection-timeout: 3000 # ms: 3 s, fail fast
+      max-lifetime: 0
+  jackson:
+    default-property-inclusion: non_null # a @Nullable field is absent, matching the generated "x?: T"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.community.dialect.SQLiteDialect
+        default_batch_fetch_size: 100
+        type:
+          preferred_uuid_jdbc_type: CHAR
+  flyway:
+    out-of-order: false
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: true
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+springdoc:
+  api-docs:
+    enabled: false
+    version: openapi_3_0
+  swagger-ui:
+    enabled: false
+  model-converters:
+    java-nullable-property-customizer:
+      enabled: true # marks @Nullable fields nullable: true; OpenApiConfig sets required
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
+logging:
+  console:
+    enabled: false
+  file:
+    name: ${APP_LOG_DIR}/app.log
+  structured:
+    format:
+      file: ecs
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      total-size-cap: 70MB

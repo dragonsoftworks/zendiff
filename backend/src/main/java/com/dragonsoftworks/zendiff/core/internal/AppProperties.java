@@ -1,0 +1,11 @@
+package com.dragonsoftworks.zendiff.core.internal;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * {@code app.*}; {@code launchToken} binds {@code APP_LAUNCH_TOKEN}, set only by the dev loop, the
+ * AOT training run and tests (desktop.md section 2 step 3).
+ */
+@ConfigurationProperties("app")
+public record AppProperties(@Nullable String launchToken) {}

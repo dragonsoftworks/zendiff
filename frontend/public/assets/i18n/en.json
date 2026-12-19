@@ -1,0 +1,21 @@
+{
+  "locale": "en",
+  "translations": {
+    "error.edit.conflict": "Changed by someone else, reload.",
+    "error.network.unreachable": "The local backend is not reachable.",
+    "error.retryAfter": "Try again in {$INTERPOLATION} s.",
+    "error.validation.not-blank": "This field is required.",
+    "error.validation.not-null": "This field is required.",
+    "error.validation.size": "The length is not allowed.",
+    "restart.body": "The app lost its connection to its engine. Close it and open it again.",
+    "restart.title": "Please restart the app",
+    "settings.broken": "set, not working",
+    "settings.complete": "Setup is complete.",
+    "settings.empty": "Nothing to configure yet.",
+    "settings.incomplete": "Some required settings are missing.",
+    "settings.loading": "Loading…",
+    "settings.notSet": "not set",
+    "settings.title": "Settings",
+    "settings.works": "works"
+  }
+}

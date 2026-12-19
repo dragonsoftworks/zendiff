@@ -1,0 +1,48 @@
+{
+  "name": "zendiff",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve --proxy-config proxy.conf.json",
+    "build": "ng build",
+    "test": "ng test --watch=false",
+    "i18n": "ng extract-i18n --format json --output-path .angular/i18n && node dsw.i18n-check.mjs",
+    "lint": "eslint . && prettier --check . && node dsw.spec-exists.mjs",
+    "api": "openapi-generator-cli generate -i ../backend/openapi.json -g typescript-angular -o src/app/api --additional-properties=ngVersion=22.0.0,providedIn=root,enumPropertyNaming=original,stringEnums=true,supportsES6=true"
+  },
+  "dependencies": {
+    "@angular/cdk": "22.3.4",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/localize": "22.3.4",
+    "@angular/material": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+    "@openapitools/openapi-generator-cli": "2.44.1",
+    "@vitest/eslint-plugin": "1.6.28",
+    "angular-eslint": "22.8.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-boundaries": "7.4.5",
+    "jscpd": "5.4.4",
+    "jsdom": "31.3.0",
+    "prettier": "3.8.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2"
+  }
+}

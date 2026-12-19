@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["maven", "maven-wrapper", "npm", "cargo", "github-actions"],
+  "rangeStrategy": "pin",
+  "packageRules": [
+    {
+      "matchManagers": ["maven", "maven-wrapper", "npm", "cargo", "github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "minor and patch"
+    }
+  ]
+}
