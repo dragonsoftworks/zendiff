@@ -17,6 +17,7 @@ import {
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
+import type { MatAutocompleteTrigger } from "@angular/material/autocomplete";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -152,6 +153,8 @@ export class ConnectionFormPage {
     filterProjects(this.projects(), this.values().project ?? ""),
   );
   protected readonly projectsFailedHint = $localize`:@@connections.form.project.failed:Couldn't list projects; type the name.`;
+  protected readonly projectsLoading = signal(false);
+  protected readonly projectsToggleLabel = $localize`:@@connections.form.project.toggle:Show projects`;
   private projectsRequest = 0;
   private listedFor: string | undefined;
 
@@ -217,7 +220,7 @@ export class ConnectionFormPage {
    * What to ask the backend once the server and token are filled in: the typed token, or in edit
    * mode with the token left blank the saved connection's, while the server is unchanged.
    */
-  private readonly listing = computed<ProjectListRequest | undefined>(() => {
+  protected readonly listing = computed<ProjectListRequest | undefined>(() => {
     const { providerKind, serverUrl = "", token = "" } = this.values();
     if (!providerKind || !this.usesToken()) return undefined;
     if (!parseServerUrl(serverUrl)) return undefined;
@@ -249,6 +252,15 @@ export class ConnectionFormPage {
     );
     onCleanup(() => clearTimeout(timer));
   });
+
+  /** Opens the list on focus when there is something to pick and nothing typed yet. */
+  protected openProjectsIfBlank(trigger: MatAutocompleteTrigger): void {
+    if (
+      this.projects().length > 0 &&
+      (this.values().project ?? "").trim() === ""
+    )
+      trigger.openPanel();
+  }
 
   protected message(name: FormField): string {
     return fieldMessage(name, this.form.controls[name].errors);
@@ -357,6 +369,7 @@ export class ConnectionFormPage {
     if (key === this.listedFor) return;
     this.listedFor = key;
     const current = ++this.projectsRequest;
+    this.projectsLoading.set(true);
     try {
       const projects = await this.facade.projects(request);
       if (current !== this.projectsRequest) return;
@@ -370,6 +383,8 @@ export class ConnectionFormPage {
       if (current !== this.projectsRequest) return;
       this.projects.set([]);
       this.projectsFailed.set(true);
+    } finally {
+      if (current === this.projectsRequest) this.projectsLoading.set(false);
     }
   }
 

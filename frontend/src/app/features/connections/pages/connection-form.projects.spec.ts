@@ -171,7 +171,6 @@ describe("ConnectionFormPage project picker failure", () => {
     const s = await setup({
       projects: () => Promise.reject(new Error("unreachable")),
     });
-    expect(fieldText(s.el, "cf-project", "mat-hint")).toBe("");
     await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
     expect(fieldText(s.el, "cf-project", "mat-hint")).toBe(
       "Couldn't list projects; type the name.",
@@ -243,5 +242,62 @@ describe("ConnectionFormPage project picker when editing", () => {
     });
     await fill(s, {});
     expect(project(s.el).value).toBe("Core");
+  });
+});
+
+describe("ConnectionFormPage project picker hints and chevron", () => {
+  const hint = (s: Awaited<ReturnType<typeof setup>>) =>
+    fieldText(s.el, "cf-project", "mat-hint");
+
+  it("tells what to enter before the server and token are filled", async () => {
+    const s = await setup();
+    expect(hint(s)).toBe(
+      "Enter the server and token to pick from your projects.",
+    );
+    expect(s.el.querySelector(".project-toggle")).toBeNull();
+  });
+
+  it("says it is listing while the request runs", async () => {
+    let resolve: (p: ProjectResponse[]) => void = () => undefined;
+    const s = await setup({
+      projects: () => new Promise((r) => (resolve = r)),
+    });
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    expect(hint(s)).toBe("Listing projects…");
+    resolve(PROJECTS);
+    await settleForm(s.fixture);
+    expect(hint(s)).toBe("Pick a project, or type its name.");
+  });
+
+  it("invites picking once the projects are loaded", async () => {
+    const s = await setup();
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    expect(hint(s)).toBe("Pick a project, or type its name.");
+  });
+
+  it("keeps the failure hint when listing fails", async () => {
+    const s = await setup({
+      projects: () => Promise.reject(new Error("down")),
+    });
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    expect(hint(s)).toBe("Couldn't list projects; type the name.");
+    expect(s.el.querySelector(".project-toggle")).toBeNull();
+  });
+
+  it("opens the panel from the chevron", async () => {
+    const s = await setup();
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    expect(document.querySelector("mat-option")).toBeNull();
+    (s.el.querySelector(".project-toggle") as HTMLButtonElement).click();
+    await settleForm(s.fixture);
+    expect(document.querySelectorAll("mat-option")).toHaveLength(3);
+  });
+
+  it("opens the panel on focus while the field is blank", async () => {
+    const s = await setup();
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    project(s.el).dispatchEvent(new Event("focus"));
+    await settleForm(s.fixture);
+    expect(document.querySelectorAll("mat-option")).toHaveLength(3);
   });
 });

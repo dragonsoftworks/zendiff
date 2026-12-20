@@ -63,7 +63,21 @@
         autocomplete="off"
         spellcheck="false"
         [matAutocomplete]="projectList"
+        #projectTrigger="matAutocompleteTrigger"
+        (focus)="openProjectsIfBlank(projectTrigger)"
       />
+      @if (projects().length > 0) {
+      <button
+        mat-icon-button
+        matSuffix
+        type="button"
+        class="project-toggle"
+        [attr.aria-label]="projectsToggleLabel"
+        (click)="projectTrigger.openPanel()"
+      >
+        <svg appIcon name="chevron-down" [size]="18"></svg>
+      </button>
+      }
       <mat-autocomplete #projectList="matAutocomplete">
         @for (project of projectOptions(); track project.id) {
         <mat-option [value]="project.name">{{ project.name }}</mat-option>
@@ -71,6 +85,20 @@
       </mat-autocomplete>
       @if (projectsFailed()) {
       <mat-hint class="projects-failed">{{ projectsFailedHint }}</mat-hint>
+      } @else if (projectsLoading()) {
+      <mat-hint
+        class="projects-loading"
+        i18n="@@connections.form.project.loading"
+        >Listing projects…</mat-hint
+      >
+      } @else if (projects().length > 0) {
+      <mat-hint class="projects-loaded" i18n="@@connections.form.project.loaded"
+        >Pick a project, or type its name.</mat-hint
+      >
+      } @else if (listing() === undefined) {
+      <mat-hint class="projects-idle" i18n="@@connections.form.project.idle"
+        >Enter the server and token to pick from your projects.</mat-hint
+      >
       } @if (message(Field.Project); as text) {
       <mat-error>{{ text }}</mat-error>
       }
