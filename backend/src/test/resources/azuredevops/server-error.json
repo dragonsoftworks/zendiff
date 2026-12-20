@@ -1,0 +1,9 @@
+{
+  "$id": "1",
+  "innerException": null,
+  "message": "VS403463: The conditional access policy defined by your Azure Active Directory administrator has failed or the service is temporarily unavailable.",
+  "typeName": "Microsoft.VisualStudio.Services.Common.VssServiceException, Microsoft.VisualStudio.Services.Common",
+  "typeKey": "VssServiceException",
+  "errorCode": 0,
+  "eventId": 3000
+}

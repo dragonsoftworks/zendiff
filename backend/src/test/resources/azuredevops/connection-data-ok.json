@@ -1,0 +1,24 @@
+{
+  "authenticatedUser": {
+    "id": "11111111-2222-3333-4444-555555555555",
+    "descriptor": "Microsoft.IdentityModel.Claims.ClaimsIdentity;00000000-0000-0000-0000-000000000001\\reviewer@example.test",
+    "subjectDescriptor": "msa.ZTEyMzQ1Njc4OTBhYmNkZWY",
+    "providerDisplayName": "Alex Reviewer",
+    "customDisplayName": "Alex Reviewer",
+    "isActive": true,
+    "properties": {
+      "Account": {
+        "$type": "System.String",
+        "$value": "reviewer@example.test"
+      }
+    }
+  },
+  "authorizedUser": {
+    "id": "11111111-2222-3333-4444-555555555555",
+    "providerDisplayName": "Alex Reviewer",
+    "isActive": true
+  },
+  "instanceId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  "deploymentId": "ffffffff-1111-2222-3333-444444444444",
+  "deploymentType": "hosted"
+}

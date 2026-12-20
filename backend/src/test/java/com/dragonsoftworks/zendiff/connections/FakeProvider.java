@@ -3,8 +3,11 @@ package com.dragonsoftworks.zendiff.connections;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -14,6 +17,8 @@ class FakeProvider implements PullRequestProvider {
     final AtomicReference<Outcome> outcome = new AtomicReference<>(Outcome.OK);
     final AtomicReference<String> lastSecret = new AtomicReference<>();
     final AtomicInteger calls = new AtomicInteger();
+    final AtomicReference<List<PullRequestSummary>> pullRequests = new AtomicReference<>(List.of());
+    final AtomicReference<String> currentUserId = new AtomicReference<>("fake-user");
 
     @Override
     public String kind() {
@@ -30,5 +35,27 @@ class FakeProvider implements PullRequestProvider {
         calls.incrementAndGet();
         lastSecret.set(secret);
         return new ConnectionCheck(outcome.get(), "fake");
+    }
+
+    @Override
+    public List<PullRequestSummary> openPullRequests(ConnectionTarget target, String secret) {
+        calls.incrementAndGet();
+        lastSecret.set(secret);
+        Outcome current = outcome.get();
+        if (current != Outcome.OK) {
+            throw new ProviderFailure(current, "fake");
+        }
+        return pullRequests.get();
+    }
+
+    @Override
+    public String currentUserId(ConnectionTarget target, String secret) {
+        calls.incrementAndGet();
+        lastSecret.set(secret);
+        Outcome current = outcome.get();
+        if (current != Outcome.OK) {
+            throw new ProviderFailure(current, "fake");
+        }
+        return currentUserId.get();
     }
 }

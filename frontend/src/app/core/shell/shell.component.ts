@@ -12,16 +12,16 @@ import {
   LucidePlug,
   LucideMoon,
   LucideRefreshCw,
-  LucideSettings,
   LucideSun,
 } from "@lucide/angular";
 import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { RouterLink, RouterOutlet } from "@angular/router";
+import { RouterOutlet } from "@angular/router";
 import { FooterStatus } from "./footer-status";
 import { ShortcutHints } from "./shortcut-hints";
 import { CLOCK, SyncStatus } from "./sync-status";
 import { Theme } from "./theme";
+import { TopBar } from "./top-bar";
 
 /** How often the relative sync time is recomputed. */
 const TICK_MS = 30_000;
@@ -33,22 +33,22 @@ const TICK_MS = 30_000;
     LucidePlug,
     LucideMoon,
     LucideRefreshCw,
-    LucideSettings,
     LucideSun,
     MatButtonModule,
     MatTooltipModule,
-    RouterLink,
     RouterOutlet,
   ],
   template: `
     <header class="topbar">
       <strong class="logo" i18n="@@shell.logo">ZenDiff</strong>
-      <span class="connection">
-        <svg lucidePlug [size]="16"></svg>
-        <span i18n="@@shell.connection">Demo connection</span>
-      </span>
+      @if (!topBar.bare()) {
+        <span class="connection">
+          <svg lucidePlug [size]="16"></svg>
+          <span i18n="@@shell.connection">Demo connection</span>
+        </span>
+      }
       <span class="spacer"></span>
-      @if (sync.available()) {
+      @if (!topBar.bare() && sync.available()) {
         <span class="synced">{{ syncText() }}</span>
         <button
           mat-icon-button
@@ -79,17 +79,6 @@ const TICK_MS = 30_000;
           <svg lucideSun [size]="18"></svg>
         }
       </button>
-      <a
-        mat-icon-button
-        class="settings"
-        routerLink="/settings"
-        i18n-aria-label="@@shell.settings"
-        aria-label="Settings"
-        i18n-matTooltip="@@shell.settings.tip"
-        matTooltip="Settings"
-      >
-        <svg lucideSettings [size]="18"></svg>
-      </a>
     </header>
     <main><router-outlet /></main>
     <footer class="footer">
@@ -165,6 +154,7 @@ export class ShellComponent {
   protected readonly hints = inject(ShortcutHints);
   protected readonly sync = inject(SyncStatus);
   protected readonly theme = inject(Theme);
+  protected readonly topBar = inject(TopBar);
   private readonly clock = inject(CLOCK);
   private readonly locale = inject(LOCALE_ID);
   private readonly now = signal(this.clock());

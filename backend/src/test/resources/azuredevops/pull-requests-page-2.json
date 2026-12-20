@@ -1,0 +1,27 @@
+{
+  "value": [
+    {
+      "pullRequestId": 39,
+      "title": "Tidy theme tokens",
+      "status": "active",
+      "createdBy": {
+        "displayName": "Sam Maintainer",
+        "id": "55555555-6666-7777-8888-999999999999",
+        "uniqueName": "sam@example.test"
+      },
+      "creationDate": "2026-12-01T08:30:00.5Z",
+      "sourceRefName": "refs/heads/chore/tokens",
+      "targetRefName": "refs/heads/main",
+      "repository": {
+        "id": "33333333-4444-5555-6666-777777777777",
+        "name": "sample repo",
+        "project": {
+          "id": "99999999-aaaa-bbbb-cccc-dddddddddddd",
+          "name": "Sample Project"
+        }
+      },
+      "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/39"
+    }
+  ],
+  "count": 1
+}

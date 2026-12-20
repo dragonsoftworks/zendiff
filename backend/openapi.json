@@ -253,6 +253,37 @@
         "tags" : [ "connections" ]
       }
     },
+    "/api/pull-requests" : {
+      "get" : {
+        "operationId" : "reviewList",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PullRequestResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
     "/api/settings/status" : {
       "get" : {
         "operationId" : "settingsStatus",
@@ -425,6 +456,44 @@
           }
         },
         "required" : [ "displayName", "kind" ]
+      },
+      "PullRequestResponse" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "draft" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "repo" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "author", "createdAt", "draft", "id", "mine", "repo", "source", "target", "title", "url" ]
       },
       "SettingStatusResponse" : {
         "type" : "object",

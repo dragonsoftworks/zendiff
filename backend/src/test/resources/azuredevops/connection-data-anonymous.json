@@ -1,0 +1,9 @@
+{
+  "authenticatedUser": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "providerDisplayName": "Anonymous",
+    "isActive": true
+  },
+  "instanceId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  "deploymentType": "hosted"
+}

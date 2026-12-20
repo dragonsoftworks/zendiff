@@ -1,0 +1,11 @@
+{
+  "value": [
+    {
+      "id": "33333333-4444-5555-6666-777777777777",
+      "name": "sample-repo",
+      "url": "https://dev.azure.com/sample-org/Sample%20Project/_apis/git/repositories/33333333-4444-5555-6666-777777777777",
+      "defaultBranch": "refs/heads/main"
+    }
+  ],
+  "count": 1
+}

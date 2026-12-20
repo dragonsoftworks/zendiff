@@ -1,0 +1,56 @@
+{
+  "value": [
+    {
+      "pullRequestId": 42,
+      "title": "Add inbox filtering",
+      "description": "Client-side fuzzy filtering across open PRs.",
+      "status": "active",
+      "isDraft": false,
+      "createdBy": {
+        "displayName": "Alex Reviewer",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "uniqueName": "reviewer@example.test"
+      },
+      "creationDate": "2026-12-10T09:15:30.1234567Z",
+      "sourceRefName": "refs/heads/feat/inbox-filter",
+      "targetRefName": "refs/heads/main",
+      "mergeStatus": "succeeded",
+      "repository": {
+        "id": "33333333-4444-5555-6666-777777777777",
+        "name": "sample repo",
+        "project": {
+          "id": "99999999-aaaa-bbbb-cccc-dddddddddddd",
+          "name": "Sample Project"
+        }
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/42"
+    },
+    {
+      "pullRequestId": 41,
+      "title": "Draft keyboard navigation",
+      "status": "active",
+      "isDraft": true,
+      "createdBy": {
+        "displayName": "Dana Developer",
+        "id": "22222222-3333-4444-5555-666666666666",
+        "uniqueName": "dana@example.test"
+      },
+      "creationDate": "2026-12-09T14:00:00Z",
+      "sourceRefName": "refs/heads/fix/keys",
+      "targetRefName": "refs/heads/develop",
+      "mergeStatus": "queued",
+      "repository": {
+        "id": "44444444-5555-6666-7777-888888888888",
+        "name": "api",
+        "project": {
+          "id": "99999999-aaaa-bbbb-cccc-dddddddddddd",
+          "name": "Sample Project"
+        }
+      },
+      "reviewers": [],
+      "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/44444444-5555-6666-7777-888888888888/pullRequests/41"
+    }
+  ],
+  "count": 2
+}

@@ -9,8 +9,6 @@
     "shell.refresh.tip": "Refresh",
     "shell.theme": "Toggle light and dark theme",
     "shell.theme.tip": "Toggle light and dark theme",
-    "shell.settings": "Settings",
-    "shell.settings.tip": "Settings",
     "shell.sync.pending": "Not synced yet",
     "shell.sync.now": "Synced just now",
     "shell.sync.ago": "Synced {$age}",
@@ -41,6 +39,13 @@
     "error.network.unreachable": "The local backend is not reachable.",
     "error.validation.not-blank": "This field is required.",
     "error.validation.not-null": "This field is required.",
-    "error.validation.size": "The length is not allowed."
+    "error.validation.size": "The length is not allowed.",
+    "connections.form.title.add": "Add connection",
+    "connections.welcome.word": "ZenDiff",
+    "connections.welcome.title": "Connect to your pull requests",
+    "connections.welcome.lead": " ZenDiff reads open pull requests from your code host. Add a connection to start. ",
+    "connections.welcome.add": " Add connection ",
+    "connections.welcome.keychain": " Your token stays in the system keychain. ",
+    "connections.welcome.hints": "Enter Add connection"
   }
 }

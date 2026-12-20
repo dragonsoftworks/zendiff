@@ -1,0 +1,9 @@
+{
+  "$id": "1",
+  "innerException": null,
+  "message": "Access Denied: The Personal Access Token used has expired or does not have permission for scope 'vso.code'.",
+  "typeName": "Microsoft.TeamFoundation.Framework.Server.UnauthorizedRequestException, Microsoft.TeamFoundation.Framework.Server",
+  "typeKey": "UnauthorizedRequestException",
+  "errorCode": 0,
+  "eventId": 3000
+}

@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadChildren: () => import("./features/settings/settings.routes"),
   },
   {
+    path: "",
+    canMatch: [firstRunGuard],
+    loadChildren: () => import("./features/connections/connections.routes"),
+  },
+  {
     path: "review",
     canMatch: [firstRunGuard],
     loadChildren: () => import("./features/review/review.routes"),

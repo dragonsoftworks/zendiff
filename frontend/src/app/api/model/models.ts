@@ -4,5 +4,6 @@ export * from './connectionCreateRequest';
 export * from './connectionResponse';
 export * from './connectionUpdateRequest';
 export * from './providerResponse';
+export * from './pullRequestResponse';
 export * from './settingStatusResponse';
 export * from './settingsStatusResponse';

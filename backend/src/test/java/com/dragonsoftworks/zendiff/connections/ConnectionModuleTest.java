@@ -131,6 +131,31 @@ class ConnectionModuleTest {
         var only = add("a");
         service.delete(only.id());
         assertThat(service.list()).isEmpty();
+        assertThat(service.active()).isEmpty();
+    }
+
+    @Test
+    void activeReturnsTargetProviderAndSecretWithoutLeakingInToString() {
+        var first = add("top-secret-1");
+        add("top-secret-2");
+
+        var active = service.active().orElseThrow();
+
+        assertThat(active.providerKind()).isEqualTo("fake");
+        assertThat(active.target().serverUrl()).isEqualTo(first.serverUrl());
+        assertThat(active.target().project()).isEqualTo("P");
+        assertThat(active.secret()).isEqualTo("top-secret-1");
+        assertThat(active.toString()).doesNotContain("top-secret-1");
+    }
+
+    @Test
+    void activeWithMissingSecretStillReturnsConnectionWithEmptySecret() {
+        var first = add("top-secret-1");
+        secrets.delete("connection." + first.id());
+
+        var active = service.active().orElseThrow();
+
+        assertThat(active.secret()).isEmpty();
     }
 
     @Test

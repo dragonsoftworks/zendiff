@@ -3,6 +3,7 @@ package com.dragonsoftworks.zendiff.connections;
 import com.dragonsoftworks.zendiff.connections.internal.ConnectionRepository;
 import com.dragonsoftworks.zendiff.connections.internal.SavedConnection;
 import com.dragonsoftworks.zendiff.core.SecretStore;
+import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,11 +37,18 @@ public class ConnectionService {
     /** The stored token of a connection, empty when none is stored. */
     public Optional<String> secretOf(UUID id) {
         find(id);
-        try {
-            return secrets.get(secretKey(id));
-        } catch (IllegalStateException e) {
-            throw ConnectionException.keychain(e);
-        }
+        return readSecret(id);
+    }
+
+    /** The active connection with its stored secret, empty when no connection is active. */
+    public Optional<ActiveConnection> active() {
+        return connections.findByActiveTrue().stream()
+                .findFirst()
+                .map(c ->
+                        new ActiveConnection(
+                                c.getProviderKind(),
+                                new ConnectionTarget(c.getServerUrl(), c.getProject()),
+                                readSecret(c.getId()).orElse("")));
     }
 
     @Transactional
@@ -133,6 +141,14 @@ public class ConnectionService {
 
     private SavedConnection find(UUID id) {
         return connections.findById(id).orElseThrow(ConnectionNotFound::new);
+    }
+
+    private Optional<String> readSecret(UUID id) {
+        try {
+            return secrets.get(secretKey(id));
+        } catch (IllegalStateException e) {
+            throw ConnectionException.keychain(e);
+        }
     }
 
     private void storeSecret(UUID id, String token) {

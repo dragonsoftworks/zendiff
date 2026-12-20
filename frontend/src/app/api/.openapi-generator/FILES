@@ -4,6 +4,7 @@ api.base.service.ts
 api.module.ts
 api/api.ts
 api/connections.service.ts
+api/review.service.ts
 api/settings.service.ts
 configuration.ts
 encoder.ts
@@ -16,6 +17,7 @@ model/connectionResponse.ts
 model/connectionUpdateRequest.ts
 model/models.ts
 model/providerResponse.ts
+model/pullRequestResponse.ts
 model/settingStatusResponse.ts
 model/settingsStatusResponse.ts
 param.ts
