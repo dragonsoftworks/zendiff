@@ -42,11 +42,11 @@ jobs:
     if: needs.token.outputs.present == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: dsw-guidelines
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: dragonsoftworks/dsw-guidelines
           token: ${{ secrets.DSW_GUIDELINES_TOKEN }}
@@ -54,18 +54,18 @@ jobs:
           persist-credentials: false
       - name: Install the preset files (gitignored, never committed)
         run: dsw-guidelines/bin/preset desktop .
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Cache Angular build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: frontend/.angular/cache
           key: angular-cache-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
@@ -90,19 +90,19 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Cache Angular build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: frontend/.angular/cache
           key: angular-cache-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
@@ -131,7 +131,7 @@ jobs:
       # cargo install compiles tauri-cli for minutes: cache the binary, keyed on its version.
       - name: Cache Tauri CLI
         id: tauri-cli
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/bin/cargo-tauri
@@ -162,7 +162,7 @@ jobs:
         if: runner.os != 'Linux'
         working-directory: backend
         run: ./mvnw -B -ntp test -Dgroups=keychain -DexcludedGroups=
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: bundle-${{ matrix.os }}
           path: |
@@ -179,16 +179,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
-      - name: Draft release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          (cd dist && sha256sum * > SHA256SUMS)
+          # Artifacts keep their bundle folders (dmg/, msi/, deb/, appimage/): flatten them first.
+          mkdir out && find dist -type f -exec mv {} out/ \;
+          (cd out && sha256sum * > SHA256SUMS)
           awk -v v="${TAG#v}" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
-          gh release create "$TAG" dist/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
+          gh release create "$TAG" out/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
