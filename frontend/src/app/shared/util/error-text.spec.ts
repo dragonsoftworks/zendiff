@@ -45,6 +45,35 @@ describe("errorText", () => {
       "Can't reach the provider right now.",
     );
   });
+});
+
+describe("errorText connections", () => {
+  it("translates connections error codes", () => {
+    expect(errorText("connections.unauthorized", "x")).toBe(
+      "The token was rejected. It may be mistyped, expired or revoked.",
+    );
+    expect(errorText("connections.forbidden", "x")).toBe(
+      "The token lacks the required permission scope.",
+    );
+    expect(errorText("connections.token-required", "x")).toBe(
+      "Enter the token.",
+    );
+    expect(errorText("connections.unknown-provider", "x")).toBe(
+      "Choose a supported provider.",
+    );
+    expect(errorText("connections.not-found", "x")).toBe(
+      "The connection or project was not found.",
+    );
+    expect(errorText("connections.throttled", "x")).toBe(
+      "Rate limited by provider.",
+    );
+    expect(errorText("connections.unavailable", "x")).toBe(
+      "Can't reach the server right now.",
+    );
+    expect(errorText("connections.keychain-unavailable", "x")).toBe(
+      "The system keychain is unavailable, and ZenDiff stores tokens only there.",
+    );
+  });
 
   it("falls back to the backend message for an unknown code", () => {
     expect(errorText("x.failed", "Failed.")).toBe("Failed.");

@@ -10,35 +10,50 @@ import { Router, RouterLink } from "@angular/router";
 import { LucidePencil } from "@lucide/angular";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
+import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { ConnectionsFacade } from "../data/connections.facade";
 
 /** Lists the saved connections; each row opens its edit page. */
 @Component({
   selector: "app-connections-page",
-  imports: [LucidePencil, MatButtonModule, RouterLink],
-  host: { "(document:keydown.escape)": "back()" },
+  imports: [ErrorMessageComponent, LucidePencil, MatButtonModule, RouterLink],
+  host: { "(document:keydown.escape)": "onEscape($event)" },
   template: `
     <section class="column">
       <h1 i18n="@@connections.list.title">Connections</h1>
-      <ul class="rows" role="list" (keydown)="onKey($event)">
-        @for (row of rows(); track row.id) {
-          <li class="row">
-            <span class="text">
-              <span class="name">{{ row.name }}</span>
-              <span class="detail">{{ row.detail }}</span>
-            </span>
-            <a
-              mat-icon-button
-              class="edit"
-              [routerLink]="['/connections', row.id]"
-              i18n-aria-label="@@connections.list.edit"
-              aria-label="Edit"
-            >
-              <svg lucidePencil [size]="18"></svg>
-            </a>
-          </li>
-        }
-      </ul>
+      @if (listError(); as error) {
+        <div class="error">
+          <app-error-message [error]="error" />
+        </div>
+      } @else if (loading() && rows().length === 0) {
+        <div class="rows skeleton" aria-busy="true">
+          @for (n of skeletonRows; track n) {
+            <div class="row skeleton-row">
+              <span class="bar bar-name"></span>
+              <span class="bar bar-detail"></span>
+            </div>
+          }
+        </div>
+      } @else {
+        <ul class="rows" role="list" (keydown)="onKey($event)">
+          @for (row of rows(); track row.id) {
+            <li class="row">
+              <span class="text">
+                <span class="name">{{ row.name }}</span>
+                <span class="detail">{{ row.detail }}</span>
+              </span>
+              <a
+                mat-icon-button
+                class="edit"
+                [routerLink]="['/connections', row.id]"
+                [attr.aria-label]="editLabel(row.name)"
+              >
+                <svg lucidePencil [size]="18"></svg>
+              </a>
+            </li>
+          }
+        </ul>
+      }
       <a
         mat-stroked-button
         class="add"
@@ -71,7 +86,33 @@ import { ConnectionsFacade } from "../data/connections.facade";
       gap: 8px;
       min-height: 52px;
       padding: 4px 8px 4px 12px;
-      border-radius: 8px;
+      border-radius: 2px;
+    }
+    .error {
+      margin-bottom: 16px;
+      padding: 8px 12px;
+      border: 1px solid var(--app-danger);
+      border-radius: 2px;
+    }
+    .skeleton-row {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 6px;
+    }
+    .skeleton-row:hover {
+      background: none;
+    }
+    .bar {
+      height: 10px;
+      border-radius: 2px;
+      background: var(--mat-sys-surface-container-highest);
+    }
+    .bar-name {
+      width: 40%;
+    }
+    .bar-detail {
+      width: 70%;
     }
     .row:hover,
     .row:focus-within {
@@ -110,7 +151,11 @@ import { ConnectionsFacade } from "../data/connections.facade";
 })
 export class ConnectionsPage {
   private readonly router = inject(Router);
-  protected readonly rows = inject(ConnectionsFacade).rows;
+  private readonly facade = inject(ConnectionsFacade);
+  protected readonly rows = this.facade.rows;
+  protected readonly loading = this.facade.loading;
+  protected readonly listError = this.facade.listError;
+  protected readonly skeletonRows = [1, 2, 3];
 
   constructor() {
     const hints = inject(ShortcutHints);
@@ -128,6 +173,17 @@ export class ConnectionsPage {
       hints.setHints(undefined);
       footer.setSource(undefined);
     });
+  }
+
+  protected editLabel(name: string): string {
+    return $localize`:@@connections.list.edit:Edit ${name}:name:`;
+  }
+
+  protected onEscape(event: Event): void {
+    if (event.defaultPrevented) {
+      return;
+    }
+    this.back();
   }
 
   protected back(): void {

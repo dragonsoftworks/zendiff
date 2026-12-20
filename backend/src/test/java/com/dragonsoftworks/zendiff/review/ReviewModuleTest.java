@@ -2,7 +2,7 @@ package com.dragonsoftworks.zendiff.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.dragonsoftworks.zendiff.connections.ActiveConnections;
+import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,11 +13,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @ApplicationModuleTest
 class ReviewModuleTest {
 
-    @MockitoBean private ActiveConnections connections;
+    @MockitoBean private ActiveConnectionService connections;
     @Autowired private ApplicationContext context;
 
     @Test
     void bootsAloneWithoutOtherModules() {
-        assertThat(context.getBeanProvider(ActiveConnections.class).getIfAvailable()).isNotNull();
+        assertThat(context.getBeanProvider(ActiveConnectionService.class).getIfAvailable())
+                .isNotNull();
     }
 }

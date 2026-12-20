@@ -9,5 +9,7 @@ import org.mapstruct.ReportingPolicy;
 @Mapper(unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface ConnectionMapper {
 
-    ConnectionResponse toResponse(SavedConnection connection, boolean secretSet);
+    ConnectionRow toRow(SavedConnection connection);
+
+    ConnectionResponse toResponse(ConnectionRow connection, boolean secretSet);
 }

@@ -1,3 +1,4 @@
+import { ProviderKind } from "../../../api/model/providerKind";
 import { ApplicationRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { of, throwError } from "rxjs";
@@ -8,7 +9,7 @@ import { ConnectionsFacade } from "./connections.facade";
 const base: ConnectionResponse = {
   id: "c1",
   name: "n",
-  providerKind: "azuredevops",
+  providerKind: ProviderKind.azure_devops,
   serverUrl: "https://dev.azure.com/o",
   project: "p",
   secretSet: true,
@@ -39,7 +40,7 @@ describe("ConnectionsFacade reload", () => {
     TestBed.tick();
     expect(connectionsList).toHaveBeenCalledTimes(1);
     await f.update("c1", {
-      providerKind: "azuredevops",
+      providerKind: ProviderKind.azure_devops,
       name: "n",
       serverUrl: base.serverUrl,
       project: "p",
@@ -71,7 +72,7 @@ describe("ConnectionsFacade mutations", () => {
       connectionsActivate: activate,
     });
     const result = await f.create({
-      providerKind: "azuredevops",
+      providerKind: ProviderKind.azure_devops,
       serverUrl: base.serverUrl,
       project: "p",
       token: "t",
@@ -87,7 +88,7 @@ describe("ConnectionsFacade mutations", () => {
       connectionsActivate: activate,
     });
     const result = await f.create({
-      providerKind: "azuredevops",
+      providerKind: ProviderKind.azure_devops,
       serverUrl: base.serverUrl,
       project: "p",
       token: "t",
@@ -105,7 +106,7 @@ describe("ConnectionsFacade update activation", () => {
       connectionsActivate: activate,
     });
     const result = await f.update("c1", {
-      providerKind: "azuredevops",
+      providerKind: ProviderKind.azure_devops,
       serverUrl: base.serverUrl,
       project: "p",
       version: 1,
@@ -121,7 +122,7 @@ describe("ConnectionsFacade update activation", () => {
       connectionsActivate: activate,
     });
     await f.update("c1", {
-      providerKind: "azuredevops",
+      providerKind: ProviderKind.azure_devops,
       serverUrl: base.serverUrl,
       project: "p",
       version: 1,
@@ -134,15 +135,15 @@ describe("ConnectionsFacade providers and errors", () => {
   it("lists the providers the backend ships", () => {
     const f = facade({
       connectionsProviders: () =>
-        of([{ kind: "azuredevops", displayName: "Azure DevOps" }]),
+        of([{ kind: ProviderKind.azure_devops, displayName: "Azure DevOps" }]),
     });
     TestBed.tick();
     expect(f.providers()).toEqual([
-      { kind: "azuredevops", displayName: "Azure DevOps" },
+      { kind: ProviderKind.azure_devops, displayName: "Azure DevOps" },
     ]);
   });
 
-  it("exposes empty rows and providers when resource calls fail", async () => {
+  it("exposes listError and providersError when resource calls fail", async () => {
     const f = facade({
       connectionsList: () => throwError(() => new Error("list failed")),
       connectionsProviders: () =>
@@ -152,6 +153,8 @@ describe("ConnectionsFacade providers and errors", () => {
     expect(f.rows()).toEqual([]);
     expect(f.providers()).toEqual([]);
     expect(f.loading()).toBe(false);
+    expect(f.listError()?.message).toBe("list failed");
+    expect(f.providersError()?.message).toBe("providers failed");
   });
 });
 

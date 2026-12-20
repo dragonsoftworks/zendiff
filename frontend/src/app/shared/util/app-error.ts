@@ -48,7 +48,7 @@ function fromHttp(error: HttpErrorResponse): AppError {
     return new AppError(
       0,
       "network.unreachable",
-      "The local backend is not reachable.",
+      errorText("network.unreachable", "The local backend is not reachable."),
     );
   if (isProblem(body)) {
     return new AppError(
@@ -69,10 +69,10 @@ function fromHttp(error: HttpErrorResponse): AppError {
 }
 
 function retryAfter(error: HttpErrorResponse): number | undefined {
-  const seconds = Number(error.headers.get("Retry-After"));
-  return Number.isFinite(seconds) && error.headers.has("Retry-After")
-    ? seconds
-    : undefined;
+  const raw = error.headers.get("Retry-After")?.trim();
+  if (!raw) return undefined;
+  const seconds = Number(raw);
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
 }
 
 interface Problem {

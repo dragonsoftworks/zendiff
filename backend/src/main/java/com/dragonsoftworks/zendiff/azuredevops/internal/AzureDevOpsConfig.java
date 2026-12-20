@@ -2,17 +2,27 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.support.RestClientHttpServiceGroupConfigurer;
+import org.springframework.web.service.registry.ImportHttpServices;
 
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 
 @Configuration
+@ImportHttpServices(group = AzureDevOpsTransport.GROUP, types = AzureDevOpsApi.class)
 class AzureDevOpsConfig {
 
     @Bean
-    AzureDevOpsClient azureDevOpsClient(JsonMapper json, Clock clock) {
-        AzureDevOpsHttp http = new AzureDevOpsHttp(AzureDevOpsHttp.defaultRestClient(), clock);
+    RestClientHttpServiceGroupConfigurer azureDevOpsGroupConfigurer() {
+        return groups ->
+                groups.filterByName(AzureDevOpsTransport.GROUP)
+                        .forEachClient((group, builder) -> AzureDevOpsTransport.configure(builder));
+    }
+
+    @Bean
+    AzureDevOpsClient azureDevOpsClient(AzureDevOpsApi api, JsonMapper json, Clock clock) {
+        AzureDevOpsHttp http = new AzureDevOpsHttp(api, clock);
         return new AzureDevOpsClient(
                 new AzureDevOpsConnectionProbe(http, json),
                 new AzureDevOpsPullRequestReader(http, json));

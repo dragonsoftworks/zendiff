@@ -1,11 +1,10 @@
 import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { firstValueFrom, of, throwError } from "rxjs";
+import { Subject, firstValueFrom, of, throwError } from "rxjs";
 import { ReviewService } from "../../../api";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { AppError } from "../../../shared/util/app-error";
 import {
-  ACTIVE_CONNECTION_SOURCE,
   PULL_REQUEST_SOURCE,
   ReviewFacade,
   TOKEN_REJECTED,
@@ -28,8 +27,17 @@ function pr(id: number, mine: boolean, now: number): PullRequest {
   };
 }
 
+function switcher(activeConnection: unknown = undefined) {
+  return {
+    activeId: signal("c1"),
+    activeName: signal("Acme"),
+    activeConnection: signal(activeConnection),
+    revision: signal(0),
+  };
+}
+
 describe("ReviewFacade errors", () => {
-  it("leaves rejectedConnection undefined when active connection lookup fails", async () => {
+  it("leaves rejectedConnection undefined when switcher has no active connection", async () => {
     TestBed.configureTestingModule({
       providers: [
         {
@@ -37,35 +45,37 @@ describe("ReviewFacade errors", () => {
           useValue: () =>
             throwError(() => new AppError(403, TOKEN_REJECTED, "rejected")),
         },
-        {
-          provide: ACTIVE_CONNECTION_SOURCE,
-          useValue: () => throwError(() => new Error("lookup failed")),
-        },
-        { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
+        { provide: ConnectionSwitcher, useValue: switcher(undefined) },
       ],
     });
     const f = TestBed.inject(ReviewFacade);
     await TestBed.inject(ApplicationRef).whenStable();
     expect(f.tokenRejected()).toBe(true);
     expect(f.rejectedConnection()).toBeUndefined();
+    expect(f.loadFailed()).toBe(true);
   });
 
-  it("clears error and rejectedConnection on the next successful load", async () => {
-    let fail = true;
+  it("clears error and rejectedConnection immediately on reload and on next success", async () => {
+    const pending = new Subject<PullRequest[]>();
+    let calls = 0;
     TestBed.configureTestingModule({
       providers: [
         {
           provide: PULL_REQUEST_SOURCE,
-          useValue: (now: number) =>
-            fail
-              ? throwError(() => new AppError(403, TOKEN_REJECTED, "rejected"))
-              : of([pr(5, true, now)]),
+          useValue: (now: number) => {
+            calls += 1;
+            if (calls === 1) {
+              return throwError(
+                () => new AppError(403, TOKEN_REJECTED, "rejected"),
+              );
+            }
+            return calls === 2 ? pending : of([pr(5, true, now)]);
+          },
         },
         {
-          provide: ACTIVE_CONNECTION_SOURCE,
-          useValue: () => of([{ id: "c1", name: "Acme", active: true }]),
+          provide: ConnectionSwitcher,
+          useValue: switcher({ id: "c1", name: "Acme", active: true }),
         },
-        { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
       ],
     });
     const f = TestBed.inject(ReviewFacade);
@@ -73,11 +83,39 @@ describe("ReviewFacade errors", () => {
     expect(f.error()?.code).toBe(TOKEN_REJECTED);
     expect(f.rejectedConnection()?.name).toBe("Acme");
 
-    fail = false;
-    f.refresh();
-    await TestBed.inject(ApplicationRef).whenStable();
+    f.reload();
+    TestBed.tick();
     expect(f.error()).toBeUndefined();
     expect(f.rejectedConnection()).toBeUndefined();
+    expect(f.initialLoading()).toBe(true);
+
+    pending.next([pr(5, true, 0)]);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(f.rows().map((r) => r.id)).toEqual([5]);
+  });
+});
+
+describe("ReviewFacade stale refresh", () => {
+  it("retains stale rows when refresh fails", async () => {
+    let fail = false;
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PULL_REQUEST_SOURCE,
+          useValue: (now: number) =>
+            fail
+              ? throwError(() => new AppError(502, "review.unavailable", "x"))
+              : of([pr(5, true, now)]),
+        },
+        { provide: ConnectionSwitcher, useValue: switcher() },
+      ],
+    });
+    const f = TestBed.inject(ReviewFacade);
+    await TestBed.inject(ApplicationRef).whenStable();
+    fail = true;
+    f.refresh();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(f.stale()).toBe(true);
     expect(f.rows().map((r) => r.id)).toEqual([5]);
   });
 });
@@ -132,7 +170,7 @@ describe("ReviewFacade defaults", () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: PULL_REQUEST_SOURCE, useValue: () => of([]) },
-        { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
+        { provide: ConnectionSwitcher, useValue: switcher() },
       ],
     });
     const f = TestBed.inject(ReviewFacade);

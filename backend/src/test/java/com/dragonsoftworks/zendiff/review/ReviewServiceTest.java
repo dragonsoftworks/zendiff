@@ -8,12 +8,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
-import com.dragonsoftworks.zendiff.connections.ActiveConnections;
+import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
 import com.dragonsoftworks.zendiff.core.AppException;
 import com.dragonsoftworks.zendiff.review.internal.PullRequestMapperImpl;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
@@ -29,17 +30,18 @@ class ReviewServiceTest {
 
     private static final ConnectionTarget TARGET =
             new ConnectionTarget("https://dev.azure.com/acme", "Web");
-    private static final ActiveConnection ACTIVE = new ActiveConnection("fake", TARGET, "pat-123");
+    private static final ActiveConnection ACTIVE =
+            new ActiveConnection(ProviderKind.AZURE_DEVOPS, TARGET, "pat-123");
 
     private final PullRequestProvider provider = mock(PullRequestProvider.class);
-    private final ActiveConnections connections = mock(ActiveConnections.class);
+    private final ActiveConnectionService connections = mock(ActiveConnectionService.class);
     private final ReviewService service =
             new ReviewService(List.of(provider), connections, new PullRequestMapperImpl());
 
     @Test
     void returnsMappedPullRequestsWithMineFlagIgnoringIdCase() {
         Instant created = Instant.parse("2026-12-10T09:15:30Z");
-        when(provider.kind()).thenReturn("fake");
+        when(provider.kind()).thenReturn(ProviderKind.AZURE_DEVOPS);
         when(connections.active()).thenReturn(Optional.of(ACTIVE));
         when(provider.currentUserId(TARGET, "pat-123")).thenReturn("User-ABC");
         when(provider.openPullRequests(TARGET, "pat-123"))
@@ -112,7 +114,8 @@ class ReviewServiceTest {
     @Test
     void throws403ReviewUnauthorizedWhenSecretIsMissing() {
         when(connections.active())
-                .thenReturn(Optional.of(new ActiveConnection("fake", TARGET, "")));
+                .thenReturn(
+                        Optional.of(new ActiveConnection(ProviderKind.AZURE_DEVOPS, TARGET, "")));
 
         assertThatThrownBy(service::openPullRequests)
                 .isInstanceOfSatisfying(
@@ -164,7 +167,7 @@ class ReviewServiceTest {
                                 ReviewUnavailable.class,
                                 HttpStatus.BAD_GATEWAY,
                                 "review.unavailable"));
-        when(provider.kind()).thenReturn("fake");
+        when(provider.kind()).thenReturn(ProviderKind.AZURE_DEVOPS);
         when(connections.active()).thenReturn(Optional.of(ACTIVE));
 
         for (Case c : cases) {
@@ -186,7 +189,7 @@ class ReviewServiceTest {
 
     @Test
     void throttledWithoutRetryAfterUsesFallbackDuration() {
-        when(provider.kind()).thenReturn("fake");
+        when(provider.kind()).thenReturn(ProviderKind.AZURE_DEVOPS);
         when(connections.active()).thenReturn(Optional.of(ACTIVE));
         doThrow(new ProviderFailure(Outcome.THROTTLED, "slow down", (Duration) null))
                 .when(provider)
@@ -203,10 +206,10 @@ class ReviewServiceTest {
 
     @Test
     void throws502ReviewUnavailableWhenProviderIsUnknown() {
-        when(provider.kind()).thenReturn("other");
+        var noProviders = new ReviewService(List.of(), connections, new PullRequestMapperImpl());
         when(connections.active()).thenReturn(Optional.of(ACTIVE));
 
-        assertThatThrownBy(service::openPullRequests)
+        assertThatThrownBy(noProviders::openPullRequests)
                 .isInstanceOfSatisfying(
                         ReviewUnavailable.class,
                         e -> {

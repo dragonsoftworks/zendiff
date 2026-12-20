@@ -2,9 +2,13 @@ package com.dragonsoftworks.zendiff.connections.internal;
 
 import static org.hibernate.annotations.UuidGenerator.Style.VERSION_7;
 
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -37,8 +41,9 @@ public class SavedConnection {
     @Column(name = "name", nullable = false)
     private String name;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "provider_kind", nullable = false)
-    private String providerKind;
+    private ProviderKind providerKind;
 
     @Column(name = "server_url", nullable = false)
     private String serverUrl;
@@ -61,12 +66,17 @@ public class SavedConnection {
     private Instant updatedAt;
 
     public SavedConnection(
-            String name, String providerKind, String serverUrl, String project, boolean active) {
+            String name,
+            ProviderKind providerKind,
+            String serverUrl,
+            String project,
+            boolean active) {
         this.active = active;
         update(name, providerKind, serverUrl, project);
     }
 
-    public final void update(String name, String providerKind, String serverUrl, String project) {
+    public final void update(
+            String name, ProviderKind providerKind, String serverUrl, String project) {
         this.name = name;
         this.providerKind = providerKind;
         this.serverUrl = serverUrl;

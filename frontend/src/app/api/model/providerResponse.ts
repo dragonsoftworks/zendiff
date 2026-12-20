@@ -7,10 +7,15 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { ProviderKind } from './providerKind';
+import { CredentialKind } from './credentialKind';
 
 
 export interface ProviderResponse { 
+    credentialKinds: Array<CredentialKind>;
     displayName: string;
-    kind: string;
+    kind: ProviderKind;
 }
+
+
 

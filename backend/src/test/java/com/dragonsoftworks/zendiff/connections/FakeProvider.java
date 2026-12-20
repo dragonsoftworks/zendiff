@@ -3,7 +3,9 @@ package com.dragonsoftworks.zendiff.connections;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
+import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
@@ -23,8 +25,13 @@ class FakeProvider implements PullRequestProvider {
     final AtomicReference<String> currentUserId = new AtomicReference<>("fake-user");
 
     @Override
-    public String kind() {
-        return "fake";
+    public ProviderKind kind() {
+        return ProviderKind.AZURE_DEVOPS;
+    }
+
+    @Override
+    public List<CredentialKind> credentialKinds() {
+        return List.of(CredentialKind.PERSONAL_ACCESS_TOKEN);
     }
 
     @Override

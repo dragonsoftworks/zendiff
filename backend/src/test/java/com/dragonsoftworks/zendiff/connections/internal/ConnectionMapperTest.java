@@ -3,6 +3,7 @@ package com.dragonsoftworks.zendiff.connections.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dragonsoftworks.zendiff.connections.ConnectionResponse;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 
 import org.junit.jupiter.api.Test;
 
@@ -16,12 +17,16 @@ class ConnectionMapperTest {
     void mapsEveryFieldAndTheSecretFlag() {
         SavedConnection saved =
                 new SavedConnection(
-                        "Work", "azuredevops", "https://dev.azure.com/acme", "Web", true);
+                        "Work",
+                        ProviderKind.AZURE_DEVOPS,
+                        "https://dev.azure.com/acme",
+                        "Web",
+                        true);
 
-        ConnectionResponse response = mapper.toResponse(saved, true);
+        ConnectionResponse response = mapper.toResponse(mapper.toRow(saved), true);
 
         assertThat(response.name()).isEqualTo("Work");
-        assertThat(response.providerKind()).isEqualTo("azuredevops");
+        assertThat(response.providerKind()).isEqualTo(ProviderKind.AZURE_DEVOPS);
         assertThat(response.serverUrl()).isEqualTo("https://dev.azure.com/acme");
         assertThat(response.project()).isEqualTo("Web");
         assertThat(response.active()).isTrue();

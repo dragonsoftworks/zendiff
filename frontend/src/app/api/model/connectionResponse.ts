@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { ProviderKind } from './providerKind';
 
 
 export interface ConnectionResponse { 
@@ -14,9 +15,11 @@ export interface ConnectionResponse {
     id: string;
     name: string;
     project: string;
-    providerKind: string;
+    providerKind: ProviderKind;
     secretSet: boolean;
     serverUrl: string;
     version: number;
 }
+
+
 

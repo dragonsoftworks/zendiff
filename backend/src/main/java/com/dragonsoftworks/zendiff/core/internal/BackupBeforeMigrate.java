@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -32,17 +33,37 @@ class BackupBeforeMigrate implements FlywayMigrationStrategy {
     }
 
     static void backup(Flyway flyway) {
+        Path temp = null;
         try (Connection c = flyway.getConfiguration().getDataSource().getConnection();
                 PreparedStatement s = c.prepareStatement("VACUUM INTO ?")) {
             Path target = backupPath(c.getMetaData().getURL());
-            Files.deleteIfExists(target);
-            s.setString(1, target.toString());
+            temp = target.resolveSibling(target.getFileName() + ".tmp");
+            Files.deleteIfExists(temp);
+            s.setString(1, temp.toString());
             s.execute();
+            Files.move(
+                    temp,
+                    target,
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
             log.info("Backed up the database to {}", target);
         } catch (SQLException e) {
             throw new IllegalStateException("Backup before migration failed", e);
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot delete the old backup", e);
+            throw new UncheckedIOException("Cannot replace the old backup", e);
+        } finally {
+            deleteQuietly(temp);
+        }
+    }
+
+    private static void deleteQuietly(Path file) {
+        if (file == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            log.warn("Cannot remove {}", file, e);
         }
     }
 

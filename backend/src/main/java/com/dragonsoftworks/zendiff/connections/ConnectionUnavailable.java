@@ -11,11 +11,12 @@ public class ConnectionUnavailable extends Unavailable {
         super(code, message);
     }
 
+    public ConnectionUnavailable(String code, String message, Throwable cause) {
+        super(code, message, cause);
+    }
+
     public static ConnectionUnavailable keychain(IllegalStateException cause) {
-        var e =
-                new ConnectionUnavailable(
-                        "connections.keychain-unavailable", "The system keychain is unavailable");
-        e.initCause(cause);
-        return e;
+        return new ConnectionUnavailable(
+                "connections.keychain-unavailable", "The system keychain is unavailable", cause);
     }
 }

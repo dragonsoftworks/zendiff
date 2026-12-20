@@ -35,6 +35,9 @@ public class ProviderFailure extends RuntimeException {
             @Nullable Duration retryAfter,
             @Nullable Throwable cause) {
         super(detail, cause);
+        if (outcome == null || outcome == Outcome.OK) {
+            throw new IllegalArgumentException("A failure needs a rejecting outcome");
+        }
         this.outcome = outcome;
         this.retryAfter = retryAfter;
     }

@@ -1,5 +1,6 @@
 package com.dragonsoftworks.zendiff.azuredevops.internal;
 
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTransport.StatusFailure;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
@@ -9,17 +10,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.ClientHttpResponse;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.web.client.RestClient;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.util.DefaultUriBuilderFactory;
+import org.springframework.web.util.UriBuilderFactory;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
-import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -30,6 +29,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Function;
 
 /**
  * Low-level HTTP transport and response classification for Azure DevOps REST calls. Never logs
@@ -39,31 +39,13 @@ import java.util.Optional;
 @RequiredArgsConstructor
 class AzureDevOpsHttp {
 
-    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
-    static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
     static final int MAX_BODY_BYTES = 256 * 1024;
     static final int MAX_LIST_BODY_BYTES = 4 * 1024 * 1024;
 
     private static final int HTML_SNIFF_CHARS = 64;
 
-    private final RestClient restClient;
+    private final AzureDevOpsApi api;
     private final Clock clock;
-
-    AzureDevOpsHttp(RestClient restClient) {
-        this(restClient, Clock.systemUTC());
-    }
-
-    static RestClient defaultRestClient() {
-        HttpClient httpClient = // NOPMD: owned by JdkClientHttpRequestFactory for the app lifetime
-                HttpClient.newBuilder()
-                        .connectTimeout(CONNECT_TIMEOUT)
-                        // Redirects on API calls lead to sign-in pages; never forward Basic auth.
-                        .followRedirects(HttpClient.Redirect.NEVER)
-                        .build();
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
-        factory.setReadTimeout(READ_TIMEOUT);
-        return RestClient.builder().requestFactory(factory).build();
-    }
 
     static ValidatedTarget requireValid(ConnectionTarget target, String secret) {
         ValidationResult validation = validate(target, secret);
@@ -83,7 +65,7 @@ class AzureDevOpsHttp {
         if (secret == null || secret.isBlank()) {
             return ValidationResult.fail(Outcome.UNAUTHORIZED, "missing token");
         }
-        String base = target.serverUrl().trim().replaceAll("/+$", "");
+        String base = target.serverUrl();
         Optional<URI> parsedBase = parseBaseUri(base);
         if (parsedBase.isEmpty()) {
             return ValidationResult.fail(Outcome.UNREACHABLE, "invalid server URL");
@@ -91,27 +73,19 @@ class AzureDevOpsHttp {
         return new ValidationResult(
                 new ValidatedTarget(
                         base,
-                        target.project().trim(),
+                        target.project(),
                         parsedBase.get().getHost(),
                         basicAuthHeader(secret)),
                 null);
     }
 
-    ProbeResult executeGet(
-            URI uri,
+    ProbeResult execute(
             ValidatedTarget target,
             String step,
             boolean projectMissingIs404,
-            int maxBodyBytes) {
+            Function<AzureDevOpsApi, ResponseEntity<byte[]>> call) {
         try {
-            RawResponse response =
-                    restClient
-                            .get()
-                            .uri(uri)
-                            .header(HttpHeaders.AUTHORIZATION, target.authHeader())
-                            .accept(MediaType.APPLICATION_JSON)
-                            .exchange((req, res) ->
-                                    readResponse(res.getStatusCode().value(), res, maxBodyBytes));
+            RawResponse response = fetch(call);
             Optional<ConnectionCheck> failure =
                     classify(response, step, projectMissingIs404, clock);
             failure.ifPresent(check ->
@@ -138,37 +112,49 @@ class AzureDevOpsHttp {
         }
     }
 
+    private RawResponse fetch(Function<AzureDevOpsApi, ResponseEntity<byte[]>> call) {
+        try {
+            ResponseEntity<byte[]> entity = call.apply(api);
+            byte[] bytes = entity.getBody() == null ? new byte[0] : entity.getBody();
+            return new RawResponse(
+                    entity.getStatusCode().value(),
+                    entity.getHeaders().getContentType(),
+                    new String(bytes, StandardCharsets.UTF_8),
+                    null);
+        } catch (StatusFailure failure) {
+            return new RawResponse(failure.status(), null, "", failure.retryAfter());
+        }
+    }
+
     static ProviderFailure toFailure(ConnectionCheck check) {
         return new ProviderFailure(check.outcome(), check.detail(), check.retryAfter());
     }
 
     static Optional<ConnectionCheck> classify(
-            RawResponse response, String step, boolean projectMissingIs404) {
-        return classify(response, step, projectMissingIs404, Clock.systemUTC());
-    }
-
-    static Optional<ConnectionCheck> classify(
             RawResponse response, String step, boolean projectMissingIs404, Clock clock) {
         int status = response.status();
-        if (status == 401 || status == 203 || (status >= 300 && status < 400)) {
+        HttpStatusCode code = HttpStatusCode.valueOf(status);
+        if (status == HttpStatus.UNAUTHORIZED.value()
+                || status == HttpStatus.NON_AUTHORITATIVE_INFORMATION.value()
+                || code.is3xxRedirection()) {
             return Optional.of(
                     new ConnectionCheck(Outcome.UNAUTHORIZED, "http " + status + " on " + step));
         }
-        if (status == 403) {
+        if (status == HttpStatus.FORBIDDEN.value()) {
             return Optional.of(new ConnectionCheck(Outcome.MISSING_SCOPE, "http 403 on " + step));
         }
-        if (status == 404) {
+        if (status == HttpStatus.NOT_FOUND.value()) {
             Outcome outcome = projectMissingIs404 ? Outcome.PROJECT_NOT_FOUND : Outcome.UNREACHABLE;
             return Optional.of(new ConnectionCheck(outcome, "http 404 on " + step));
         }
-        if (status == 429) {
+        if (status == HttpStatus.TOO_MANY_REQUESTS.value()) {
             return Optional.of(
                     new ConnectionCheck(
                             Outcome.THROTTLED,
                             "http 429 on " + step,
                             parseRetryAfter(response.retryAfter(), clock)));
         }
-        if (status < 200 || status >= 300) {
+        if (!code.is2xxSuccessful()) {
             return Optional.of(
                     new ConnectionCheck(Outcome.UNREACHABLE, "http " + status + " on " + step));
         }
@@ -208,17 +194,6 @@ class AzureDevOpsHttp {
         }
     }
 
-    private static RawResponse readResponse(
-            int status, ClientHttpResponse response, int maxBodyBytes) throws IOException {
-        MediaType contentType = response.getHeaders().getContentType();
-        String retryAfter = response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER);
-        try (InputStream body = response.getBody()) {
-            byte[] bytes = body.readNBytes(maxBodyBytes);
-            return new RawResponse(
-                    status, contentType, new String(bytes, StandardCharsets.UTF_8), retryAfter);
-        }
-    }
-
     private static boolean isHtml(MediaType contentType, String body) {
         if (contentType != null
                 && (MediaType.TEXT_HTML.isCompatibleWith(contentType)
@@ -239,8 +214,7 @@ class AzureDevOpsHttp {
             URI uri = URI.create(base);
             String scheme = uri.getScheme();
             String host = uri.getHost();
-            boolean validScheme =
-                    "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
+            boolean validScheme = "https".equalsIgnoreCase(scheme);
             return validScheme && host != null && !host.isBlank()
                     ? Optional.of(uri)
                     : Optional.empty();
@@ -255,7 +229,15 @@ class AzureDevOpsHttp {
                 + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
     }
 
-    record ValidatedTarget(String base, String project, String host, String authHeader) {}
+    record ValidatedTarget(String base, String project, String host, String authHeader) {
+        /** Base URL for the declarative client; path templates are appended and encoded. */
+        UriBuilderFactory uriFactory() {
+            DefaultUriBuilderFactory factory = new DefaultUriBuilderFactory(base);
+            // Leave literal template parts alone ("$top" stays), encode only expanded values.
+            factory.setEncodingMode(DefaultUriBuilderFactory.EncodingMode.VALUES_ONLY);
+            return factory;
+        }
+    }
 
     record ValidationResult(ValidatedTarget target, ConnectionCheck rejection) {
         static ValidationResult fail(Outcome outcome, String detail) {
@@ -264,7 +246,10 @@ class AzureDevOpsHttp {
     }
 
     record RawResponse(
-            int status, MediaType contentType, String body, @Nullable String retryAfter) {}
+            int status,
+            @Nullable MediaType contentType,
+            String body,
+            @Nullable String retryAfter) {}
 
     record ProbeResult(String body, ConnectionCheck rejection) {
         Optional<ConnectionCheck> failure() {

@@ -3,6 +3,8 @@ package com.dragonsoftworks.zendiff.azuredevops;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsClient;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
+import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
@@ -20,14 +22,18 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AzureDevOpsProvider implements PullRequestProvider {
 
-    static final String KIND = "azure-devops";
     static final String DISPLAY_NAME = "Azure DevOps";
 
     private final AzureDevOpsClient client;
 
     @Override
-    public String kind() {
-        return KIND;
+    public ProviderKind kind() {
+        return ProviderKind.AZURE_DEVOPS;
+    }
+
+    @Override
+    public List<CredentialKind> credentialKinds() {
+        return List.of(CredentialKind.PERSONAL_ACCESS_TOKEN);
     }
 
     @Override

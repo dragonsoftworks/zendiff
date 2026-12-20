@@ -6,16 +6,21 @@ import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { of } from "rxjs";
 import type { Mock } from "vitest";
+import { TopBar } from "../../../core/shell/top-bar";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionResponse } from "../data/connections.facade";
-import { ConnectionsFacade } from "../data/connections.facade";
+import {
+  ConnectionsFacade,
+  CredentialKind,
+  ProviderKind,
+} from "../data/connections.facade";
 import { ConnectionFormPage } from "./connection-form.page";
 
 const saved: ConnectionResponse = {
   id: "c1",
   name: "Contoso / Platform",
-  providerKind: "azuredevops",
+  providerKind: ProviderKind.azure_devops,
   serverUrl: "https://dev.azure.com/contoso",
   project: "Platform",
   secretSet: true,
@@ -48,11 +53,22 @@ async function settle(s: Setup): Promise<void> {
 }
 
 async function setup(
-  opts: { id?: string; focus?: string; others?: ConnectionResponse[] } = {},
+  opts: {
+    id?: string;
+    focus?: string;
+    others?: ConnectionResponse[];
+    list?: () => Promise<ConnectionResponse[]>;
+  } = {},
 ): Promise<Setup> {
   const facade = {
-    providers: signal([{ kind: "azuredevops", displayName: "Azure DevOps" }]),
-    list: vi.fn(() => Promise.resolve(opts.others ?? [saved])),
+    providers: signal([
+      {
+        kind: ProviderKind.azure_devops,
+        displayName: "Azure DevOps",
+        credentialKinds: [CredentialKind.PERSONAL_ACCESS_TOKEN],
+      },
+    ]),
+    list: vi.fn(opts.list ?? (() => Promise.resolve(opts.others ?? [saved]))),
     get: vi.fn(() => Promise.resolve(saved)),
     create: vi.fn(() => Promise.resolve(saved)),
   };
@@ -160,6 +176,60 @@ describe("ConnectionFormPage", () => {
   });
 });
 
+describe("ConnectionFormPage validation and top bar", () => {
+  it("rejects an http URL and names the project and token when empty", async () => {
+    const s = await setup();
+    typeIn(s.el, "#cf-url", "http://dev.azure.com/contoso");
+    await submit(s);
+    expect(errorOf(s.el, "cf-url")).toBe(
+      "Enter a full URL starting with https://",
+    );
+    expect(errorOf(s.el, "cf-project")).toBe("Enter the project");
+    expect(errorOf(s.el, "cf-token")).toBe("Enter the token");
+  });
+
+  it("shows a server error on the name field", async () => {
+    const s = await setup();
+    s.facade.create.mockRejectedValue(problem("validation", "name", 400));
+    fill(s.el);
+    await submit(s);
+    expect(errorOf(s.el, "cf-name")).toBe("server says validation");
+  });
+
+  it("renders banners through app-error-message", async () => {
+    const s = await setup();
+    s.facade.create.mockRejectedValue(
+      problem("connections.keychain-unavailable", undefined, 502),
+    );
+    fill(s.el);
+    await submit(s);
+    expect(
+      s.el.querySelector(".banner app-error-message p")?.textContent,
+    ).toContain("keychain is unavailable");
+  });
+
+  it("starts the top bar bare before the list answers on Add", async () => {
+    let answer: (v: ConnectionResponse[]) => void = () => undefined;
+    const pending = new Promise<ConnectionResponse[]>((r) => (answer = r));
+    const s = await setup({ list: () => pending });
+    const bar = TestBed.inject(TopBar);
+    expect(bar.bare()).toBe(true);
+    answer([saved]);
+    await settle(s);
+    expect(bar.bare()).toBe(false);
+  });
+
+  it("keeps the top bar when the list fails", async () => {
+    const bar = () => TestBed.inject(TopBar);
+    const s = await setup({
+      id: "c1",
+      list: () => Promise.reject(new Error("x")),
+    });
+    expect(bar().bare()).toBe(false);
+    expect(s.el.querySelector("app-error-message")).toBeNull();
+  });
+});
+
 describe("ConnectionFormPage errors", () => {
   it.each([
     {
@@ -217,21 +287,21 @@ describe("ConnectionFormPage banners and submit", () => {
       problem("connections.throttled", undefined, 503, 30),
     );
     await submit(s);
-    expect(s.el.querySelector(".banner")?.textContent).toBe(
+    expect(s.el.querySelector(".banner")?.textContent?.trim()).toBe(
       "dev.azure.com is rate limiting requests. Try again in 30 s.",
     );
     s.facade.create.mockRejectedValueOnce(
       problem("connections.unavailable", undefined, 502),
     );
     await submit(s);
-    expect(s.el.querySelector(".banner")?.textContent).toBe(
+    expect(s.el.querySelector(".banner")?.textContent?.trim()).toBe(
       "Can't reach dev.azure.com. Check the URL, your network or proxy.",
     );
     s.facade.create.mockRejectedValueOnce(
       problem("connections.keychain-unavailable", undefined, 502),
     );
     await submit(s);
-    expect(s.el.querySelector(".banner")?.textContent).toBe(
+    expect(s.el.querySelector(".banner")?.textContent?.trim()).toBe(
       "The system keychain is unavailable, and ZenDiff stores tokens only there.",
     );
     expect(s.el.querySelector("mat-error")).toBeNull();
@@ -252,7 +322,7 @@ describe("ConnectionFormPage banners and submit", () => {
     finish(saved);
     await settle(s);
     expect(s.facade.create).toHaveBeenCalledWith({
-      providerKind: "azuredevops",
+      providerKind: ProviderKind.azure_devops,
       serverUrl: "https://dev.azure.com/contoso",
       project: "Platform",
       token: "secret",

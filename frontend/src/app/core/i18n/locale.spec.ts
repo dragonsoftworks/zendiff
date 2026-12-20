@@ -17,14 +17,20 @@ describe("loadMessages", () => {
     vi.unstubAllGlobals();
   });
 
-  it("fetches the locale file and applies its translations", async () => {
+  it("fetches the locale file from the app root and applies its translations", async () => {
     const file = { translations: { "fake.id": "Fake text" } };
     const fetchStub = vi
       .fn()
-      .mockResolvedValue({ json: () => Promise.resolve(file) });
+      .mockResolvedValue({ ok: true, json: () => Promise.resolve(file) });
     vi.stubGlobal("fetch", fetchStub);
     await loadMessages("xx");
-    expect(fetchStub).toHaveBeenCalledWith("assets/i18n/xx.json");
+    expect(fetchStub).toHaveBeenCalledWith("/assets/i18n/xx.json");
     expect($localize`:@@fake.id:Source`).toBe("Fake text");
+  });
+
+  it("throws when the locale file responds with a non-OK status", async () => {
+    const fetchStub = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+    vi.stubGlobal("fetch", fetchStub);
+    await expect(loadMessages("xx")).rejects.toThrow("HTTP 404");
   });
 });

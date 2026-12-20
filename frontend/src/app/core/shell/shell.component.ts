@@ -22,7 +22,7 @@ import { ConnectionSwitcher } from "./connection-switcher";
 import type { SwitcherItem } from "./connection-switcher";
 import { FooterStatus } from "./footer-status";
 import { ShortcutHints } from "./shortcut-hints";
-import { SyncIndicator } from "./sync-indicator";
+import { SyncIndicator } from "./sync-indicator.component";
 import { SyncStatus } from "./sync-status";
 import { Theme } from "./theme";
 import { TopBar } from "./top-bar";
@@ -60,6 +60,7 @@ import { TopBar } from "./top-bar";
             type="button"
             class="connection"
             [matMenuTriggerFor]="connectionMenu"
+            [attr.aria-label]="switcher.activeName() || connectionLabel"
           >
             <svg lucidePlug [size]="16"></svg>
             <span class="name">{{ switcher.activeName() }}</span>
@@ -114,7 +115,7 @@ import { TopBar } from "./top-bar";
         }
       </button>
     </header>
-    @if (switchError(); as error) {
+    @if (switchError() ?? switcher.error(); as error) {
       <div class="switch-error">
         <app-error-message [error]="error" />
       </div>
@@ -202,6 +203,7 @@ export class ShellComponent {
   protected readonly topBar = inject(TopBar);
   protected readonly switcher = inject(ConnectionSwitcher);
   protected readonly switchError = signal<AppError | undefined>(undefined);
+  protected readonly connectionLabel = $localize`:@@shell.connection.menu:Connections`;
 
   protected async pick(item: SwitcherItem): Promise<void> {
     if (item.active) {

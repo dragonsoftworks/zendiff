@@ -1,11 +1,31 @@
 import uFuzzy from "@leeoniya/ufuzzy";
-import { formatRelativeTime } from "../../../shared/util/relative-time";
+import { formatCompactAge } from "../../../shared/util/relative-time";
 
 /** Quick filter of the inbox list. */
 export enum QuickFilter {
   All = "all",
   Mine = "mine",
 }
+
+export interface QuickFilterDef {
+  readonly id: QuickFilter;
+  readonly label: () => string;
+  readonly predicate: (pr: PullRequest) => boolean;
+}
+
+/** Named predicates driving the inbox quick-filter control and counts. */
+export const QUICK_FILTERS: readonly QuickFilterDef[] = [
+  {
+    id: QuickFilter.All,
+    label: () => $localize`:@@review.quick.all.label:All`,
+    predicate: () => true,
+  },
+  {
+    id: QuickFilter.Mine,
+    label: () => $localize`:@@review.quick.mine.label:Created by me`,
+    predicate: (pr) => pr.mine,
+  },
+];
 
 export interface PullRequest {
   readonly id: number;
@@ -88,11 +108,11 @@ export function filterPullRequests(
   return pick(prs, ranked);
 }
 
-/** Age of an ISO instant, in the largest whole unit, as a negative relative value ("5 minutes ago"). */
+/** Compact age of an ISO instant (`0m`, `5m`, `2h`, `3d`). */
 export function ageLabel(
   updatedAt: string,
   now: number,
   locale: string,
 ): string {
-  return formatRelativeTime(Date.parse(updatedAt), now, locale);
+  return formatCompactAge(Date.parse(updatedAt), now, locale);
 }

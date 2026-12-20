@@ -5,6 +5,8 @@ import com.github.javakeyring.BackendNotSupportedException;
 import com.github.javakeyring.Keyring;
 import com.github.javakeyring.PasswordAccessException;
 
+import jakarta.annotation.PreDestroy;
+
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Component;
@@ -12,6 +14,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Function;
 
 /** SecretStore over the OS keychain through java-keyring (desktop.md section 5). */
 @Slf4j
@@ -20,9 +23,19 @@ class KeyringSecretStore implements SecretStore {
 
     static final String SERVICE = "zendiff";
 
-    /** java-keyring has no error type for a missing entry; these are its backends' messages. */
-    private static final List<String> NOT_FOUND_MARKERS =
-            List.of("not found", "no stored credentials", "could not be found");
+    private Keyring keyring;
+
+    /**
+     * java-keyring has no error type for a missing entry. These are the exact messages its backends
+     * throw for "no such entry" (Windows, KWallet, Secret Service and modern macOS, legacy macOS);
+     * every other failure is a real error.
+     */
+    private static final List<String> NOT_FOUND_PREFIXES =
+            List.of(
+                    "password not found",
+                    "password is not in wallet",
+                    "no stored credentials match",
+                    "the specified item could not be found in the keychain");
 
     @Override
     public Optional<String> get(String key) {
@@ -44,8 +57,8 @@ class KeyringSecretStore implements SecretStore {
         if (message == null) {
             return false;
         }
-        String lower = message.toLowerCase(Locale.ROOT);
-        return NOT_FOUND_MARKERS.stream().anyMatch(lower::contains);
+        String lower = message.trim().toLowerCase(Locale.ROOT);
+        return NOT_FOUND_PREFIXES.stream().anyMatch(lower::startsWith);
     }
 
     @Override
@@ -72,30 +85,29 @@ class KeyringSecretStore implements SecretStore {
         });
     }
 
-    private static <T> T withKeyring(KeyringCall<T> call) {
-        Keyring keyring;
-        try {
-            keyring = Keyring.create();
-        } catch (BackendNotSupportedException e) {
-            throw new IllegalStateException("No OS keychain available", e);
+    /** One keyring for the store's lifetime; calls are serialized because backends are not safe. */
+    private synchronized <T> T withKeyring(Function<Keyring, T> call) {
+        if (keyring == null) {
+            try {
+                keyring = Keyring.create();
+            } catch (BackendNotSupportedException e) {
+                throw new IllegalStateException("No OS keychain available", e);
+            }
         }
-        try {
-            return call.apply(keyring);
-        } finally {
-            close(keyring);
-        }
+        return call.apply(keyring);
     }
 
-    private static void close(Keyring keyring) {
+    @PreDestroy
+    synchronized void close() {
+        if (keyring == null) {
+            return;
+        }
         try {
             keyring.close();
         } catch (Exception e) { // NOPMD: Keyring.close() declares Exception
             log.warn("Closing the keychain failed", e);
+        } finally {
+            keyring = null;
         }
-    }
-
-    @FunctionalInterface
-    private interface KeyringCall<T> {
-        T apply(Keyring keyring);
     }
 }

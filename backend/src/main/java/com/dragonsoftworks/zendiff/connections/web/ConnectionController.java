@@ -1,8 +1,8 @@
 package com.dragonsoftworks.zendiff.connections.web;
 
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
-import com.dragonsoftworks.zendiff.connections.ConnectionManager;
 import com.dragonsoftworks.zendiff.connections.ConnectionResponse;
+import com.dragonsoftworks.zendiff.connections.ConnectionService;
 import com.dragonsoftworks.zendiff.connections.ConnectionUpdateRequest;
 import com.dragonsoftworks.zendiff.connections.ProviderResponse;
 
@@ -32,43 +32,43 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class ConnectionController {
 
-    private final ConnectionManager manager;
+    private final ConnectionService connections;
 
     @GetMapping("/connections/providers")
     List<ProviderResponse> providers() {
-        return manager.providers();
+        return connections.providers();
     }
 
     @GetMapping("/connections")
     List<ConnectionResponse> list() {
-        return manager.list();
+        return connections.list();
     }
 
     @GetMapping("/connections/{id}")
     ConnectionResponse get(@PathVariable UUID id) {
-        return manager.get(id);
+        return connections.get(id);
     }
 
     @PostMapping("/connections")
     @ResponseStatus(HttpStatus.CREATED)
     ConnectionResponse create(@Valid @RequestBody ConnectionCreateRequest request) {
-        return manager.create(request);
+        return connections.create(request);
     }
 
     @PutMapping("/connections/{id}")
     ConnectionResponse update(
             @PathVariable UUID id, @Valid @RequestBody ConnectionUpdateRequest request) {
-        return manager.update(id, request);
+        return connections.update(id, request);
     }
 
     @PutMapping("/connections/{id}/active")
     ConnectionResponse activate(@PathVariable UUID id) {
-        return manager.setActive(id);
+        return connections.setActive(id);
     }
 
     @DeleteMapping("/connections/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable UUID id) {
-        manager.delete(id);
+        connections.delete(id);
     }
 }

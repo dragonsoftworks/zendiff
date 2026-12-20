@@ -80,14 +80,24 @@ describe("AppError.from fallbacks", () => {
     expect(error.message).toBe("Service Unavailable");
   });
 
-  it("ignores a non-numeric Retry-After header", () => {
-    const error = AppError.from(
+  it("ignores a non-numeric, empty, whitespace or negative Retry-After header", () => {
+    for (const value of ["not-a-number", "", "   ", "-5"]) {
+      const error = AppError.from(
+        new HttpErrorResponse({
+          status: 503,
+          headers: new HttpHeaders({ "Retry-After": value }),
+          error: { code: "connections.throttled", detail: "Slow down" },
+        }),
+      );
+      expect(error.retryAfterSeconds).toBeUndefined();
+    }
+    const valid = AppError.from(
       new HttpErrorResponse({
         status: 503,
-        headers: new HttpHeaders({ "Retry-After": "not-a-number" }),
+        headers: new HttpHeaders({ "Retry-After": " 12 " }),
         error: { code: "connections.throttled", detail: "Slow down" },
       }),
     );
-    expect(error.retryAfterSeconds).toBeUndefined();
+    expect(valid.retryAfterSeconds).toBe(12);
   });
 });

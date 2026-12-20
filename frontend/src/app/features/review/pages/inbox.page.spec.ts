@@ -2,13 +2,14 @@ import {
   CdkFixedSizeVirtualScroll,
   CdkVirtualScrollViewport,
 } from "@angular/cdk/scrolling";
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
+import { MatDialog } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
-import { signal } from "@angular/core";
 import { of } from "rxjs";
-import { FooterStatus } from "../../../core/shell/footer-status";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import { PULL_REQUEST_SOURCE, ReviewFacade } from "../data/review.facade";
@@ -51,7 +52,15 @@ async function setup(): Promise<Setup> {
             ),
           ),
       },
-      { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
+      {
+        provide: ConnectionSwitcher,
+        useValue: {
+          activeId: signal("c1"),
+          activeName: signal("Acme"),
+          activeConnection: signal(undefined),
+          revision: signal(0),
+        },
+      },
     ],
   });
   const facade = TestBed.inject(ReviewFacade);
@@ -93,8 +102,11 @@ describe("InboxPage", () => {
     expect(facade.rows().map((row) => row.id)).toEqual([5]);
   });
 
-  it("switches the quick filter with the toggle", async () => {
+  it("switches the quick filter with the toggle and exposes an h1 heading", async () => {
     const { fixture, facade } = await setup();
+    expect(fixture.nativeElement.querySelector("h1")?.textContent).toContain(
+      "Open pull requests (10)",
+    );
     const toggles = fixture.nativeElement.querySelectorAll(
       "mat-button-toggle button",
     ) as NodeListOf<HTMLButtonElement>;
@@ -105,7 +117,7 @@ describe("InboxPage", () => {
     expect(facade.rows()).toHaveLength(10);
   });
 
-  it("selects a clicked row and leaves its focus to the browser (no focus ring)", async () => {
+  it("selects a clicked row and renders a plain external anchor without target", async () => {
     const { fixture, facade, list, viewport } = await setup();
     viewport.checkViewportSize();
     fixture.detectChanges();
@@ -113,6 +125,12 @@ describe("InboxPage", () => {
     const row = fixture.nativeElement.querySelectorAll(
       ".row",
     )[2] as HTMLElement;
+    const link = row.querySelector("a.open-link") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("https://example.test/3");
+    expect(link.hasAttribute("target")).toBe(false);
+    expect(link.getAttribute("aria-label")).toBe(
+      "Open pull request #3 in browser",
+    );
     const press = new MouseEvent("mousedown", {
       bubbles: true,
       cancelable: true,
@@ -126,48 +144,40 @@ describe("InboxPage", () => {
 });
 
 describe("InboxPage keys", () => {
-  it("moves the selection with the arrow keys and clamps at the ends", async () => {
-    const { facade, list } = await setup();
+  it("moves selection from document keys even when viewport is unfocused", async () => {
+    const { fixture, facade } = await setup();
     expect(facade.selectedId()).toBe(1);
-    expect(key(list, { key: "ArrowDown" }).defaultPrevented).toBe(true);
+    expect(key(document.body, { key: "ArrowDown" }).defaultPrevented).toBe(
+      true,
+    );
     expect(facade.selectedId()).toBe(2);
-    key(list, { key: "ArrowUp" });
-    key(list, { key: "ArrowUp" });
+    key(document.body, { key: "ArrowUp" });
+    key(document.body, { key: "ArrowUp" });
+    expect(facade.selectedId()).toBe(1);
+    const toggle = fixture.nativeElement.querySelector(
+      "mat-button-toggle button",
+    ) as HTMLButtonElement;
+    expect(key(toggle, { key: "ArrowDown" }).defaultPrevented).toBe(false);
     expect(facade.selectedId()).toBe(1);
   });
 
-  it("jumps to the first and last row with Home and End", async () => {
-    const { facade, list } = await setup();
-    key(list, { key: "End" });
+  it("jumps with Home/End and pages by visible rows minus one", async () => {
+    const { fixture, facade, viewport } = await setup();
+    key(document.body, { key: "End" });
     expect(facade.selectedId()).toBe(10);
-    key(list, { key: "Home" });
+    key(document.body, { key: "Home" });
     expect(facade.selectedId()).toBe(1);
-  });
-
-  it("pages by the visible rows minus one", async () => {
-    const { fixture, facade, list, viewport } = await setup();
     const rowHeight = fixture.debugElement
       .query(By.directive(CdkFixedSizeVirtualScroll))
       .injector.get(CdkFixedSizeVirtualScroll).itemSize;
     vi.spyOn(viewport, "getViewportSize").mockReturnValue(rowHeight * 4);
-    key(list, { key: "PageDown" });
+    key(document.body, { key: "PageDown" });
     expect(facade.selectedId()).toBe(4);
-    key(list, { key: "PageUp" });
+    key(document.body, { key: "PageUp" });
     expect(facade.selectedId()).toBe(1);
   });
 
-  it("keeps the selection on Enter and ignores other keys", async () => {
-    const { facade, list } = await setup();
-    key(list, { key: "ArrowDown" });
-    expect(key(list, { key: "Enter" }).defaultPrevented).toBe(true);
-    expect(facade.selectedId()).toBe(2);
-    expect(key(list, { key: "a" }).defaultPrevented).toBe(false);
-    expect(facade.selectedId()).toBe(2);
-  });
-});
-
-describe("InboxPage shortcuts", () => {
-  it("focuses the filter on / and Ctrl+K and clears it on Escape", async () => {
+  it("clears a non-empty filter on Escape even when input is unfocused", async () => {
     const { fixture, facade } = await setup();
     const input = fixture.nativeElement.querySelector(
       "input",
@@ -179,75 +189,87 @@ describe("InboxPage shortcuts", () => {
     key(document.body, { key: "k", ctrlKey: true });
     expect(document.activeElement).toBe(input);
     input.blur();
-    key(document.body, { key: "k", metaKey: true });
-    expect(document.activeElement).toBe(input);
+    facade.setText("login");
+    key(document.body, { key: "Escape" });
+    expect(facade.text()).toBe("");
     facade.setText("login");
     key(input, { key: "Escape" });
     expect(facade.text()).toBe("");
     expect(document.activeElement).not.toBe(input);
     fixture.nativeElement.remove();
   });
+});
 
-  it("shows the selected PR URL in the footer and clears it on destroy", async () => {
-    const { fixture, facade, footer, list } = await setup();
-    expect(footer.text()).toBe("https://example.test/1");
-    key(list, { key: "ArrowDown" });
-    expect(footer.text()).toBe("https://example.test/2");
-    facade.setText("no such pull request");
-    expect(footer.text()).toBe(facade.statusMessage());
-    fixture.destroy();
-    expect(footer.text()).toBe("");
-  });
-
-  it("sets the shortcut hints and sync source, and clears them on destroy", async () => {
-    const { fixture, facade } = await setup();
+describe("InboxPage shortcuts and footer", () => {
+  it("shows the selected PR URL in the footer and updates hints and sync source", async () => {
+    const { fixture, facade, footer } = await setup();
     const hints = TestBed.inject(ShortcutHints);
     const sync = TestBed.inject(SyncStatus);
-    expect(hints.hints()).toContain("Enter open");
+    expect(footer.text()).toBe("https://example.test/1");
+    key(document.body, { key: "ArrowDown" });
+    expect(footer.text()).toBe("https://example.test/2");
+    expect(hints.hints()).toBe(
+      "↑/↓ Navigate · / Filter · o Open in browser · r Refresh",
+    );
     expect(sync.available()).toBe(true);
-    expect(sync.loadedAt()).toBe(facade.loadedAt());
     const reload = vi.spyOn(facade, "refresh");
     sync.refresh();
     expect(reload).toHaveBeenCalledTimes(1);
     fixture.destroy();
+    expect(footer.text()).toBe("");
     expect(hints.hints()).toBe("");
     expect(sync.available()).toBe(false);
   });
-});
 
-describe("InboxPage action shortcuts", () => {
-  it("opens the selected PR URL on o", async () => {
-    const { list } = await setup();
+  it("opens the selected PR URL on o and ignores shortcuts in overlays or other inputs", async () => {
+    const { fixture, facade } = await setup();
+    const refreshSpy = vi.spyOn(facade, "refresh");
     const clicks: string[] = [];
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(function (this: HTMLAnchorElement) {
         clicks.push(this.href);
       });
+    const menu = document.createElement("div");
+    menu.setAttribute("role", "menu");
+    const menuBtn = document.createElement("button");
+    menu.appendChild(menuBtn);
+    document.body.appendChild(menu);
+    const otherInput = document.createElement("input");
+    document.body.appendChild(otherInput);
     try {
-      key(list, { key: "ArrowDown" });
+      key(menuBtn, { key: "r" });
+      key(menuBtn, { key: "o" });
+      key(otherInput, { key: "r" });
+      key(document.body, { key: "r", ctrlKey: true });
+      key(document.body, { key: "o", metaKey: true });
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(clicks).toEqual([]);
+
+      key(document.body, { key: "ArrowDown" });
       key(document.body, { key: "o" });
       expect(clicks).toEqual(["https://example.test/2"]);
     } finally {
+      menu.remove();
+      otherInput.remove();
       clickSpy.mockRestore();
+      fixture.destroy();
     }
   });
+});
 
-  it("ignores r and o when a modifier key is held", async () => {
-    const { facade } = await setup();
-    const refreshSpy = vi.spyOn(facade, "refresh");
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => undefined);
-    try {
-      key(document.body, { key: "r", ctrlKey: true });
-      key(document.body, { key: "r", altKey: true });
-      key(document.body, { key: "o", ctrlKey: true });
-      key(document.body, { key: "o", metaKey: true });
-      expect(refreshSpy).not.toHaveBeenCalled();
-      expect(clickSpy).not.toHaveBeenCalled();
-    } finally {
-      clickSpy.mockRestore();
-    }
+describe("InboxPage shortcut sheet", () => {
+  it("opens the shortcut sheet dialog on ? outside text inputs", async () => {
+    const { fixture } = await setup();
+    const dialog = TestBed.inject(MatDialog);
+    const input = fixture.nativeElement.querySelector(
+      "input",
+    ) as HTMLInputElement;
+    key(input, { key: "?" });
+    expect(dialog.openDialogs).toHaveLength(0);
+    key(document.body, { key: "?" });
+    fixture.detectChanges();
+    expect(dialog.openDialogs).toHaveLength(1);
+    dialog.closeAll();
   });
 });

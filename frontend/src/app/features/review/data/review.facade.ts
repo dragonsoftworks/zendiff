@@ -1,118 +1,63 @@
+import { Injectable, LOCALE_ID, computed, inject, signal } from "@angular/core";
+import { ReviewSync } from "./review-sync";
 import {
-  Injectable,
-  InjectionToken,
-  Injector,
-  LOCALE_ID,
-  computed,
-  effect,
-  inject,
-  signal,
-} from "@angular/core";
-import { firstValueFrom, map } from "rxjs";
-import type { Observable, Subscription } from "rxjs";
-import { ConnectionsService, ReviewService } from "../../../api";
-import type { ConnectionResponse } from "../../../api";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
-import { CLOCK } from "../../../core/shell/sync-status";
-import { AppError } from "../../../shared/util/app-error";
-import { QuickFilter, ageLabel, filterPullRequests } from "./review.model";
-import type { PullRequest, PullRequestRow } from "./review.model";
+  QUICK_FILTERS,
+  QuickFilter,
+  ageLabel,
+  filterPullRequests,
+} from "./review.model";
+import type { PullRequestRow } from "./review.model";
 
-export { QuickFilter } from "./review.model";
-export type { PullRequest, PullRequestRow } from "./review.model";
-
-/** Problem code of a provider that rejected the stored token (HTTP 403). */
-export const TOKEN_REJECTED = "review.unauthorized";
-
-/** Where the facade gets the open pull requests from; defaults to `GET /api/review/pull-requests`. */
-export const PULL_REQUEST_SOURCE = new InjectionToken<
-  (now: number) => Observable<PullRequest[]>
->("PULL_REQUEST_SOURCE", {
-  providedIn: "root",
-  factory: () => {
-    const api = inject(ReviewService);
-    return () =>
-      api.reviewList().pipe(
-        map((list) =>
-          list.map(({ createdAt, ...pr }) => ({
-            ...pr,
-            comments: 0,
-            updatedAt: createdAt,
-          })),
-        ),
-      );
-  },
-});
-
-/** Where the facade looks up the active connection (named in the Reconnect banner). */
-export const ACTIVE_CONNECTION_SOURCE = new InjectionToken<
-  () => Observable<ConnectionResponse[]>
->("ACTIVE_CONNECTION_SOURCE", {
-  providedIn: "root",
-  factory: () => {
-    const injector = inject(Injector);
-    // Looked up on use: a spec without HTTP never needs the service.
-    return () => injector.get(ConnectionsService).connectionsList();
-  },
-});
+export { PULL_REQUEST_SOURCE, TOKEN_REJECTED } from "./review-sync";
+export { QUICK_FILTERS, QuickFilter } from "./review.model";
+export type {
+  PullRequest,
+  PullRequestRow,
+  QuickFilterDef,
+} from "./review.model";
 
 /** Review inbox state: the open pull requests, the filters and the selection. */
 @Injectable({ providedIn: "root" })
 export class ReviewFacade {
   private readonly locale = inject(LOCALE_ID);
-  private readonly source = inject(PULL_REQUEST_SOURCE);
-  private readonly connections = inject(ACTIVE_CONNECTION_SOURCE);
-  private readonly switcher = inject(ConnectionSwitcher);
-  private readonly clock = inject(CLOCK);
-
-  private readonly listState = signal<PullRequest[] | undefined>(undefined);
-  private readonly loadedAtState = signal<number | undefined>(undefined);
-  private readonly loadingState = signal(true);
-  private readonly errorState = signal<AppError | undefined>(undefined);
-  private readonly refreshedState = signal(false);
-  private readonly connectionState = signal<ConnectionResponse | undefined>(
-    undefined,
-  );
-  private request: Subscription | undefined;
+  private readonly sync = inject(ReviewSync);
 
   /** True while a request is in flight (also on refresh, when old rows stay). */
-  readonly loading = this.loadingState.asReadonly();
-  /** True while no list has arrived yet: the inbox shows skeleton rows. */
-  readonly initialLoading = computed(
-    () => this.loading() && this.listState() === undefined,
-  );
+  readonly loading = this.sync.loading;
+  /** True while no list has arrived yet and no error is shown: the inbox shows skeleton rows. */
+  readonly initialLoading = this.sync.initialLoading;
   /** Epoch ms the list last arrived, or undefined before the first load. */
-  readonly loadedAt = this.loadedAtState.asReadonly();
-  /** The last failed load; cleared by the next success. */
-  readonly error = this.errorState.asReadonly();
+  readonly loadedAt = this.sync.loadedAt;
+  /** The last failed load; cleared by the next reload or success. */
+  readonly error = this.sync.error;
   /** The provider rejected the token: the rows are the last good ones. */
-  readonly tokenRejected = computed(
-    () => this.error()?.code === TOKEN_REJECTED,
-  );
-  /** The connection whose token was rejected, for the Reconnect banner. */
-  readonly rejectedConnection = this.connectionState.asReadonly();
+  readonly tokenRejected = this.sync.tokenRejected;
+  /** The active connection whose token was rejected, for the Reconnect banner. */
+  readonly rejectedConnection = this.sync.rejectedConnection;
+  /** Active connection name, used for the empty-state scope label. */
+  readonly activeConnectionName = this.sync.activeConnectionName;
   /** Rows stay on screen but the last load failed. */
-  readonly stale = computed(
-    () => this.error() !== undefined && this.listState() !== undefined,
-  );
-  private readonly all = computed(() => this.listState() ?? []);
+  readonly stale = this.sync.stale;
+  /** Initial load failed with no cached rows to show. */
+  readonly loadFailed = this.sync.loadFailed;
+  /** Text for the footer once the list is loaded. */
+  readonly statusMessage = this.sync.statusMessage;
+
   /** Loaded without error and nothing is open. */
   readonly empty = computed(
     () =>
-      this.listState() !== undefined &&
+      this.sync.loaded() &&
       this.error() === undefined &&
-      this.all().length === 0,
+      this.sync.list().length === 0,
   );
-  /** Text for the footer once the list is loaded. */
-  readonly statusMessage = computed(() => {
-    const list = this.listState();
-    if (list === undefined) {
-      return "";
-    }
-    return this.refreshedState()
-      ? $localize`:@@review.status.refreshed:Refreshed · ${list.length}:count: PRs`
-      : $localize`:@@review.status.loaded:Loaded · ${list.length}:count: PRs`;
-  });
+  /** Loaded with open PRs, but the active text/quick filter matches none. */
+  readonly filteredEmpty = computed(
+    () =>
+      this.sync.loaded() &&
+      this.error() === undefined &&
+      this.sync.list().length > 0 &&
+      this.rows().length === 0,
+  );
 
   private readonly textState = signal("");
   private readonly quickState = signal<QuickFilter>(QuickFilter.All);
@@ -122,27 +67,21 @@ export class ReviewFacade {
   readonly quick = this.quickState.asReadonly();
 
   private readonly textMatches = computed(() =>
-    filterPullRequests(this.all(), this.text()),
+    filterPullRequests(this.sync.list(), this.text()),
   );
-  readonly allCount = computed(() => this.textMatches().length);
-  readonly mineCount = computed(
-    () => this.textMatches().filter((pr) => pr.mine).length,
+  readonly quickFilters = computed(() =>
+    QUICK_FILTERS.map((f) => ({
+      id: f.id,
+      label: f.label(),
+      count: this.textMatches().filter(f.predicate).length,
+    })),
   );
   readonly rows = computed<PullRequestRow[]>(() => {
-    const quick = this.quick();
-    let matches: PullRequest[];
-    switch (quick) {
-      case QuickFilter.All:
-        matches = this.textMatches();
-        break;
-      case QuickFilter.Mine:
-        matches = this.textMatches().filter((pr) => pr.mine);
-        break;
-      default: {
-        const unreachable: never = quick;
-        return unreachable;
-      }
-    }
+    const def =
+      QUICK_FILTERS.find((f) => f.id === this.quick()) ?? QUICK_FILTERS[0];
+    const matches = def
+      ? this.textMatches().filter(def.predicate)
+      : this.textMatches();
     const now = this.loadedAt() ?? 0;
     return matches.map((pr) => ({
       ...pr,
@@ -163,66 +102,14 @@ export class ReviewFacade {
     this.rows().findIndex((pr) => pr.id === this.selectedId()),
   );
 
-  constructor() {
-    this.load(false);
-    // A connection switch reloads from scratch (skeleton rows); the first known id is not a switch.
-    let previous: string | undefined;
-    effect(() => {
-      const id = this.switcher.activeId();
-      if (id === undefined) {
-        return;
-      }
-      if (previous !== undefined && id !== previous) {
-        this.reload();
-      }
-      previous = id;
-    });
-  }
-
-  /** Loads the list from scratch (another connection): skeleton rows until it arrives. */
+  /** Loads the list from scratch (another connection or reconnect): skeleton rows until it arrives. */
   reload(): void {
-    this.listState.set(undefined);
-    this.loadedAtState.set(undefined);
-    this.refreshedState.set(false);
-    this.load(false);
+    this.sync.reload();
   }
 
   /** Loads the list again, keeping the rows on screen meanwhile. */
   refresh(): void {
-    this.load(true);
-  }
-
-  private load(refreshed: boolean): void {
-    this.request?.unsubscribe();
-    this.loadingState.set(true);
-    const now = this.clock();
-    this.request = this.source(now).subscribe({
-      next: (list) => {
-        this.listState.set(list);
-        this.loadedAtState.set(now);
-        this.errorState.set(undefined);
-        this.connectionState.set(undefined);
-        this.refreshedState.set(refreshed);
-        this.loadingState.set(false);
-      },
-      error: (error: unknown) => {
-        const failure = AppError.from(error);
-        this.errorState.set(failure);
-        this.loadingState.set(false);
-        if (failure.code === TOKEN_REJECTED) {
-          void this.findActiveConnection();
-        }
-      },
-    });
-  }
-
-  private async findActiveConnection(): Promise<void> {
-    try {
-      const list = await firstValueFrom(this.connections());
-      this.connectionState.set(list.find((c) => c.active));
-    } catch {
-      this.connectionState.set(undefined);
-    }
+    this.sync.refresh();
   }
 
   setText(text: string): void {

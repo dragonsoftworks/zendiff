@@ -1,7 +1,5 @@
 package com.dragonsoftworks.zendiff.connections;
 
-import com.dragonsoftworks.zendiff.connections.internal.ConnectionService;
-
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
@@ -11,7 +9,7 @@ import java.util.Optional;
 /** Read-only view of the active connection, the only part of this module other modules use. */
 @Service
 @RequiredArgsConstructor
-public class ActiveConnections {
+public class ActiveConnectionService {
 
     private final ConnectionService connections;
 

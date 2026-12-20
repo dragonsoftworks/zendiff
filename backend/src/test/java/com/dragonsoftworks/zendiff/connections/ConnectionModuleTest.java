@@ -4,15 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dragonsoftworks.zendiff.connections.internal.ConnectionRepository;
-import com.dragonsoftworks.zendiff.connections.internal.ConnectionService;
 import com.dragonsoftworks.zendiff.core.SecretStore;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataAccessException;
 import org.springframework.modulith.test.ApplicationModuleTest;
 
 import java.util.UUID;
@@ -34,8 +36,8 @@ class ConnectionModuleTest {
         }
     }
 
-    @Autowired private ConnectionManager manager;
     @Autowired private ConnectionService service;
+    @Autowired private ActiveConnectionService activeConnections;
     @Autowired private ConnectionRepository repository;
     @Autowired private SecretStore secrets;
 
@@ -45,9 +47,9 @@ class ConnectionModuleTest {
     }
 
     private ConnectionResponse add(String token) {
-        return manager.create(
+        return service.create(
                 new ConnectionCreateRequest(
-                        "fake",
+                        ProviderKind.AZURE_DEVOPS,
                         "https://dev.azure.com/org-" + UUID.randomUUID(),
                         "P",
                         token,
@@ -78,10 +80,10 @@ class ConnectionModuleTest {
         var saved = add("keep-me");
 
         var updated =
-                manager.update(
+                service.update(
                         saved.id(),
                         new ConnectionUpdateRequest(
-                                "fake",
+                                ProviderKind.AZURE_DEVOPS,
                                 saved.serverUrl(),
                                 "Other",
                                 "",
@@ -100,7 +102,12 @@ class ConnectionModuleTest {
                         service.update(
                                 saved.id(),
                                 new ConnectionUpdateRequest(
-                                        "fake", saved.serverUrl(), "P", null, null, 99)))
+                                        ProviderKind.AZURE_DEVOPS,
+                                        saved.serverUrl(),
+                                        "P",
+                                        null,
+                                        null,
+                                        99L)))
                 .isInstanceOf(ConnectionConflict.class);
     }
 
@@ -132,7 +139,7 @@ class ConnectionModuleTest {
         var only = add("a");
         service.delete(only.id());
         assertThat(service.list()).isEmpty();
-        assertThat(service.active()).isEmpty();
+        assertThat(activeConnections.active()).isEmpty();
     }
 
     @Test
@@ -157,9 +164,9 @@ class ConnectionModuleTest {
         var first = add("top-secret-1");
         add("top-secret-2");
 
-        var active = service.active().orElseThrow();
+        var active = activeConnections.active().orElseThrow();
 
-        assertThat(active.providerKind()).isEqualTo("fake");
+        assertThat(active.providerKind()).isEqualTo(ProviderKind.AZURE_DEVOPS);
         assertThat(active.target().serverUrl()).isEqualTo(first.serverUrl());
         assertThat(active.target().project()).isEqualTo("P");
         assertThat(active.secret()).isEqualTo("top-secret-1");
@@ -171,7 +178,7 @@ class ConnectionModuleTest {
         var first = add("top-secret-1");
         secrets.delete("connection." + first.id());
 
-        var active = service.active().orElseThrow();
+        var active = activeConnections.active().orElseThrow();
 
         assertThat(active.secret()).isEmpty();
     }
@@ -191,5 +198,80 @@ class ConnectionModuleTest {
             store.broken.set(false);
         }
         assertThat(service.list()).isEmpty();
+    }
+
+    @Test
+    void keychainFailureOnUpdateWithNewTokenLeavesTheRowUnchanged() {
+        var saved = add("old");
+        var store = (MemorySecretStore) secrets;
+        store.broken.set(true);
+        try {
+            assertKeychainDown(() ->
+                    service.update(
+                            saved.id(),
+                            new ConnectionUpdateRequest(
+                                    ProviderKind.AZURE_DEVOPS,
+                                    "https://elsewhere.example/org",
+                                    "P",
+                                    "new",
+                                    null,
+                                    saved.version())));
+        } finally {
+            store.broken.set(false);
+        }
+        assertThat(service.get(saved.id()).serverUrl()).isEqualTo(saved.serverUrl());
+        assertThat(secrets.get("connection." + saved.id())).contains("old");
+    }
+
+    @Test
+    void staleVersionWithNewTokenRestoresThePreviousToken() {
+        var saved = add("old");
+
+        assertThatThrownBy(() ->
+                        service.update(
+                                saved.id(),
+                                new ConnectionUpdateRequest(
+                                        ProviderKind.AZURE_DEVOPS,
+                                        saved.serverUrl(),
+                                        "P",
+                                        "new",
+                                        null,
+                                        99L)))
+                .isInstanceOf(ConnectionConflict.class);
+
+        assertThat(secrets.get("connection." + saved.id())).contains("old");
+    }
+
+    @Test
+    void keychainFailureOnReadPathsIs502AndDeleteKeepsNoRow() {
+        var saved = add("a");
+        var store = (MemorySecretStore) secrets;
+        store.broken.set(true);
+        try {
+            assertKeychainDown(() -> service.list());
+            assertKeychainDown(() -> service.get(saved.id()));
+            assertKeychainDown(() -> activeConnections.active());
+            assertKeychainDown(() -> service.delete(saved.id()));
+        } finally {
+            store.broken.set(false);
+        }
+    }
+
+    private static void assertKeychainDown(ThrowingCallable call) {
+        assertThatThrownBy(call)
+                .isInstanceOfSatisfying(
+                        ConnectionUnavailable.class,
+                        e -> assertThat(e.getCode()).isEqualTo("connections.keychain-unavailable"));
+    }
+
+    @Test
+    void secondActiveRowIsRejectedByTheDatabase() {
+        var first = add("a");
+        var second = add("b");
+        assertThat(first.active()).isTrue();
+        var row = repository.findById(second.id()).orElseThrow();
+        row.setActive(true);
+        assertThatThrownBy(() -> repository.saveAndFlush(row))
+                .isInstanceOf(DataAccessException.class);
     }
 }

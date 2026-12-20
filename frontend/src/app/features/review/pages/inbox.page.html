@@ -1,4 +1,10 @@
-<div class="inbox">
+<div
+  class="inbox"
+  appInboxShortcuts
+  [filterInput]="filterInput"
+  [viewport]="viewport()"
+  [rowHeight]="rowHeight"
+>
   <div class="filter">
     <mat-form-field
       class="search"
@@ -38,13 +44,16 @@
   <div class="banner">
     <svg lucideCircleAlert [size]="16"></svg>
     <app-error-message class="banner-text" [error]="error" />
+    <button mat-stroked-button type="button" (click)="refresh()">
+      {{ retryLabel() }}
+    </button>
   </div>
   }
 
   <div class="list-header">
-    <span class="caption" i18n="@@review.list.title"
-      >Open pull requests ({{ rows().length }})</span
-    >
+    <h1 class="caption" i18n="@@review.list.title">
+      Open pull requests ({{ rows().length }})
+    </h1>
     <mat-button-toggle-group
       hideSingleSelectionIndicator
       [value]="quick()"
@@ -52,12 +61,11 @@
       i18n-aria-label="@@review.quick.label"
       aria-label="Quick filter"
     >
-      <mat-button-toggle [value]="QuickFilter.All" i18n="@@review.quick.all"
-        >All ({{ allCount() }})</mat-button-toggle
+      @for (qf of quickFilters(); track qf.id) {
+      <mat-button-toggle [value]="qf.id"
+        >{{ qf.label }} ({{ qf.count }})</mat-button-toggle
       >
-      <mat-button-toggle [value]="QuickFilter.Mine" i18n="@@review.quick.mine"
-        >Created by me ({{ mineCount() }})</mat-button-toggle
-      >
+      }
     </mat-button-toggle-group>
   </div>
 
@@ -70,17 +78,31 @@
     </div>
     }
   </div>
+  } @else if (loadFailed()) {
+  <div class="load-failed"></div>
   } @else if (empty()) {
-  <p class="empty" i18n="@@review.empty">No open pull requests</p>
+  <div class="empty">
+    <p>{{ emptyText() }}</p>
+    <button mat-stroked-button type="button" (click)="refresh()">
+      {{ refreshLabel }}
+    </button>
+  </div>
+  } @else if (filteredEmpty()) {
+  <div class="empty">
+    <p class="filtered-empty">{{ filteredEmptyText() }}</p>
+    @if (text().trim() !== "") {
+    <p class="empty-hint" i18n="@@review.empty.clearHint">
+      Press Esc to clear the filter
+    </p>
+    }
+  </div>
   } @else {
   <cdk-virtual-scroll-viewport
-    [class.stale]="stale()"
     [itemSize]="rowHeight"
     class="list"
     role="listbox"
     tabindex="0"
     [attr.aria-activedescendant]="activeRowId()"
-    (keydown)="onListKey($event)"
     i18n-aria-label="@@review.list.label"
     aria-label="Open pull requests"
   >
@@ -118,6 +140,15 @@
           }
         </div>
       </div>
+      <a
+        mat-icon-button
+        class="open-link"
+        [href]="pr.url"
+        (click)="$event.stopPropagation()"
+        [attr.aria-label]="openLabel(pr.id)"
+      >
+        <svg lucideExternalLink [size]="14"></svg>
+      </a>
     </div>
   </cdk-virtual-scroll-viewport>
   }

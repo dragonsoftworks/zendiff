@@ -34,6 +34,12 @@ describe("placeFailure", () => {
       placeFailure(err("connections.token-required"), url, "P").fields,
     ).toHaveProperty(FormField.Token);
     expect(
+      placeFailure(err("connections.token-changed"), url, "P").fields,
+    ).toEqual({
+      [FormField.Token]:
+        "Enter the token again when you change the server or provider.",
+    });
+    expect(
       placeFailure(err("connections.unknown-provider"), url, "P").fields,
     ).toHaveProperty(FormField.Provider);
   });

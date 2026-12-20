@@ -14,7 +14,9 @@ model/apiProblemErrorsInner.ts
 model/connectionCreateRequest.ts
 model/connectionResponse.ts
 model/connectionUpdateRequest.ts
+model/credentialKind.ts
 model/models.ts
+model/providerKind.ts
 model/providerResponse.ts
 model/pullRequestResponse.ts
 param.ts

@@ -59,6 +59,7 @@
     </mat-form-field>
   </div>
 
+  @if (usesToken()) {
   <div class="field">
     <label for="cf-token" i18n="@@connections.form.token"
       >Personal access token</label
@@ -116,6 +117,7 @@
       }
     </mat-form-field>
   </div>
+  }
 
   <div class="field">
     <label for="cf-name" i18n="@@connections.form.name">Name</label>
@@ -127,6 +129,9 @@
         autocomplete="off"
         [placeholder]="namePlaceholder()"
       />
+      @if (message(Field.Name); as text) {
+      <mat-error>{{ text }}</mat-error>
+      }
     </mat-form-field>
   </div>
 
@@ -134,8 +139,6 @@
   <div class="banner">
     <app-error-message [error]="error" />
   </div>
-  } @else if (banner(); as text) {
-  <p class="banner" role="alert">{{ text }}</p>
   }
 
   <div class="actions">

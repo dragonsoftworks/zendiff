@@ -334,24 +334,28 @@
         "type" : "object",
         "properties" : {
           "name" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
           },
           "project" : {
             "type" : "string",
-            "minLength" : 1
+            "maxLength" : 256,
+            "minLength" : 0
           },
           "providerKind" : {
-            "type" : "string",
-            "minLength" : 1
+            "$ref" : "#/components/schemas/ProviderKind"
           },
           "serverUrl" : {
             "type" : "string",
-            "minLength" : 1,
+            "maxLength" : 2048,
+            "minLength" : 0,
             "pattern" : "(?i)https?://\\S+"
           },
           "token" : {
             "type" : "string",
-            "minLength" : 1
+            "maxLength" : 1024,
+            "minLength" : 0
           }
         },
         "required" : [ "project", "providerKind", "serverUrl", "token" ]
@@ -373,7 +377,7 @@
             "type" : "string"
           },
           "providerKind" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/ProviderKind"
           },
           "secretSet" : {
             "type" : "boolean"
@@ -392,23 +396,28 @@
         "type" : "object",
         "properties" : {
           "name" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
           },
           "project" : {
             "type" : "string",
-            "minLength" : 1
+            "maxLength" : 256,
+            "minLength" : 0
           },
           "providerKind" : {
-            "type" : "string",
-            "minLength" : 1
+            "$ref" : "#/components/schemas/ProviderKind"
           },
           "serverUrl" : {
             "type" : "string",
-            "minLength" : 1,
+            "maxLength" : 2048,
+            "minLength" : 0,
             "pattern" : "(?i)https?://\\S+"
           },
           "token" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 1024,
+            "minLength" : 0
           },
           "version" : {
             "type" : "integer",
@@ -417,17 +426,31 @@
         },
         "required" : [ "project", "providerKind", "serverUrl", "version" ]
       },
+      "CredentialKind" : {
+        "type" : "string",
+        "enum" : [ "PERSONAL_ACCESS_TOKEN" ]
+      },
+      "ProviderKind" : {
+        "type" : "string",
+        "enum" : [ "azure-devops" ]
+      },
       "ProviderResponse" : {
         "type" : "object",
         "properties" : {
+          "credentialKinds" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CredentialKind"
+            }
+          },
           "displayName" : {
             "type" : "string"
           },
           "kind" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/ProviderKind"
           }
         },
-        "required" : [ "displayName", "kind" ]
+        "required" : [ "credentialKinds", "displayName", "kind" ]
       },
       "PullRequestResponse" : {
         "type" : "object",

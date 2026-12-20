@@ -86,9 +86,9 @@ describe("ageLabel", () => {
   const start = Date.parse("2026-01-01T00:00:00Z");
   const iso = new Date(start).toISOString();
 
-  it("formats minutes, hours and days for the locale", () => {
-    expect(ageLabel(iso, start + 5 * 60_000, "en")).toBe("5m ago");
-    expect(ageLabel(iso, start + 2 * 3_600_000, "en")).toBe("2h ago");
-    expect(ageLabel(iso, start + 3 * 86_400_000, "en")).toBe("3d ago");
+  it("formats compact ages for the locale", () => {
+    expect(ageLabel(iso, start + 5 * 60_000, "en")).toBe("5m");
+    expect(ageLabel(iso, start + 2 * 3_600_000, "en")).toBe("2h");
+    expect(ageLabel(iso, start + 3 * 86_400_000, "en")).toBe("3d");
   });
 });

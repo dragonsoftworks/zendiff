@@ -22,6 +22,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The one error advice (spring.md section 3): every error leaves as a ProblemDetail with a code.
@@ -40,7 +41,7 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
                             Map.of(
                                     "field", e.getField(),
                                     "code", e.getCode(),
-                                    "message", String.valueOf(e.getMessage()))));
+                                    "message", Objects.toString(e.getMessage(), ""))));
         }
         return problem;
     }
@@ -55,8 +56,14 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
     @ExceptionHandler(Throttled.class)
     ResponseEntity<ProblemDetail> handleThrottled(Throttled e) {
         return ResponseEntity.status(e.getStatus())
-                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfter().toSeconds()))
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds(e)))
                 .body(Problems.of(e.getStatus(), e.getCode(), e.getMessage()));
+    }
+
+    /** Whole seconds, rounded up so a positive wait never reads as "retry now". */
+    private static long retryAfterSeconds(Throttled e) {
+        var wait = e.getRetryAfter();
+        return wait.toNanosPart() > 0 ? wait.toSeconds() + 1 : wait.toSeconds();
     }
 
     @Override
@@ -67,7 +74,7 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
             WebRequest request) {
         var problem =
                 Problems.of(HttpStatus.CONTENT_TOO_LARGE, "upload.too-large", "Upload too large");
-        return ResponseEntity.status(status).body(problem);
+        return ResponseEntity.status(status).headers(headers).body(problem);
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
@@ -93,10 +100,10 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
                                 Map.of(
                                         "field", f.getField(),
                                         "code", fieldCode(f.getCode()),
-                                        "message", String.valueOf(f.getDefaultMessage())))
+                                        "message", Objects.toString(f.getDefaultMessage(), "")))
                         .toList();
         problem.setProperty(Problems.ERRORS, errors);
-        return ResponseEntity.badRequest().body(problem);
+        return ResponseEntity.badRequest().headers(headers).body(problem);
     }
 
     /** {@code NotBlank} becomes {@code validation.not-blank} (the frontend's message id). */

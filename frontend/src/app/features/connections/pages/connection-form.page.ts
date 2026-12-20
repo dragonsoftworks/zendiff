@@ -13,8 +13,7 @@ import {
   untracked,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import type { AbstractControl, ValidationErrors } from "@angular/forms";
-import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
+import { ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -31,24 +30,26 @@ import { ErrorMessageComponent } from "../../../shared/ui/error-message.componen
 import { AppError } from "../../../shared/util/app-error";
 import {
   FORM_FIELDS,
+  createConnectionForm,
+  createRequest,
   FormField,
   defaultName,
+  fieldMessage,
   parseServerUrl,
+  patchFromConnection,
   placeFailure,
+  setServerErrors,
+  required,
+  updateRequest,
   tokenPageUrl,
 } from "../data/connection-form.model";
 import type { ConnectionResponse } from "../data/connections.facade";
-import { ConnectionsFacade } from "../data/connections.facade";
+import {
+  ConnectionsFacade,
+  CredentialKind,
+  ProviderKind,
+} from "../data/connections.facade";
 import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
-
-function validUrl(control: AbstractControl<string>): ValidationErrors | null {
-  const value = control.value.trim();
-  return value === "" || parseServerUrl(value) ? null : { url: true };
-}
-
-function required(control: AbstractControl<string>): ValidationErrors | null {
-  return control.value.trim() === "" ? { required: true } : null;
-}
 
 /** Add (`connections/new`) or edit (`connections/:id`) a connection; Test and save checks the credential before saving. */
 @Component({
@@ -87,26 +88,24 @@ export class ConnectionFormPage {
   protected readonly isEdit = computed(() => this.id() !== undefined);
   protected readonly testing = signal(false);
   protected readonly showToken = signal(false);
-  protected readonly banner = signal<string | undefined>(undefined);
   protected readonly bannerError = signal<AppError | undefined>(undefined);
+  private loadRequest = 0;
   private readonly saved = signal<ConnectionResponse | undefined>(undefined);
 
-  protected readonly form = new FormGroup({
-    providerKind: new FormControl("", {
-      nonNullable: true,
-      validators: [required],
-    }),
-    serverUrl: new FormControl("", {
-      nonNullable: true,
-      validators: [required, validUrl],
-    }),
-    project: new FormControl("", { nonNullable: true, validators: [required] }),
-    token: new FormControl("", { nonNullable: true }),
-    name: new FormControl("", { nonNullable: true }),
-  });
+  protected readonly form = createConnectionForm();
 
   private readonly values = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
+  });
+  /** The token field shows when the chosen provider authenticates with a personal access token. */
+  protected readonly usesToken = computed(() => {
+    const kind = this.values().providerKind;
+    return (
+      this.providers()
+        .find((p) => p.kind === kind)
+        ?.credentialKinds.includes(CredentialKind.PERSONAL_ACCESS_TOKEN) ??
+      false
+    );
   });
   protected readonly tokenUrl = computed(() =>
     tokenPageUrl(this.values().serverUrl ?? ""),
@@ -142,17 +141,18 @@ export class ConnectionFormPage {
     });
     effect(() => {
       const first = this.providers()[0];
-      if (first && this.form.controls.providerKind.value === "")
+      if (first && this.form.controls.providerKind.value === null)
         this.form.controls.providerKind.setValue(first.kind);
     });
     effect(() => {
       const id = this.id();
+      untracked(() => void this.load(id));
+    });
+    effect(() => {
+      const needed = this.id() === undefined && this.usesToken();
       untracked(() => {
-        this.form.controls.token.setValidators(
-          id === undefined ? required : [],
-        );
+        this.form.controls.token.setValidators(needed ? required : []);
         this.form.controls.token.updateValueAndValidity();
-        void this.load(id);
       });
     });
     afterNextRender(() =>
@@ -163,21 +163,11 @@ export class ConnectionFormPage {
   }
 
   protected message(name: FormField): string {
-    const errors = this.form.controls[name].errors;
-    if (!errors) return "";
-    if (typeof errors["server"] === "string") return errors["server"];
-    if (errors["required"])
-      return name === FormField.ServerUrl
-        ? $localize`:@@connections.form.error.url-required:Enter the server URL`
-        : $localize`:@@connections.form.error.required:Enter a value`;
-    if (errors["url"])
-      return $localize`:@@connections.form.error.url-invalid:Enter a full URL starting with https://`;
-    return "";
+    return fieldMessage(name, this.form.controls[name].errors);
   }
 
   protected async submit(): Promise<void> {
     if (this.testing()) return;
-    this.banner.set(undefined);
     this.bannerError.set(undefined);
     this.scopeLink.set(false);
     this.form.markAllAsTouched();
@@ -218,40 +208,28 @@ export class ConnectionFormPage {
       const rest = await this.facade.list();
       await this.router.navigate([rest.length === 0 ? "/welcome" : "/review"]);
     } catch (error) {
-      this.banner.set(undefined);
       this.bannerError.set(AppError.from(error));
     }
   }
 
   private save(): Promise<ConnectionResponse> {
-    const { providerKind, serverUrl, project, token, name } =
-      this.form.getRawValue();
-    const base = {
-      providerKind,
-      serverUrl: serverUrl.trim(),
-      project: project.trim(),
-      ...(name.trim() ? { name: name.trim() } : {}),
-    };
     const connection = this.saved();
-    if (connection)
-      return this.facade.update(connection.id, {
-        ...base,
-        ...(token.trim() ? { token: token.trim() } : {}),
-        version: connection.version,
-      });
-    return this.facade.create({ ...base, token: token.trim() });
+    const values = this.form.getRawValue();
+    return connection
+      ? this.facade.update(connection.id, updateRequest(values, connection))
+      : this.facade.create(createRequest(values));
   }
 
   private fail(error: AppError): void {
     const { serverUrl, project } = this.form.getRawValue();
     const failure = placeFailure(error, serverUrl, project);
-    this.banner.set(failure.banner);
+    if (failure.banner !== undefined)
+      this.bannerError.set(
+        // A form-specific code: the generic error text must not replace the host-aware banner (UI.md §7).
+        new AppError(error.status, "connections.form.banner", failure.banner),
+      );
     this.scopeLink.set(failure.scopeLink);
-    for (const [name, text] of Object.entries(failure.fields)) {
-      const control = this.form.controls[name as FormField];
-      control.setErrors({ server: text });
-      control.markAsTouched();
-    }
+    setServerErrors(this.form, failure.fields);
     this.focusFirstError();
   }
 
@@ -267,25 +245,29 @@ export class ConnectionFormPage {
   }
 
   private async load(id: string | undefined): Promise<void> {
-    this.banner.set(undefined);
+    const request = ++this.loadRequest;
     this.bannerError.set(undefined);
-    const connections = await this.facade.list().catch(() => []);
-    const active = connections.find((c) => c.active);
-    this.topBar.setBare(connections.length === 0);
-    this.topBar.setConnection(active?.name);
+    this.saved.set(undefined);
+    this.form.reset({ providerKind: this.form.controls.providerKind.value });
+    // Add: no switcher until the list says there are connections (no flash on first launch).
+    if (id === undefined) this.topBar.setBare(true);
+    try {
+      const connections = await this.facade.list();
+      if (request !== this.loadRequest) return;
+      this.topBar.setBare(connections.length === 0);
+      this.topBar.setConnection(connections.find((c) => c.active)?.name);
+    } catch {
+      // The top bar keeps its state: a failed list does not mean zero connections.
+    }
     if (id === undefined) return;
     try {
       const connection = await this.facade.get(id);
+      if (request !== this.loadRequest) return;
       this.saved.set(connection);
-      this.form.patchValue({
-        providerKind: connection.providerKind,
-        serverUrl: connection.serverUrl,
-        project: connection.project,
-        name: connection.name,
-      });
+      patchFromConnection(this.form, connection);
     } catch (error) {
-      this.banner.set(undefined);
-      this.bannerError.set(AppError.from(error));
+      if (request === this.loadRequest)
+        this.bannerError.set(AppError.from(error));
     }
   }
 }

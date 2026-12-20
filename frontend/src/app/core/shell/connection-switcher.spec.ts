@@ -56,20 +56,24 @@ describe("ConnectionSwitcher", () => {
     expect(connectionsList).toHaveBeenCalledTimes(2);
   });
 
-  it("reloads the connections list on demand", async () => {
+  it("reloads the connections list on demand and increments revision", async () => {
     const { switcher, connectionsList } = setup();
     await TestBed.inject(ApplicationRef).whenStable();
     expect(connectionsList).toHaveBeenCalledTimes(1);
+    expect(switcher.revision()).toBe(0);
     switcher.reload();
     TestBed.tick();
     expect(connectionsList).toHaveBeenCalledTimes(2);
+    expect(switcher.revision()).toBe(1);
   });
 
-  it("returns empty items and undefined activeId when connectionsList fails", async () => {
+  it("exposes error, empty items and undefined activeConnection when connectionsList fails", async () => {
     const { switcher } = setup(() => throwError(() => new Error("boom")));
     await TestBed.inject(ApplicationRef).whenStable();
     expect(switcher.items()).toEqual([]);
     expect(switcher.activeName()).toBe("");
     expect(switcher.activeId()).toBeUndefined();
+    expect(switcher.activeConnection()).toBeUndefined();
+    expect(switcher.error()?.message).toBe("boom");
   });
 });

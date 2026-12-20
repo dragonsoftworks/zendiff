@@ -22,7 +22,16 @@ public abstract class AppException extends RuntimeException {
     }
 
     protected AppException(HttpStatus status, String code, String message, @Nullable String field) {
-        super(message);
+        this(status, code, message, field, null);
+    }
+
+    protected AppException(
+            HttpStatus status,
+            String code,
+            String message,
+            @Nullable String field,
+            @Nullable Throwable cause) {
+        super(message, cause);
         this.status = status;
         this.code = code;
         this.field = field;

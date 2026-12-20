@@ -3,5 +3,7 @@ export * from './apiProblemErrorsInner';
 export * from './connectionCreateRequest';
 export * from './connectionResponse';
 export * from './connectionUpdateRequest';
+export * from './credentialKind';
+export * from './providerKind';
 export * from './providerResponse';
 export * from './pullRequestResponse';

@@ -153,4 +153,43 @@ describe("DiffEditorComponent theme", () => {
       expect.objectContaining({ base: "vs" }),
     );
   });
+
+  it("normalizes 3-digit hex, 6-digit hex, and rgb tokens with alpha", async () => {
+    const style = document.documentElement.style;
+    style.setProperty("--mat-sys-outline", "#abc");
+    style.setProperty("--mat-sys-primary", "rgb(16, 32, 48)");
+    style.setProperty("--mat-sys-error", "#112233");
+    try {
+      fixture = create("a", "b");
+      await fixture.whenStable();
+      expect(mocks.defineTheme).toHaveBeenLastCalledWith(
+        "zendiff",
+        expect.objectContaining({
+          colors: expect.objectContaining({
+            "scrollbarSlider.background": "#aabbcc80",
+            "diffEditor.insertedTextBackground": "#10203040",
+            "diffEditor.removedTextBackground": "#11223340",
+          }),
+        }),
+      );
+    } finally {
+      style.removeProperty("--mat-sys-outline");
+      style.removeProperty("--mat-sys-primary");
+      style.removeProperty("--mat-sys-error");
+    }
+  });
+
+  it("renders the load error paragraph with role alert", () => {
+    fixture = create("a", "b");
+    (
+      fixture.componentInstance as unknown as {
+        failed: { set: (v: boolean) => void };
+      }
+    ).failed.set(true);
+    fixture.detectChanges();
+    const error = fixture.nativeElement.querySelector(
+      ".diff-error",
+    ) as HTMLElement | null;
+    expect(error?.getAttribute("role")).toBe("alert");
+  });
 });

@@ -12,7 +12,11 @@ describe("ShellComponent theme toggle", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: { items: () => [], activeName: () => "" },
+          useValue: {
+            items: () => [],
+            activeName: () => "",
+            error: () => undefined,
+          },
         },
       ],
     });

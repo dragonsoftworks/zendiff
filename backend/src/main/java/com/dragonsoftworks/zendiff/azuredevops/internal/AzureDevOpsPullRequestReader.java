@@ -16,7 +16,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,19 +56,20 @@ class AzureDevOpsPullRequestReader {
 
     private List<PullRequestSummary> fetchPullRequestPage(
             ValidatedTarget target, int pageSize, int skip) {
-        URI uri =
-                UriComponentsBuilder.fromUriString(target.base())
-                        .pathSegment(target.project(), "_apis", "git", "pullrequests")
-                        .queryParam("searchCriteria.status", "active")
-                        .queryParam("$top", pageSize)
-                        .queryParam("$skip", skip)
-                        .queryParam("api-version", AzureDevOpsClient.API_VERSION)
-                        .build()
-                        .encode()
-                        .toUri();
         ProbeResult result =
-                http.executeGet(
-                        uri, target, "pull requests", true, AzureDevOpsHttp.MAX_LIST_BODY_BYTES);
+                http.execute(
+                        target,
+                        "pull requests",
+                        true,
+                        api ->
+                                api.pullRequests(
+                                        target.uriFactory(),
+                                        target.project(),
+                                        pageSize,
+                                        skip,
+                                        AzureDevOpsClient.API_VERSION,
+                                        target.authHeader(),
+                                        AzureDevOpsHttp.MAX_LIST_BODY_BYTES));
         if (result.rejection() != null) {
             throw AzureDevOpsHttp.toFailure(result.rejection());
         }
@@ -92,9 +92,9 @@ class AzureDevOpsPullRequestReader {
     }
 
     private static PullRequestSummary toSummary(AdoPullRequest pr, String base, String project) {
-        if (pr.creationDate() == null) {
+        if (pr.creationDate() == null || pr.pullRequestId() == null) {
             throw new ProviderFailure(
-                    Outcome.UNREACHABLE, "missing creationDate in pull request response");
+                    Outcome.UNREACHABLE, "missing id or creationDate in pull request response");
         }
         String repo = Optional.ofNullable(pr.repository()).map(AdoRepository::name).orElse("");
         String author =
@@ -121,11 +121,11 @@ class AzureDevOpsPullRequestReader {
     }
 
     private static String webUrl(String base, String project, String repo, long id) {
-        return UriComponentsBuilder.fromUriString(base)
-                .pathSegment(project, "_git", repo, "pullrequest", String.valueOf(id))
-                .build()
-                .encode()
-                .toUriString();
+        UriComponentsBuilder url = UriComponentsBuilder.fromUriString(base).pathSegment(project);
+        if (!repo.isBlank()) {
+            url.pathSegment("_git", repo);
+        }
+        return url.pathSegment("pullrequest", String.valueOf(id)).build().encode().toUriString();
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -133,7 +133,7 @@ class AzureDevOpsPullRequestReader {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record AdoPullRequest(
-            long pullRequestId,
+            Long pullRequestId,
             String title,
             Boolean isDraft,
             AdoRepository repository,

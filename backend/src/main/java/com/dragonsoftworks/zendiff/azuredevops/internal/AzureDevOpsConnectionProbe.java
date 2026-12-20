@@ -11,12 +11,9 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.web.util.UriComponentsBuilder;
-
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.net.URI;
 import java.util.Optional;
 
 /** Runs Azure DevOps connection check probes and resolves the authenticated user id. */
@@ -54,15 +51,16 @@ class AzureDevOpsConnectionProbe {
     }
 
     private AuthUserResult fetchAuthenticatedUser(ValidatedTarget target) {
-        URI uri =
-                UriComponentsBuilder.fromUriString(target.base())
-                        .pathSegment("_apis", "connectionData")
-                        .build()
-                        .encode()
-                        .toUri();
         ProbeResult result =
-                http.executeGet(
-                        uri, target, "connectionData", false, AzureDevOpsHttp.MAX_BODY_BYTES);
+                http.execute(
+                        target,
+                        "connectionData",
+                        false,
+                        api ->
+                                api.connectionData(
+                                        target.uriFactory(),
+                                        target.authHeader(),
+                                        AzureDevOpsHttp.MAX_BODY_BYTES));
         if (result.rejection() != null) {
             return new AuthUserResult(null, result.rejection());
         }
@@ -70,27 +68,33 @@ class AzureDevOpsConnectionProbe {
     }
 
     private Optional<ConnectionCheck> probeProject(ValidatedTarget target) {
-        URI uri =
-                UriComponentsBuilder.fromUriString(target.base())
-                        .pathSegment("_apis", "projects", target.project())
-                        .queryParam("api-version", AzureDevOpsClient.API_VERSION)
-                        .build()
-                        .encode()
-                        .toUri();
-        return http.executeGet(uri, target, "project", true, AzureDevOpsHttp.MAX_BODY_BYTES)
+        return http.execute(
+                        target,
+                        "project",
+                        true,
+                        api ->
+                                api.project(
+                                        target.uriFactory(),
+                                        target.project(),
+                                        AzureDevOpsClient.API_VERSION,
+                                        target.authHeader(),
+                                        AzureDevOpsHttp.MAX_BODY_BYTES))
                 .failure();
     }
 
     private Optional<ConnectionCheck> probeCode(ValidatedTarget target) {
-        URI uri =
-                UriComponentsBuilder.fromUriString(target.base())
-                        .pathSegment(target.project(), "_apis", "git", "repositories")
-                        .queryParam("$top", 1)
-                        .queryParam("api-version", AzureDevOpsClient.API_VERSION)
-                        .build()
-                        .encode()
-                        .toUri();
-        return http.executeGet(uri, target, "code probe", true, AzureDevOpsHttp.MAX_BODY_BYTES)
+        return http.execute(
+                        target,
+                        "code probe",
+                        true,
+                        api ->
+                                api.repositories(
+                                        target.uriFactory(),
+                                        target.project(),
+                                        1,
+                                        AzureDevOpsClient.API_VERSION,
+                                        target.authHeader(),
+                                        AzureDevOpsHttp.MAX_BODY_BYTES))
                 .failure();
     }
 

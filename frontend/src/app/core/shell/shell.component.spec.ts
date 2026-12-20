@@ -16,7 +16,11 @@ describe("ShellComponent", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: { items: () => [], activeName: () => "" },
+          useValue: {
+            items: () => [],
+            activeName: () => "",
+            error: () => undefined,
+          },
         },
       ],
     });
@@ -42,7 +46,11 @@ describe("ShellComponent", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: { items: () => [], activeName: () => "" },
+          useValue: {
+            items: () => [],
+            activeName: () => "",
+            error: () => undefined,
+          },
         },
       ],
     });
@@ -65,7 +73,11 @@ describe("ShellComponent bare top bar", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: { items: () => [], activeName: () => "" },
+          useValue: {
+            items: () => [],
+            activeName: () => "",
+            error: () => undefined,
+          },
         },
       ],
     });
@@ -99,6 +111,7 @@ describe("ShellComponent connection menu", () => {
               { id: "b", name: "Home", active: true },
             ],
             activeName: () => "Home",
+            error: () => undefined,
             activate,
           },
         },
@@ -160,6 +173,7 @@ describe("ShellComponent connection switch errors", () => {
               { id: "b", name: "Home", active: true },
             ],
             activeName: () => "Home",
+            error: () => undefined,
             activate,
           },
         },
@@ -190,5 +204,33 @@ describe("ShellComponent connection switch errors", () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector("app-error-message")).toBeNull();
+  });
+});
+
+describe("ShellComponent switcher load error", () => {
+  it("shows switcher load errors and sets a fallback aria-label when activeName is empty", () => {
+    const error = signal<AppError | undefined>(
+      new AppError(500, "network.unreachable", "down"),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: { items: () => [], activeName: () => "", error },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector(
+      "button.connection",
+    ) as HTMLButtonElement;
+    expect(trigger.getAttribute("aria-label")).toBe("Connections");
+    expect(
+      fixture.nativeElement
+        .querySelector("app-error-message")
+        ?.textContent?.trim(),
+    ).toBe("The local backend is not reachable.");
   });
 });

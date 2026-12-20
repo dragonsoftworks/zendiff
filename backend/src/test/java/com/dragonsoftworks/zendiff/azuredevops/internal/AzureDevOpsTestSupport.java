@@ -6,6 +6,9 @@ import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.support.RestClientAdapter;
+import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +25,12 @@ final class AzureDevOpsTestSupport {
                             .encodeToString((":" + SECRET).getBytes(StandardCharsets.UTF_8));
 
     private AzureDevOpsTestSupport() {}
+
+    static AzureDevOpsApi api(RestClient.Builder builder) {
+        return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(builder.build()))
+                .build()
+                .createClient(AzureDevOpsApi.class);
+    }
 
     static void assertRejectedWithoutSecret(ConnectionCheck check, Outcome expected) {
         assertThat(check.outcome()).isEqualTo(expected);

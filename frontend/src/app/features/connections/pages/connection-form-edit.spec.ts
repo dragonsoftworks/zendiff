@@ -10,13 +10,17 @@ import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { TopBar } from "../../../core/shell/top-bar";
 import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionResponse } from "../data/connections.facade";
-import { ConnectionsFacade } from "../data/connections.facade";
+import {
+  ConnectionsFacade,
+  CredentialKind,
+  ProviderKind,
+} from "../data/connections.facade";
 import { ConnectionFormPage } from "./connection-form.page";
 
 const saved: ConnectionResponse = {
   id: "c1",
   name: "Contoso / Platform",
-  providerKind: "azuredevops",
+  providerKind: ProviderKind.azure_devops,
   serverUrl: "https://dev.azure.com/contoso",
   project: "Platform",
   secretSet: true,
@@ -50,7 +54,13 @@ async function setup(
   } = {},
 ): Promise<EditSetup> {
   const facade = {
-    providers: signal([{ kind: "azuredevops", displayName: "Azure DevOps" }]),
+    providers: signal([
+      {
+        kind: ProviderKind.azure_devops,
+        displayName: "Azure DevOps",
+        credentialKinds: [CredentialKind.PERSONAL_ACCESS_TOKEN],
+      },
+    ]),
     list: vi.fn(() => Promise.resolve(opts.others ?? [saved])),
     get: vi.fn(() => Promise.resolve(saved)),
     update: vi.fn(() => Promise.resolve(saved)),
@@ -233,5 +243,31 @@ describe("ConnectionFormPage keys and top bar", () => {
   it("switches the top bar to bare when there are no connections", async () => {
     await setup({ others: [] });
     expect(TestBed.inject(TopBar).bare()).toBe(true);
+  });
+});
+
+describe("ConnectionFormPage route reuse", () => {
+  it("drops a stale response and resets the form when the next load fails", async () => {
+    const s = await setup({ id: "c1" });
+    let late: (c: ConnectionResponse) => void = () => undefined;
+    s.facade.get.mockReturnValueOnce(
+      new Promise<ConnectionResponse>((r) => (late = r)),
+    );
+    s.fixture.componentRef.setInput("id", "c2");
+    await settle(s);
+    s.facade.get.mockRejectedValueOnce(
+      new AppError(404, "connections.not-found", "gone"),
+    );
+    s.fixture.componentRef.setInput("id", "c3");
+    await settle(s);
+    late({ ...saved, id: "c2", project: "Stale" });
+    await settle(s);
+    expect((s.el.querySelector("#cf-project") as HTMLInputElement).value).toBe(
+      "",
+    );
+    expect(s.el.querySelector("app-error-message")).not.toBeNull();
+    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
+    await settle(s);
+    expect(s.dialog.open).not.toHaveBeenCalled();
   });
 });

@@ -31,6 +31,15 @@ function pr(
   };
 }
 
+function switcherStub(activeId = signal<string | undefined>("c1")) {
+  return {
+    activeId,
+    activeName: signal("Acme"),
+    activeConnection: signal(undefined),
+    revision: signal(0),
+  };
+}
+
 async function facade(clock?: () => number): Promise<ReviewFacade> {
   TestBed.configureTestingModule({
     providers: [
@@ -43,7 +52,7 @@ async function facade(clock?: () => number): Promise<ReviewFacade> {
             pr(10, true, now, "Add cache"),
           ]),
       },
-      { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
+      { provide: ConnectionSwitcher, useValue: switcherStub() },
       ...(clock ? [{ provide: CLOCK, useValue: clock }] : []),
     ],
   });
@@ -53,12 +62,14 @@ async function facade(clock?: () => number): Promise<ReviewFacade> {
 }
 
 describe("ReviewFacade", () => {
-  it("lists all pull requests with their age and counts the own ones", async () => {
+  it("lists all pull requests with compact age and quick filter counts", async () => {
     const f = await facade();
     expect(f.rows().map((r) => r.id)).toEqual([30, 20, 10]);
-    expect(f.rows()[0]?.age).toBe("5m ago");
-    expect(f.allCount()).toBe(3);
-    expect(f.mineCount()).toBe(2);
+    expect(f.rows()[0]?.age).toBe("5m");
+    expect(f.quickFilters().map((q) => [q.id, q.count])).toEqual([
+      [QuickFilter.All, 3],
+      [QuickFilter.Mine, 2],
+    ]);
   });
 
   it("narrows the list by the quick filter and the text", async () => {
@@ -67,7 +78,10 @@ describe("ReviewFacade", () => {
     expect(f.rows().map((r) => r.id)).toEqual([30, 10]);
     f.setText("cache");
     expect(f.rows().map((r) => r.id)).toEqual([10]);
-    expect(f.allCount()).toBe(1);
+    expect(f.quickFilters()[0]?.count).toBe(1);
+    f.setText("zzzz");
+    expect(f.empty()).toBe(false);
+    expect(f.filteredEmpty()).toBe(true);
   });
 
   it("moves the selection inside the list", async () => {
@@ -108,7 +122,7 @@ describe("ReviewFacade", () => {
 });
 
 describe("ReviewFacade connection switching", () => {
-  it("clears the rows to skeleton and then shows the new rows when the connection switches", () => {
+  it("clears the rows to skeleton and then shows the new rows when the connection switches", async () => {
     const activeId = signal("a");
     const afterSwitch = new Subject<PullRequest[]>();
     let calls = 0;
@@ -123,11 +137,11 @@ describe("ReviewFacade connection switching", () => {
               : afterSwitch;
           },
         },
-        { provide: ConnectionSwitcher, useValue: { activeId } },
+        { provide: ConnectionSwitcher, useValue: switcherStub(activeId) },
       ],
     });
     const f = TestBed.inject(ReviewFacade);
-    TestBed.tick();
+    await TestBed.inject(ApplicationRef).whenStable();
     expect(f.rows().map((r) => r.id)).toEqual([30, 20]);
 
     activeId.set("b");
@@ -136,7 +150,7 @@ describe("ReviewFacade connection switching", () => {
     expect(f.rows()).toEqual([]);
 
     afterSwitch.next([pr(40, true, 0)]);
-    TestBed.tick();
+    await TestBed.inject(ApplicationRef).whenStable();
     expect(f.initialLoading()).toBe(false);
     expect(f.rows().map((r) => r.id)).toEqual([40]);
   });
@@ -147,7 +161,7 @@ describe("ReviewFacade connection switching", () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: PULL_REQUEST_SOURCE, useValue: source },
-        { provide: ConnectionSwitcher, useValue: { activeId } },
+        { provide: ConnectionSwitcher, useValue: switcherStub(activeId) },
       ],
     });
     TestBed.inject(ReviewFacade);
@@ -160,8 +174,36 @@ describe("ReviewFacade connection switching", () => {
   });
 });
 
+describe("ReviewFacade revision reload", () => {
+  it("reloads when switcher revision increments even if activeId stays the same", () => {
+    const revision = signal(0);
+    const source = vi.fn((now: number) => of([pr(1, true, now)]));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PULL_REQUEST_SOURCE, useValue: source },
+        {
+          provide: ConnectionSwitcher,
+          useValue: {
+            activeId: signal("c1"),
+            activeName: signal("Acme"),
+            activeConnection: signal(undefined),
+            revision,
+          },
+        },
+      ],
+    });
+    TestBed.inject(ReviewFacade);
+    TestBed.tick();
+    expect(source).toHaveBeenCalledTimes(1);
+
+    revision.set(1);
+    TestBed.tick();
+    expect(source).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("ReviewFacade refresh", () => {
-  it("keeps the rows on refresh instead of clearing to skeleton", () => {
+  it("keeps the rows on refresh instead of clearing to skeleton", async () => {
     const afterRefresh = new Subject<PullRequest[]>();
     let calls = 0;
     TestBed.configureTestingModule({
@@ -173,19 +215,20 @@ describe("ReviewFacade refresh", () => {
             return calls === 1 ? of([pr(30, true, now)]) : afterRefresh;
           },
         },
-        { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
+        { provide: ConnectionSwitcher, useValue: switcherStub() },
       ],
     });
     const f = TestBed.inject(ReviewFacade);
-    TestBed.tick();
+    await TestBed.inject(ApplicationRef).whenStable();
     expect(f.rows().map((r) => r.id)).toEqual([30]);
 
     f.refresh();
+    TestBed.tick();
     expect(f.initialLoading()).toBe(false);
     expect(f.rows().map((r) => r.id)).toEqual([30]);
 
     afterRefresh.next([pr(30, true, 0), pr(40, false, 0)]);
-    TestBed.tick();
+    await TestBed.inject(ApplicationRef).whenStable();
     expect(f.rows().map((r) => r.id)).toEqual([30, 40]);
   });
 });

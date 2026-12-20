@@ -7,8 +7,10 @@ import type {
   ConnectionUpdateRequest,
   ProviderResponse,
 } from "../../../api";
-import { ConnectionsService } from "../../../api";
+import { ConnectionsService, CredentialKind, ProviderKind } from "../../../api";
+import { AppError } from "../../../shared/util/app-error";
 
+export { CredentialKind, ProviderKind };
 export type {
   ConnectionCreateRequest,
   ConnectionResponse,
@@ -38,6 +40,14 @@ export class ConnectionsFacade {
   readonly providers = computed(() =>
     this.providersResource.hasValue() ? this.providersResource.value() : [],
   );
+  readonly listError = computed(() => {
+    const error: unknown = this.listResource.error();
+    return error === undefined ? undefined : AppError.from(error);
+  });
+  readonly providersError = computed(() => {
+    const error: unknown = this.providersResource.error();
+    return error === undefined ? undefined : AppError.from(error);
+  });
 
   readonly loading = this.listResource.isLoading;
   /** Saved connections as the manage page lists them. */

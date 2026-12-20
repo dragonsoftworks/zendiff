@@ -1,3 +1,7 @@
+import type { AbstractControl, ValidationErrors } from "@angular/forms";
+import { FormControl, FormGroup, Validators } from "@angular/forms";
+import type { ProviderKind } from "../../../api/model/providerKind";
+import type { ConnectionResponse } from "./connections.facade";
 import type { AppError } from "../../../shared/util/app-error";
 import { errorText } from "../../../shared/util/error-text";
 
@@ -26,16 +30,52 @@ export interface FormFailure {
   scopeLink: boolean;
 }
 
-/** A valid http(s) URL, or undefined. */
+/** A valid https URL, or undefined (the backend rejects http). */
 export function parseServerUrl(value: string): URL | undefined {
   try {
     const url = new URL(value.trim());
-    return url.protocol === "https:" || url.protocol === "http:"
-      ? url
-      : undefined;
+    return url.protocol === "https:" ? url : undefined;
   } catch {
     return undefined;
   }
+}
+
+export function validUrl(
+  control: AbstractControl<string>,
+): ValidationErrors | null {
+  const value = control.value.trim();
+  return value === "" || parseServerUrl(value) ? null : { url: true };
+}
+
+export function required(
+  control: AbstractControl<string>,
+): ValidationErrors | null {
+  return control.value.trim() === "" ? { required: true } : null;
+}
+
+/** The text under a field for its validation errors; "" when valid. */
+export function fieldMessage(
+  name: FormField,
+  errors: ValidationErrors | null,
+): string {
+  if (!errors) return "";
+  if (typeof errors["server"] === "string") return errors["server"];
+  if (errors["required"]) {
+    switch (name) {
+      case FormField.ServerUrl:
+        return $localize`:@@connections.form.error.url-required:Enter the server URL`;
+      case FormField.Project:
+        return $localize`:@@connections.form.error.project-required:Enter the project`;
+      case FormField.Token:
+        return $localize`:@@connections.form.error.token-required:Enter the token`;
+      case FormField.Provider:
+      case FormField.Name:
+        return $localize`:@@connections.form.error.required:Enter a value`;
+    }
+  }
+  if (errors["url"])
+    return $localize`:@@connections.form.error.url-invalid:Enter a full URL starting with https://`;
+  return "";
 }
 
 /** The provider's token page, built from the server URL; undefined until the URL is valid. */
@@ -80,6 +120,11 @@ export function placeFailure(
       return field(
         FormField.Token,
         $localize`:@@connections.form.error.token-required:Enter the token`,
+      );
+    case "connections.token-changed":
+      return field(
+        FormField.Token,
+        $localize`:@@connections.form.error.token-changed:Enter the token again when you change the server or provider.`,
       );
     case "connections.not-found":
       return field(
@@ -127,4 +172,81 @@ function field(name: FormField, text: string): FormFailure {
 
 function banner(text: string): FormFailure {
   return { fields: {}, banner: text, scopeLink: false };
+}
+
+/** The form's controls and their validators (the token is required only when adding; the page sets that). */
+export function createConnectionForm() {
+  const text = (
+    ...validators: ((c: AbstractControl<string>) => ValidationErrors | null)[]
+  ) => new FormControl("", { nonNullable: true, validators });
+  return new FormGroup({
+    providerKind: new FormControl<ProviderKind | null>(null, {
+      validators: [Validators.required],
+    }),
+    serverUrl: text(required, validUrl),
+    project: text(required),
+    token: text(),
+    name: text(),
+  });
+}
+
+/** The create request. */
+export function createRequest(values: FormValues) {
+  return { ...baseRequest(values), token: values.token.trim() };
+}
+
+/** The update request; the token is sent only when typed. */
+export function updateRequest(values: FormValues, saved: ConnectionResponse) {
+  const token = values.token.trim();
+  return {
+    ...baseRequest(values),
+    ...(token ? { token } : {}),
+    version: saved.version,
+  };
+}
+
+/** The raw form values: every text control a string, the provider unset until chosen. */
+export type FormValues = Record<
+  Exclude<FormField, FormField.Provider>,
+  string
+> & {
+  providerKind: ProviderKind | null;
+};
+
+function baseRequest(values: FormValues) {
+  const name = values.name.trim();
+  if (values.providerKind === null) throw new Error("Provider not chosen");
+  return {
+    providerKind: values.providerKind,
+    serverUrl: values.serverUrl.trim(),
+    project: values.project.trim(),
+    ...(name ? { name } : {}),
+  };
+}
+
+type ConnectionForm = ReturnType<typeof createConnectionForm>;
+
+/** Shows each server text at its control. */
+export function setServerErrors(
+  form: ConnectionForm,
+  fields: Partial<Record<FormField, string>>,
+): void {
+  for (const [name, text] of Object.entries(fields)) {
+    const control = form.controls[name as FormField];
+    control.setErrors({ server: text });
+    control.markAsTouched();
+  }
+}
+
+/** Fills the form from a saved connection (the token stays empty). */
+export function patchFromConnection(
+  form: ConnectionForm,
+  c: ConnectionResponse,
+): void {
+  form.patchValue({
+    providerKind: c.providerKind,
+    serverUrl: c.serverUrl,
+    project: c.project,
+    name: c.name,
+  });
 }

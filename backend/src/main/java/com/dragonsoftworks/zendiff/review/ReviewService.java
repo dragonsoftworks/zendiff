@@ -1,29 +1,31 @@
 package com.dragonsoftworks.zendiff.review;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
-import com.dragonsoftworks.zendiff.connections.ActiveConnections;
+import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
 import com.dragonsoftworks.zendiff.core.AppException;
 import com.dragonsoftworks.zendiff.review.internal.PullRequestMapper;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestProviders;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /** Loads open pull requests for the active connection; carries no transaction. */
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
 
-    private static final Duration DEFAULT_RETRY_AFTER = Duration.ofSeconds(60);
-
     private final List<PullRequestProvider> providers;
-    private final ActiveConnections connections;
+    private final ActiveConnectionService connections;
     private final PullRequestMapper mapper;
 
     public List<PullRequestResponse> openPullRequests() {
@@ -33,21 +35,37 @@ public class ReviewService {
             throw new ReviewForbidden("review.unauthorized", "Missing token for active connection");
         }
         PullRequestProvider provider = findProvider(active.providerKind());
-        try {
-            String currentUserId = provider.currentUserId(active.target(), active.secret());
-            return provider.openPullRequests(active.target(), active.secret()).stream()
-                    .map(pr -> toResponse(pr, currentUserId))
-                    .toList();
-        } catch (ProviderFailure e) {
-            throw mapFailure(e);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var userId =
+                    executor.submit(() -> provider.currentUserId(active.target(), active.secret()));
+            var pullRequests =
+                    executor.submit(
+                            () -> provider.openPullRequests(active.target(), active.secret()));
+            String currentUserId = await(userId);
+            return await(pullRequests).stream().map(pr -> toResponse(pr, currentUserId)).toList();
         }
     }
 
-    private PullRequestProvider findProvider(String kind) {
-        return providers.stream()
-                .filter(p -> p.kind().equals(kind))
-                .findFirst()
-                .orElseThrow(() -> new ReviewUnavailable("Unknown provider " + kind));
+    /** Waits for a provider call; a provider failure becomes the module's exception. */
+    private static <T> T await(Future<T> call) {
+        RuntimeException failure;
+        try {
+            return call.get();
+        } catch (ExecutionException e) {
+            failure =
+                    e.getCause() instanceof ProviderFailure providerFailure
+                            ? mapFailure(providerFailure)
+                            : new IllegalStateException("Provider call failed", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            failure = new ReviewUnavailable("Interrupted", e);
+        }
+        throw failure;
+    }
+
+    private PullRequestProvider findProvider(ProviderKind kind) {
+        return PullRequestProviders.find(providers, kind)
+                .orElseThrow(() -> new ReviewUnavailable("Unknown provider " + kind.id()));
     }
 
     private PullRequestResponse toResponse(PullRequestSummary pr, String currentUserId) {
@@ -67,7 +85,9 @@ public class ReviewService {
             case PROJECT_NOT_FOUND -> new ReviewNotFound("Project not found");
             case THROTTLED ->
                     new ReviewThrottled(
-                            e.getRetryAfter() != null ? e.getRetryAfter() : DEFAULT_RETRY_AFTER);
+                            e.getRetryAfter() != null
+                                    ? e.getRetryAfter()
+                                    : PullRequestProviders.DEFAULT_RETRY_AFTER);
             case UNREACHABLE, OK -> new ReviewUnavailable("Server unreachable");
         };
     }

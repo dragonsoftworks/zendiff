@@ -7,13 +7,16 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { ProviderKind } from './providerKind';
 
 
 export interface ConnectionCreateRequest { 
     name?: string;
     project: string;
-    providerKind: string;
+    providerKind: ProviderKind;
     serverUrl: string;
     token: string;
 }
+
+
 

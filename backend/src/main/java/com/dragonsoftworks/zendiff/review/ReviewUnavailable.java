@@ -10,4 +10,8 @@ public class ReviewUnavailable extends Unavailable {
     public ReviewUnavailable(String message) {
         super("review.unavailable", message);
     }
+
+    public ReviewUnavailable(String message, Throwable cause) {
+        super("review.unavailable", message, cause);
+    }
 }

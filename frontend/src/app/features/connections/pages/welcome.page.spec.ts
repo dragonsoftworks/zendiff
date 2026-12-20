@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { TopBar } from "../../../core/shell/top-bar";
 import { WelcomePage } from "./welcome.page";
@@ -19,6 +19,23 @@ describe("WelcomePage", () => {
     ) as HTMLButtonElement;
     expect(document.activeElement).toBe(button);
     fixture.nativeElement.remove();
+  });
+
+  it("navigates to add connection on Enter outside interactive elements", () => {
+    const fixture = TestBed.createComponent(WelcomePage);
+    const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+    fixture.detectChanges();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(navigate).toHaveBeenCalledWith(["/connections/new"]);
+
+    navigate.mockClear();
+    const button = fixture.nativeElement.querySelector(
+      "button.add",
+    ) as HTMLButtonElement;
+    button.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("sets bare top bar and hints while mounted and clears them on destroy", () => {

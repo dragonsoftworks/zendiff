@@ -23,12 +23,12 @@ import java.util.Optional;
  */
 @Slf4j
 @Component
-public class LaunchChannel {
+class LaunchChannel {
 
     private final byte[] token;
 
     @Autowired
-    public LaunchChannel(AppProperties properties, ConfigurableApplicationContext context) {
+    LaunchChannel(AppProperties properties, ConfigurableApplicationContext context) {
         this(properties, System.in, () -> shutDown(context));
     }
 
@@ -51,7 +51,7 @@ public class LaunchChannel {
     }
 
     /** Constant-time comparison, so the token cannot be guessed byte by byte. */
-    public boolean matches(String candidate) {
+    boolean matches(String candidate) {
         return candidate != null && MessageDigest.isEqual(token, bytes(candidate));
     }
 

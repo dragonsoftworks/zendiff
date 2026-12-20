@@ -17,6 +17,7 @@ import { TopBar } from "../../../core/shell/top-bar";
 @Component({
   selector: "app-welcome-page",
   imports: [LucideGitCompare, MatButtonModule],
+  host: { "(document:keydown.enter)": "onEnter($event)" },
   template: `
     <section class="panel">
       <svg lucideGitCompare [size]="40" class="mark"></svg>
@@ -88,6 +89,7 @@ import { TopBar } from "../../../core/shell/top-bar";
       height: 40px;
       margin-top: 24px;
     }
+    .add:focus,
     .add:focus-visible {
       outline: 2px solid var(--app-focus);
       outline-offset: 2px;
@@ -113,6 +115,21 @@ export class WelcomePage {
       hints.setHints(undefined);
     });
     afterNextRender(() => (this.button().nativeElement as HTMLElement).focus());
+  }
+
+  protected onEnter(event: Event): void {
+    if (event.defaultPrevented) {
+      return;
+    }
+    const target = event.target;
+    if (
+      target instanceof Element &&
+      target.closest("button, a, input, textarea, select, [role='menu']") !==
+        null
+    ) {
+      return;
+    }
+    this.add();
   }
 
   protected add(): void {

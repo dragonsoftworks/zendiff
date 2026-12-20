@@ -31,6 +31,8 @@ import org.springframework.web.client.RestClient;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Clock;
+
 class AzureDevOpsConnectionProbeTest {
 
     private MockRestServiceServer server;
@@ -39,10 +41,12 @@ class AzureDevOpsConnectionProbeTest {
     @BeforeEach
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
+        AzureDevOpsTransport.configure(builder);
         server = MockRestServiceServer.bindTo(builder).build();
         probe =
                 new AzureDevOpsConnectionProbe(
-                        new AzureDevOpsHttp(builder.build()), JsonMapper.builder().build());
+                        new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC()),
+                        JsonMapper.builder().build());
     }
 
     @Test

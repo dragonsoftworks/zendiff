@@ -2,27 +2,39 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
+import { AppError } from "../../../shared/util/app-error";
 import { ConnectionsFacade } from "../data/connections.facade";
 import { ConnectionsPage } from "./connections.page";
 
-describe("ConnectionsPage", () => {
-  function setup() {
-    const rows = signal([
+function setup(opts?: {
+  loading?: boolean;
+  listError?: AppError | undefined;
+  rows?: { id: string; name: string; detail: string }[];
+}) {
+  const rows = signal(
+    opts?.rows ?? [
       { id: "a", name: "Work", detail: "https://x/acme · Core" },
       { id: "b", name: "Home", detail: "https://x/me · Pets" },
-    ]);
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: ConnectionsFacade, useValue: { rows } },
-      ],
-    });
-    const fixture = TestBed.createComponent(ConnectionsPage);
-    document.body.appendChild(fixture.nativeElement);
-    fixture.detectChanges();
-    return { fixture, rows };
-  }
+    ],
+  );
+  const loading = signal(opts?.loading ?? false);
+  const listError = signal<AppError | undefined>(opts?.listError);
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: ConnectionsFacade,
+        useValue: { rows, loading, listError },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(ConnectionsPage);
+  document.body.appendChild(fixture.nativeElement);
+  fixture.detectChanges();
+  return { fixture, rows, loading, listError };
+}
 
+describe("ConnectionsPage navigation", () => {
   it("moves focus between rows with the arrow keys", () => {
     const { fixture } = setup();
     const el = fixture.nativeElement as HTMLElement;
@@ -35,11 +47,51 @@ describe("ConnectionsPage", () => {
     el.remove();
   });
 
-  it("goes back on Escape", () => {
+  it("names each connection in the edit link aria-label", () => {
+    const { fixture } = setup();
+    const edits = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+        "a.edit",
+      ),
+    );
+    expect(edits.map((e) => e.getAttribute("aria-label"))).toEqual([
+      "Edit Work",
+      "Edit Home",
+    ]);
+    fixture.nativeElement.remove();
+  });
+
+  it("goes back on Escape unless already handled by another control", () => {
     const { fixture } = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+    const prevented = new KeyboardEvent("keydown", {
+      key: "Escape",
+      cancelable: true,
+    });
+    prevented.preventDefault();
+    document.dispatchEvent(prevented);
+    expect(navigate).not.toHaveBeenCalled();
+
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(navigate).toHaveBeenCalledWith(["/review"]);
+    fixture.nativeElement.remove();
+  });
+});
+
+describe("ConnectionsPage states", () => {
+  it("shows skeleton rows while loading and an error message on failure", () => {
+    const { fixture, loading, listError } = setup({ rows: [], loading: true });
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(".skeleton-row"),
+    ).not.toBeNull();
+    loading.set(false);
+    listError.set(new AppError(500, "network.unreachable", "down"));
+    fixture.detectChanges();
+    expect(
+      (fixture.nativeElement as HTMLElement)
+        .querySelector("app-error-message")
+        ?.textContent?.trim(),
+    ).toBe("The local backend is not reachable.");
     fixture.nativeElement.remove();
   });
 

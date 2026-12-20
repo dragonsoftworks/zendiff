@@ -32,6 +32,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.SocketTimeoutException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -44,10 +45,12 @@ class AzureDevOpsPullRequestReaderTest {
     @BeforeEach
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
+        AzureDevOpsTransport.configure(builder);
         server = MockRestServiceServer.bindTo(builder).build();
         reader =
                 new AzureDevOpsPullRequestReader(
-                        new AzureDevOpsHttp(builder.build()), JsonMapper.builder().build());
+                        new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC()),
+                        JsonMapper.builder().build());
     }
 
     @Test

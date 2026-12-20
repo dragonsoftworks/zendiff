@@ -15,7 +15,11 @@ describe("ShellComponent sync status", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: { items: () => [], activeName: () => "" },
+          useValue: {
+            items: () => [],
+            activeName: () => "",
+            error: () => undefined,
+          },
         },
         { provide: CLOCK, useValue: () => now },
       ],

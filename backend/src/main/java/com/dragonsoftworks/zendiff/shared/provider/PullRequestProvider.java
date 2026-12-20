@@ -5,11 +5,14 @@ import java.util.List;
 /** One pull request provider; implementations are Spring beans in their own module. */
 public interface PullRequestProvider {
 
-    /** Stable id stored with a connection, for example {@code azure-devops}. */
-    String kind();
+    /** The kind stored with a connection. */
+    ProviderKind kind();
 
     /** Name shown in the provider select, for example {@code Azure DevOps}. */
     String displayName();
+
+    /** The ways this provider accepts a credential. */
+    List<CredentialKind> credentialKinds();
 
     /** Checks the secret against the server and project; never throws for a rejected check. */
     ConnectionCheck check(ConnectionTarget target, String secret);

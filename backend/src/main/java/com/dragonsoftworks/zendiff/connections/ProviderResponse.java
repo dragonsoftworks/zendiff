@@ -1,4 +1,10 @@
 package com.dragonsoftworks.zendiff.connections;
 
-/** A provider the app ships. */
-public record ProviderResponse(String kind, String displayName) {}
+import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
+
+import java.util.List;
+
+/** A provider the app ships and the credentials it accepts. */
+public record ProviderResponse(
+        ProviderKind kind, String displayName, List<CredentialKind> credentialKinds) {}

@@ -2,6 +2,7 @@ package com.dragonsoftworks.zendiff.azuredevops;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 
 import org.junit.jupiter.api.Test;
@@ -16,7 +17,7 @@ class AzureDevOpsModuleTest {
     @Test
     void registersAzureDevOpsProvider() {
         assertThat(provider).isInstanceOf(AzureDevOpsProvider.class);
-        assertThat(provider.kind()).isEqualTo("azure-devops");
+        assertThat(provider.kind()).isEqualTo(ProviderKind.AZURE_DEVOPS);
         assertThat(provider.displayName()).isEqualTo("Azure DevOps");
     }
 }

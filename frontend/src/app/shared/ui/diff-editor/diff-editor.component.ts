@@ -36,7 +36,7 @@ globalThis.MonacoEnvironment = {
   selector: "app-diff-editor",
   template: `
     @if (failed()) {
-      <p class="diff-error" i18n="@@diffEditor.loadFailed">
+      <p class="diff-error" role="alert" i18n="@@diffEditor.loadFailed">
         The diff editor could not be loaded.
       </p>
     } @else {
@@ -126,10 +126,18 @@ export class DiffEditorComponent {
           ),
           "editor.selectionBackground": color("--mat-sys-primary-container"),
           "editorWidget.background": color("--mat-sys-surface-container"),
-          "scrollbarSlider.background": color("--mat-sys-outline") + "80",
-          "diffEditor.insertedTextBackground":
-            color("--mat-sys-primary") + "40",
-          "diffEditor.removedTextBackground": color("--mat-sys-error") + "40",
+          "scrollbarSlider.background": withAlpha(
+            color("--mat-sys-outline"),
+            "80",
+          ),
+          "diffEditor.insertedTextBackground": withAlpha(
+            color("--mat-sys-primary"),
+            "40",
+          ),
+          "diffEditor.removedTextBackground": withAlpha(
+            color("--mat-sys-error"),
+            "40",
+          ),
           "diffEditor.insertedLineBackground": color("--app-diff-add"),
           "diffEditor.removedLineBackground": color("--app-diff-remove"),
         },
@@ -236,4 +244,22 @@ export class DiffEditorComponent {
       model.dispose();
     }
   }
+}
+
+function withAlpha(raw: string, alphaHex: string): string {
+  const s = raw.trim();
+  const short = /^#([0-9a-f]{3})$/i.exec(s);
+  if (short?.[1]) {
+    const [r, g, b] = short[1].split("");
+    return `#${r}${r}${g}${g}${b}${b}${alphaHex}`;
+  }
+  const hex = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(s);
+  if (hex?.[1]) return `#${hex[1]}${alphaHex}`;
+  const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(s);
+  if (!rgb) return s;
+  const h = (v: string | undefined) =>
+    Math.min(255, Number(v ?? 0))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${h(rgb[1])}${h(rgb[2])}${h(rgb[3])}${alphaHex}`;
 }

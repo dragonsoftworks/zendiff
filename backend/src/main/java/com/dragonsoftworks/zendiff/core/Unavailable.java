@@ -10,4 +10,8 @@ public abstract class Unavailable extends AppException {
     protected Unavailable(String code, String message) {
         super(HttpStatus.BAD_GATEWAY, code, message);
     }
+
+    protected Unavailable(String code, String message, Throwable cause) {
+        super(HttpStatus.BAD_GATEWAY, code, message, null, cause);
+    }
 }

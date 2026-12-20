@@ -24,9 +24,14 @@ export function pickLocale(
   return isLocale(base) ? base : "en";
 }
 
-/** Fetches `assets/i18n/<locale>.json` and loads its translations. */
+/** Fetches `/assets/i18n/<locale>.json` and loads its translations. */
 export async function loadMessages(locale: string): Promise<void> {
-  const response = await fetch(`assets/i18n/${locale}.json`);
+  const response = await fetch(`/assets/i18n/${locale}.json`);
+  if (!response.ok) {
+    throw new Error(
+      `Failed to load translations for ${locale} (HTTP ${response.status})`,
+    );
+  }
   const file = (await response.json()) as {
     translations: Record<string, string>;
   };
@@ -39,8 +44,13 @@ export async function startLocale(): Promise<AppLocale> {
   document.documentElement.lang = locale;
   if (locale === "en") return locale;
   // Per added language: import its data from "@angular/common/locales/<locale>" and register it here.
-  await loadMessages(locale);
-  return locale;
+  try {
+    await loadMessages(locale);
+    return locale;
+  } catch {
+    document.documentElement.lang = "en";
+    return "en";
+  }
 }
 
 /** Stores the choice in a cookie (host-wide, so it survives a changing port) and reloads: one build, one locale per start. */

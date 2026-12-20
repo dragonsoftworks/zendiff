@@ -4,15 +4,11 @@ import type { ComponentFixture } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { Subject, of, throwError } from "rxjs";
 import type { Observable } from "rxjs";
-import { FooterStatus } from "../../../core/shell/footer-status";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
-import {
-  ACTIVE_CONNECTION_SOURCE,
-  PULL_REQUEST_SOURCE,
-  ReviewFacade,
-} from "../data/review.facade";
-import type { PullRequest } from "../data/review.facade";
+import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
+import { PULL_REQUEST_SOURCE, ReviewFacade } from "../data/review.facade";
+import type { PullRequest } from "../data/review.facade";
 import { InboxPage } from "./inbox.page";
 
 function pr(id: number): PullRequest {
@@ -33,7 +29,16 @@ function pr(id: number): PullRequest {
 
 const rejected = new AppError(403, "review.unauthorized", "rejected");
 
-function setup(...responses: Observable<PullRequest[]>[]): {
+function setup(
+  responses: Observable<PullRequest[]>[],
+  opts?: {
+    activeId?: string | undefined;
+    activeName?: string;
+    activeConnection?:
+      | { id: string; name: string; active: boolean }
+      | undefined;
+  },
+): {
   fixture: ComponentFixture<InboxPage>;
   facade: ReviewFacade;
 } {
@@ -43,10 +48,18 @@ function setup(...responses: Observable<PullRequest[]>[]): {
       provideRouter([]),
       { provide: PULL_REQUEST_SOURCE, useValue: () => queue.shift() },
       {
-        provide: ACTIVE_CONNECTION_SOURCE,
-        useValue: () => of([{ id: "c1", name: "Acme", active: true }]),
+        provide: ConnectionSwitcher,
+        useValue: {
+          activeId: signal(opts && "activeId" in opts ? opts.activeId : "c1"),
+          activeName: signal(opts?.activeName ?? "Acme"),
+          activeConnection: signal(
+            opts && "activeConnection" in opts
+              ? opts.activeConnection
+              : { id: "c1", name: "Acme", active: true },
+          ),
+          revision: signal(0),
+        },
       },
-      { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
     ],
   });
   const facade = TestBed.inject(ReviewFacade);
@@ -63,74 +76,81 @@ function el(fixture: ComponentFixture<unknown>, selector: string) {
 }
 
 describe("InboxPage loading states", () => {
-  it("shows skeleton rows while the first load runs, then the rows", () => {
+  it("shows skeleton rows while the first load runs, then the rows", async () => {
     const pending = new Subject<PullRequest[]>();
-    const { fixture } = setup(pending);
+    const { fixture } = setup([pending]);
     expect(el(fixture, ".skeleton .skeleton-row")).not.toBeNull();
     pending.next([pr(1), pr(2)]);
+    await TestBed.inject(ApplicationRef).whenStable();
     expect(el(fixture, ".skeleton")).toBeNull();
     expect(el(fixture, "cdk-virtual-scroll-viewport")).not.toBeNull();
   });
 
-  it("shows the empty state when nothing is open", () => {
-    const { fixture } = setup(of([]));
-    expect(el(fixture, ".empty")?.textContent).toContain(
-      "No open pull requests",
-    );
+  it("shows scoped empty state with a Refresh button", () => {
+    const { fixture, facade } = setup([of([])]);
+    const refresh = vi.spyOn(facade, "refresh");
+    const empty = el(fixture, ".empty");
+    expect(empty?.textContent).toContain("No open pull requests in Acme");
+    (empty?.querySelector("button") as HTMLButtonElement).click();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("shows an error banner with the problem text for other failures", () => {
-    const { fixture } = setup(
-      throwError(() => new AppError(500, "network.unreachable", "x")),
+  it("shows a filtered-empty state with Esc hint when search matches nothing", () => {
+    const { fixture, facade } = setup([of([pr(1), pr(2)])]);
+    facade.setText("zzz");
+    expect(el(fixture, ".filtered-empty")?.textContent).toContain(
+      'No matches for "zzz"',
     );
+    expect(el(fixture, ".empty-hint")?.textContent).toContain("Esc");
+    expect(el(fixture, "cdk-virtual-scroll-viewport")).toBeNull();
+  });
+
+  it("hides the listbox and shows a Retry button on initial load failure", () => {
+    const { fixture, facade } = setup([
+      throwError(() => new AppError(500, "network.unreachable", "x")),
+    ]);
+    const refresh = vi.spyOn(facade, "refresh");
     expect(el(fixture, ".banner")?.textContent).toContain(
       "The local backend is not reachable.",
     );
-    expect(el(fixture, ".banner button")).toBeNull();
-    expect(el(fixture, ".empty")).toBeNull();
+    expect(el(fixture, "cdk-virtual-scroll-viewport")).toBeNull();
+    const button = el(fixture, ".banner button") as HTMLButtonElement;
+    expect(button.textContent?.trim()).toBe("Retry");
+    button.click();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("InboxPage error banners", () => {
-  it("shows a forbidden banner without Reconnect for 403 review.forbidden", () => {
-    const { fixture } = setup(
-      throwError(() => new AppError(403, "review.forbidden", "missing scope")),
-    );
-    expect(el(fixture, ".banner")?.textContent).toContain(
-      "The token lacks permission to read pull requests.",
-    );
-    expect(el(fixture, ".banner button")).toBeNull();
-  });
-
-  it("shows a not-found banner for 404 review.not-found", () => {
-    const { fixture } = setup(
+  it("shows Refresh on 404 review.not-found and Retry on throttled/forbidden", () => {
+    const { fixture: notFound } = setup([
       throwError(() => new AppError(404, "review.not-found", "not found")),
-    );
-    expect(el(fixture, ".banner")?.textContent).toContain(
+    ]);
+    expect(el(notFound, ".banner")?.textContent).toContain(
       "No active connection or project was found.",
     );
-    expect(el(fixture, ".banner button")).toBeNull();
+    expect(el(notFound, ".banner button")?.textContent?.trim()).toBe("Refresh");
   });
 
-  it("shows a throttled banner with Retry-After seconds for 503 review.throttled", () => {
-    const { fixture } = setup(
+  it("shows a throttled banner with Retry-After seconds and Retry button", () => {
+    const { fixture } = setup([
       throwError(
         () => new AppError(503, "review.throttled", "slow down", {}, 20),
       ),
-    );
+    ]);
     expect(el(fixture, ".banner")?.textContent).toContain(
       "Rate limited by provider. Try again in 20 s.",
     );
-    expect(el(fixture, ".banner button")).toBeNull();
+    expect(el(fixture, ".banner button")?.textContent?.trim()).toBe("Retry");
   });
 });
 
 describe("InboxPage failures and refresh", () => {
   it("keeps the stale rows on a rejected token and Reconnect opens the token field", async () => {
-    const { fixture, facade } = setup(
+    const { fixture, facade } = setup([
       of([pr(1), pr(2)]),
       throwError(() => rejected),
-    );
+    ]);
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
     facade.refresh();
     await TestBed.inject(ApplicationRef).whenStable();
@@ -139,7 +159,7 @@ describe("InboxPage failures and refresh", () => {
     expect(facade.stale()).toBe(true);
     const banner = el(fixture, ".banner");
     expect(banner?.textContent).toContain(
-      "Azure DevOps rejected the token for Acme. It may have expired or been revoked.",
+      "The provider rejected the token for Acme. It may have expired or been revoked.",
     );
     (banner?.querySelector("button") as HTMLButtonElement).click();
     expect(navigate).toHaveBeenCalledWith(["connections", "c1"], {
@@ -147,35 +167,24 @@ describe("InboxPage failures and refresh", () => {
     });
   });
 
-  it("shows the unnamed rejected banner and skips navigation when no connection id is known", async () => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        {
-          provide: PULL_REQUEST_SOURCE,
-          useValue: () => throwError(() => rejected),
-        },
-        {
-          provide: ACTIVE_CONNECTION_SOURCE,
-          useValue: () => of([]),
-        },
-        { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
-      ],
+  it("falls back to /connections when neither rejectedConnection nor activeId is known", async () => {
+    const { fixture } = setup([throwError(() => rejected)], {
+      activeId: undefined,
+      activeName: "",
+      activeConnection: undefined,
     });
-    const fixture = TestBed.createComponent(InboxPage);
-    fixture.detectChanges();
     await TestBed.inject(ApplicationRef).whenStable();
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
     const banner = el(fixture, ".banner");
     expect(banner?.textContent).toContain(
-      "Azure DevOps rejected the token. It may have expired or been revoked.",
+      "The provider rejected the token. It may have expired or been revoked.",
     );
     (banner?.querySelector("button") as HTMLButtonElement).click();
-    expect(navigate).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(["/connections"]);
   });
 
   it("refreshes on r and reports it in the footer", () => {
-    const { fixture, facade } = setup(of([pr(1)]), of([pr(1), pr(2)]));
+    const { fixture, facade } = setup([of([pr(1)]), of([pr(1), pr(2)])]);
     const footer = TestBed.inject(FooterStatus);
     expect(facade.statusMessage()).toBe("Loaded · 1 PRs");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "r" }));

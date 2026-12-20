@@ -1,6 +1,22 @@
 /** The text for an error code (message id `error.<code>`); the backend message is the fallback. */
 export function errorText(code: string, message: string): string {
   switch (code) {
+    case "connections.forbidden":
+      return $localize`:@@error.connections.forbidden:The token lacks the required permission scope.`;
+    case "connections.keychain-unavailable":
+      return $localize`:@@error.connections.keychain-unavailable:The system keychain is unavailable, and ZenDiff stores tokens only there.`;
+    case "connections.not-found":
+      return $localize`:@@error.connections.not-found:The connection or project was not found.`;
+    case "connections.throttled":
+      return $localize`:@@error.connections.throttled:Rate limited by provider.`;
+    case "connections.token-required":
+      return $localize`:@@error.connections.token-required:Enter the token.`;
+    case "connections.unauthorized":
+      return $localize`:@@error.connections.unauthorized:The token was rejected. It may be mistyped, expired or revoked.`;
+    case "connections.unavailable":
+      return $localize`:@@error.connections.unavailable:Can't reach the server right now.`;
+    case "connections.unknown-provider":
+      return $localize`:@@error.connections.unknown-provider:Choose a supported provider.`;
     case "edit.conflict":
       return $localize`:@@error.edit.conflict:Changed by someone else, reload.`;
     case "network.unreachable":

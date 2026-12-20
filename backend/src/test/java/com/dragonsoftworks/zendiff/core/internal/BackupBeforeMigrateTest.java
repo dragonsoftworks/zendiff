@@ -81,4 +81,43 @@ class BackupBeforeMigrateTest {
         assertThatThrownBy(() -> BackupBeforeMigrate.backup(flyway))
                 .isInstanceOf(UncheckedIOException.class);
     }
+
+    @Test
+    void failedVacuumKeepsTheOldBackup() throws Exception {
+        Path db = tmp.resolve("keep.db");
+        Path bak = tmp.resolve("keep.db.bak");
+        Files.writeString(bak, "old backup");
+        Flyway flyway =
+                Flyway.configure()
+                        .dataSource("jdbc:sqlite:" + db, null, null)
+                        .locations("classpath:db/migration")
+                        .load();
+        flyway.migrate();
+        // a directory in the temp file's place makes VACUUM INTO fail
+        Files.createDirectories(tmp.resolve("keep.db.bak.tmp").resolve("x"));
+
+        assertThatThrownBy(() -> BackupBeforeMigrate.backup(flyway))
+                .isInstanceOfAny(IllegalStateException.class, UncheckedIOException.class);
+
+        assertThat(bak).hasContent("old backup");
+    }
+
+    @Test
+    void successfulBackupReplacesTheOldOneAndLeavesNoTempFile() throws Exception {
+        Path db = tmp.resolve("swap.db");
+        Path bak = tmp.resolve("swap.db.bak");
+        Files.writeString(bak, "old backup");
+        Flyway flyway =
+                Flyway.configure()
+                        .dataSource("jdbc:sqlite:" + db, null, null)
+                        .locations("classpath:db/migration")
+                        .load();
+        flyway.migrate();
+
+        BackupBeforeMigrate.backup(flyway);
+
+        assertThat(bak).isNotEmptyFile();
+        assertThat(Files.readAllBytes(bak)).isNotEqualTo("old backup".getBytes());
+        assertThat(tmp.resolve("swap.db.bak.tmp")).doesNotExist();
+    }
 }
