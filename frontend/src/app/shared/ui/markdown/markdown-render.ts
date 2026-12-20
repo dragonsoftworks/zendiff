@@ -210,8 +210,8 @@ function isDisabledCheckbox(el: Element): boolean {
 function createPurifier(): ReturnType<typeof DOMPurify> {
   const purifier = DOMPurify(window);
   purifier.addHook("beforeSanitizeElements", (node) => {
-    if (node.nodeType === Node.ELEMENT_NODE && node.nodeName === "IMG") {
-      const el = node as Element;
+    if (node instanceof Element && node.nodeName === "IMG") {
+      const el = node;
       const doc = el.ownerDocument;
       if (
         el.namespaceURI === "http://www.w3.org/1999/xhtml" &&
@@ -226,8 +226,8 @@ function createPurifier(): ReturnType<typeof DOMPurify> {
   purifier.addHook("uponSanitizeElement", (node, data) => {
     if (
       data.tagName === "input" &&
-      node.nodeType === Node.ELEMENT_NODE &&
-      !isDisabledCheckbox(node as Element)
+      node instanceof Element &&
+      !isDisabledCheckbox(node)
     ) {
       node.parentNode?.removeChild(node);
     }
@@ -295,8 +295,8 @@ function convertChildren(parent: Node): readonly MarkdownNode[] {
       if (text.length > 0) {
         nodes.push({ tag: MarkdownTag.Text, text, children: [] });
       }
-    } else if (child.nodeType === Node.ELEMENT_NODE) {
-      nodes.push(...convertElement(child as Element));
+    } else if (child instanceof Element) {
+      nodes.push(...convertElement(child));
     }
   }
   return nodes;

@@ -127,10 +127,9 @@ export function buildViewZone(
 
 /** Measures the effective zone height, counting overflowing content (margins, open composers). */
 export function measuredZoneHeight(entry: ResizeObserverEntry): number {
-  const target = entry.target as HTMLElement;
-  return Math.ceil(
-    Math.max(entry.contentRect.height, target.scrollHeight ?? 0),
-  );
+  const target = entry.target;
+  const scrollHeight = target instanceof HTMLElement ? target.scrollHeight : 0;
+  return Math.ceil(Math.max(entry.contentRect.height, scrollHeight ?? 0));
 }
 
 /** Adds a single view zone to the given side editor and returns its assigned id. */

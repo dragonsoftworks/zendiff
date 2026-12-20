@@ -126,7 +126,8 @@ export class SplitPaneComponent {
       return;
     }
     event.preventDefault();
-    const el = event.currentTarget as HTMLElement;
+    const el = event.currentTarget;
+    if (!(el instanceof HTMLElement)) return;
     if (typeof el.setPointerCapture === "function") {
       el.setPointerCapture(event.pointerId);
     }
@@ -152,7 +153,8 @@ export class SplitPaneComponent {
     if (event.pointerId !== this.dragPointerId) {
       return;
     }
-    const el = event.currentTarget as HTMLElement;
+    const el = event.currentTarget;
+    if (!(el instanceof HTMLElement)) return;
     if (
       typeof el.hasPointerCapture === "function" &&
       el.hasPointerCapture(event.pointerId)

@@ -1,11 +1,7 @@
 import { diffEditorOptions, originalSideOptions } from "./diff-editor-options";
 
 describe("diffEditorOptions", () => {
-  const options = diffEditorOptions({
-    sideBySide: true,
-    readOnly: true,
-    ignoreTrimWhitespace: false,
-  });
+  const options = diffEditorOptions({ sideBySide: true });
 
   it("passes the user choices through", () => {
     expect(options).toMatchObject({

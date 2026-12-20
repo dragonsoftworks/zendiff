@@ -10,6 +10,7 @@ import {
 import { MatButtonModule } from "@angular/material/button";
 import { Router } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
+import { inOverlay } from "../../../shared/util/overlay";
 import { TopBar } from "../../../core/shell/top-bar";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
@@ -114,11 +115,14 @@ export class WelcomePage {
       topBar.setBare(false);
       hints.setHints(undefined);
     });
-    afterNextRender(() => (this.button().nativeElement as HTMLElement).focus());
+    afterNextRender(() => {
+      const el: unknown = this.button().nativeElement;
+      if (el instanceof HTMLElement) el.focus();
+    });
   }
 
   protected onEnter(event: Event): void {
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || inOverlay(event.target)) {
       return;
     }
     const target = event.target;

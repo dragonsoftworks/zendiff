@@ -1,5 +1,6 @@
 import { DOCUMENT } from "@angular/common";
 import { Injectable, computed, inject, signal } from "@angular/core";
+import { firstValueFrom } from "rxjs";
 import { SettingsService, ThemeChoice } from "../../api";
 
 /**
@@ -19,32 +20,35 @@ export class Theme {
 
   constructor() {
     this.apply();
-    this.client.settingsGet().subscribe({
-      next: (preferences) => {
-        if (!this.changed) {
-          this.choiceState.set(preferences.theme);
-          this.apply();
-        }
-      },
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
+    try {
+      const preferences = await firstValueFrom(this.client.settingsGet());
+      if (!this.changed) {
+        this.choiceState.set(preferences.theme);
+        this.apply();
+      }
+    } catch {
       // The stored choice is unreadable: stay dark.
-      error: () => undefined,
-    });
+    }
   }
 
   /** Flip light and dark now and store it; a failed store puts the previous choice back. */
-  toggle(): void {
+  async toggle(): Promise<void> {
     const previous = this.choiceState();
     const next =
       previous === ThemeChoice.LIGHT ? ThemeChoice.DARK : ThemeChoice.LIGHT;
     this.changed = true;
     this.choiceState.set(next);
     this.apply();
-    this.client.settingsPut({ theme: next }).subscribe({
-      error: () => {
-        this.choiceState.set(previous);
-        this.apply();
-      },
-    });
+    try {
+      await firstValueFrom(this.client.settingsPut({ theme: next }));
+    } catch {
+      this.choiceState.set(previous);
+      this.apply();
+    }
   }
 
   private apply(): void {

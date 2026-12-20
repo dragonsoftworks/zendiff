@@ -21,14 +21,18 @@ function setup(opts?: {
   const loading = signal(opts?.loading ?? false);
   const listError = signal<AppError | undefined>(opts?.listError);
   const reload = vi.fn();
+  const reloadProviders = vi.fn();
   const activate = vi.fn(() => Promise.resolve());
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ConnectionSwitcher, useValue: { activate } },
       {
         provide: ConnectionsFacade,
-        useValue: { rows, loading, listError, reload },
+        useValue: { rows, loading, listError },
+      },
+      {
+        provide: ConnectionSwitcher,
+        useValue: { reload, reloadProviders, activate },
       },
     ],
   });
@@ -78,6 +82,20 @@ describe("ConnectionsPage navigation", () => {
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(navigate).toHaveBeenCalledWith(["/inbox"]);
+    fixture.nativeElement.remove();
+  });
+
+  it("ignores Escape pressed inside an open overlay", () => {
+    const { fixture } = setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+    const pane = document.createElement("div");
+    pane.className = "cdk-overlay-pane";
+    document.body.append(pane);
+    pane.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    expect(navigate).not.toHaveBeenCalled();
+    pane.remove();
     fixture.nativeElement.remove();
   });
 });
@@ -136,14 +154,14 @@ describe("ConnectionsPage open", () => {
 });
 
 describe("ConnectionsPage states", () => {
-  it("shows skeleton rows while loading and an error message with Retry on failure", () => {
+  it("shows skeleton rows while loading, and an error message with Retry on failure", () => {
     const { fixture, loading, listError, reload } = setup({
       rows: [],
       loading: true,
     });
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelector(".skeleton-row"),
-    ).not.toBeNull();
+    const host = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    expect(host.querySelectorAll("app-row-skeleton .row")).toHaveLength(3);
     loading.set(false);
     listError.set(new AppError(500, "network.unreachable", "down"));
     fixture.detectChanges();

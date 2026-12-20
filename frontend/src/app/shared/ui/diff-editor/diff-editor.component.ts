@@ -57,20 +57,10 @@ interface RenderRequest {
   readonly modified: string;
   readonly path: string;
   readonly modelKey: string | undefined;
-  readonly language: string | undefined;
   readonly mode: DiffMode;
-  readonly readOnly: boolean;
-  readonly ignoreTrimWhitespace: boolean;
-  readonly maxCacheEntries: number;
 }
 
-interface AppliedOptions {
-  mode: DiffMode;
-  readOnly: boolean;
-  ignoreTrimWhitespace: boolean;
-}
-
-const DEFAULT_MODEL_CACHE_SIZE = 12;
+const MODEL_CACHE_SIZE = 12;
 
 /** Host class while swapped models wait for their diff (they would show unaligned, uncoloured). */
 const AWAITING_DIFF_CLASS = "diff-editor--awaiting-diff";
@@ -120,11 +110,7 @@ export class DiffEditorComponent {
   readonly modified = input.required<string>();
   readonly path = input("");
   readonly modelKey = input<string>();
-  readonly language = input<string>();
   readonly mode = input<DiffMode>(DiffMode.Split);
-  readonly readOnly = input(true);
-  readonly ignoreTrimWhitespace = input(false);
-  readonly maxCacheEntries = input(DEFAULT_MODEL_CACHE_SIZE);
   readonly zones = input<readonly DiffViewZone[]>([]);
   readonly decorations = input<readonly DiffDecoration[]>([]);
 
@@ -149,7 +135,7 @@ export class DiffEditorComponent {
   private editor: Monaco.editor.IStandaloneDiffEditor | undefined;
   private zoneManager: DiffViewZoneManager | undefined;
   private activeKey: string | undefined;
-  private appliedOptions: AppliedOptions | undefined;
+  private appliedMode: DiffMode | undefined;
   private destroyed = false;
   private revealTimer: ReturnType<typeof setTimeout> | undefined;
   private snapshot: HTMLElement | undefined;
@@ -184,11 +170,7 @@ export class DiffEditorComponent {
         modified: this.modified(),
         path: this.path(),
         modelKey: this.modelKey(),
-        language: this.language(),
         mode: this.mode(),
-        readOnly: this.readOnly(),
-        ignoreTrimWhitespace: this.ignoreTrimWhitespace(),
-        maxCacheEntries: this.maxCacheEntries(),
       };
       void this.pendingTasks.run(() => this.render(request));
     });
@@ -275,17 +257,13 @@ export class DiffEditorComponent {
     }
 
     const key = request.modelKey ?? request.path;
-    const explicitLang = request.language?.trim();
-    const resolvedLanguage =
-      explicitLang && explicitLang.length > 0
-        ? explicitLang
-        : detectLanguageFromPath(monaco, request.path);
+    const language = detectLanguageFromPath(monaco, request.path);
 
     if (!this.editor) {
-      this.createEditor(monaco, key, resolvedLanguage, request);
+      this.createEditor(monaco, key, language, request);
       return;
     }
-    this.updateEditor(monaco, key, resolvedLanguage, request);
+    this.updateEditor(monaco, key, language, request);
   }
 
   private createEditor(
@@ -294,20 +272,15 @@ export class DiffEditorComponent {
     language: string,
     request: RenderRequest,
   ): void {
-    const { entry, evicted } = this.modelCache.acquire(monaco, {
+    const { entry, evicted } = this.acquireModels(
+      monaco,
       key,
-      original: request.original,
-      modified: request.modified,
       language,
-      maxEntries: request.maxCacheEntries,
-    });
+      request,
+    );
     const editor = monaco.editor.createDiffEditor(
       this.host().nativeElement,
-      diffEditorOptions({
-        sideBySide: request.mode === DiffMode.Split,
-        readOnly: request.readOnly,
-        ignoreTrimWhitespace: request.ignoreTrimWhitespace,
-      }),
+      diffEditorOptions({ sideBySide: request.mode === DiffMode.Split }),
     );
     editor.getOriginalEditor().updateOptions(originalSideOptions());
     editor.setModel({ original: entry.original, modified: entry.modified });
@@ -315,13 +288,17 @@ export class DiffEditorComponent {
     this.hideUntilDiff();
     this.editor = editor;
     this.activeKey = key;
-    this.appliedOptions = {
-      mode: request.mode,
-      readOnly: request.readOnly,
-      ignoreTrimWhitespace: request.ignoreTrimWhitespace,
-    };
+    this.appliedMode = request.mode;
     this.disposeModels(evicted);
+    this.attachSideFeatures(monaco, editor, request.mode);
+  }
 
+  /** Zone manager, side decorations and the diff listener of a freshly created editor. */
+  private attachSideFeatures(
+    monaco: typeof Monaco,
+    editor: Monaco.editor.IStandaloneDiffEditor,
+    mode: DiffMode,
+  ): void {
     this.zoneManager = new DiffViewZoneManager(editor, this.viewContainerRef);
     this.sideDecorations.attachSide(
       monaco,
@@ -340,10 +317,27 @@ export class DiffEditorComponent {
     }
     this.zoneManager.sync(
       untracked(this.zones),
-      request.mode,
+      mode,
       untracked(this.zoneTemplate),
     );
     this.sideDecorations.apply(untracked(this.decorations));
+  }
+
+  private acquireModels(
+    monaco: typeof Monaco,
+    key: string,
+    language: string,
+    request: RenderRequest,
+    activeKey?: string,
+  ) {
+    return this.modelCache.acquire(monaco, {
+      key,
+      original: request.original,
+      modified: request.modified,
+      language,
+      maxEntries: MODEL_CACHE_SIZE,
+      activeKey,
+    });
   }
 
   private onDiffUpdated(editor: Monaco.editor.IStandaloneDiffEditor): void {
@@ -370,14 +364,13 @@ export class DiffEditorComponent {
     }
     const modeChanged = this.syncOptions(editor, request);
     const keyChanged = this.activeKey !== key;
-    const { entry, evicted } = this.modelCache.acquire(monaco, {
+    const { entry, evicted } = this.acquireModels(
+      monaco,
       key,
-      original: request.original,
-      modified: request.modified,
       language,
-      maxEntries: request.maxCacheEntries,
-      activeKey: key,
-    });
+      request,
+      key,
+    );
 
     if (keyChanged) {
       this.freezeFrame();
@@ -403,34 +396,13 @@ export class DiffEditorComponent {
     editor: Monaco.editor.IStandaloneDiffEditor,
     request: RenderRequest,
   ): boolean {
-    const prev = this.appliedOptions;
-    const patch: Monaco.editor.IDiffEditorOptions = {};
-    let changed = false;
-    let modeChanged = false;
-
-    if (!prev || prev.mode !== request.mode) {
-      patch.renderSideBySide = request.mode === DiffMode.Split;
-      changed = true;
-      modeChanged = true;
+    if (this.appliedMode === request.mode) {
+      return false;
     }
-    if (!prev || prev.readOnly !== request.readOnly) {
-      patch.readOnly = request.readOnly;
-      changed = true;
-    }
-    if (!prev || prev.ignoreTrimWhitespace !== request.ignoreTrimWhitespace) {
-      patch.ignoreTrimWhitespace = request.ignoreTrimWhitespace;
-      changed = true;
-    }
-    if (changed) {
-      editor.updateOptions(patch);
-      editor.getOriginalEditor().updateOptions(originalSideOptions());
-      this.appliedOptions = {
-        mode: request.mode,
-        readOnly: request.readOnly,
-        ignoreTrimWhitespace: request.ignoreTrimWhitespace,
-      };
-    }
-    return modeChanged;
+    editor.updateOptions({ renderSideBySide: request.mode === DiffMode.Split });
+    editor.getOriginalEditor().updateOptions(originalSideOptions());
+    this.appliedMode = request.mode;
+    return true;
   }
 
   private disposeModels(
@@ -462,6 +434,6 @@ export class DiffEditorComponent {
     this.editor = undefined;
     this.modelCache.disposeAll();
     this.activeKey = undefined;
-    this.appliedOptions = undefined;
+    this.appliedMode = undefined;
   }
 }

@@ -4,6 +4,7 @@ import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSu
 import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSupport.PROJECT;
 import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSupport.SECRET;
 import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSupport.assertRejectedWithoutSecret;
+import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSupport.fixture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -21,13 +22,17 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.DefaultUriBuilderFactory;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.GZIPOutputStream;
 
 import javax.net.ssl.SSLHandshakeException;
 
@@ -141,6 +146,58 @@ class AzureDevOpsHttpTransportTest {
         } finally {
             local.stop(0);
         }
+    }
+
+    /** Spring's JDK request factory asks for gzip by default; Azure DevOps JSON shrinks 4-9x. */
+    @Test
+    void asksForGzipAndReadsTheUnzippedBody() throws IOException {
+        byte[] json = fixture("connection-data-ok.json").getBytes(StandardCharsets.UTF_8);
+        AtomicReference<String> acceptEncoding = new AtomicReference<>();
+        HttpServer local =
+                HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        local.createContext(
+                "/_apis/connectionData",
+                exchange -> {
+                    acceptEncoding.set(exchange.getRequestHeaders().getFirst("Accept-Encoding"));
+                    ByteArrayOutputStream zipped = new ByteArrayOutputStream();
+                    try (GZIPOutputStream gzip = new GZIPOutputStream(zipped)) {
+                        gzip.write(json);
+                    }
+                    exchange.getResponseHeaders().add("Content-Encoding", "gzip");
+                    exchange.getResponseHeaders().add("Content-Type", "application/json");
+                    exchange.sendResponseHeaders(200, zipped.size());
+                    exchange.getResponseBody().write(zipped.toByteArray());
+                    exchange.close();
+                });
+        local.start();
+        try {
+            ProbeResult result = connectionDataFrom(local);
+
+            assertThat(acceptEncoding.get()).contains("gzip");
+            assertThat(result.failure()).isEmpty();
+            assertThat(result.body()).isEqualTo(new String(json, StandardCharsets.UTF_8));
+        } finally {
+            local.stop(0);
+        }
+    }
+
+    private static ProbeResult connectionDataFrom(HttpServer local) {
+        RestClient.Builder builder = RestClient.builder();
+        AzureDevOpsTransport.configure(builder);
+        AzureDevOpsHttp real =
+                new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC());
+        ValidatedTarget target =
+                AzureDevOpsHttp.validate(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET).target();
+        String localBase = "http://127.0.0.1:" + local.getAddress().getPort();
+        return real.execute(
+                target,
+                "connectionData",
+                Outcome.UNREACHABLE,
+                api ->
+                        api.connectionData(
+                                new DefaultUriBuilderFactory(localBase),
+                                target.authHeader(),
+                                AzureDevOpsHttp.MAX_BODY_BYTES));
     }
 
     private ProbeResult getConnectionData() {

@@ -13,7 +13,9 @@ import { Router, RouterLink } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
+import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skeleton.component";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { inOverlay } from "../../../shared/util/overlay";
 import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionRow } from "../data/connections.facade";
 import { ConnectionsFacade } from "../data/connections.facade";
@@ -22,7 +24,13 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
 /** Lists the saved connections; each row opens its inbox, its pencil the edit page. */
 @Component({
   selector: "app-connections-page",
-  imports: [IconComponent, ErrorMessageComponent, MatButtonModule, RouterLink],
+  imports: [
+    IconComponent,
+    ErrorMessageComponent,
+    MatButtonModule,
+    RouterLink,
+    RowSkeletonComponent,
+  ],
   host: { "(document:keydown.escape)": "onEscape($event)" },
   template: `
     <section class="column">
@@ -46,14 +54,13 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
           </button>
         </div>
       } @else if (loading() && rows().length === 0) {
-        <div class="rows skeleton" aria-busy="true">
-          @for (n of skeletonRows; track n) {
-            <div class="row skeleton-row">
-              <span class="dsw-bar bar-name"></span>
-              <span class="dsw-bar bar-detail"></span>
-            </div>
-          }
-        </div>
+        <app-row-skeleton
+          class="rows"
+          [count]="3"
+          [rowHeight]="52"
+          [titleWidth]="40"
+          [metaWidth]="70"
+        />
       } @else {
         <ul class="rows" role="list" (keydown)="onKey($event)">
           @for (row of rows(); track row.id) {
@@ -130,21 +137,6 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       border: 1px solid var(--app-danger);
       border-radius: 2px;
     }
-    .skeleton-row {
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 6px;
-    }
-    .skeleton-row:hover {
-      background: none;
-    }
-    .bar-name {
-      width: 40%;
-    }
-    .bar-detail {
-      width: 70%;
-    }
     .row:hover,
     .row:focus-within {
       background: var(--mat-sys-surface-container);
@@ -212,7 +204,6 @@ export class ConnectionsPage {
   protected readonly rows = this.facade.rows;
   protected readonly loading = this.facade.loading;
   protected readonly listError = this.facade.listError;
-  protected readonly skeletonRows = [1, 2, 3];
 
   constructor() {
     const hints = inject(ShortcutHints);
@@ -233,7 +224,8 @@ export class ConnectionsPage {
   }
 
   protected retry(): void {
-    this.facade.reload();
+    this.switcher.reload();
+    this.switcher.reloadProviders();
   }
 
   protected async open(row: ConnectionRow): Promise<void> {
@@ -253,7 +245,7 @@ export class ConnectionsPage {
   }
 
   protected onEscape(event: Event): void {
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || inOverlay(event.target)) {
       return;
     }
     this.back();
@@ -268,12 +260,11 @@ export class ConnectionsPage {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
       return;
     }
-    const buttons = Array.from(
-      (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
-        ".open",
-      ),
-    );
-    const at = buttons.indexOf(document.activeElement as HTMLElement);
+    const host = event.currentTarget;
+    if (!(host instanceof HTMLElement)) return;
+    const buttons = Array.from(host.querySelectorAll<HTMLElement>(".open"));
+    const active = document.activeElement;
+    const at = active instanceof HTMLElement ? buttons.indexOf(active) : -1;
     const next = event.key === "ArrowDown" ? at + 1 : at - 1;
     const target = buttons[Math.min(Math.max(next, 0), buttons.length - 1)];
     event.preventDefault();

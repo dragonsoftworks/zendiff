@@ -1,3 +1,4 @@
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { inOverlay } from "../../../shared/util/overlay";
 import { Location } from "@angular/common";
 import {
@@ -77,6 +78,7 @@ export class ConnectionFormPage {
   readonly focus = input<string>();
 
   private readonly facade = inject(ConnectionsFacade);
+  private readonly switcher = inject(ConnectionSwitcher);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly dialog = inject(MatDialog);
@@ -205,9 +207,11 @@ export class ConnectionFormPage {
     this.testing.set(true);
     try {
       await this.save();
+      this.switcher.reload();
       await this.router.navigate(["/inbox"]);
     } catch (error) {
       if (error instanceof ConnectionSavedError) {
+        this.switcher.reload();
         // Saved but not activated: edit it from now on, so a retry cannot create a duplicate.
         this.saved.set(error.connection);
         this.fail(AppError.from(error.reason));
@@ -220,12 +224,16 @@ export class ConnectionFormPage {
   }
 
   protected retryProviders(): void {
-    this.facade.reloadProviders();
+    this.switcher.reloadProviders();
   }
 
   protected cancel(): void {
-    const state = this.location.getState() as { navigationId?: number } | null;
-    if ((state?.navigationId ?? 0) > 1) this.location.back();
+    const state: unknown = this.location.getState();
+    const id =
+      typeof state === "object" && state !== null && "navigationId" in state
+        ? state.navigationId
+        : 0;
+    if (typeof id === "number" && id > 1) this.location.back();
     else void this.router.navigate(["/"]);
   }
 
@@ -243,6 +251,7 @@ export class ConnectionFormPage {
     if (!(await firstValueFrom(ref.afterClosed()))) return;
     try {
       await this.facade.remove(connection.id);
+      this.switcher.reload();
       const rest = await this.facade.list();
       await this.router.navigate([rest.length === 0 ? "/welcome" : "/inbox"]);
     } catch (error) {

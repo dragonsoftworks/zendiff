@@ -141,6 +141,17 @@ describe("ReviewPageFacade content", () => {
     expect(api.reviewContent).toHaveBeenCalledTimes(4);
   });
 
+  it("walk leaves the selection alone when it is not in the list", async () => {
+    const { facade } = setup();
+    await loadReview(facade);
+    await facade.select({ kind: EntryKind.File, path: "gone.ts" });
+    expect(await facade.walk(1)).toBe(true);
+    expect(facade.selected()).toEqual({
+      kind: EntryKind.File,
+      path: "gone.ts",
+    });
+  });
+
   it("skips the missing side of an add and a delete", async () => {
     const { api, facade } = setup(
       reviewResponse({

@@ -78,14 +78,12 @@
   </div>
 
   @switch (listView()) { @case (ListView.Loading) {
-  <div class="skeleton" aria-busy="true">
-    @for (n of skeletonRows; track n) {
-    <div class="row skeleton-row">
-      <span class="dsw-bar bar-title"></span>
-      <span class="dsw-bar bar-meta"></span>
-    </div>
-    }
-  </div>
+  <app-row-skeleton
+    [count]="skeletonRows"
+    [rowHeight]="rowHeight"
+    [titleWidth]="55"
+    [metaWidth]="35"
+  />
   } @case (ListView.Empty) {
   <div class="empty">
     <p>{{ emptyText() }}</p>
@@ -147,11 +145,7 @@
           </span>
           } @if (pr.reviewerSummary; as summary) {
           <span class="sep" aria-hidden="true">·</span>
-          <span
-            class="meta-item reviewers"
-            [title]="summary.label"
-            [attr.aria-label]="summary.label"
-          >
+          <span class="meta-item reviewers" [title]="summary.label">
             @if (summary.approved > 0) {
             <span class="decision decision-approved">
               <svg appIcon name="circle-check" [size]="12"></svg>
@@ -177,11 +171,7 @@
           </span>
           } @if (pr.myDecisionLabel; as mine) {
           <span class="sep" aria-hidden="true">·</span>
-          <span
-            class="meta-item my-decision"
-            [title]="mine"
-            [attr.aria-label]="mine"
-          >
+          <span class="meta-item my-decision" [title]="mine">
             @switch (pr.myDecisionIcon) { @case (DecisionIcon.Rejected) {
             <svg
               appIcon
@@ -210,17 +200,12 @@
           }
         </div>
       </div>
-      <span
-        class="age"
-        [title]="pr.updatedLabel"
-        [attr.aria-label]="pr.updatedLabel"
-        >{{ pr.age }}</span
-      >
+      <span class="age" [title]="pr.updatedLabel">{{ pr.age }}</span>
       @if (pr.url; as url) {
       <a
         class="open-link"
         [href]="url"
-        (click)="$event.stopPropagation()"
+        (click)="onOpenLink($event, url)"
         [attr.aria-label]="openLabel(pr.id)"
       >
         <svg appIcon name="external-link" [size]="14"></svg>

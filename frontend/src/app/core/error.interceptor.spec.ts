@@ -70,4 +70,15 @@ describe("errorInterceptor", () => {
     expect(caught.status).toBe(502);
     expect(caught.code).toBe("http.502");
   });
+
+  it("falls back to http.<status> when a Blob body is JSON but not a problem", async () => {
+    const { caught } = await failWith(
+      new HttpErrorResponse({
+        status: 500,
+        error: new Blob(["42"], { type: "application/json" }),
+      }),
+    );
+    expect(caught.status).toBe(500);
+    expect(caught.code).toBe("http.500");
+  });
 });

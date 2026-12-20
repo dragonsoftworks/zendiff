@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -45,7 +44,7 @@ public class ReviewStateService {
                     connectionId, ref.repositoryId(), ref.id(), path);
             return;
         }
-        String id = objectId.toLowerCase(Locale.ROOT);
+        String id = ObjectIds.normalize(objectId);
         viewed.findByConnectionIdAndRepositoryIdAndPullRequestIdAndPath(
                         connectionId, ref.repositoryId(), ref.id(), path)
                 .ifPresentOrElse(

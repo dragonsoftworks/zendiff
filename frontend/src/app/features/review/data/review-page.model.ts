@@ -1,3 +1,4 @@
+import { formatNumber } from "@angular/common";
 /** Pure helpers of the review screen state (UI.md section 4, PRD FR-9..FR-12). Framework-free. */
 import { currentObjectId } from "./changed-files";
 import type { FileChange, FileGroup } from "./changed-files";
@@ -213,6 +214,16 @@ export function withEntry(
   return next;
 }
 
+/** `map` without `key`. */
+export function without(
+  map: ReadonlyMap<string, string>,
+  key: string,
+): Map<string, string> {
+  const next = new Map(map);
+  next.delete(key);
+  return next;
+}
+
 /** The pull request with my decision set, or cleared when `decision` is undefined. */
 export function withDecision(
   detail: PullRequestDetailResponse | undefined,
@@ -333,12 +344,11 @@ export function reviewFooterSummary(
   locale: string,
 ): string {
   if (pullRequest === undefined) return "";
-  const format = new Intl.NumberFormat(locale);
   const parts: string[] = [];
   const status = pullRequestStatusLabel(pullRequest);
   if (status !== undefined) parts.push(status);
   if (counts.active > 0) {
-    const count = format.format(counts.active);
+    const count = formatNumber(counts.active, locale);
     parts.push(
       counts.active === 1
         ? $localize`:@@review.footer.threads.open.one:1 open thread`
@@ -346,7 +356,7 @@ export function reviewFooterSummary(
     );
   }
   if (counts.resolved > 0) {
-    const count = format.format(counts.resolved);
+    const count = formatNumber(counts.resolved, locale);
     parts.push(
       counts.resolved === 1
         ? $localize`:@@review.footer.threads.resolved.one:1 resolved`

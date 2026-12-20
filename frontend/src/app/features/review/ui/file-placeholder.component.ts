@@ -48,6 +48,8 @@ import {
         class="placeholder loading"
         role="status"
         [attr.aria-live]="'polite'"
+        i18n-aria-label="@@review.placeholder.loading"
+        aria-label="Loading file"
       >
         <div class="skeleton" aria-hidden="true">
           <div class="skeleton-line dsw-block wide"></div>
@@ -55,7 +57,6 @@ import {
           <div class="skeleton-line dsw-block narrow"></div>
           <div class="skeleton-line dsw-block wide"></div>
         </div>
-        <p class="title" i18n="@@review.placeholder.loading">Loading file…</p>
         @if (loadingState.slow()) {
           <p class="detail" i18n="@@review.placeholder.loadingSlow">
             This is taking longer than expected. Waiting for the provider to

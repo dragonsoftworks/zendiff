@@ -74,9 +74,11 @@ class AzureDevOpsReviewReadsTest {
                 new AzureDevOpsClient(
                         null,
                         AzureDevOpsPullRequestReaderTest.reader(builder),
-                        new AzureDevOpsWriter(http, json),
-                        new AzureDevOpsRevisionReader(http, json),
-                        new AzureDevOpsReviewThreadReader(http, json),
+                        new AzureDevOpsWriter(http, json, new AzureDevOpsThreadMapperImpl()),
+                        new AzureDevOpsRevisionReader(
+                                http, json, new AzureDevOpsRevisionMapperImpl()),
+                        new AzureDevOpsReviewThreadReader(
+                                http, json, new AzureDevOpsThreadMapperImpl()),
                         new AzureDevOpsContentReader(http));
     }
 
@@ -454,9 +456,9 @@ class AzureDevOpsReviewReadsTest {
                 outcome);
     }
 
-    @ParameterizedTest
-    @CsvSource({"429", "503"})
-    void throttleKeepsRetryAfter(int status) {
+    @Test
+    void throttleKeepsRetryAfter() {
+        int status = 429;
         server.expect(requestTo(PR_URL + "pullRequests/42/threads?" + V))
                 .andRespond(
                         withStatus(HttpStatus.valueOf(status))

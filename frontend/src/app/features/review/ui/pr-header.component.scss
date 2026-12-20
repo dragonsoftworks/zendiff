@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
 }
 
 .pr-header {
@@ -14,7 +14,7 @@
 
 .info {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 2px;
   min-width: 0;

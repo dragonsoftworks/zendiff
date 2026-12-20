@@ -48,7 +48,7 @@ public class PreferencesRow {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public void change(ThemeChoice theme) {
+    public void update(ThemeChoice theme) {
         this.theme = theme;
     }
 }

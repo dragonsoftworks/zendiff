@@ -61,17 +61,6 @@ export class ConnectionsFacade {
     })),
   );
 
-  /** Reads the connections and the provider metadata again (Retry). */
-  reload(): void {
-    this.switcher.reload();
-    this.switcher.reloadProviders();
-  }
-
-  /** Reads the provider metadata again, after its load failed. */
-  reloadProviders(): void {
-    this.switcher.reloadProviders();
-  }
-
   list(): Promise<ConnectionResponse[]> {
     return this.switcher.list();
   }
@@ -83,11 +72,10 @@ export class ConnectionsFacade {
   /** Tests the credential and saves; the new connection becomes the active one. */
   async create(request: ConnectionCreateRequest): Promise<ConnectionResponse> {
     const saved = await firstValueFrom(this.api.connectionsCreate(request));
-    if (saved.active) return this.changed(saved);
+    if (saved.active) return saved;
     try {
-      return this.changed(await this.activate(saved.id));
+      return await this.activate(saved.id);
     } catch (error) {
-      this.switcher.reload();
       throw new ConnectionSavedError(saved, error);
     }
   }
@@ -98,18 +86,11 @@ export class ConnectionsFacade {
     request: ConnectionUpdateRequest,
   ): Promise<ConnectionResponse> {
     const saved = await firstValueFrom(this.api.connectionsUpdate(id, request));
-    return this.changed(saved.active ? saved : await this.activate(saved.id));
+    return saved.active ? saved : await this.activate(saved.id);
   }
 
   async remove(id: string): Promise<void> {
     await firstValueFrom(this.api.connectionsDelete(id));
-    this.changed(undefined);
-  }
-
-  /** Re-reads the list the manage page shows after a write. */
-  private changed<T>(result: T): T {
-    this.switcher.reload();
-    return result;
   }
 
   private activate(id: string): Promise<ConnectionResponse> {

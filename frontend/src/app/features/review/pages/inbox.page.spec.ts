@@ -82,6 +82,27 @@ describe("InboxPage", () => {
   });
 });
 
+describe("InboxPage external link", () => {
+  it("sends the link to the system browser without opening the row", async () => {
+    const { fixture, viewport } = await setup();
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    viewport.checkViewportSize();
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector(
+      "a.open-link",
+    ) as HTMLAnchorElement;
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click");
+    const opened = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(opened);
+    expect(opened.defaultPrevented).toBe(true);
+    expect(anchorClick).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+    anchorClick.mockRestore();
+  });
+});
+
 describe("InboxPage row click", () => {
   it("opens the review of the clicked row", async () => {
     const { fixture, viewport } = await setup();
@@ -194,9 +215,9 @@ describe("InboxPage row metadata", () => {
     }));
     const age = row.querySelector(".age") as HTMLElement;
     expect(age.textContent?.trim()).toBe("5m");
-    expect(age.getAttribute("aria-label")).toBe("Updated 5m ago");
+    expect(age.getAttribute("title")).toBe("Updated 5m ago");
     const reviewers = row.querySelector(".reviewers") as HTMLElement;
-    expect(reviewers.getAttribute("aria-label")).toBe(
+    expect(reviewers.getAttribute("title")).toBe(
       "1 approved, 1 waiting, 1 required",
     );
     expect(
@@ -216,7 +237,7 @@ describe("InboxPage own decision and unsafe url", () => {
       url: undefined,
     }));
     const mine = row.querySelector(".my-decision") as HTMLElement;
-    expect(mine.getAttribute("aria-label")).toBe("You rejected");
+    expect(mine.getAttribute("title")).toBe("You rejected");
     expect(mine.querySelector(".decision-rejected")).not.toBeNull();
     expect(row.querySelector(".open-link")).toBeNull();
   });

@@ -25,15 +25,18 @@ class AzureDevOpsConfig {
             AzureDevOpsApi api,
             JsonMapper json,
             Clock clock,
-            AzureDevOpsPullRequestMapper pullRequestMapper) {
+            AzureDevOpsPullRequestMapper pullRequestMapper,
+            AzureDevOpsThreadMapper threadMapper,
+            AzureDevOpsRevisionMapper revisionMapper,
+            AzureDevOpsUserMapper userMapper) {
         AzureDevOpsHttp http = new AzureDevOpsHttp(api, clock);
         return new AzureDevOpsClient(
-                new AzureDevOpsConnectionProbe(http, json),
+                new AzureDevOpsConnectionProbe(http, json, userMapper),
                 new AzureDevOpsPullRequestReader(
                         http, json, new AzureDevOpsThreadReader(http, json), pullRequestMapper),
-                new AzureDevOpsWriter(http, json),
-                new AzureDevOpsRevisionReader(http, json),
-                new AzureDevOpsReviewThreadReader(http, json),
+                new AzureDevOpsWriter(http, json, threadMapper),
+                new AzureDevOpsRevisionReader(http, json, revisionMapper),
+                new AzureDevOpsReviewThreadReader(http, json, threadMapper),
                 new AzureDevOpsContentReader(http));
     }
 }

@@ -31,6 +31,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
 /**
@@ -126,7 +127,7 @@ class AzureDevOpsHttp {
             ValidatedTarget target,
             String step,
             Function<AzureDevOpsApi, ResponseEntity<byte[]>> call) {
-        byte[][] content = new byte[1][];
+        AtomicReference<byte[]> content = new AtomicReference<>();
         ProbeResult result =
                 execute(
                         target,
@@ -135,7 +136,7 @@ class AzureDevOpsHttp {
                         api -> {
                             ResponseEntity<byte[]> entity = call.apply(api);
                             byte[] body = entity.getBody() == null ? new byte[0] : entity.getBody();
-                            content[0] = body;
+                            content.set(body);
                             byte[] head =
                                     Arrays.copyOf(
                                             body, Math.min(body.length, 4 * HTML_SNIFF_CHARS));
@@ -146,7 +147,7 @@ class AzureDevOpsHttp {
         if (result.rejection() != null) {
             throw toFailure(result.rejection());
         }
-        return content[0];
+        return content.get();
     }
 
     /** Parses a JSON body; anything unreadable is a failed read, never a partial result. */
@@ -204,13 +205,6 @@ class AzureDevOpsHttp {
                     new ConnectionCheck(
                             Outcome.THROTTLED,
                             "http 429 on " + step,
-                            parseRetryAfter(response.retryAfter(), clock)));
-        }
-        if (status == HttpStatus.SERVICE_UNAVAILABLE.value() && response.retryAfter() != null) {
-            return Optional.of(
-                    new ConnectionCheck(
-                            Outcome.THROTTLED,
-                            "http 503 on " + step,
                             parseRetryAfter(response.retryAfter(), clock)));
         }
         if (!code.is2xxSuccessful()) {

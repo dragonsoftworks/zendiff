@@ -4,36 +4,14 @@ import type * as Monaco from "monaco-editor/editor/editor.api.js";
 const TRANSPARENT = "#00000000";
 
 /**
- * Diff fills, copied from Radix Colors (MIT, https://www.radix-ui.com/colors):
- * `green` and `red`, light and dark scales. Lines get the pale step 3, changed
- * words step 4 (light) or 5 (dark).
- */
-const DIFF_PALETTE = {
-  light: {
-    insertedLine: "#e6f6eb", // green3
-    insertedText: "#d6f1df", // green4
-    removedLine: "#feebec", // red3
-    removedText: "#ffdbdc", // red4
-  },
-  dark: {
-    insertedLine: "#121b17", // green3
-    insertedText: "#113b29", // green5
-    removedLine: "#291415", // red3
-    removedText: "#500f1c", // red5
-  },
-} as const;
-
-/**
  * Monaco colors for the diff view: surfaces and text from the app tokens
- * (`token(name)` reads a `--mat-sys-*` value), diff fills from `DIFF_PALETTE`.
+ * (`token(name)` reads a `--mat-sys-*` value), diff fills from the `--app-diff-*` tokens in styles.scss.
  * Calm by construction: no word borders, no diagonal hatch on alignment gaps,
  * no current-line highlight, no scrollbar shadow.
  */
 export function diffThemeColors(
-  light: boolean,
   token: (name: string) => string,
 ): Record<string, string> {
-  const diff = light ? DIFF_PALETTE.light : DIFF_PALETTE.dark;
   const surface = token("--mat-sys-surface");
   const muted = token("--mat-sys-on-surface-variant");
   return {
@@ -57,12 +35,12 @@ export function diffThemeColors(
       token("--mat-sys-outline"),
       "80",
     ),
-    "diffEditor.insertedLineBackground": diff.insertedLine,
-    "diffEditor.removedLineBackground": diff.removedLine,
-    "diffEditor.insertedTextBackground": diff.insertedText,
-    "diffEditor.removedTextBackground": diff.removedText,
-    "diffEditorGutter.insertedLineBackground": diff.insertedLine,
-    "diffEditorGutter.removedLineBackground": diff.removedLine,
+    "diffEditor.insertedLineBackground": token("--app-diff-add-line"),
+    "diffEditor.removedLineBackground": token("--app-diff-remove-line"),
+    "diffEditor.insertedTextBackground": token("--app-diff-add-text"),
+    "diffEditor.removedTextBackground": token("--app-diff-remove-text"),
+    "diffEditorGutter.insertedLineBackground": token("--app-diff-add-line"),
+    "diffEditorGutter.removedLineBackground": token("--app-diff-remove-line"),
     "diffEditor.insertedTextBorder": TRANSPARENT,
     "diffEditor.removedTextBorder": TRANSPARENT,
     "diffEditor.border": token("--mat-sys-outline-variant"),
@@ -89,9 +67,7 @@ export function followTheme(
       base: light ? "vs" : "vs-dark",
       inherit: true,
       rules: [],
-      colors: diffThemeColors(light, (name) =>
-        style.getPropertyValue(name).trim(),
-      ),
+      colors: diffThemeColors((name) => style.getPropertyValue(name).trim()),
     });
     monaco.editor.setTheme("zendiff");
   };

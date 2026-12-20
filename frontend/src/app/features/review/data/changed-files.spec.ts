@@ -156,7 +156,7 @@ describe("viewed and header", () => {
     expect(currentObjectId(del)).toBe("OLD");
     expect(isViewed(del, new Map([["d.ts", "old"]]))).toBe(true);
     const mod = file("m.ts");
-    expect(isViewed(mod, { "m.ts": "n1" })).toBe(true);
+    expect(isViewed(mod, new Map([["m.ts", "n1"]]))).toBe(true);
   });
 
   it("a changed object id clears the mark", () => {

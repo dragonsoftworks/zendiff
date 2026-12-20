@@ -21,6 +21,7 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { filter } from "rxjs";
 import { ErrorMessageComponent } from "../../shared/ui/error-message.component";
 import { AppError } from "../../shared/util/app-error";
+import { LogoMark } from "./logo-mark.component";
 import { ConnectionSwitcher } from "./connection-switcher";
 import type { SwitcherItem } from "./connection-switcher";
 import { FooterStatus } from "./footer-status";
@@ -37,6 +38,7 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
   imports: [
     IconComponent,
     ErrorMessageComponent,
+    LogoMark,
     MatButtonModule,
     MatDividerModule,
     MatMenuModule,
@@ -47,7 +49,10 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
   ],
   template: `
     <header class="topbar">
-      <strong class="logo" i18n="@@shell.logo">ZenDiff</strong>
+      <strong class="logo">
+        <svg appLogoMark></svg>
+        <span i18n="@@shell.logo">ZenDiff</span>
+      </strong>
       @if (!topBar.bare()) {
         @if (topBar.connection(); as name) {
           <span class="connection label">
@@ -215,6 +220,9 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       color: var(--mat-sys-on-surface-variant);
     }
     .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       color: var(--mat-sys-primary);
     }
     .back-link {

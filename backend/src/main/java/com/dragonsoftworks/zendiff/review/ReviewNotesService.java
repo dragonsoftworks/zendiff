@@ -1,6 +1,6 @@
 package com.dragonsoftworks.zendiff.review;
 
-import com.dragonsoftworks.zendiff.review.internal.ProviderAccess;
+import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
 import com.dragonsoftworks.zendiff.review.internal.ReviewStateService;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 
@@ -20,7 +20,7 @@ public class ReviewNotesService {
     private static final Pattern KEY_FORMAT =
             Pattern.compile("pr|file:.+:(?:LEFT|RIGHT):\\d+|reply:\\S+");
 
-    private final ProviderAccess access;
+    private final ActiveConnectionService connections;
     private final ReviewStateService state;
 
     public void setViewed(PullRequestRef ref, ViewedRequest request) {
@@ -43,7 +43,7 @@ public class ReviewNotesService {
     }
 
     private UUID connectionId() {
-        return access.session().connectionId();
+        return connections.activeId().orElseThrow(() -> new ReviewNotFound("No active connection"));
     }
 
     private static boolean validKey(String key) {

@@ -5,7 +5,6 @@ import {
 import { inject } from "@angular/core";
 import { Router } from "@angular/router";
 import { catchError, from, switchMap, throwError } from "rxjs";
-import type { ApiProblem } from "../api";
 import { AppError } from "../shared/util/app-error";
 
 /** Every HTTP failure reaches callers as an AppError; a 401 (wrong launch token) sends the user to /restart. */
@@ -27,7 +26,8 @@ async function readBlobBody(error: unknown): Promise<unknown> {
   if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob))
     return error;
   try {
-    const problem = JSON.parse(await error.error.text()) as ApiProblem;
+    const problem: unknown = JSON.parse(await error.error.text());
+    if (typeof problem !== "object" || problem === null) return error;
     return new HttpErrorResponse({
       error: problem,
       headers: error.headers,

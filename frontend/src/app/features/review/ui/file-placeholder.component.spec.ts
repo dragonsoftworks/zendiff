@@ -71,7 +71,7 @@ describe("FilePlaceholderComponent loading timing", () => {
 
     vi.advanceTimersByTime(1);
     h.fixture.detectChanges();
-    expect(h.titleText()).toBe("Loading file…");
+    expect(h.section()?.getAttribute("aria-label")).toBe("Loading file");
     expect(h.detailText()).toBe("");
 
     vi.advanceTimersByTime(2850);
@@ -87,16 +87,16 @@ describe("FilePlaceholderComponent loading timing", () => {
     const h = createFilePlaceholder({ loading: true });
     vi.advanceTimersByTime(150);
     h.fixture.detectChanges();
-    expect(h.titleText()).toBe("Loading file…");
+    expect(h.section()?.getAttribute("aria-label")).toBe("Loading file");
 
     vi.advanceTimersByTime(50);
     h.fixture.componentRef.setInput("loading", false);
     h.fixture.detectChanges();
-    expect(h.titleText()).toBe("Loading file…");
+    expect(h.section()?.getAttribute("aria-label")).toBe("Loading file");
 
     vi.advanceTimersByTime(249);
     h.fixture.detectChanges();
-    expect(h.titleText()).toBe("Loading file…");
+    expect(h.section()?.getAttribute("aria-label")).toBe("Loading file");
 
     vi.advanceTimersByTime(1);
     h.fixture.detectChanges();

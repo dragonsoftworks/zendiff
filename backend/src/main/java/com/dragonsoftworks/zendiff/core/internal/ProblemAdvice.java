@@ -33,6 +33,15 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AppException.class)
     ProblemDetail handleApp(AppException e) {
+        if (e.getStatus().value() >= 500) {
+            // type and cause only: the message and properties may carry user text
+            log.warn(
+                    "{} answered {} ({})",
+                    e.getClass().getSimpleName(),
+                    e.getStatus().value(),
+                    e.getCode(),
+                    e.getCause());
+        }
         var problem = Problems.of(e.getStatus(), e.getCode(), e.getMessage());
         e.getProperties().forEach(problem::setProperty);
         if (e.getField() != null) {
@@ -58,7 +67,7 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> handleThrottled(Throttled e) {
         return ResponseEntity.status(e.getStatus())
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds(e)))
-                .body(Problems.of(e.getStatus(), e.getCode(), e.getMessage()));
+                .body(handleApp(e));
     }
 
     /** Whole seconds, rounded up so a positive wait never reads as "retry now". */

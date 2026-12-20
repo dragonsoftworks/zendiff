@@ -28,19 +28,19 @@ import type {
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
 import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
+import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 import { inOverlay } from "../../../shared/util/overlay";
 import { ChangeKind, isViewed } from "../data/changed-files";
 import type { FileChange } from "../data/changed-files";
 import { FileContentKind } from "../data/file-content";
+import { LoadStatus, ReviewPageFacade } from "../data/review-page.facade";
+import { ReviewPageContent } from "../data/review-page-content.facade";
+import { ReviewPageThreads } from "../data/review-page-threads.facade";
 import {
   ContentStatus,
   EntryKind,
-  LoadStatus,
-  ReviewPageFacade,
-} from "../data/review-page.facade";
-import { ReviewPageContent } from "../data/review-page-content.facade";
-import { ReviewPageThreads } from "../data/review-page-threads.facade";
-import { PR_DRAFT_KEY } from "../data/review-page.model";
+  PR_DRAFT_KEY,
+} from "../data/review-page.model";
 import { CommentComposerComponent } from "../ui/comment-composer.component";
 import { FilesPaneComponent } from "../ui/files-pane.component";
 import { FileHeaderBarComponent } from "../ui/file-header-bar.component";
@@ -64,8 +64,6 @@ import { ReviewThreadActions } from "./review-page.thread-actions";
 const DEFAULT_FILES_WIDTH = 280;
 
 /** Reviews one pull request (`/review/:repositoryId/:id`): files pane, PR header, Overview and the diff. */
-import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
-
 @Component({
   selector: "app-review-page",
   imports: [

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.dragonsoftworks.zendiff.core.SecretStoreException;
 import com.github.javakeyring.Keyring;
 import com.github.javakeyring.PasswordAccessException;
 
@@ -70,17 +71,17 @@ class KeyringSecretStoreTest {
         when(keyring.getPassword("zendiff", "locked"))
                 .thenThrow(new PasswordAccessException("Keychain is locked"));
         assertThatThrownBy(() -> store.get("locked"))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(SecretStoreException.class)
                 .hasMessage("Keychain read failed");
     }
 
     @Test
-    void putFailureIsAnIllegalState() throws Exception {
+    void putFailureIsASecretStoreException() throws Exception {
         doThrow(new PasswordAccessException("Access denied"))
                 .when(keyring)
                 .setPassword("zendiff", "k", "v");
         assertThatThrownBy(() -> store.put("k", "v"))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(SecretStoreException.class)
                 .hasMessage("Keychain write failed");
     }
 
@@ -98,7 +99,7 @@ class KeyringSecretStoreTest {
                 .when(keyring)
                 .deletePassword("zendiff", "locked");
         assertThatThrownBy(() -> store.delete("locked"))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(SecretStoreException.class)
                 .hasMessage("Keychain delete failed");
     }
 }

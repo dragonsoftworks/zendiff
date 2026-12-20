@@ -10,6 +10,7 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { safeHttpUrl } from "../../../shared/util/app-error";
+import { openExternalUrl } from "../../../shared/util/open-external-url";
 import type { IconName } from "../../../shared/ui/icon/icons";
 import { orderReviewers } from "../data/review-page.model";
 import { ReviewDecision } from "../data/review.facade";
@@ -183,6 +184,7 @@ interface ModeOption {
             [href]="url"
             [attr.aria-label]="openLabel()"
             [title]="openLabel()"
+            (click)="onOpenLink($event, url)"
           >
             <svg appIcon name="external-link" [size]="16"></svg>
           </a>
@@ -255,6 +257,12 @@ export class PrHeaderComponent {
     const id = this.pullRequest().id;
     return $localize`:@@review.open.label:Open pull request #${id}:id: in browser`;
   });
+
+  /** Sends the link to the system browser. */
+  protected onOpenLink(event: Event, url: string): void {
+    event.preventDefault();
+    openExternalUrl(url);
+  }
 
   protected selectMode(next: DiffMode): void {
     if (next === this.mode()) {

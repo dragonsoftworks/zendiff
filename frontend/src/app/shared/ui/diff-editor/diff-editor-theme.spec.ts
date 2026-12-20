@@ -5,13 +5,17 @@ const tokens: Record<string, string> = {
   "--mat-sys-surface": "#08090a",
   "--mat-sys-on-surface": "#ededef",
   "--mat-sys-outline": "#abc",
+  "--app-diff-add-line": "#e6f6eb",
+  "--app-diff-add-text": "#d6f1df",
+  "--app-diff-remove-line": "#feebec",
+  "--app-diff-remove-text": "#ffdbdc",
 };
 const token = (name: string): string => tokens[name] ?? "#123456";
 
 describe("diffThemeColors", () => {
   for (const light of [true, false]) {
     describe(light ? "light" : "dark", () => {
-      const colors = diffThemeColors(light, token);
+      const colors = diffThemeColors(token);
 
       it("has no word borders, no diagonal hatch and no line highlight", () => {
         expect(colors["diffEditor.insertedTextBorder"]).toBe(TRANSPARENT);
@@ -39,14 +43,12 @@ describe("diffThemeColors", () => {
     });
   }
 
-  it("uses pale Radix line fills per scheme", () => {
-    expect(diffThemeColors(true, token)).toMatchObject({
+  it("reads the diff fills from the app tokens", () => {
+    expect(diffThemeColors(token)).toMatchObject({
       "diffEditor.insertedLineBackground": "#e6f6eb",
       "diffEditor.removedLineBackground": "#feebec",
-    });
-    expect(diffThemeColors(false, token)).toMatchObject({
-      "diffEditor.insertedLineBackground": "#121b17",
-      "diffEditor.removedLineBackground": "#291415",
+      "diffEditor.insertedTextBackground": "#d6f1df",
+      "diffEditor.removedTextBackground": "#ffdbdc",
     });
   });
 });

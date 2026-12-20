@@ -50,7 +50,8 @@ class AzureDevOpsCurrentUserTest {
         probe =
                 new AzureDevOpsConnectionProbe(
                         new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC()),
-                        JsonMapper.builder().build());
+                        JsonMapper.builder().build(),
+                        new AzureDevOpsUserMapperImpl());
     }
 
     private void respond(String body) {

@@ -4,6 +4,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -51,7 +52,7 @@ class LaunchChannel {
     }
 
     /** Constant-time comparison, so the token cannot be guessed byte by byte. */
-    boolean matches(String candidate) {
+    boolean matches(@Nullable String candidate) {
         return candidate != null && MessageDigest.isEqual(token, bytes(candidate));
     }
 

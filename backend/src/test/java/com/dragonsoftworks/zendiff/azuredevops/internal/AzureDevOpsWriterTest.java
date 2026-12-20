@@ -63,7 +63,8 @@ class AzureDevOpsWriterTest {
         writer =
                 new AzureDevOpsWriter(
                         new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC()),
-                        JsonMapper.builder().build());
+                        JsonMapper.builder().build(),
+                        new AzureDevOpsThreadMapperImpl());
     }
 
     @Test
@@ -298,11 +299,7 @@ class AzureDevOpsWriterTest {
                             "7",
                             Outcome.THROTTLED,
                             Duration.ofSeconds(7)),
-                    new Case(
-                            HttpStatus.SERVICE_UNAVAILABLE,
-                            "9",
-                            Outcome.THROTTLED,
-                            Duration.ofSeconds(9)),
+                    new Case(HttpStatus.SERVICE_UNAVAILABLE, "9", Outcome.UNREACHABLE, null),
                     new Case(HttpStatus.SERVICE_UNAVAILABLE, null, Outcome.UNREACHABLE, null),
                     new Case(HttpStatus.NOT_FOUND, null, Outcome.NOT_FOUND, null)
                 }) {

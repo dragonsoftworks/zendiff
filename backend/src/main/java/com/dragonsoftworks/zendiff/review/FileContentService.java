@@ -2,6 +2,7 @@ package com.dragonsoftworks.zendiff.review;
 
 import com.dragonsoftworks.zendiff.review.internal.ContentCache;
 import com.dragonsoftworks.zendiff.review.internal.ContentClassifier;
+import com.dragonsoftworks.zendiff.review.internal.ObjectIds;
 import com.dragonsoftworks.zendiff.review.internal.ProviderAccess;
 import com.dragonsoftworks.zendiff.review.internal.ProviderSession;
 import com.dragonsoftworks.zendiff.shared.provider.ContentKey;
@@ -11,8 +12,6 @@ import lombok.RequiredArgsConstructor;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-
-import java.util.Locale;
 
 /** Fetches file versions through a bounded in-memory cache and classifies them for display. */
 @Service
@@ -30,7 +29,7 @@ public class FileContentService {
             boolean full) {
         ProviderSession session = access.session();
         String normalized =
-                objectId == null || objectId.isBlank() ? null : objectId.toLowerCase(Locale.ROOT);
+                objectId == null || objectId.isBlank() ? null : ObjectIds.normalize(objectId);
         var key = new ContentKey(path, normalized, commit);
         byte[] bytes =
                 access.call(

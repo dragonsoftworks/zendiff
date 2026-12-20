@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Create, update and list behaviour for {@link ConnectionService}. */
@@ -124,7 +125,9 @@ class ConnectionServiceTest {
         UUID id = UUID.randomUUID();
         var inactive = new ConnectionRow(id, "n", ProviderKind.AZURE_DEVOPS, URL, "Web", false, 0L);
         when(rows.create(any(), eq(new ConnectionTarget(URL, "Web")), eq(true)))
-                .thenThrow(new DataIntegrityViolationException("uq_connection_single_active"));
+                .thenThrow(
+                        new DataIntegrityViolationException(
+                                "UNIQUE constraint failed: connection.active"));
         when(rows.create(any(), eq(new ConnectionTarget(URL, "Web")), eq(false)))
                 .thenReturn(inactive);
 
@@ -133,6 +136,51 @@ class ConnectionServiceTest {
         assertThat(response.active()).isFalse();
         assertThat(secrets.data).containsEntry("connection." + id, "pat");
         verify(rows).create(any(), eq(new ConnectionTarget(URL, "Web")), eq(false));
+    }
+
+    @Test
+    void createDoesNotRetryOnAnUnrelatedIntegrityViolation() {
+        when(rows.create(any(), any(), eq(true)))
+                .thenThrow(new DataIntegrityViolationException("NOT NULL constraint failed"));
+
+        assertThatThrownBy(() -> service.create(create()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        verify(rows, never()).create(any(), any(), eq(false));
+    }
+
+    @Test
+    void unrelatedIllegalStateIsNotReadAsKeychainUnavailable() {
+        UUID id = UUID.randomUUID();
+        when(rows.get(id)).thenReturn(saved(id, URL));
+        var svc =
+                new ConnectionService(
+                        List.of(provider),
+                        rows,
+                        new ThrowingIsSetStore(),
+                        new ConnectionMapperImpl());
+
+        assertThatThrownBy(() -> svc.get(id)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void secretStoreFailureBecomesKeychainUnavailable() {
+        UUID id = UUID.randomUUID();
+        when(rows.get(id)).thenReturn(saved(id, URL));
+        secrets.broken.set(true);
+
+        assertThatThrownBy(() -> service.get(id))
+                .isInstanceOfSatisfying(
+                        ConnectionUnavailable.class,
+                        e -> assertThat(e.getCode()).isEqualTo("connections.keychain-unavailable"));
+    }
+
+    @Test
+    void activeIdNeedsNoKeychain() {
+        UUID id = UUID.randomUUID();
+        when(rows.active()).thenReturn(Optional.of(saved(id, URL)));
+        secrets.broken.set(true);
+
+        assertThat(service.activeId()).contains(id);
     }
 
     @Test
@@ -235,6 +283,13 @@ class ConnectionServiceTest {
         public boolean isSet(String key) {
             isSetCalls++;
             return super.isSet(key);
+        }
+    }
+
+    private static final class ThrowingIsSetStore extends MemorySecretStore {
+        @Override
+        public boolean isSet(String key) {
+            throw new IllegalStateException("not the keychain");
         }
     }
 }

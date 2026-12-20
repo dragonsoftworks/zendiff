@@ -1,4 +1,4 @@
-package com.dragonsoftworks.zendiff.core.concurrency;
+package com.dragonsoftworks.zendiff.core;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

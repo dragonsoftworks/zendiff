@@ -35,10 +35,4 @@ class LaunchTokenFilter extends OncePerRequestFilter {
         }
         chain.doFilter(request, response);
     }
-
-    @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) {
-        // the filter only reads a header, so run it for every request; authorization decides
-        return false;
-    }
 }

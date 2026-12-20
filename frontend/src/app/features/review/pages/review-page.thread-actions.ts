@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import type { ReviewDecision } from "../data/review.facade";
-import { ReviewPageFacade, WriteKind } from "../data/review-page.facade";
+import { ReviewPageFacade } from "../data/review-page.facade";
+import { WriteKind } from "../data/review-writes";
 import {
   PR_DRAFT_KEY,
   fileDraftKey,

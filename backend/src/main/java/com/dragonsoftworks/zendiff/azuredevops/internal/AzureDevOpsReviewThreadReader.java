@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ValidatedTarget;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadMapper.AdoThread;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
@@ -21,9 +22,9 @@ import java.util.Objects;
 @RequiredArgsConstructor
 class AzureDevOpsReviewThreadReader {
 
-    private final AzureDevOpsThreadMapper mapper = new AzureDevOpsThreadMapperImpl();
     private final AzureDevOpsHttp http;
     private final JsonMapper json;
+    private final AzureDevOpsThreadMapper mapper;
 
     List<CommentThread> threads(ConnectionTarget target, String secret, PullRequestRef ref) {
         ValidatedTarget valid = AzureDevOpsHttp.requireValid(target, secret);
@@ -42,7 +43,7 @@ class AzureDevOpsReviewThreadReader {
                                         valid.authHeader(),
                                         AzureDevOpsHttp.MAX_LIST_BODY_BYTES));
         return AzureDevOpsThreadMapper.parseThreads(json, body).stream()
-                .filter(t -> !Boolean.TRUE.equals(t.isDeleted()))
+                .filter(AdoThread::isLive)
                 .map(mapper::toThread)
                 .filter(Objects::nonNull)
                 .toList();

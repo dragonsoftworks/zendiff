@@ -21,53 +21,60 @@ function create(
   return TestBed.inject(Theme);
 }
 
+const settle = async () => {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+};
+
 afterEach(() => document.documentElement.classList.remove("light"));
 
 describe("Theme", () => {
-  it("starts dark and applies the stored choice when it arrives", () => {
+  it("starts dark and applies the stored choice when it arrives", async () => {
     const stored = new Subject<PreferencesResponse>();
     create(stored);
     expect(isLight()).toBe(false);
 
     stored.next({ theme: ThemeChoice.LIGHT });
+    await settle();
 
     expect(isLight()).toBe(true);
   });
 
-  it("flips between light and dark and stores each pick", () => {
+  it("flips between light and dark and stores each pick", async () => {
     const put = vi.fn(() => of({ theme: ThemeChoice.LIGHT }));
     const theme = create(of({ theme: ThemeChoice.DARK }), put);
 
-    theme.toggle();
+    await theme.toggle();
     expect(isLight()).toBe(true);
     expect(put).toHaveBeenLastCalledWith({ theme: "LIGHT" });
 
-    theme.toggle();
+    await theme.toggle();
     expect(isLight()).toBe(false);
     expect(put).toHaveBeenLastCalledWith({ theme: "DARK" });
   });
 
-  it("keeps a flip made before the stored choice arrives", () => {
+  it("keeps a flip made before the stored choice arrives", async () => {
     const stored = new Subject<PreferencesResponse>();
     const theme = create(stored);
-    theme.toggle();
+    await theme.toggle();
 
     stored.next({ theme: ThemeChoice.DARK });
+    await settle();
 
     expect(theme.choice()).toBe(ThemeChoice.LIGHT);
     expect(isLight()).toBe(true);
   });
 
-  it("stays dark when the stored choice cannot be read", () => {
+  it("stays dark when the stored choice cannot be read", async () => {
     const theme = create(throwError(() => new Error("down")));
+    await settle();
     expect(theme.choice()).toBe(ThemeChoice.DARK);
   });
 
-  it("puts the previous choice back when storing fails", () => {
+  it("puts the previous choice back when storing fails", async () => {
     const theme = create(of({ theme: ThemeChoice.DARK }), () =>
       throwError(() => new Error("down")),
     );
-    theme.toggle();
+    await theme.toggle();
     expect(theme.choice()).toBe(ThemeChoice.DARK);
     expect(isLight()).toBe(false);
   });

@@ -47,9 +47,9 @@ backend:
 coverage-floor:
 	cd frontend && node dsw.coverage.mjs
 
-# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks.
+# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks; --osv adds the lockfile CVE scan.
 dsw:
-	"$(DSW)/bin/check" .
+	"$(DSW)/bin/check" --osv .
 
 # Coverage reports with links (the 80% floor runs in make check as coverage-floor).
 coverage:

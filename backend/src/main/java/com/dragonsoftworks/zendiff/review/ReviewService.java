@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.review;
 
-import com.dragonsoftworks.zendiff.core.concurrency.BoundedFanOut;
+import com.dragonsoftworks.zendiff.core.BoundedFanOut;
+import com.dragonsoftworks.zendiff.review.internal.ObjectIds;
 import com.dragonsoftworks.zendiff.review.internal.ProviderAccess;
 import com.dragonsoftworks.zendiff.review.internal.ProviderSession;
 import com.dragonsoftworks.zendiff.review.internal.PullRequestMapper;
@@ -23,7 +24,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Future;
 
@@ -35,6 +35,7 @@ import java.util.concurrent.Future;
 @RequiredArgsConstructor
 public class ReviewService {
 
+    private static final int LIST_FAN_OUT = 2;
     private static final int REVIEW_FAN_OUT = 4;
 
     private final ProviderAccess access;
@@ -44,7 +45,7 @@ public class ReviewService {
 
     public List<PullRequestResponse> openPullRequests() {
         ProviderSession session = access.session();
-        BoundedFanOut fanOut = new BoundedFanOut(2);
+        BoundedFanOut fanOut = new BoundedFanOut(LIST_FAN_OUT);
         Future<CurrentUser> user =
                 fanOut.fork(
                         () -> session.provider().currentUser(session.target(), session.secret()));
@@ -108,7 +109,7 @@ public class ReviewService {
     private static boolean isViewed(FileChange file, Map<String, String> marks) {
         String current = file.newObjectId() != null ? file.newObjectId() : file.oldObjectId();
         String marked = marks.get(file.path());
-        return current != null && marked != null && marked.equals(current.toLowerCase(Locale.ROOT));
+        return current != null && marked != null && marked.equals(ObjectIds.normalize(current));
     }
 
     private PullRequestResponse toResponse(PullRequestSummary pr, String userId) {

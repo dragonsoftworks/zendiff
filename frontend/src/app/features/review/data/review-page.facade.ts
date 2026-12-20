@@ -48,6 +48,7 @@ import {
   viewedMarks,
   withDecision,
   withEntry,
+  without,
 } from "./review-page.model";
 import type { NewThreadSpec, SelectedEntry } from "./review-page.model";
 import { scopeCounts, sortThreads } from "./threads";
@@ -55,17 +56,6 @@ import type { ThreadStatus } from "./threads";
 import { PlacementKind } from "./thread-anchoring";
 import type { AnchoredThread } from "./thread-anchoring";
 
-export { ContentStatus, EntryKind } from "./review-page.model";
-export { WriteKind } from "./review-writes";
-export type { NewThreadSpec, SelectedEntry } from "./review-page.model";
-export type { FileView } from "./review-content";
-export type { WriteFailure } from "./review-writes";
-export type { FileChange, FileGroup } from "./changed-files";
-export type {
-  PullRequestDetailResponse,
-  RevisionResponse,
-  ReviewDecision,
-} from "../../../api";
 /** Where the screen's load stands. */
 export enum LoadStatus {
   Idle = "idle",
@@ -354,8 +344,9 @@ export class ReviewPageFacade {
         (e.kind === EntryKind.Overview ||
           (current.kind === EntryKind.File && e.path === current.path)),
     );
+    if (at < 0) return true;
+    if (delta < 0 && at === 0) return false;
     const target = entries[at + delta];
-    if (delta < 0 && at <= 0) return false;
     if (target !== undefined) await this.select(target);
     return true;
   }
@@ -521,6 +512,8 @@ export class ReviewPageFacade {
   }
 
   private setMark(path: string, objectId: string | undefined): void {
-    this.marksState.update((m) => withEntry(m, path, objectId ?? ""));
+    this.marksState.update((m) =>
+      objectId === undefined ? without(m, path) : withEntry(m, path, objectId),
+    );
   }
 }

@@ -1,5 +1,6 @@
 import { TestBed } from "@angular/core/testing";
-import { ReviewPageFacade, WriteKind } from "../data/review-page.facade";
+import { ReviewPageFacade } from "../data/review-page.facade";
+import { WriteKind } from "../data/review-writes";
 import { AnchorKind, Side, ThreadStatus } from "../data/threads";
 import { ReviewThreadActions } from "./review-page.thread-actions";
 

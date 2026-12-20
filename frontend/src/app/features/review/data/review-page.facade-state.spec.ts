@@ -2,7 +2,8 @@ import { AnchorKind, ReviewDecision, ThreadStatus } from "../../../api";
 import type { PullRequestReviewResponse } from "../../../api";
 import { Subject, of, throwError } from "rxjs";
 import { AppError } from "../../../shared/util/app-error";
-import { LoadStatus, WriteKind } from "./review-page.facade";
+import { LoadStatus } from "./review-page.facade";
+import { WriteKind } from "./review-writes";
 import {
   PR_ID,
   REPO,

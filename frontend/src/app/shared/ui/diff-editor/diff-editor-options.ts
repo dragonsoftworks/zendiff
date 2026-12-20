@@ -26,8 +26,6 @@ const HIDE_UNCHANGED_REGIONS = {
 /** The user-facing choices the diff editor is created with. */
 export interface DiffEditorChoices {
   readonly sideBySide: boolean;
-  readonly readOnly: boolean;
-  readonly ignoreTrimWhitespace: boolean;
 }
 
 /**
@@ -42,9 +40,9 @@ export function diffEditorOptions(
 ): Monaco.editor.IStandaloneDiffEditorConstructionOptions {
   return {
     automaticLayout: true,
-    readOnly: choices.readOnly,
+    readOnly: true,
     renderSideBySide: choices.sideBySide,
-    ignoreTrimWhitespace: choices.ignoreTrimWhitespace,
+    ignoreTrimWhitespace: false,
     maxComputationTime: MAX_DIFF_COMPUTATION_MS,
     hideUnchangedRegions: { ...HIDE_UNCHANGED_REGIONS },
     renderOverviewRuler: false,

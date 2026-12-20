@@ -1,4 +1,4 @@
-package com.dragonsoftworks.zendiff.core.concurrency;
+package com.dragonsoftworks.zendiff.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

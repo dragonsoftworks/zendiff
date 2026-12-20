@@ -108,7 +108,7 @@ describe("DiffEditorComponent options and language", () => {
 describe("DiffEditorComponent mode switch", () => {
   setupHooks();
 
-  it("switches mode and readOnly without recreating the editor", async () => {
+  it("switches mode without recreating the editor", async () => {
     const fixture = createDiffFixture("a", "b", {
       path: "a.java",
       mode: DiffMode.Split,
@@ -116,7 +116,6 @@ describe("DiffEditorComponent mode switch", () => {
     await fixture.whenStable();
 
     fixture.componentRef.setInput("mode", DiffMode.Unified);
-    fixture.componentRef.setInput("readOnly", false);
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -124,7 +123,6 @@ describe("DiffEditorComponent mode switch", () => {
     const editor = mocks.createDiffEditor.mock.results[0]?.value;
     expect(editor.updateOptions).toHaveBeenLastCalledWith({
       renderSideBySide: false,
-      readOnly: false,
     });
     fixture.destroy();
   });
@@ -159,39 +157,31 @@ describe("DiffEditorComponent model cache", () => {
   });
 
   it("evicts and disposes the least-recently-used models after swapping", async () => {
-    const fixture = createDiffFixture("orig-a", "mod-a", {
-      path: "a.ts",
-      maxCacheEntries: 2,
-    });
+    const fixture = createDiffFixture("orig-0", "mod-0", { path: "f0.ts" });
     await fixture.whenStable();
 
-    fixture.componentRef.setInput("path", "b.ts");
-    fixture.componentRef.setInput("original", "orig-b");
-    fixture.componentRef.setInput("modified", "mod-b");
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    fixture.componentRef.setInput("path", "a.ts");
-    fixture.componentRef.setInput("original", "orig-a");
-    fixture.componentRef.setInput("modified", "mod-a");
-    fixture.detectChanges();
-    await fixture.whenStable();
+    const swapTo = async (n: number): Promise<void> => {
+      fixture.componentRef.setInput("path", `f${n}.ts`);
+      fixture.componentRef.setInput("original", `orig-${n}`);
+      fixture.componentRef.setInput("modified", `mod-${n}`);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    for (let n = 1; n < 12; n++) {
+      await swapTo(n);
+    }
 
     mocks.calls.length = 0;
-    fixture.componentRef.setInput("path", "c.ts");
-    fixture.componentRef.setInput("original", "orig-c");
-    fixture.componentRef.setInput("modified", "mod-c");
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await swapTo(12);
 
     expect(mocks.calls).toEqual([
-      "setModel:orig-c",
-      "model:orig-b",
-      "model:mod-b",
+      "setModel:orig-12",
+      "model:orig-0",
+      "model:mod-0",
     ]);
-    expect(mocks.models[0]?.dispose).not.toHaveBeenCalled();
-    expect(mocks.models[2]?.dispose).toHaveBeenCalledTimes(1);
-    expect(mocks.models[3]?.dispose).toHaveBeenCalledTimes(1);
+    expect(mocks.models[0]?.dispose).toHaveBeenCalledTimes(1);
+    expect(mocks.models[1]?.dispose).toHaveBeenCalledTimes(1);
+    expect(mocks.models[2]?.dispose).not.toHaveBeenCalled();
     fixture.destroy();
   });
 });

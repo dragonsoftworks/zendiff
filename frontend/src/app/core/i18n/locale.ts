@@ -24,6 +24,23 @@ export function pickLocale(
   return isLocale(base) ? base : "en";
 }
 
+function readTranslations(
+  file: unknown,
+  locale: string,
+): Record<string, string> {
+  if (typeof file === "object" && file !== null && "translations" in file) {
+    const { translations } = file;
+    if (typeof translations === "object" && translations !== null) {
+      const result: Record<string, string> = {};
+      for (const [id, text] of Object.entries(translations)) {
+        if (typeof text === "string") result[id] = text;
+      }
+      return result;
+    }
+  }
+  throw new Error(`Malformed translations for ${locale}`);
+}
+
 /** Fetches `/assets/i18n/<locale>.json` and loads its translations. */
 export async function loadMessages(locale: string): Promise<void> {
   const response = await fetch(`/assets/i18n/${locale}.json`);
@@ -32,10 +49,8 @@ export async function loadMessages(locale: string): Promise<void> {
       `Failed to load translations for ${locale} (HTTP ${response.status})`,
     );
   }
-  const file = (await response.json()) as {
-    translations: Record<string, string>;
-  };
-  loadTranslations(file.translations);
+  const file: unknown = await response.json();
+  loadTranslations(readTranslations(file, locale));
 }
 
 /** Registers date and number data for the locale and loads its translations; call before bootstrap. */

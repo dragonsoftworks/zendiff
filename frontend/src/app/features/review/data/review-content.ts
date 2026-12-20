@@ -72,48 +72,41 @@ const keyOf = (ref: ContentRef): string =>
   ref.objectId?.toLowerCase() ?? `${ref.commit}:${ref.path}`;
 
 /** Fetched content kept for the life of the screen, by object id (or commit and path). */
-export class ContentCache {
-  private readonly entries = new Map<string, Promise<FileContentResponse>>();
-  private readonly arrived = new Set<string>();
-  private readonly fetchOne: (
-    ref: ContentRef,
-    full: boolean,
-  ) => Promise<FileContentResponse>;
-
-  constructor(
-    fetchOne: (ref: ContentRef, full: boolean) => Promise<FileContentResponse>,
-  ) {
-    this.fetchOne = fetchOne;
-  }
-
+export interface ContentCache {
   /** True once a fetch for the content has started (it may still be in flight). */
-  has(ref: ContentRef): boolean {
-    return this.entries.has(keyOf(ref));
-  }
-
+  has(ref: ContentRef): boolean;
   /** True when the content has arrived and can be shown without waiting. */
-  ready(ref: ContentRef): boolean {
-    return this.arrived.has(keyOf(ref));
-  }
-
+  ready(ref: ContentRef): boolean;
   /** The cached content, or one fetch (shared by concurrent callers). `full` always refetches. */
-  load(ref: ContentRef, full = false): Promise<FileContentResponse> {
-    const key = keyOf(ref);
-    const cached = this.entries.get(key);
-    if (cached !== undefined && !full) return cached;
-    const pending = this.fetchOne(ref, full);
-    this.entries.set(key, pending);
-    this.arrived.delete(key);
-    pending.then(
-      () => {
-        if (this.entries.get(key) === pending) this.arrived.add(key);
-      },
-      () => {
-        if (this.entries.get(key) === pending) this.entries.delete(key);
-      },
-    );
-    return pending;
-  }
+  load(ref: ContentRef, full?: boolean): Promise<FileContentResponse>;
+}
+
+export function createContentCache(
+  fetchOne: (ref: ContentRef, full: boolean) => Promise<FileContentResponse>,
+): ContentCache {
+  const entries = new Map<string, Promise<FileContentResponse>>();
+  const arrived = new Set<string>();
+  return {
+    has: (ref) => entries.has(keyOf(ref)),
+    ready: (ref) => arrived.has(keyOf(ref)),
+    load(ref, full = false) {
+      const key = keyOf(ref);
+      const cached = entries.get(key);
+      if (cached !== undefined && !full) return cached;
+      const pending = fetchOne(ref, full);
+      entries.set(key, pending);
+      arrived.delete(key);
+      pending.then(
+        () => {
+          if (entries.get(key) === pending) arrived.add(key);
+        },
+        () => {
+          if (entries.get(key) === pending) entries.delete(key);
+        },
+      );
+      return pending;
+    },
+  };
 }
 
 /** The pane state from both sides: binary or too large wins over ready. */

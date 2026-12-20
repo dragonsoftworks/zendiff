@@ -83,3 +83,16 @@ describe("PrHeaderComponent reviewers", () => {
     expect(h.root.querySelectorAll(".line2 .sep")).toHaveLength(2);
   });
 });
+
+describe("PrHeaderComponent open link", () => {
+  it("sends the pull request link to the system browser through openExternalUrl", () => {
+    const h = createPrHeader();
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click");
+    const link = h.root.querySelector<HTMLAnchorElement>("a.open-link");
+    const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link?.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(anchorClick).toHaveBeenCalledTimes(1);
+    anchorClick.mockRestore();
+  });
+});

@@ -6,7 +6,7 @@ import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMa
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapper.AdoRepository;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapper.PullRequestList;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadReader.Activity;
-import com.dragonsoftworks.zendiff.core.concurrency.BoundedFanOut;
+import com.dragonsoftworks.zendiff.core.BoundedFanOut;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;

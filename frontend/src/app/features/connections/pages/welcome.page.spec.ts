@@ -38,6 +38,21 @@ describe("WelcomePage", () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it("ignores Enter pressed inside an open overlay", () => {
+    const fixture = TestBed.createComponent(WelcomePage);
+    const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+    fixture.detectChanges();
+    const pane = document.createElement("div");
+    pane.className = "cdk-overlay-pane";
+    document.body.append(pane);
+    pane.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+    expect(navigate).not.toHaveBeenCalled();
+    pane.remove();
+    fixture.nativeElement.remove();
+  });
+
   it("sets bare top bar and hints while mounted and clears them on destroy", () => {
     const topBar = TestBed.inject(TopBar);
     const hints = TestBed.inject(ShortcutHints);

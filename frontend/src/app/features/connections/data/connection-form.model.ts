@@ -158,8 +158,10 @@ export function setServerErrors(
   form: ConnectionForm,
   fields: Partial<Record<FormField, string>>,
 ): void {
-  for (const [name, text] of Object.entries(fields)) {
-    const control = form.controls[name as FormField];
+  for (const name of FORM_FIELDS) {
+    const text = fields[name];
+    if (text === undefined) continue;
+    const control = form.controls[name];
     control.setErrors({ server: text });
     control.markAsTouched();
   }

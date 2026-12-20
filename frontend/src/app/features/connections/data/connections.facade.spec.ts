@@ -29,41 +29,6 @@ function facade(api: Record<string, unknown>): ConnectionsFacade {
   return TestBed.inject(ConnectionsFacade);
 }
 
-describe("ConnectionsFacade reload", () => {
-  it("reloads its own list after a save and a delete", async () => {
-    const connectionsList = vi.fn(() => of([]));
-    const f = facade({
-      connectionsList,
-      connectionsUpdate: () => of({ ...base, active: true }),
-      connectionsDelete: () => of(undefined),
-    });
-    TestBed.tick();
-    expect(connectionsList).toHaveBeenCalledTimes(1);
-    await f.update("c1", {
-      providerKind: ProviderKind.azure_devops,
-      name: "n",
-      serverUrl: base.serverUrl,
-      project: "p",
-      version: 1,
-    });
-    TestBed.tick();
-    expect(connectionsList).toHaveBeenCalledTimes(2);
-    await f.remove("c1");
-    TestBed.tick();
-    expect(connectionsList).toHaveBeenCalledTimes(3);
-  });
-
-  it("reloads its own list on reload()", async () => {
-    const connectionsList = vi.fn(() => of([]));
-    const f = facade({ connectionsList });
-    TestBed.tick();
-    expect(connectionsList).toHaveBeenCalledTimes(1);
-    f.reload();
-    TestBed.tick();
-    expect(connectionsList).toHaveBeenCalledTimes(2);
-  });
-});
-
 describe("ConnectionsFacade mutations", () => {
   it("activates a created connection that is not active yet", async () => {
     const activate = vi.fn(() => of({ ...base, active: true }));
@@ -188,15 +153,12 @@ describe("ConnectionsFacade rows", () => {
 });
 
 describe("ConnectionsFacade create without activation", () => {
-  it("reloads the list and reports the saved connection when activation fails", async () => {
-    const connectionsList = vi.fn(() => of([]));
+  it("reports the saved connection when activation fails", async () => {
     const failure = new Error("activate failed");
     const f = facade({
-      connectionsList,
       connectionsCreate: () => of(base),
       connectionsActivate: () => throwError(() => failure),
     });
-    TestBed.tick();
     const error: unknown = await f
       .create({
         providerKind: ProviderKind.azure_devops,
@@ -205,10 +167,8 @@ describe("ConnectionsFacade create without activation", () => {
         token: "t",
       })
       .catch((e: unknown) => e);
-    TestBed.tick();
     expect(error).toBeInstanceOf(ConnectionSavedError);
     expect((error as ConnectionSavedError).connection).toEqual(base);
     expect((error as ConnectionSavedError).reason).toBe(failure);
-    expect(connectionsList).toHaveBeenCalledTimes(2);
   });
 });

@@ -370,10 +370,7 @@ export function createDiffFixture(
   modified: string,
   options?: {
     path?: string;
-    language?: string;
     mode?: DiffMode;
-    readOnly?: boolean;
-    maxCacheEntries?: number;
   },
 ) {
   const fixture = TestBed.createComponent(DiffEditorComponent);
@@ -382,17 +379,8 @@ export function createDiffFixture(
   if (options?.path !== undefined) {
     fixture.componentRef.setInput("path", options.path);
   }
-  if (options?.language !== undefined) {
-    fixture.componentRef.setInput("language", options.language);
-  }
   if (options?.mode !== undefined) {
     fixture.componentRef.setInput("mode", options.mode);
-  }
-  if (options?.readOnly !== undefined) {
-    fixture.componentRef.setInput("readOnly", options.readOnly);
-  }
-  if (options?.maxCacheEntries !== undefined) {
-    fixture.componentRef.setInput("maxCacheEntries", options.maxCacheEntries);
   }
   fixture.detectChanges();
   return fixture;

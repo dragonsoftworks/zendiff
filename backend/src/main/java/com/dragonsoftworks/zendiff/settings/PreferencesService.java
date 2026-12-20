@@ -27,7 +27,7 @@ public class PreferencesService {
     @Transactional
     public PreferencesResponse save(PreferencesRequest request) {
         PreferencesRow row = rows.findFirstBy().orElseGet(PreferencesRow::new);
-        row.change(request.theme());
+        row.update(request.theme());
         return mapper.toResponse(rows.save(row));
     }
 }

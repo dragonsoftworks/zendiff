@@ -3,7 +3,7 @@ package com.dragonsoftworks.zendiff.review.internal;
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
 import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
 import com.dragonsoftworks.zendiff.core.AppException;
-import com.dragonsoftworks.zendiff.core.concurrency.BoundedFanOut;
+import com.dragonsoftworks.zendiff.core.BoundedFanOut;
 import com.dragonsoftworks.zendiff.review.ReviewForbidden;
 import com.dragonsoftworks.zendiff.review.ReviewNotFound;
 import com.dragonsoftworks.zendiff.review.ReviewThrottled;

@@ -28,9 +28,7 @@ export interface HeaderCounts {
 }
 
 /** Viewed marks: path -> object id the mark was made at. */
-export type ViewedMarks =
-  | ReadonlyMap<string, string>
-  | Readonly<Record<string, string>>;
+export type ViewedMarks = ReadonlyMap<string, string>;
 
 const TEST_DIRS = ["/test/", "/tests/", "/__tests__/", "/spec/"];
 const TEST_NAME = /(?:Tests?\.[^.]|\.(?:test|spec)\.|_test\.|^test_[^.]*\.)/;
@@ -181,10 +179,7 @@ export function currentObjectId(file: FileChange): string | undefined {
 export function isViewed(file: FileChange, viewed: ViewedMarks): boolean {
   const id = currentObjectId(file);
   if (id === undefined) return false;
-  const mark =
-    viewed instanceof Map
-      ? viewed.get(file.path)
-      : (viewed as Record<string, string>)[file.path];
+  const mark = viewed.get(file.path);
   return mark !== undefined && mark.toLowerCase() === id.toLowerCase();
 }
 

@@ -41,7 +41,8 @@ class AzureDevOpsConnectionProbeErrorTest {
         probe =
                 new AzureDevOpsConnectionProbe(
                         new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC()),
-                        JsonMapper.builder().build());
+                        JsonMapper.builder().build(),
+                        new AzureDevOpsUserMapperImpl());
     }
 
     @Test

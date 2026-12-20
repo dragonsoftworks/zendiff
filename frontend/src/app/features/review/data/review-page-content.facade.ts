@@ -6,7 +6,7 @@ import type { FileContentResponse, RevisionResponse } from "../../../api";
 import { placeOutdatedThread } from "./anchor-placement";
 import type { FileChange } from "./changed-files";
 import {
-  ContentCache,
+  createContentCache,
   combine,
   contentRefs,
   failedView,
@@ -41,7 +41,7 @@ export class ReviewPageContent {
   private repositoryId = "";
   private pullRequestId = 0;
   private openSeq = 0;
-  private readonly cache = new ContentCache((ref, full) =>
+  private readonly cache = createContentCache((ref, full) =>
     this.fetchContent(ref, full),
   );
 

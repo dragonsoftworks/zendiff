@@ -1,3 +1,4 @@
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { Location } from "@angular/common";
 import { signal } from "@angular/core";
 import type {} from "@angular/core/testing";
@@ -87,11 +88,12 @@ async function setup(
     list: vi.fn(opts.list ?? (() => Promise.resolve(opts.others ?? [saved]))),
     get: vi.fn(() => Promise.resolve(saved)),
     create: vi.fn(() => Promise.resolve(saved)),
-    reloadProviders: vi.fn(),
   };
+  const switcher = { reload: vi.fn(), reloadProviders: vi.fn() };
   TestBed.configureTestingModule({
     providers: [
       { provide: ConnectionsFacade, useValue: facade },
+      { provide: ConnectionSwitcher, useValue: switcher },
       { provide: Router, useValue: { navigate: vi.fn() } },
       {
         provide: MatDialog,
@@ -111,7 +113,12 @@ async function setup(
   document.body.appendChild(fixture.nativeElement);
   fixture.detectChanges();
   await settle(fixture);
-  return { fixture, el: fixture.nativeElement as HTMLElement, facade };
+  return {
+    fixture,
+    el: fixture.nativeElement as HTMLElement,
+    facade,
+    switcher,
+  };
 }
 
 afterEach(() => document.body.replaceChildren());
@@ -209,7 +216,7 @@ describe("ConnectionFormPage validation, focus and top bar", () => {
     (
       s.el.querySelector(".providers-error .retry-providers") as HTMLElement
     ).click();
-    expect(s.facade.reloadProviders).toHaveBeenCalledTimes(1);
+    expect(s.switcher.reloadProviders).toHaveBeenCalledTimes(1);
   });
 
   it("validates empty and malformed inputs without calling the server", async () => {

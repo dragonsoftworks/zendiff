@@ -23,6 +23,8 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
+import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skeleton.component";
+import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { isApplePlatform } from "../../../shared/util/platform";
 import type { QuickFilter } from "../data/review.facade";
 import { ReviewFacade } from "../data/review.facade";
@@ -53,9 +55,10 @@ enum ListView {
     MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
+    RowSkeletonComponent,
   ],
   templateUrl: "./inbox.page.html",
-  styleUrls: ["./inbox.page.scss", "./inbox-skeleton.scss"],
+  styleUrl: "./inbox.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InboxPage {
@@ -88,7 +91,7 @@ export class InboxPage {
     return ListView.Rows;
   });
   protected readonly tokenRejected = this.facade.tokenRejected;
-  protected readonly skeletonRows = [1, 2, 3, 4, 5, 6, 7, 8];
+  protected readonly skeletonRows = 8;
   protected readonly rejectedText = computed(() => {
     const provider =
       this.facade.rejectedProviderName() ||
@@ -173,12 +176,20 @@ export class InboxPage {
     return $localize`:@@review.open.label:Open pull request #${id}:id: in browser`;
   }
 
+  /** Sends the link to the system browser without selecting the row. */
+  protected onOpenLink(event: Event, url: string): void {
+    event.preventDefault();
+    event.stopPropagation();
+    openExternalUrl(url);
+  }
+
   protected trackId(_index: number, pr: { id: number }): number {
     return pr.id;
   }
 
   protected onText(event: Event): void {
-    this.facade.setText((event.target as HTMLInputElement).value);
+    if (event.target instanceof HTMLInputElement)
+      this.facade.setText(event.target.value);
   }
 
   protected onQuick(value: QuickFilter): void {

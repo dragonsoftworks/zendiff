@@ -10,7 +10,8 @@ import {
   provideApi,
   reviewResponse,
 } from "../data/review-page.testing";
-import { EntryKind, ReviewPageFacade } from "../data/review-page.facade";
+import { ReviewPageFacade } from "../data/review-page.facade";
+import { EntryKind } from "../data/review-page.model";
 import { ReviewPage } from "./review.page";
 
 async function setup() {

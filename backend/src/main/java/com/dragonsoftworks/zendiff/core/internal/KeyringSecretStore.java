@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.core.internal;
 
 import com.dragonsoftworks.zendiff.core.SecretStore;
+import com.dragonsoftworks.zendiff.core.SecretStoreException;
 import com.github.javakeyring.BackendNotSupportedException;
 import com.github.javakeyring.Keyring;
 import com.github.javakeyring.PasswordAccessException;
@@ -63,7 +64,7 @@ class KeyringSecretStore implements SecretStore {
                 if (isNotFound(e)) {
                     return Optional.empty();
                 }
-                throw new IllegalStateException("Keychain read failed", e);
+                throw new SecretStoreException("Keychain read failed", e);
             }
         });
     }
@@ -86,7 +87,7 @@ class KeyringSecretStore implements SecretStore {
                 keyring.setPassword(SERVICE, key, secret);
                 return null;
             } catch (PasswordAccessException e) {
-                throw new IllegalStateException("Keychain write failed", e);
+                throw new SecretStoreException("Keychain write failed", e);
             }
         });
     }
@@ -98,7 +99,7 @@ class KeyringSecretStore implements SecretStore {
                 keyring.deletePassword(SERVICE, key);
             } catch (PasswordAccessException e) {
                 if (!isNotFound(e)) {
-                    throw new IllegalStateException("Keychain delete failed", e);
+                    throw new SecretStoreException("Keychain delete failed", e);
                 }
                 log.debug("No secret to delete for {}", key);
             }
@@ -112,7 +113,7 @@ class KeyringSecretStore implements SecretStore {
             try {
                 keyring = factory.create();
             } catch (BackendNotSupportedException e) {
-                throw new IllegalStateException("No OS keychain available", e);
+                throw new SecretStoreException("No OS keychain available", e);
             }
         }
         return call.apply(keyring);

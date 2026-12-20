@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.connections;
 
 import com.dragonsoftworks.zendiff.core.SecretStore;
+import com.dragonsoftworks.zendiff.core.SecretStoreException;
 
 import java.util.Map;
 import java.util.Optional;
@@ -33,7 +34,7 @@ class MemorySecretStore implements SecretStore {
 
     private void check() {
         if (broken.get()) {
-            throw new IllegalStateException("Keychain locked");
+            throw new SecretStoreException("Keychain locked");
         }
     }
 }

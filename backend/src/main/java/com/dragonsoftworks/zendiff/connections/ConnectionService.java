@@ -5,6 +5,7 @@ import com.dragonsoftworks.zendiff.connections.internal.ConnectionRow;
 import com.dragonsoftworks.zendiff.connections.internal.ConnectionRowService;
 import com.dragonsoftworks.zendiff.core.AppException;
 import com.dragonsoftworks.zendiff.core.SecretStore;
+import com.dragonsoftworks.zendiff.core.SecretStoreException;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
@@ -64,7 +65,10 @@ public class ConnectionService {
 
         @Override
         public AppException unreachable(@Nullable Throwable cause) {
-            return new ConnectionUnavailable("connections.unavailable", "Server unreachable");
+            return cause == null
+                    ? new ConnectionUnavailable("connections.unavailable", "Server unreachable")
+                    : new ConnectionUnavailable(
+                            "connections.unavailable", "Server unreachable", cause);
         }
     }
 
@@ -100,6 +104,11 @@ public class ConnectionService {
                                 readSecret(c.id()).orElse("")));
     }
 
+    /** The active connection's id, empty when none is active; no keychain read. */
+    Optional<UUID> activeId() {
+        return store.active().map(ConnectionRow::id);
+    }
+
     /** Checks the token, saves the row, then the secret; a failed secret write removes the row. */
     public ConnectionResponse create(ConnectionCreateRequest request) {
         var target = new ConnectionTarget(request.serverUrl(), request.project());
@@ -122,9 +131,25 @@ public class ConnectionService {
         try {
             return store.create(request, target, true);
         } catch (DataIntegrityViolationException e) {
+            if (!violatesSingleActive(e)) {
+                throw e;
+            }
             // Two creates raced on an empty DB and hit uq_connection_single_active; retry inactive.
             return store.create(request, target, false);
         }
+    }
+
+    /** SQLite names the column of a unique index ({@code connection.active}), not the index. */
+    static boolean violatesSingleActive(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            String message = t.getMessage();
+            if (message != null
+                    && (message.contains("uq_connection_single_active")
+                            || message.contains("connection.active"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -206,7 +231,7 @@ public class ConnectionService {
             } else {
                 secrets.delete(secretKey(id));
             }
-        } catch (IllegalStateException e) {
+        } catch (SecretStoreException e) {
             cause.addSuppressed(e);
         }
     }
@@ -240,7 +265,7 @@ public class ConnectionService {
     private static <T> T keychain(Supplier<T> call) {
         try {
             return call.get();
-        } catch (IllegalStateException e) {
+        } catch (SecretStoreException e) {
             throw ConnectionUnavailable.keychain(e);
         }
     }

@@ -63,24 +63,10 @@ class AzureDevOpsRetryAfterTest {
     }
 
     @Test
-    void serviceUnavailableWithRetryAfterIsThrottled() {
+    void serviceUnavailableIsUnreachableEvenWithRetryAfter() {
         assertThat(
                         AzureDevOpsHttp.classify(
                                 new RawResponse(503, null, "", "30"),
-                                "s",
-                                Outcome.UNREACHABLE,
-                                CLOCK))
-                .hasValueSatisfying(c -> {
-                    assertThat(c.outcome()).isEqualTo(Outcome.THROTTLED);
-                    assertThat(c.retryAfter()).isEqualTo(Duration.ofSeconds(30));
-                });
-    }
-
-    @Test
-    void serviceUnavailableWithoutRetryAfterIsUnreachable() {
-        assertThat(
-                        AzureDevOpsHttp.classify(
-                                new RawResponse(503, null, "", null),
                                 "s",
                                 Outcome.UNREACHABLE,
                                 CLOCK))

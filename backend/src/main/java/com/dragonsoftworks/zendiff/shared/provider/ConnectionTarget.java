@@ -3,6 +3,7 @@ package com.dragonsoftworks.zendiff.shared.provider;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -33,7 +34,7 @@ public record ConnectionTarget(@Nullable String serverUrl, @Nullable String proj
         }
         try {
             URI uri = URI.create(serverUrl);
-            String path = Optional.ofNullable(uri.getPath()).orElse("");
+            String path = Objects.requireNonNullElse(uri.getPath(), "");
             if (!path.isEmpty()) {
                 return path.substring(path.lastIndexOf('/') + 1);
             }

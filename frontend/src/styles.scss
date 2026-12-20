@@ -135,6 +135,10 @@ html.light {
   --mat-sys-shadow: #000000;
   --app-diff-add: #e6f6eb;
   --app-diff-remove: #feebec;
+  --app-diff-add-line: #e6f6eb;
+  --app-diff-add-text: #d6f1df;
+  --app-diff-remove-line: #feebec;
+  --app-diff-remove-text: #ffdbdc;
   --app-bar-bg: #ffffff;
   --app-bar-border: #d7dad9;
   --app-bar-top-line: #d7dad9;
@@ -148,7 +152,7 @@ html.light {
 }
 
 // Custom roles beyond M3 (UI.md section 6). AA contrast on surface in both schemes.
-// --app-diff-add/remove are plain per-scheme values, not light-dark(): the diff
+// --app-diff-* are plain per-scheme values, not light-dark(): the diff
 // editor reads them with getComputedStyle, which returns light-dark() unresolved.
 html {
   --app-success: light-dark(#218358, #7fd68f);
@@ -156,7 +160,14 @@ html {
   --app-danger: light-dark(#ce2c31, #ffb4ab);
   --app-diff-add: #12341b;
   --app-diff-remove: #4a1a17;
+  --app-diff-add-line: #121b17;
+  --app-diff-add-text: #113b29;
+  --app-diff-remove-line: #291415;
+  --app-diff-remove-text: #500f1c;
   --app-bar-bg: var(--mat-sys-surface-container);
+  --app-logo-add: #2be09b;
+  --app-logo-remove: #36bbf3;
+  --app-logo-cut: var(--app-bar-bg);
   --app-bar-border: var(--mat-sys-outline-variant);
   --app-bar-top-line: transparent;
   --app-tag-bg: var(--mat-sys-surface-container-highest);

@@ -101,13 +101,18 @@ function el(fixture: ComponentFixture<unknown>, selector: string) {
 
 describe("InboxPage loading states", () => {
   it("shows skeleton rows while the first load runs, then the rows", async () => {
-    const pending = new Subject<PullRequest[]>();
-    const { fixture } = setup([pending]);
-    expect(el(fixture, ".skeleton .skeleton-row")).not.toBeNull();
-    pending.next([pr(1), pr(2)]);
-    await TestBed.inject(ApplicationRef).whenStable();
-    expect(el(fixture, ".skeleton")).toBeNull();
-    expect(el(fixture, "cdk-virtual-scroll-viewport")).not.toBeNull();
+    vi.useFakeTimers();
+    try {
+      const pending = new Subject<PullRequest[]>();
+      const { fixture } = setup([pending]);
+      expect(el(fixture, "app-row-skeleton .row")).not.toBeNull();
+      pending.next([pr(1), pr(2)]);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(el(fixture, "app-row-skeleton")).toBeNull();
+      expect(el(fixture, "cdk-virtual-scroll-viewport")).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows scoped empty state with a Refresh button", () => {

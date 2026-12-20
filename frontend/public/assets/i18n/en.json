@@ -169,7 +169,7 @@
     "review.fileRow.viewed": "Viewed",
     "review.fileRow.threads.one": "1 thread",
     "review.fileRow.threads": "{$count} threads",
-    "review.placeholder.loading": "Loading file…",
+    "review.placeholder.loading": "Loading file",
     "review.placeholder.loadingSlow": "This is taking longer than expected. Waiting for the provider to respond.",
     "review.placeholder.errorDetails": "Details",
     "review.placeholder.retry": "Retry",

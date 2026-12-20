@@ -2,6 +2,7 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ProbeResult;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ValidatedTarget;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadMapper.AdoComment;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadMapper.AdoThread;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
@@ -15,7 +16,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -65,27 +65,19 @@ class AzureDevOpsThreadReader {
 
     private Activity parse(String body) {
         List<AdoThread> threads = AzureDevOpsThreadMapper.parseThreads(json, body);
-        List<AdoThread> live =
-                threads.stream().filter(t -> !Boolean.TRUE.equals(t.isDeleted())).toList();
-        int comments = live.stream().mapToInt(AzureDevOpsThreadReader::peopleComments).sum();
+        List<AdoThread> live = threads.stream().filter(AdoThread::isLive).toList();
+        long comments =
+                live.stream()
+                        .flatMap(t -> t.liveComments().stream())
+                        .filter(AdoComment::byPerson)
+                        .count();
         Instant last =
                 live.stream()
                         .map(AdoThread::lastUpdatedDate)
                         .filter(Objects::nonNull)
                         .max(Instant::compareTo)
                         .orElse(null);
-        return new Activity(comments, last);
-    }
-
-    private static int peopleComments(AdoThread thread) {
-        return (int)
-                Optional.ofNullable(thread.comments()).orElseGet(List::of).stream()
-                        .filter(Objects::nonNull)
-                        .filter(c -> !Boolean.TRUE.equals(c.isDeleted()))
-                        .filter(c ->
-                                !AzureDevOpsThreadMapper.SYSTEM_COMMENT.equalsIgnoreCase(
-                                        c.commentType()))
-                        .count();
+        return new Activity(Math.toIntExact(comments), last);
     }
 
     /** Comment count and the last thread change; {@code lastUpdated} is null without threads. */

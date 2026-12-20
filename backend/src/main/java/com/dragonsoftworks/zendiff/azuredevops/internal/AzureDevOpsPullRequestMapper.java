@@ -67,7 +67,7 @@ interface AzureDevOpsPullRequestMapper {
 
     @Named("state")
     static PullRequestState state(@Nullable String status) {
-        return switch (Optional.ofNullable(status).orElse("").toLowerCase(Locale.ROOT)) {
+        return switch (Objects.requireNonNullElse(status, "").toLowerCase(Locale.ROOT)) {
             case "completed" -> PullRequestState.MERGED;
             case "abandoned" -> PullRequestState.CLOSED;
             default -> PullRequestState.OPEN;
@@ -82,7 +82,7 @@ interface AzureDevOpsPullRequestMapper {
 
     @Named("text")
     default String text(@Nullable String value) {
-        return Optional.ofNullable(value).orElse("");
+        return Objects.requireNonNullElse(value, "");
     }
 
     @Named("flag")
@@ -109,7 +109,7 @@ interface AzureDevOpsPullRequestMapper {
 
     @Named("reviewers")
     default List<Reviewer> reviewers(@Nullable List<AdoReviewer> reviewers) {
-        return Optional.ofNullable(reviewers).orElseGet(List::of).stream()
+        return Objects.requireNonNullElse(reviewers, List.<AdoReviewer>of()).stream()
                 .filter(Objects::nonNull)
                 .map(this::reviewer)
                 .toList();

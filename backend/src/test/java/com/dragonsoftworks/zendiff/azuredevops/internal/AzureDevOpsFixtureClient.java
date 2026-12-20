@@ -51,7 +51,8 @@ public final class AzureDevOpsFixtureClient {
         AzureDevOpsHttp http =
                 new AzureDevOpsHttp(new FixtureApi(outcome, retryAfter), Clock.systemUTC());
         JsonMapper json = JsonMapper.builder().build();
-        AzureDevOpsConnectionProbe probe = new AzureDevOpsConnectionProbe(http, json);
+        AzureDevOpsConnectionProbe probe =
+                new AzureDevOpsConnectionProbe(http, json, new AzureDevOpsUserMapperImpl());
         this.pullRequests =
                 new AzureDevOpsPullRequestReader(
                         http,
@@ -62,9 +63,11 @@ public final class AzureDevOpsFixtureClient {
                 new AzureDevOpsClient(
                         probe,
                         pullRequests,
-                        new AzureDevOpsWriter(http, json),
-                        new AzureDevOpsRevisionReader(http, json),
-                        new AzureDevOpsReviewThreadReader(http, json),
+                        new AzureDevOpsWriter(http, json, new AzureDevOpsThreadMapperImpl()),
+                        new AzureDevOpsRevisionReader(
+                                http, json, new AzureDevOpsRevisionMapperImpl()),
+                        new AzureDevOpsReviewThreadReader(
+                                http, json, new AzureDevOpsThreadMapperImpl()),
                         new AzureDevOpsContentReader(http));
     }
 

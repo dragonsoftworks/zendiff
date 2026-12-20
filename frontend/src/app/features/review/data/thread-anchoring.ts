@@ -30,7 +30,7 @@ export type Placement =
     };
 
 /** Provider-neutral thread anchor captured when the comment thread was created. */
-export interface ThreadAnchor {
+export interface AnchorInput {
   readonly threadId: string;
   readonly file: string;
   readonly side: Side;
@@ -41,7 +41,7 @@ export interface ThreadAnchor {
 
 /** Neutral thread anchor paired with the backend placement on the current revision. */
 export interface AnchoredThread {
-  readonly thread: ThreadAnchor;
+  readonly thread: AnchorInput;
   readonly placement: Placement;
 }
 
@@ -97,7 +97,7 @@ function lineRangeText(start: number, end: number): string {
   return start === end ? `L${start}` : `L${start}-${end}`;
 }
 
-function buildHoverText(thread: ThreadAnchor, placement: Placement): string {
+function buildHoverText(thread: AnchorInput, placement: Placement): string {
   const origin = `${thread.revision} ${lineRangeText(thread.startLine, thread.endLine)}`;
   if (placement.kind === PlacementKind.Outdated) {
     const why =
@@ -114,7 +114,7 @@ function buildHoverText(thread: ThreadAnchor, placement: Placement): string {
 }
 
 function buildDecoration(
-  thread: ThreadAnchor,
+  thread: AnchorInput,
   placement: Placement,
   startLine: number,
   endLine: number,
@@ -154,7 +154,7 @@ function buildDecoration(
 }
 
 function buildViewZone(
-  thread: ThreadAnchor,
+  thread: AnchorInput,
   placement: Placement,
   afterLineNumber: number,
 ): ThreadViewZoneSpec {

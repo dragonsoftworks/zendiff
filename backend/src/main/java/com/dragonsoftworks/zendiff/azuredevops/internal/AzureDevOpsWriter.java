@@ -23,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -49,7 +48,7 @@ class AzureDevOpsWriter {
 
     private final AzureDevOpsHttp http;
     private final JsonMapper json;
-    private final AzureDevOpsThreadMapper mapper = new AzureDevOpsThreadMapperImpl();
+    private final AzureDevOpsThreadMapper mapper;
 
     CommentThread createThread(
             ConnectionTarget connection, String secret, PullRequestRef ref, NewThread thread) {
@@ -258,14 +257,5 @@ class AzureDevOpsWriter {
             throw AzureDevOpsHttp.toFailure(rejection);
         }
         return result;
-    }
-
-    @Nullable
-    private <T> T parse(String body, Class<T> type) {
-        try {
-            return json.readValue(body, type);
-        } catch (JacksonException e) {
-            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid response JSON", e);
-        }
     }
 }
