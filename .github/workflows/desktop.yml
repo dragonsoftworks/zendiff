@@ -184,11 +184,13 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Draft release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          (cd dist && sha256sum * > SHA256SUMS)
+          # Artifacts keep their bundle folders (dmg/, msi/, deb/, appimage/): flatten them first.
+          mkdir out && find dist -type f -exec mv {} out/ \;
+          (cd out && sha256sum * > SHA256SUMS)
           awk -v v="${TAG#v}" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
-          gh release create "$TAG" dist/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
+          gh release create "$TAG" out/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
