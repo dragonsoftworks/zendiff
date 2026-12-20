@@ -51,9 +51,12 @@ import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** Add (`connections/new`) or edit (`connections/:id`) a connection; Test and save checks the credential before saving. */
+import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
+
 @Component({
   selector: "app-connection-form-page",
   imports: [
+    TokenLinkComponent,
     IconComponent,
     ErrorMessageComponent,
     MatButtonModule,
@@ -137,7 +140,7 @@ export class ConnectionFormPage {
     );
     status.setSource(
       signal(
-        $localize`:@@connections.form.status:The token is stored only in the system keychain`,
+        $localize`:@@connections.form.status:The token is stored only in the system keychain.`,
       ),
     );
     inject(DestroyRef).onDestroy(() => {

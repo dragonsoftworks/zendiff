@@ -44,9 +44,10 @@ interface ModeOption {
         </div>
         <div class="line2">
           <span class="author-repo" i18n="@@review.header.meta"
-            >by {{ pullRequest().author.displayName }} ({{
+            >by {{ pullRequest().author.displayName }} (<span class="repo">{{
               pullRequest().repo
-            }})</span
+            }}</span
+            >)</span
           >
           <span class="sep" aria-hidden="true">·</span>
           <span class="branches"

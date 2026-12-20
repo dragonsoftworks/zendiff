@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import { TokenLinkComponent } from "./token-link.component";
 import { errorText } from "../util/error-text";
 import type { AppError } from "../util/app-error";
 
@@ -14,9 +15,7 @@ import type { AppError } from "../util/app-error";
           >
         }
         @if (e.tokenPageUrl; as url) {
-          <a class="token-link" [href]="url" i18n="@@error.createToken"
-            >Create token</a
-          >
+          <app-token-link [url]="url" />
         }
       </p>
     }
@@ -26,12 +25,8 @@ import type { AppError } from "../util/app-error";
       margin: 0;
       color: var(--mat-sys-error);
     }
-    .token-link {
-      margin-left: 6px;
-      color: var(--mat-sys-primary);
-      text-decoration: underline;
-    }
   `,
+  imports: [TokenLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ErrorMessageComponent {

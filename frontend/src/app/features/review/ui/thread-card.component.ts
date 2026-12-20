@@ -68,9 +68,12 @@ function statusText(status: ThreadStatus): string {
  * Capability-gates reply and status controls, collapses resolved threads to a one-line summary,
  * and shows optimistic pending / failed retry states without discarding reply drafts.
  */
+import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
+
 @Component({
   selector: "app-thread-card",
   imports: [
+    TokenLinkComponent,
     CommentComposerComponent,
     DatePipe,
     IconComponent,

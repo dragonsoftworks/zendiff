@@ -95,7 +95,7 @@ describe("ConnectionsPage states", () => {
       (fixture.nativeElement as HTMLElement)
         .querySelector("app-error-message")
         ?.textContent?.trim(),
-    ).toBe("The local backend is not reachable.");
+    ).toBe("Can't reach the local backend.");
     (
       (fixture.nativeElement as HTMLElement).querySelector(
         "button.retry",

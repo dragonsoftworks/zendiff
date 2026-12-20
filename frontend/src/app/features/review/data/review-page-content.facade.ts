@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { ReviewService } from "../../../api";
+import { FileContentKind } from "../../../api";
 import type { FileContentResponse, RevisionResponse } from "../../../api";
 import { placeOutdatedThread } from "./anchor-placement";
 import type { FileChange } from "./changed-files";
@@ -16,6 +17,9 @@ import { ContentStatus, lineThreads } from "./review-page.model";
 import type { CommentThreadView } from "./threads";
 import type { Placement } from "./thread-anchoring";
 
+const PREFETCH_PARALLEL = 4;
+const PREFETCH_FILE_LIMIT = 300;
+
 /** What opening a file needs from the screen. */
 export interface OpenRequest {
   readonly file: FileChange;
@@ -23,8 +27,8 @@ export interface OpenRequest {
   readonly revisions: readonly RevisionResponse[];
   readonly latestRevisionId: string | undefined;
   readonly threads: readonly CommentThreadView[];
-  /** The file shown after this one, warmed in the background. */
-  readonly next: FileChange | undefined;
+  /** Files warmed in the background, in order (see `prefetchOrder`). */
+  readonly prefetch: readonly FileChange[];
   /** Refetch whole (a file that was too large to show). */
   readonly full: boolean;
 }
@@ -42,11 +46,17 @@ export class ReviewPageContent {
   );
 
   private readonly viewState = signal<FileView | undefined>(undefined);
+  private readonly skeletonState = signal(false);
   private readonly placementsState = signal<ReadonlyMap<string, Placement>>(
     new Map(),
   );
 
   readonly fileView = this.viewState.asReadonly();
+  /**
+   * True while a file loads whose content is not cached: the page hides the old diff
+   * (the editor stays mounted) and shows a skeleton. A cached file keeps the old diff until the swap.
+   */
+  readonly skeleton = this.skeletonState.asReadonly();
   /** Placements of the open file's threads from older revisions, by thread id. */
   readonly placements = this.placementsState.asReadonly();
 
@@ -54,12 +64,14 @@ export class ReviewPageContent {
   bind(repositoryId: string, pullRequestId: number): void {
     this.repositoryId = repositoryId;
     this.pullRequestId = pullRequestId;
+    this.openSeq += 1;
   }
 
   /** Shows nothing (the Overview is selected); a load in flight is dropped. */
   clear(): void {
     this.openSeq += 1;
     this.viewState.set(undefined);
+    this.skeletonState.set(false);
   }
 
   /** Loads both sides of the file, then places older threads and warms the next file. */
@@ -67,23 +79,33 @@ export class ReviewPageContent {
     const { file, revision, full } = request;
     this.openSeq += 1;
     const seq = this.openSeq;
-    this.viewState.set(loadingView(file.path));
-    this.placementsState.set(new Map());
     const refs = contentRefs(file, revision);
+    const cached = [refs.original, refs.modified].every(
+      (ref) => ref === undefined || this.cache.ready(ref),
+    );
+    if (full || this.viewState()?.status !== ContentStatus.Ready) {
+      this.viewState.set(loadingView(file.path));
+    }
+    this.skeletonState.set(full || !cached);
+    this.placementsState.set(new Map());
     try {
       const [original, modified] = await Promise.all([
         this.loadSide(refs.original, full),
         this.loadSide(refs.modified, full),
       ]);
       if (seq !== this.openSeq) return;
-      const view = combine(file.path, original, modified);
+      const view = combine(file.path, original, modified, fileKey(file));
       this.viewState.set(view);
+      this.skeletonState.set(false);
       if (view.status === ContentStatus.Ready) {
         await this.placeOutdated(request, view, seq);
         this.prefetch(request, seq);
       }
     } catch {
-      if (seq === this.openSeq) this.viewState.set(failedView(file.path));
+      if (seq === this.openSeq) {
+        this.viewState.set(failedView(file.path));
+        this.skeletonState.set(false);
+      }
     }
   }
 
@@ -94,18 +116,47 @@ export class ReviewPageContent {
     return ref === undefined ? undefined : this.cache.load(ref, full);
   }
 
+  /**
+   * Warms the content of the request's `prefetch` files with at most PREFETCH_PARALLEL requests in flight.
+   * The cache is unbounded, so only the first PREFETCH_FILE_LIMIT files are warmed. Failures are silent;
+   * the work stops when another file is opened, the screen is cleared or the pull request changes.
+   */
   private prefetch(request: OpenRequest, seq: number): void {
-    const { next, revision } = request;
-    if (next === undefined) return;
-    queueMicrotask(() => {
-      if (seq !== this.openSeq) return;
-      const refs = contentRefs(next, revision);
-      for (const ref of [refs.original, refs.modified]) {
-        if (ref !== undefined && !this.cache.has(ref)) {
-          this.cache.load(ref).catch(() => undefined);
-        }
+    const files = request.prefetch.slice(0, PREFETCH_FILE_LIMIT);
+    let index = 0;
+    const worker = async (): Promise<void> => {
+      while (seq === this.openSeq && index < files.length) {
+        const file = files[index++];
+        if (file !== undefined) await this.warm(file, request.revision, seq);
       }
+    };
+    queueMicrotask(() => {
+      for (let i = 0; i < PREFETCH_PARALLEL; i++) void worker();
     });
+  }
+
+  /** Loads the uncached sides of a file one after the other; a binary or too large side skips the rest. */
+  private async warm(
+    file: FileChange,
+    revision: RevisionResponse,
+    seq: number,
+  ): Promise<void> {
+    const refs = contentRefs(file, revision);
+    for (const ref of [refs.original, refs.modified]) {
+      if (seq !== this.openSeq) return;
+      if (ref === undefined || this.cache.has(ref)) continue;
+      try {
+        const content = await this.cache.load(ref);
+        if (
+          content.kind === FileContentKind.BINARY ||
+          content.kind === FileContentKind.TOO_LARGE
+        ) {
+          return;
+        }
+      } catch {
+        return;
+      }
+    }
   }
 
   /** Places the file's threads from older revisions using the file's content at their revision. */
@@ -144,3 +195,6 @@ export class ReviewPageContent {
     );
   }
 }
+
+const fileKey = (file: FileChange): string =>
+  `${file.path}:${file.newObjectId ?? ""}:${file.oldObjectId ?? ""}`;

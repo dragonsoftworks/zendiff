@@ -24,7 +24,7 @@ describe("FileHeaderBarComponent controls", () => {
     expect(h.viewedInput()?.checked).toBe(true);
   });
 
-  it("emits previous and next with k/j hints and disables buttons at ends", () => {
+  it("emits previous and next and disables buttons at ends", () => {
     const h = createFileHeaderBar({
       file: { kind: ChangeKind.MODIFY, path: "src/a.ts" },
       canPrevious: true,
@@ -32,8 +32,7 @@ describe("FileHeaderBarComponent controls", () => {
     });
 
     const [prevBtn, nextBtn] = h.navButtons();
-    expect(prevBtn?.querySelector("kbd")?.textContent?.trim()).toBe("k");
-    expect(nextBtn?.querySelector("kbd")?.textContent?.trim()).toBe("j");
+    expect(prevBtn?.querySelector("kbd")).toBeNull();
     expect(prevBtn?.disabled).toBe(false);
     expect(nextBtn?.disabled).toBe(false);
 

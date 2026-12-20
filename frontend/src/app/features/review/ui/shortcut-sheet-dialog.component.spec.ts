@@ -58,8 +58,7 @@ describe("ShortcutSheetDialogComponent", () => {
     );
     expect(keys).toContain("PgUp / PgDn");
     expect(keys).toContain("Home / End");
-    expect(keys).toContain("Enter");
-    expect(keys).toContain("o");
+    expect(keys).toContain("Enter / o");
   });
 
   it("groups entries by Inbox and Review directly from the shared keymap definitions", () => {

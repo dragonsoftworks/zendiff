@@ -24,7 +24,6 @@ export enum InboxShortcutAction {
   Clear = "clear",
   Refresh = "refresh",
   OpenReview = "openReview",
-  OpenExternal = "openExternal",
   Sheet = "sheet",
 }
 
@@ -39,7 +38,6 @@ export enum ReviewShortcutAction {
   PrevChange = "prevChange",
   NextThread = "nextThread",
   PrevThread = "prevThread",
-  Comment = "comment",
   ToggleDiffMode = "toggleDiffMode",
   ExpandThread = "expandThread",
   Sheet = "sheet",
@@ -166,16 +164,12 @@ export const INBOX_SHORTCUTS: readonly DirectiveShortcutEntry<InboxShortcutActio
     {
       id: "openReview",
       handledBy: ShortcutHandler.Directive,
-      bindings: [{ key: "Enter", action: InboxShortcutAction.OpenReview }],
-      keys: () => "Enter",
+      bindings: [
+        { key: "Enter", action: InboxShortcutAction.OpenReview },
+        { key: "o", action: InboxShortcutAction.OpenReview },
+      ],
+      keys: () => "Enter / o",
       label: () => $localize`:@@review.shortcuts.openReview:Open pull request`,
-    },
-    {
-      id: "open",
-      handledBy: ShortcutHandler.Directive,
-      bindings: [{ key: "o", action: InboxShortcutAction.OpenExternal }],
-      keys: () => "o",
-      label: openExternalLabel,
     },
     {
       id: "sheet",
@@ -197,7 +191,7 @@ export const REVIEW_SHORTCUTS: readonly ShortcutEntry<
     bindings: [{ key: "Escape", action: ReviewShortcutAction.BackOrCancel }],
     keys: () => "Esc",
     label: () =>
-      $localize`:@@review.shortcuts.back:Back to inbox (or cancel reply)`,
+      $localize`:@@review.shortcuts.back:Back to Inbox (or cancel reply)`,
     allowInTextField: true,
   },
   {
@@ -242,14 +236,7 @@ export const REVIEW_SHORTCUTS: readonly ShortcutEntry<
       { key: "[", action: ReviewShortcutAction.PrevThread },
     ],
     keys: () => "] / [",
-    label: () => $localize`:@@review.shortcuts.thread:Next / previous thread`,
-  },
-  {
-    id: "comment",
-    handledBy: ShortcutHandler.Directive,
-    bindings: [{ key: "c", action: ReviewShortcutAction.Comment }],
-    keys: () => "c",
-    label: () => $localize`:@@review.shortcuts.comment:Comment on current line`,
+    label: () => $localize`:@@review.shortcuts.thread:Next / previous comment`,
   },
   {
     id: "diffMode",

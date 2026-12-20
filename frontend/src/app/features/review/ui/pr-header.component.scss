@@ -31,7 +31,7 @@
 
 .pr-id {
   flex: none;
-  color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-surface-variant);
   font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -45,12 +45,6 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-}
-
-.sep {
-  flex: none;
-  color: var(--mat-sys-on-surface-variant);
-  opacity: 0.6;
 }
 
 .badge.draft {
@@ -71,6 +65,10 @@
 
 .author-repo {
   flex: none;
+}
+
+.repo {
+  color: var(--mat-sys-primary);
 }
 
 .branches {

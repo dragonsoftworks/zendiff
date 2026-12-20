@@ -158,12 +158,12 @@ export class ReviewSync {
     const formatted = formatNumber(count, this.locale);
     if (res.refreshed) {
       return count === 1
-        ? $localize`:@@review.status.refreshed.one:Refreshed · 1 PR`
-        : $localize`:@@review.status.refreshed:Refreshed · ${formatted}:count: PRs`;
+        ? $localize`:@@inbox.status.refreshed.one:Refreshed · 1 PR`
+        : $localize`:@@inbox.status.refreshed:Refreshed · ${formatted}:count: PRs`;
     }
     return count === 1
-      ? $localize`:@@review.status.loaded.one:Loaded · 1 PR`
-      : $localize`:@@review.status.loaded:Loaded · ${formatted}:count: PRs`;
+      ? $localize`:@@inbox.status.loaded.one:Loaded · 1 PR`
+      : $localize`:@@inbox.status.loaded:Loaded · ${formatted}:count: PRs`;
   });
 
   constructor() {

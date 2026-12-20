@@ -64,12 +64,7 @@
         <svg appIcon name="circle-alert" [size]="14"></svg>
         <span class="error-msg">{{ err }}</span>
         @if (thread().errorTokenUrl; as url) {
-          <a
-            class="token-link"
-            [href]="url"
-            i18n="@@review.threads.createToken.collapsed"
-            >Create token</a
-          >
+          <app-token-link [url]="url" />
         }
         <button
           mat-stroked-button
@@ -185,9 +180,7 @@
         <svg appIcon name="circle-alert" [size]="14"></svg>
         <span class="error-msg">{{ err }}</span>
         @if (thread().errorTokenUrl; as url) {
-          <a class="token-link" [href]="url" i18n="@@review.threads.createToken"
-            >Create token</a
-          >
+          <app-token-link [url]="url" />
         }
         <button
           mat-stroked-button

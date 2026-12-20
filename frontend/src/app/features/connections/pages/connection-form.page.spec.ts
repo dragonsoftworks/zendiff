@@ -199,7 +199,7 @@ describe("ConnectionFormPage validation, focus and top bar", () => {
       s.el
         .querySelector(".providers-error app-error-message")
         ?.textContent?.trim(),
-    ).toBe("The local backend is not reachable.");
+    ).toBe("Can't reach the local backend.");
   });
 
   it("reloads the providers when Retry is pressed", async () => {
@@ -216,16 +216,18 @@ describe("ConnectionFormPage validation, focus and top bar", () => {
     const s = await setup();
     (s.el.querySelector("button.save") as HTMLButtonElement).click();
     await settle(s.fixture);
-    expect(fieldText(s.el, "cf-url", "mat-error")).toBe("Enter the server URL");
-    expect(fieldText(s.el, "cf-project", "mat-error")).toBe(
-      "Enter the project",
+    expect(fieldText(s.el, "cf-url", "mat-error")).toBe(
+      "Enter the server URL.",
     );
-    expect(fieldText(s.el, "cf-token", "mat-error")).toBe("Enter the token");
+    expect(fieldText(s.el, "cf-project", "mat-error")).toBe(
+      "Enter the project.",
+    );
+    expect(fieldText(s.el, "cf-token", "mat-error")).toBe("Enter the token.");
     typeIn(s.el, "#cf-url", "http://git.example.com/acme");
     (s.el.querySelector("button.save") as HTMLButtonElement).click();
     await settle(s.fixture);
     expect(fieldText(s.el, "cf-url", "mat-error")).toBe(
-      "Enter a full URL starting with https://",
+      "Enter a full URL starting with https://.",
     );
     expect(s.facade.create).not.toHaveBeenCalled();
   });

@@ -32,6 +32,15 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
 /** Height in px of one list row; the viewport and the row style must agree. */
 const ROW_HEIGHT = 44;
 
+/** What the list area shows; a failed first load shows only the banner above it. */
+enum ListView {
+  Loading = "loading",
+  Failed = "failed",
+  Empty = "empty",
+  FilteredEmpty = "filtered-empty",
+  Rows = "rows",
+}
+
 @Component({
   selector: "app-inbox-page",
   imports: [
@@ -70,38 +79,46 @@ export class InboxPage {
   protected readonly loadFailed = this.facade.loadFailed;
   protected readonly empty = this.facade.empty;
   protected readonly filteredEmpty = this.facade.filteredEmpty;
+  protected readonly ListView = ListView;
+  protected readonly listView = computed((): ListView => {
+    if (this.initialLoading()) return ListView.Loading;
+    if (this.loadFailed()) return ListView.Failed;
+    if (this.empty()) return ListView.Empty;
+    if (this.filteredEmpty()) return ListView.FilteredEmpty;
+    return ListView.Rows;
+  });
   protected readonly tokenRejected = this.facade.tokenRejected;
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6, 7, 8];
   protected readonly rejectedText = computed(() => {
     const provider =
       this.facade.rejectedProviderName() ||
-      $localize`:@@review.provider.generic:The provider`;
+      $localize`:@@inbox.provider.generic:The provider`;
     const name = this.facade.rejectedConnection()?.name;
     return name === undefined
-      ? $localize`:@@review.rejected.unnamed:${provider}:provider: rejected the token. It may have expired or been revoked.`
-      : $localize`:@@review.rejected:${provider}:provider: rejected the token for ${name}:name:. It may have expired or been revoked.`;
+      ? $localize`:@@inbox.rejected.unnamed:${provider}:provider: rejected the token. It may have expired or been revoked.`
+      : $localize`:@@inbox.rejected:${provider}:provider: rejected the token for ${name}:name:. It may have expired or been revoked.`;
   });
   protected readonly bannerError = computed(() => {
     const error = this.facade.error();
     return error === undefined || this.tokenRejected() ? undefined : error;
   });
-  protected readonly refreshLabel = $localize`:@@review.refresh:Refresh`;
+  protected readonly refreshLabel = $localize`:@@inbox.refresh:Refresh`;
   protected readonly retryLabel = computed(() =>
     this.bannerError()?.code === "review.not-found"
       ? this.refreshLabel
-      : $localize`:@@review.retry:Retry`,
+      : $localize`:@@inbox.retry:Retry`,
   );
   protected readonly emptyText = computed(() => {
     const scope = this.facade.activeConnectionName();
     return scope
-      ? $localize`:@@review.empty.scoped:No open pull requests in ${scope}:scope:`
-      : $localize`:@@review.empty:No open pull requests`;
+      ? $localize`:@@inbox.empty.scoped:No open pull requests in ${scope}:scope:.`
+      : $localize`:@@inbox.empty:No open pull requests.`;
   });
   protected readonly filteredEmptyText = computed(() => {
     const query = this.text().trim();
     return query
-      ? $localize`:@@review.empty.filtered:No matches for "${query}:query:"`
-      : $localize`:@@review.empty.quick:No pull requests match the selected filter`;
+      ? $localize`:@@inbox.empty.filtered:No matches for "${query}:query:".`
+      : $localize`:@@inbox.empty.quick:No pull requests match the selected filter.`;
   });
   protected readonly activeRowId = computed(() => {
     const id = this.selectedId();
@@ -121,7 +138,7 @@ export class InboxPage {
       refresh: () => this.facade.refresh(),
     });
     this.hints.setHints(
-      $localize`:@@inbox.hints:↑/↓ Navigate · Enter Open · / Filter · o Open in browser · r Refresh`,
+      $localize`:@@inbox.hints:↑/↓ Navigate · Enter/o Open · / Filter · r Refresh`,
     );
     inject(DestroyRef).onDestroy(() => {
       const offset = this.viewport()?.measureScrollOffset();
@@ -183,8 +200,13 @@ export class InboxPage {
     }
   }
 
-  protected onSelect(id: number): void {
+  /** A click on a row opens its review, like Enter. */
+  protected onOpen(id: number): void {
     this.facade.select(id);
+    const pr = this.facade.selected();
+    if (pr !== undefined) {
+      void this.router.navigate(["/review", pr.repositoryId, pr.id]);
+    }
   }
 
   private scrollToSelected(): void {

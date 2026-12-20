@@ -66,21 +66,21 @@ fn navigation_guard(app: AppHandle, port: Arc<OnceLock<u16>>) -> impl Fn(&Url) -
 }
 
 /// Formats the fatal startup dialog body, including a stderr tail when available.
-fn failure_message(reason: &str, log_dir: &Path, stderr_tail: &str) -> String {
-    let log = log_dir.join("app.log");
+fn failure_message(reason: &str, log_dir: Option<&Path>, stderr_tail: &str) -> String {
     let trimmed = reason.trim_end_matches('.');
+    let details = match log_dir.filter(|dir| !dir.as_os_str().is_empty()) {
+        Some(dir) => format!("Details are in {}", dir.join("app.log").display()),
+        None => "The log folder could not be determined.".to_string(),
+    };
     if stderr_tail.is_empty() {
-        format!("{trimmed}.\n\nDetails are in {}", log.display())
+        format!("{trimmed}.\n\n{details}")
     } else {
-        format!(
-            "{trimmed}.\n\nBackend stderr:\n{stderr_tail}\n\nDetails are in {}",
-            log.display()
-        )
+        format!("{trimmed}.\n\nBackend stderr:\n{stderr_tail}\n\n{details}")
     }
 }
 
 /// Shows a fatal startup error dialog and exits the application.
-pub(crate) fn fail(app: &AppHandle, log_dir: &Path, reason: &str, stderr_tail: &str) {
+pub(crate) fn fail(app: &AppHandle, log_dir: Option<&Path>, reason: &str, stderr_tail: &str) {
     app.dialog()
         .message(failure_message(reason, log_dir, stderr_tail))
         .title("The app could not start")
@@ -169,14 +169,28 @@ mod tests {
     #[test]
     fn failure_message_includes_stderr_only_when_non_empty() {
         let log_dir = Path::new("/tmp/logs");
-        let without = failure_message("backend stopped", log_dir, "");
+        let without = failure_message("backend stopped", Some(log_dir), "");
         assert!(!without.contains("Backend stderr:"));
         assert!(without.contains("backend stopped."));
         assert!(without.contains("/tmp/logs/app.log"));
 
-        let with = failure_message("backend stopped.", log_dir, "boom");
+        let with = failure_message("backend stopped.", Some(log_dir), "boom");
         assert!(with.contains("backend stopped."));
         assert!(with.contains("Backend stderr:\nboom"));
         assert!(with.contains("/tmp/logs/app.log"));
+    }
+
+    #[test]
+    fn failure_message_omits_log_path_when_log_dir_is_unknown() {
+        let none = failure_message("backend stopped", None, "");
+        assert!(!none.contains("app.log"));
+        assert!(!none.contains("Details are in"));
+        assert!(none.contains("The log folder could not be determined."));
+
+        let empty = failure_message("backend stopped", Some(Path::new("")), "boom");
+        assert!(!empty.contains("app.log"));
+        assert!(!empty.contains("Details are in"));
+        assert!(empty.contains("Backend stderr:\nboom"));
+        assert!(empty.contains("The log folder could not be determined."));
     }
 }

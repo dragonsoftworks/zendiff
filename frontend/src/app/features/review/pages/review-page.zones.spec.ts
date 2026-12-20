@@ -2,15 +2,12 @@ import {
   DiffDecorationKind,
   DiffSide,
 } from "../../../shared/ui/diff-editor/diff-editor.component";
-import {
-  AnchorSide,
-  OutdatedReason,
-  PlacementKind,
-} from "../data/thread-anchoring";
+import { OutdatedReason, PlacementKind } from "../data/thread-anchoring";
+import { Side } from "../data/threads";
 import type { AnchoredThread } from "../data/thread-anchoring";
 import {
   COMPOSE_ZONE_ID,
-  anchorSideOf,
+  sideOfDiff,
   buildZones,
   diffSideOf,
   stepThread,
@@ -19,7 +16,7 @@ import {
 
 const entry = (
   threadId: string,
-  side: AnchorSide,
+  side: Side,
   line: number,
   outdated = false,
 ): AnchoredThread => ({
@@ -46,10 +43,7 @@ const entry = (
 describe("buildZones", () => {
   it("makes a zone per thread on its side, clamped to the content, and flags outdated ones", () => {
     const { zones, outdated } = buildZones(
-      [
-        entry("t1", AnchorSide.Right, 2),
-        entry("t2", AnchorSide.Left, 99, true),
-      ],
+      [entry("t1", Side.RIGHT, 2), entry("t2", Side.LEFT, 99, true)],
       "a.ts",
       "x\ny\n",
       "a\nb\nc\n",
@@ -64,7 +58,7 @@ describe("buildZones", () => {
 
   it("adds the composer zone after its end line", () => {
     const { zones } = buildZones([], "a.ts", "", "a\nb", {
-      side: AnchorSide.Right,
+      side: Side.RIGHT,
       startLine: 1,
       endLine: 2,
     });
@@ -74,8 +68,8 @@ describe("buildZones", () => {
   });
 
   it("maps sides both ways", () => {
-    expect(anchorSideOf(diffSideOf(AnchorSide.Left))).toBe(AnchorSide.Left);
-    expect(anchorSideOf(DiffSide.Modified)).toBe(AnchorSide.Right);
+    expect(sideOfDiff(diffSideOf(Side.LEFT))).toBe(Side.LEFT);
+    expect(sideOfDiff(DiffSide.Modified)).toBe(Side.RIGHT);
   });
 });
 
@@ -104,7 +98,7 @@ describe("threadOrder and stepThread", () => {
 
   it("builds a marker per thread with outdated ones flagged", () => {
     const { decorations } = buildZones(
-      [entry("t1", AnchorSide.Right, 2), entry("t2", AnchorSide.Left, 1, true)],
+      [entry("t1", Side.RIGHT, 2), entry("t2", Side.LEFT, 1, true)],
       "a.ts",
       "x\ny\n",
       "a\nb\nc\n",

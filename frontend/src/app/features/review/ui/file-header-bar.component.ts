@@ -111,13 +111,10 @@ import type { FileChangeDisplay } from "./file-display";
             class="nav-btn"
             [disabled]="!canPrevious()"
             (click)="previous.emit()"
-            i18n-aria-label="@@review.fileHeader.previous"
-            aria-label="Previous file (k)"
-            i18n-matTooltip="@@review.fileHeader.previousTip"
-            matTooltip="Previous file (k)"
+            [attr.aria-label]="previousLabel"
+            [matTooltip]="previousLabel"
           >
             <svg appIcon name="chevron-up" [size]="14"></svg>
-            <kbd class="key-hint" aria-hidden="true">{{ prevKey }}</kbd>
           </button>
           <button
             mat-button
@@ -125,13 +122,10 @@ import type { FileChangeDisplay } from "./file-display";
             class="nav-btn"
             [disabled]="!canNext()"
             (click)="next.emit()"
-            i18n-aria-label="@@review.fileHeader.next"
-            aria-label="Next file (j)"
-            i18n-matTooltip="@@review.fileHeader.nextTip"
-            matTooltip="Next file (j)"
+            [attr.aria-label]="nextLabel"
+            [matTooltip]="nextLabel"
           >
             <svg appIcon name="chevron-down" [size]="14"></svg>
-            <kbd class="key-hint" aria-hidden="true">{{ nextKey }}</kbd>
           </button>
         </div>
       </div>
@@ -141,6 +135,10 @@ import type { FileChangeDisplay } from "./file-display";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FileHeaderBarComponent {
+  protected readonly nextLabel = $localize`:@@review.fileHeader.next:Next file (j)`;
+
+  protected readonly previousLabel = $localize`:@@review.fileHeader.previous:Previous file (k)`;
+
   readonly file = input.required<FileChangeDisplay>();
   readonly added = input<number>();
   readonly removed = input<number>();
@@ -153,8 +151,6 @@ export class FileHeaderBarComponent {
   readonly next = output<void>();
 
   protected readonly ChangeKind = ChangeKind;
-  protected readonly prevKey = "k";
-  protected readonly nextKey = "j";
   protected readonly parts = computed(() => splitFilePath(this.file().path));
   protected readonly renameOldPath = computed(() => hasRenamePath(this.file()));
   protected readonly fullTitle = computed(() => {

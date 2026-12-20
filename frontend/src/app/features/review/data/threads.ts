@@ -1,9 +1,8 @@
 /** Pure model and helpers for review comment threads (M3 contract, UI.md section 4). Framework-free. */
 import { AnchorKind, Side, ThreadStatus } from "../../../api";
 import type { CommentResponse, CommentThreadResponse } from "../../../api";
-import { AnchorSide } from "./thread-anchoring";
 
-export { AnchorKind, AnchorSide, Side, ThreadStatus };
+export { AnchorKind, Side, ThreadStatus };
 export type {
   CommentResponse,
   CommentThreadResponse,

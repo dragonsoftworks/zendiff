@@ -209,3 +209,15 @@ html.light {
     )
   );
 }
+
+.sep {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+  opacity: 0.6;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}

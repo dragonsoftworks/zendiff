@@ -8,7 +8,7 @@ import {
 } from "../../../api";
 import type { CommentResponse, CommentThreadResponse } from "../../../api";
 import { AppError } from "../../../shared/util/app-error";
-import { LoadStatus, ViewMode } from "./review-page.facade";
+import { LoadStatus } from "./review-page.facade";
 import { ContentStatus, EntryKind, fileDraftKey } from "./review-page.model";
 import {
   PR_ID,
@@ -112,16 +112,11 @@ describe("ReviewPageFacade load (2)", () => {
 });
 
 describe("ReviewPageFacade load (3)", () => {
-  it("filters the files and toggles the mode", async () => {
+  it("filters the files", async () => {
     const { facade } = setup();
     await loadReview(facade);
     facade.setFilter("b.ts");
     expect(facade.counts().filtered).toBe(1);
-    expect(facade.mode()).toBe(ViewMode.Split);
-    facade.toggleMode();
-    expect(facade.mode()).toBe(ViewMode.Unified);
-    facade.setMode(ViewMode.Split);
-    expect(facade.mode()).toBe(ViewMode.Split);
   });
 });
 

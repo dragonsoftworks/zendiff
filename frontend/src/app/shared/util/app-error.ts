@@ -62,7 +62,7 @@ function fromHttp(error: HttpErrorResponse): AppError {
     return new AppError(
       0,
       "network.unreachable",
-      errorText("network.unreachable", "The local backend is not reachable."),
+      errorText("network.unreachable", "Can't reach the local backend."),
     );
   if (isProblem(body)) {
     return new AppError(

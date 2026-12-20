@@ -45,9 +45,10 @@ import type { FileChangeDisplay } from "./file-display";
         [label]="kindLabel()"
       ></svg>
 
-      <span class="file-label" [title]="file().path">
+      <span class="file-label" [title]="titleText()">
+        <!-- Renames show the new name; the rename icon and the tooltip carry the old path. -->
         <span class="name">{{ parts().name }}</span>
-        @if (parts().dir) {
+        @if (showDir() && parts().dir) {
           <span class="dir">{{ parts().dir }}</span>
         }
       </span>
@@ -71,14 +72,6 @@ import type { FileChangeDisplay } from "./file-display";
         }
       </span>
     </div>
-
-    @if (renameOldPath(); as oldPath) {
-      <div class="rename-line" [title]="renameTitle()">
-        <span class="old-path">{{ oldPath }}</span>
-        <span class="rename-arrow" aria-hidden="true">→</span>
-        <span class="new-path">{{ file().path }}</span>
-      </div>
-    }
   `,
   styleUrl: "./changed-file-row.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +81,7 @@ export class ChangedFileRowComponent {
   readonly selected = input(false);
   readonly viewed = input(false);
   readonly threadCount = input(0);
+  readonly showDir = input(false);
   readonly generated = input<boolean>();
   readonly tabIndex = input(0);
 
@@ -102,7 +96,7 @@ export class ChangedFileRowComponent {
     changeKindLabel(this.file().kind),
   );
   protected readonly renameOldPath = computed(() => hasRenamePath(this.file()));
-  protected readonly renameTitle = computed(() => {
+  protected readonly titleText = computed(() => {
     const oldPath = this.renameOldPath();
     return oldPath !== undefined
       ? `${oldPath} → ${this.file().path}`

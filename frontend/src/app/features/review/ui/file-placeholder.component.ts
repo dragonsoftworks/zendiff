@@ -121,7 +121,7 @@ import {
               class="state-icon warning"
             ></svg>
             <p class="title" i18n="@@review.placeholder.tooLargeTitle">
-              File collapsed because it is too large
+              File collapsed because it is too large.
             </p>
             <p class="meta">
               <ng-container [ngTemplateOutlet]="byteSize" />

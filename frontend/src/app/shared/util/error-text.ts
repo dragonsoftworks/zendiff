@@ -18,7 +18,7 @@ export function errorText(
     case "connections.not-found":
       return $localize`:@@error.connections.not-found:The connection or project was not found.`;
     case "connections.throttled":
-      return $localize`:@@error.connections.throttled:Rate limited by provider.`;
+      return $localize`:@@error.connections.throttled:The provider is rate limiting requests.`;
     case "connections.token-changed":
       return $localize`:@@error.connections.token-changed:Enter the token again when you change the server or provider.`;
     case "connections.token-required":
@@ -30,9 +30,9 @@ export function errorText(
     case "connections.unknown-provider":
       return $localize`:@@error.connections.unknown-provider:Choose a supported provider.`;
     case "edit.conflict":
-      return $localize`:@@error.edit.conflict:Changed by someone else, reload.`;
+      return $localize`:@@error.edit.conflict:Someone else changed this. Reload to see it.`;
     case "network.unreachable":
-      return $localize`:@@error.network.unreachable:The local backend is not reachable.`;
+      return $localize`:@@error.network.unreachable:Can't reach the local backend.`;
     case "review.forbidden":
       return scopes !== undefined
         ? $localize`:@@error.review.forbidden.scopes:The token lacks ${scopes}:scopes:.`
@@ -42,7 +42,7 @@ export function errorText(
     case "review.not-found":
       return $localize`:@@error.review.not-found:No active connection or project was found.`;
     case "review.throttled":
-      return $localize`:@@error.review.throttled:Rate limited by provider.`;
+      return $localize`:@@error.review.throttled:The provider is rate limiting requests.`;
     case "review.unauthorized":
       return $localize`:@@error.review.unauthorized:The token was rejected. It may have expired or been revoked.`;
     case "review.unavailable":

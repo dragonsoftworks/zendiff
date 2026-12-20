@@ -1,0 +1,145 @@
+app-diff-editor {
+  display: block;
+  position: relative;
+  height: 100%;
+  min-height: 200px;
+  overflow: hidden;
+}
+
+app-diff-editor .diff-editor {
+  position: absolute;
+  inset: 0;
+}
+
+// Swapped models show without their diff until Monaco computes it.
+app-diff-editor .diff-editor--awaiting-diff {
+  visibility: hidden;
+}
+
+// The previous diff, frozen over the editor until the new one is painted.
+app-diff-editor .diff-editor-snapshot {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+app-diff-editor .monaco-editor {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// No change map: the vertical scrollbar has no track, and its slider shows only
+// while the pointer is over the editor or the view scrolls (Monaco fades the
+// `.scrollbar` element in and out through `.visible` / `.invisible`).
+app-diff-editor .monaco-editor .scrollbar.vertical {
+  background: transparent;
+}
+
+app-diff-editor .monaco-editor .scrollbar.vertical .slider {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+app-diff-editor .monaco-editor:hover .scrollbar.vertical .slider,
+app-diff-editor .monaco-editor .scrollbar.vertical.visible .slider,
+app-diff-editor .monaco-editor .scrollbar.vertical .slider.active {
+  opacity: 1;
+}
+
+// Monaco paints a word highlight over lines that are inserted or removed as a
+// whole, which turns every new block into a solid slab. Those lines keep only the
+// pale line fill; word highlights stay for lines that changed in part. A piece
+// that starts at column 1 and runs to the line end covers the whole line: Monaco
+// renders it with exactly this inline style ("left:0" for whole-line
+// decorations, "left:0px" for a multi-line word range).
+app-diff-editor .monaco-editor .cdr.char-insert[style^="left:0;width:100%"],
+app-diff-editor .monaco-editor .cdr.char-delete[style^="left:0;width:100%"],
+app-diff-editor .monaco-editor .cdr.char-insert[style^="left:0px;width:100%"],
+app-diff-editor .monaco-editor .cdr.char-delete[style^="left:0px;width:100%"] {
+  background: transparent;
+}
+
+// Unified mode: the original-side gutter of an inserted block is only alignment
+// space; Monaco tints it as removed. Keep it blank.
+app-diff-editor
+  .original-in-monaco-diff-editor
+  .margin-view-zones
+  .gutter-delete {
+  background: transparent;
+}
+
+// The hidden-lines bar: flat, quiet text, no inset shadow.
+app-diff-editor .monaco-editor .diff-hidden-lines .center {
+  box-shadow: none;
+  font-size: 12px;
+}
+
+app-diff-editor .diff-error {
+  padding: 16px;
+  color: var(--mat-sys-error);
+}
+
+app-diff-editor .diff-editor-add-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+app-diff-editor .diff-editor-add-glyph::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--mat-sys-on-primary);
+  background: var(--mat-sys-primary);
+}
+
+app-diff-editor .diff-editor-thread-glyph {
+  border-left: 2px solid var(--mat-sys-primary);
+  margin-left: 4px;
+}
+
+app-diff-editor .diff-editor-thread-outdated-glyph {
+  border-left: 2px dotted var(--mat-sys-outline);
+  margin-left: 4px;
+}
+
+app-diff-editor .diff-editor-thread-line {
+  background: color-mix(in srgb, var(--mat-sys-primary) 5%, transparent);
+}
+
+// Outdated threads keep only their gutter mark: no extra fill on the line.
+app-diff-editor .diff-editor-thread-outdated-line {
+  background: transparent;
+}
+
+// Monaco paints its code layer after the view zones; zones hold threads and the
+// composer, so they sit above it to take clicks (they never overlap code lines).
+app-diff-editor .monaco-editor .view-zones {
+  z-index: 1;
+}
+
+app-diff-editor .diff-editor-view-zone {
+  width: 100%;
+  overflow: visible;
+}
+
+app-diff-editor .diff-editor-view-zone-content {
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flow-root;
+}
+
+// Monaco outlines every focused textarea inside the editor; the form field
+// around a composer already shows its focus.
+app-diff-editor .diff-editor-view-zone-content :is(textarea, input):focus {
+  outline: none;
+}

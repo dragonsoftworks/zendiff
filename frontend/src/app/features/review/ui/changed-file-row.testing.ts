@@ -19,7 +19,7 @@ export interface ChangedFileRowHarness {
   kindIconLabel(): string | null;
   nameText(): string;
   dirText(): string;
-  renameText(): string | null;
+  titleText(): string | null;
   threadBadge(): HTMLElement | null;
   viewedMark(): Element | null;
 }
@@ -63,11 +63,8 @@ export function createChangedFileRow(
       host.querySelector("svg.kind-icon")?.getAttribute("aria-label") ?? null,
     nameText: () => textOf(".name"),
     dirText: () => textOf(".dir"),
-    renameText: () =>
-      host
-        .querySelector(".rename-line")
-        ?.textContent?.trim()
-        .replace(/\s+/g, " ") ?? null,
+    titleText: () =>
+      host.querySelector(".file-label")?.getAttribute("title") ?? null,
     threadBadge: () => host.querySelector(".thread-badge"),
     viewedMark: () => host.querySelector(".viewed-mark"),
   };

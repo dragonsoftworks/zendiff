@@ -2,7 +2,6 @@ import type { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 import { Directive, inject, input } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
-import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { inOverlay } from "../../../shared/util/overlay";
 import { ReviewFacade } from "../data/review.facade";
 import {
@@ -45,6 +44,11 @@ export class InboxShortcutsDirective {
       this.handleClear(target, input, typing);
       return;
     }
+    if (target === input && match.action === InboxShortcutAction.NavigateNext) {
+      this.enterList();
+      event.preventDefault();
+      return;
+    }
     if (typing) {
       return;
     }
@@ -80,8 +84,6 @@ export class InboxShortcutsDirective {
       case InboxShortcutAction.Refresh:
         this.facade.refresh();
         return true;
-      case InboxShortcutAction.OpenExternal:
-        return this.openExternal();
       case InboxShortcutAction.OpenReview:
         return (
           !isInteractiveTarget(target, ENTER_IGNORE_SEL) && this.openReview()
@@ -142,6 +144,14 @@ export class InboxShortcutsDirective {
     }
   }
 
+  /** Arrow Down in the filter moves focus onto the rows; the first row is selected when none is. */
+  private enterList(): void {
+    if (this.facade.selected() === undefined) {
+      this.facade.move(-Infinity);
+    }
+    this.viewport()?.elementRef.nativeElement.focus();
+  }
+
   private openReview(): boolean {
     const pr = this.facade.selected();
     if (pr === undefined) {
@@ -149,9 +159,5 @@ export class InboxShortcutsDirective {
     }
     void this.router.navigate(["/review", pr.repositoryId, pr.id]);
     return true;
-  }
-
-  private openExternal(): boolean {
-    return openExternalUrl(this.facade.selected()?.url);
   }
 }

@@ -54,18 +54,18 @@ export function fieldMessage(
   if (errors["required"]) {
     switch (name) {
       case FormField.ServerUrl:
-        return $localize`:@@connections.form.error.url-required:Enter the server URL`;
+        return $localize`:@@connections.form.error.url-required:Enter the server URL.`;
       case FormField.Project:
-        return $localize`:@@connections.form.error.project-required:Enter the project`;
+        return $localize`:@@connections.form.error.project-required:Enter the project.`;
       case FormField.Token:
-        return $localize`:@@connections.form.error.token-required:Enter the token`;
+        return $localize`:@@connections.form.error.token-required:Enter the token.`;
       case FormField.Provider:
       case FormField.Name:
-        return $localize`:@@connections.form.error.required:Enter a value`;
+        return $localize`:@@connections.form.error.required:Enter a value.`;
     }
   }
   if (errors["url"])
-    return $localize`:@@connections.form.error.url-invalid:Enter a full URL starting with https://`;
+    return $localize`:@@connections.form.error.url-invalid:Enter a full URL starting with https://.`;
   return "";
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ReviewDecision } from "../../../api";
+import { PullRequestState, ReviewDecision } from "../../../api";
 import type { PullRequestDetailResponse } from "../../../api";
 import { AppError } from "../../../shared/util/app-error";
 import { ChangeKind, FileClass } from "./changed-files";
@@ -19,12 +19,14 @@ import {
   lineThreads,
   mapThread,
   nextAfter,
+  prefetchOrder,
   pendingComment,
   pendingThread,
   placedAt,
   replaceComment,
   replaceThread,
   replyDraftKey,
+  reviewFooterSummary,
   sideOf,
   viewedMarks,
   withDecision,
@@ -33,7 +35,7 @@ import {
 } from "./review-page.model";
 import { WriteKind } from "./review-writes";
 import type { WriteFailure } from "./review-writes";
-import { AnchorKind, AnchorSide, Side, ThreadStatus } from "./threads";
+import { AnchorKind, Side, ThreadStatus } from "./threads";
 import { PlacementKind } from "./thread-anchoring";
 import { BASE_TIME_MS, makeComment, makeThread } from "./threads.testing";
 import { change, lineThread } from "./review-page.testing";
@@ -60,9 +62,7 @@ const failure = (
 
 describe("draft keys", () => {
   it("builds file, reply and PR keys", () => {
-    expect(fileDraftKey("a/b.ts", AnchorSide.Left, 4)).toBe(
-      "file:a/b.ts:LEFT:4",
-    );
+    expect(fileDraftKey("a/b.ts", Side.LEFT, 4)).toBe("file:a/b.ts:LEFT:4");
     expect(replyDraftKey("t-9")).toBe("reply:t-9");
     expect(PR_DRAFT_KEY).toBe("pr");
   });
@@ -96,6 +96,14 @@ describe("flatten / nextAfter", () => {
     group(FileClass.App, "a.ts", "b.ts"),
     group(FileClass.Test, "a.spec.ts"),
   ];
+
+  it("prefetchOrder lists files after the current one, then those before", () => {
+    expect(prefetchOrder(groups, "b.ts").map((f) => f.path)).toEqual([
+      "a.spec.ts",
+      "a.ts",
+    ]);
+    expect(prefetchOrder(groups, "nope.ts")).toEqual([]);
+  });
 
   it("flattens group by group", () => {
     expect(flatten(groups).map((f) => f.path)).toEqual([
@@ -203,19 +211,19 @@ describe("sideOf / anchorOf / placedAt / anchored", () => {
   });
 
   it("maps the side, defaulting to right", () => {
-    expect(sideOf(left)).toBe(AnchorSide.Left);
-    expect(sideOf(lineThread("t", "a.ts", 1, "r"))).toBe(AnchorSide.Right);
-    expect(sideOf(prThread())).toBe(AnchorSide.Right);
+    expect(sideOf(left)).toBe(Side.LEFT);
+    expect(sideOf(lineThread("t", "a.ts", 1, "r"))).toBe(Side.RIGHT);
+    expect(sideOf(prThread())).toBe(Side.RIGHT);
   });
 
   it("reads the range, defaulting the start to 1 and the end to the start", () => {
     expect(anchorOf(left)).toEqual({
-      side: AnchorSide.Left,
+      side: Side.LEFT,
       startLine: 4,
       endLine: 6,
     });
     expect(anchorOf(prThread())).toEqual({
-      side: AnchorSide.Right,
+      side: Side.RIGHT,
       startLine: 1,
       endLine: 1,
     });
@@ -228,7 +236,7 @@ describe("sideOf / anchorOf / placedAt / anchored", () => {
   it("places a thread at its own anchor", () => {
     expect(placedAt(left)).toEqual({
       kind: PlacementKind.Placed,
-      anchor: { side: AnchorSide.Left, startLine: 4, endLine: 6 },
+      anchor: { side: Side.LEFT, startLine: 4, endLine: 6 },
     });
   });
 
@@ -239,7 +247,7 @@ describe("sideOf / anchorOf / placedAt / anchored", () => {
     expect(out.thread).toEqual({
       threadId: "t9",
       file: "a.ts",
-      side: AnchorSide.Left,
+      side: Side.LEFT,
       startLine: 4,
       endLine: 6,
       revision: "r2",
@@ -414,5 +422,42 @@ describe("activeThreadCounts", () => {
 
   it("is empty without threads", () => {
     expect(activeThreadCounts([]).size).toBe(0);
+  });
+});
+
+describe("reviewFooterSummary", () => {
+  const fmt = (
+    state: PullRequestState,
+    draft: boolean,
+    active: number,
+    resolved: number,
+    locale = "en-US",
+  ) => reviewFooterSummary({ state, draft }, { active, resolved }, locale);
+
+  it("is empty without a pull request", () => {
+    expect(
+      reviewFooterSummary(undefined, { active: 2, resolved: 1 }, "en-US"),
+    ).toBe("");
+  });
+
+  it("formats status with open and resolved thread counts", () => {
+    expect(fmt(PullRequestState.OPEN, true, 3, 1)).toBe(
+      "Draft · 3 open threads · 1 resolved",
+    );
+    expect(fmt(PullRequestState.OPEN, false, 1, 2)).toBe(
+      "Open · 1 open thread · 2 resolved",
+    );
+  });
+
+  it("omits zero counts and formats merged, closed, and grouped counts", () => {
+    expect(fmt(PullRequestState.OPEN, false, 0, 0)).toBe("Open");
+    expect(fmt(PullRequestState.OPEN, true, 0, 2)).toBe("Draft · 2 resolved");
+    expect(fmt(PullRequestState.MERGED, false, 0, 0)).toBe("Merged");
+    expect(fmt(PullRequestState.CLOSED, true, 1, 0)).toBe(
+      "Closed · 1 open thread",
+    );
+    expect(fmt(PullRequestState.OPEN, false, 1234, 0)).toBe(
+      "Open · 1,234 open threads",
+    );
   });
 });

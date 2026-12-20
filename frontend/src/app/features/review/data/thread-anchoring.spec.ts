@@ -1,5 +1,5 @@
+import { Side } from "./threads";
 import {
-  AnchorSide,
   OutdatedReason,
   PlacementKind,
   mapThreadsToDiffEditor,
@@ -18,7 +18,7 @@ function makeEntry(
     thread: {
       threadId: overrides.threadId,
       file: overrides.file ?? SERVICE_FILE,
-      side: overrides.side ?? AnchorSide.Right,
+      side: overrides.side ?? Side.RIGHT,
       startLine: overrides.startLine ?? 1,
       endLine: overrides.endLine ?? overrides.startLine ?? 1,
       revision: overrides.revision ?? "rev1",
@@ -36,7 +36,7 @@ describe("mapThreadsToDiffEditor unchanged anchor", () => {
       revision: "rev1",
       placement: {
         kind: PlacementKind.Placed,
-        anchor: { side: AnchorSide.Right, startLine: 2, endLine: 2 },
+        anchor: { side: Side.RIGHT, startLine: 2, endLine: 2 },
       },
     });
 
@@ -60,7 +60,7 @@ describe("mapThreadsToDiffEditor unchanged anchor", () => {
     expect(result.modified.viewZones).toEqual([
       {
         threadId: "t-unchanged",
-        side: AnchorSide.Right,
+        side: Side.RIGHT,
         afterLineNumber: 2,
         outdated: false,
         originalRevision: "rev1",
@@ -80,7 +80,7 @@ describe("mapThreadsToDiffEditor shifted anchor", () => {
       revision: "rev1",
       placement: {
         kind: PlacementKind.Placed,
-        anchor: { side: AnchorSide.Right, startLine: 8, endLine: 9 },
+        anchor: { side: Side.RIGHT, startLine: 8, endLine: 9 },
       },
     });
 
@@ -101,7 +101,7 @@ describe("mapThreadsToDiffEditor shifted anchor", () => {
     expect(result.modified.viewZones).toEqual([
       {
         threadId: "t-shifted",
-        side: AnchorSide.Right,
+        side: Side.RIGHT,
         afterLineNumber: 9,
         outdated: false,
         originalRevision: "rev1",
@@ -121,7 +121,7 @@ describe("mapThreadsToDiffEditor deleted-line anchor", () => {
       revision: "rev1",
       placement: {
         kind: PlacementKind.Outdated,
-        anchor: { side: AnchorSide.Right, startLine: 11, endLine: 11 },
+        anchor: { side: Side.RIGHT, startLine: 11, endLine: 11 },
         reason: OutdatedReason.Deleted,
       },
     });
@@ -141,7 +141,7 @@ describe("mapThreadsToDiffEditor deleted-line anchor", () => {
     expect(result.modified.viewZones).toEqual([
       {
         threadId: "t-deleted",
-        side: AnchorSide.Right,
+        side: Side.RIGHT,
         afterLineNumber: 11,
         outdated: true,
         outdatedReason: OutdatedReason.Deleted,
@@ -162,7 +162,7 @@ describe("mapThreadsToDiffEditor multi-revision anchor", () => {
       revision: "rev1",
       placement: {
         kind: PlacementKind.Outdated,
-        anchor: { side: AnchorSide.Right, startLine: 13, endLine: 13 },
+        anchor: { side: Side.RIGHT, startLine: 13, endLine: 13 },
         reason: OutdatedReason.Edited,
       },
     });
@@ -182,7 +182,7 @@ describe("mapThreadsToDiffEditor multi-revision anchor", () => {
     expect(result.modified.viewZones).toEqual([
       {
         threadId: "t-multirev",
-        side: AnchorSide.Right,
+        side: Side.RIGHT,
         afterLineNumber: 13,
         outdated: true,
         outdatedReason: OutdatedReason.Edited,
@@ -198,12 +198,12 @@ describe("mapThreadsToDiffEditor routing and bounds", () => {
   it("routes left-side anchors to original, filters other files, and clamps to line counts", () => {
     const leftEntry = makeEntry({
       threadId: "t-left",
-      side: AnchorSide.Left,
+      side: Side.LEFT,
       startLine: 20,
       endLine: 22,
       placement: {
         kind: PlacementKind.Placed,
-        anchor: { side: AnchorSide.Left, startLine: 20, endLine: 22 },
+        anchor: { side: Side.LEFT, startLine: 20, endLine: 22 },
       },
     });
     const otherFile = makeEntry({
@@ -211,7 +211,7 @@ describe("mapThreadsToDiffEditor routing and bounds", () => {
       file: "src/other.txt",
       placement: {
         kind: PlacementKind.Placed,
-        anchor: { side: AnchorSide.Right, startLine: 1, endLine: 1 },
+        anchor: { side: Side.RIGHT, startLine: 1, endLine: 1 },
       },
     });
 
@@ -239,7 +239,7 @@ describe("mapThreadsToDiffEditor routing and bounds", () => {
       endLine: 3,
       placement: {
         kind: PlacementKind.Outdated,
-        anchor: { side: AnchorSide.Right, startLine: 1, endLine: 1 },
+        anchor: { side: Side.RIGHT, startLine: 1, endLine: 1 },
         reason: OutdatedReason.Deleted,
       },
     });

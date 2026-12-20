@@ -10,7 +10,6 @@ import { SplitPaneComponent } from "./split-pane.component";
       [minWidth]="200"
       [maxWidth]="400"
       [step]="20"
-      [(collapsed)]="collapsed"
       [splitterLabel]="splitterLabel"
       (widthChange)="onWidth($event)"
     >
@@ -22,7 +21,6 @@ import { SplitPaneComponent } from "./split-pane.component";
 class HostComponent {
   readonly splitterLabel = "Resize pane";
   readonly width = signal(280);
-  readonly collapsed = signal(false);
   readonly emitted: number[] = [];
 
   onWidth(value: number): void {
@@ -106,19 +104,6 @@ describe("SplitPaneComponent", () => {
     expect(splitter.getAttribute("aria-valuenow")).toBe("400");
 
     expect(fixture.componentInstance.emitted).toEqual([300, 220, 200, 400]);
-  });
-
-  it("collapses on Enter and hides the start pane and splitter", () => {
-    const fixture = TestBed.createComponent(HostComponent);
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    const splitter = el.querySelector("[role='separator']") as HTMLElement;
-
-    key(splitter, { key: "Enter" });
-    fixture.detectChanges();
-    expect(fixture.componentInstance.collapsed()).toBe(true);
-    expect((el.querySelector(".start") as HTMLElement).hidden).toBe(true);
-    expect(el.querySelector("[role='separator']")).toBeNull();
   });
 });
 

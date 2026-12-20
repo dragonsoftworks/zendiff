@@ -26,12 +26,12 @@ export interface QuickFilterDef {
 export const QUICK_FILTERS: readonly QuickFilterDef[] = [
   {
     id: QuickFilter.All,
-    label: () => $localize`:@@review.quick.all.label:All`,
+    label: () => $localize`:@@inbox.quick.all.label:All`,
     predicate: () => true,
   },
   {
     id: QuickFilter.Mine,
-    label: () => $localize`:@@review.quick.mine.label:Created by me`,
+    label: () => $localize`:@@inbox.quick.mine.label:Created by me`,
     predicate: (pr) => pr.mine,
   },
 ];
@@ -156,7 +156,7 @@ export function updatedLabel(
   if (relative === "") {
     return "";
   }
-  return $localize`:@@review.updated:Updated ${relative}:age:`;
+  return $localize`:@@inbox.updated:Updated ${relative}:age:`;
 }
 
 /** Accessible text of the current user's own decision on a pull request, or undefined without one. */
@@ -168,15 +168,15 @@ export function myDecisionLabel(
     case ReviewDecision.RESET:
       return undefined;
     case ReviewDecision.APPROVE:
-      return $localize`:@@review.mine.approve:You approved`;
+      return $localize`:@@inbox.mine.approve:You approved`;
     case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
-      return $localize`:@@review.mine.approve-suggestions:You approved with suggestions`;
+      return $localize`:@@inbox.mine.approve-suggestions:You approved with suggestions`;
     case ReviewDecision.WAIT:
-      return $localize`:@@review.mine.wait:You are waiting for the author`;
+      return $localize`:@@inbox.mine.wait:You are waiting for the author`;
     case ReviewDecision.REJECT:
-      return $localize`:@@review.mine.reject:You rejected`;
+      return $localize`:@@inbox.mine.reject:You rejected`;
     case ReviewDecision.COMMENT:
-      return $localize`:@@review.mine.comment:You commented`;
+      return $localize`:@@inbox.mine.comment:You commented`;
     default: {
       const exhaustive: never = decision;
       return exhaustive;
@@ -246,29 +246,29 @@ function reviewerLabel(counts: {
   const parts: string[] = [];
   if (counts.approved > 0) {
     parts.push(
-      $localize`:@@review.reviewers.approved:${counts.approved}:count: approved`,
+      $localize`:@@inbox.reviewers.approved:${counts.approved}:count: approved`,
     );
   }
   if (counts.waiting > 0) {
     parts.push(
-      $localize`:@@review.reviewers.waiting:${counts.waiting}:count: waiting`,
+      $localize`:@@inbox.reviewers.waiting:${counts.waiting}:count: waiting`,
     );
   }
   if (counts.rejected > 0) {
     parts.push(
-      $localize`:@@review.reviewers.rejected:${counts.rejected}:count: rejected`,
+      $localize`:@@inbox.reviewers.rejected:${counts.rejected}:count: rejected`,
     );
   }
   if (parts.length === 0) {
     parts.push(
       counts.total === 1
-        ? $localize`:@@review.reviewers.one:1 reviewer`
-        : $localize`:@@review.reviewers.many:${counts.total}:count: reviewers`,
+        ? $localize`:@@inbox.reviewers.one:1 reviewer`
+        : $localize`:@@inbox.reviewers.many:${counts.total}:count: reviewers`,
     );
   }
   if (counts.required > 0) {
     parts.push(
-      $localize`:@@review.reviewers.required:${counts.required}:count: required`,
+      $localize`:@@inbox.reviewers.required:${counts.required}:count: required`,
     );
   }
   return parts.join(", ");

@@ -5,6 +5,7 @@ api.module.ts
 api/api.ts
 api/connections.service.ts
 api/review.service.ts
+api/settings.service.ts
 configuration.ts
 encoder.ts
 git_push.sh
@@ -30,6 +31,8 @@ model/identity.ts
 model/markdownFlavor.ts
 model/models.ts
 model/newThreadRequest.ts
+model/preferencesRequest.ts
+model/preferencesResponse.ts
 model/providerGuide.ts
 model/providerKind.ts
 model/providerResponse.ts
@@ -42,6 +45,7 @@ model/reviewDecision.ts
 model/reviewer.ts
 model/revisionResponse.ts
 model/side.ts
+model/themeChoice.ts
 model/threadAnchor.ts
 model/threadStatus.ts
 model/threadStatusRequest.ts

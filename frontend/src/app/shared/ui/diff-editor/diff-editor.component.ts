@@ -17,11 +17,22 @@ import {
 } from "@angular/core";
 import type { ElementRef } from "@angular/core";
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
-import { followTheme } from "./diff-editor-theme";
+import {
+  DiffDecorationKind,
+  DiffEditorDecorations,
+} from "./diff-editor-decorations";
+import type {
+  DiffDecoration,
+  DiffLineClick,
+  DiffLineSelection,
+} from "./diff-editor-decorations";
 import {
   DiffModelCache,
   detectLanguageFromPath,
 } from "./diff-editor-model-cache";
+import { diffEditorOptions, originalSideOptions } from "./diff-editor-options";
+import { followTheme } from "./diff-editor-theme";
+import { MonacoLoader } from "./monaco-loader";
 import {
   DiffMode,
   DiffSide,
@@ -29,39 +40,14 @@ import {
 } from "./diff-editor-view-zones";
 import type { DiffViewZone, DiffZoneTemplate } from "./diff-editor-view-zones";
 
-export { DiffMode, DiffSide };
-
-/** What a gutter decoration marks. */
-export enum DiffDecorationKind {
-  Thread = "thread",
-  Outdated = "outdated",
-}
-
-/** A gutter and line marker over `startLine..endLine` (1-based, inclusive) of one side. */
-export interface DiffDecoration {
-  readonly id: string;
-  readonly side: DiffSide;
-  readonly startLine: number;
-  readonly endLine: number;
-  readonly kind: DiffDecorationKind;
-}
-
-const DECORATION_CLASS: Record<DiffDecorationKind, string> = {
-  [DiffDecorationKind.Thread]: "diff-editor-thread",
-  [DiffDecorationKind.Outdated]: "diff-editor-thread-outdated",
+export { DiffDecorationKind, DiffMode, DiffSide };
+export type {
+  DiffDecoration,
+  DiffLineClick,
+  DiffLineSelection,
+  DiffViewZone,
+  DiffZoneTemplate,
 };
-export type { DiffViewZone, DiffZoneTemplate };
-
-export interface DiffLineClick {
-  readonly side: DiffSide;
-  readonly line: number;
-}
-
-export interface DiffLineSelection {
-  readonly side: DiffSide;
-  readonly startLine: number;
-  readonly endLine: number;
-}
 
 interface RenderRequest {
   readonly original: string;
@@ -82,14 +68,13 @@ interface AppliedOptions {
 }
 
 const DEFAULT_MODEL_CACHE_SIZE = 12;
-const MAX_DIFF_COMPUTATION_MS = 1000;
-const HIDE_UNCHANGED_REGIONS = {
-  enabled: true,
-  contextLineCount: 3,
-  minimumLineCount: 3,
-  revealLineCount: 20,
-} as const;
-const ADD_GLYPH_CLASS = "diff-editor-add-glyph";
+
+/** Host class while swapped models wait for their diff (they would show unaligned, uncoloured). */
+const AWAITING_DIFF_CLASS = "diff-editor--awaiting-diff";
+const SNAPSHOT_CLASS = "diff-editor-snapshot";
+
+/** Longest the host stays hidden after a model swap. */
+const REVEAL_FALLBACK_MS = 500;
 
 /**
  * Monaco reads `globalThis.MonacoEnvironment` when its module first loads, so the
@@ -123,70 +108,7 @@ globalThis.MonacoEnvironment = {
       <div class="diff-editor" #host></div>
     }
   `,
-  styles: `
-    app-diff-editor {
-      display: block;
-      position: relative;
-      height: 100%;
-      min-height: 200px;
-      overflow: hidden;
-    }
-    app-diff-editor .diff-editor {
-      position: absolute;
-      inset: 0;
-    }
-    app-diff-editor .diff-error {
-      padding: 16px;
-      color: var(--mat-sys-error);
-    }
-    app-diff-editor .diff-editor-add-glyph {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    app-diff-editor .diff-editor-add-glyph::before {
-      content: "+";
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 16px;
-      height: 16px;
-      border-radius: 2px;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1;
-      color: var(--mat-sys-on-primary);
-      background: var(--mat-sys-primary);
-    }
-    app-diff-editor .diff-editor-thread-glyph {
-      border-left: 3px solid var(--mat-sys-primary);
-      margin-left: 2px;
-    }
-    app-diff-editor .diff-editor-thread-outdated-glyph {
-      border-left: 3px dashed var(--mat-sys-outline);
-      margin-left: 2px;
-    }
-    app-diff-editor .diff-editor-thread-line {
-      background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
-    }
-    app-diff-editor .diff-editor-thread-outdated-line {
-      background: color-mix(in srgb, var(--mat-sys-outline) 10%, transparent);
-    }
-    app-diff-editor .diff-editor-view-zone {
-      width: 100%;
-      overflow: visible;
-    }
-    app-diff-editor .diff-editor-view-zone-content {
-      max-width: 100%;
-      box-sizing: border-box;
-      display: flow-root;
-    }
-    app-diff-editor .diff-editor-view-zone-spacer {
-      width: 100%;
-      pointer-events: none;
-    }
-  `,
+  styleUrl: "./diff-editor.component.scss",
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -201,7 +123,6 @@ export class DiffEditorComponent {
   readonly ignoreTrimWhitespace = input(false);
   readonly maxCacheEntries = input(DEFAULT_MODEL_CACHE_SIZE);
   readonly zones = input<readonly DiffViewZone[]>([]);
-
   readonly decorations = input<readonly DiffDecoration[]>([]);
 
   readonly zoneTemplate = contentChild<DiffZoneTemplate>(TemplateRef);
@@ -215,29 +136,33 @@ export class DiffEditorComponent {
   private readonly viewContainerRef = inject(ViewContainerRef);
 
   private readonly modelCache = new DiffModelCache();
+  private readonly sideDecorations = new DiffEditorDecorations({
+    onLineClick: (event) => this.lineClicked.emit(event),
+    onLineRangeSelect: (event) => this.lineRangeSelected.emit(event),
+  });
   private readonly listeners: Monaco.IDisposable[] = [];
-  private readonly hoverDecorations = new Map<
-    DiffSide,
-    Monaco.editor.IEditorDecorationsCollection
-  >();
-  private readonly markerDecorations = new Map<
-    DiffSide,
-    Monaco.editor.IEditorDecorationsCollection
-  >();
   private readonly monacoPromise: Promise<typeof Monaco>;
 
   private editor: Monaco.editor.IStandaloneDiffEditor | undefined;
   private zoneManager: DiffViewZoneManager | undefined;
   private activeKey: string | undefined;
   private appliedOptions: AppliedOptions | undefined;
-  private lastSelectionKey: string | undefined;
   private destroyed = false;
+  private revealTimer: ReturnType<typeof setTimeout> | undefined;
+  private snapshot: HTMLElement | undefined;
 
   /** True when the Monaco import failed; the template shows an error instead of the editor. */
   protected readonly failed = signal(false);
 
   constructor() {
-    this.monacoPromise = this.loadMonaco();
+    this.monacoPromise = inject(MonacoLoader)
+      .load()
+      .then((monaco) => {
+        if (!this.destroyed) {
+          followTheme(monaco, this.destroyRef);
+        }
+        return monaco;
+      });
     this.destroyRef.onDestroy(() => this.dispose());
 
     effect(() => {
@@ -264,7 +189,7 @@ export class DiffEditorComponent {
     });
 
     effect(() => {
-      this.applyDecorations(this.decorations());
+      this.sideDecorations.apply(this.decorations());
     });
   }
 
@@ -283,36 +208,40 @@ export class DiffEditorComponent {
     return this.zoneManager?.reveal(id) ?? false;
   }
 
-  private applyDecorations(decorations: readonly DiffDecoration[]): void {
-    for (const [side, collection] of this.markerDecorations) {
-      collection.set(
-        decorations
-          .filter((d) => d.side === side)
-          .map((d) => ({
-            range: {
-              startLineNumber: d.startLine,
-              startColumn: 1,
-              endLineNumber: Math.max(d.startLine, d.endLine),
-              endColumn: 1,
-            },
-            options: {
-              isWholeLine: true,
-              glyphMarginClassName: `${DECORATION_CLASS[d.kind]}-glyph`,
-              className: `${DECORATION_CLASS[d.kind]}-line`,
-            },
-          })),
-      );
-    }
+  /** Hides the host until the diff of the swapped models arrives; a timer guarantees it comes back. */
+  private hideUntilDiff(): void {
+    this.host().nativeElement.classList.add(AWAITING_DIFF_CLASS);
+    clearTimeout(this.revealTimer);
+    this.revealTimer = setTimeout(() => this.reveal(), REVEAL_FALLBACK_MS);
   }
 
-  private async loadMonaco(): Promise<typeof Monaco> {
-    const monaco = await import("monaco-editor/editor/editor.api.js");
-    // Registers the tokenizers (Java included) the language detection relies on.
-    await import("monaco-editor/basic-languages/monaco.contribution.js");
-    if (!this.destroyed) {
-      followTheme(monaco, this.destroyRef);
-    }
-    return monaco;
+  /**
+   * Covers the editor with a static copy of the diff on screen, so a file switch
+   * goes straight from the old diff to the new one with no blank frames between.
+   */
+  private freezeFrame(): void {
+    this.snapshot?.remove();
+    const shown = this.host().nativeElement.firstElementChild;
+    if (!(shown instanceof HTMLElement)) return;
+    const copy = document.createElement("div");
+    copy.className = SNAPSHOT_CLASS;
+    copy.setAttribute("aria-hidden", "true");
+    copy.appendChild(shown.cloneNode(true));
+    this.host().nativeElement.after(copy);
+    this.snapshot = copy;
+  }
+
+  /** Monaco paints the new diff on the next frame; reveal on the one after, so the raw models never show. */
+  private revealAfterPaint(): void {
+    requestAnimationFrame(() => requestAnimationFrame(() => this.reveal()));
+  }
+
+  private reveal(): void {
+    clearTimeout(this.revealTimer);
+    this.revealTimer = undefined;
+    this.host().nativeElement.classList.remove(AWAITING_DIFF_CLASS);
+    this.snapshot?.remove();
+    this.snapshot = undefined;
   }
 
   private async render(request: RenderRequest): Promise<void> {
@@ -356,17 +285,15 @@ export class DiffEditorComponent {
       language,
       maxEntries: request.maxCacheEntries,
     });
-    const editor = monaco.editor.createDiffEditor(this.host().nativeElement, {
-      automaticLayout: true,
-      scrollBeyondLastLine: false,
-      readOnly: request.readOnly,
-      renderSideBySide: request.mode === DiffMode.Split,
-      maxComputationTime: MAX_DIFF_COMPUTATION_MS,
-      hideUnchangedRegions: { ...HIDE_UNCHANGED_REGIONS },
-      ignoreTrimWhitespace: request.ignoreTrimWhitespace,
-      renderOverviewRuler: true,
-      glyphMargin: true,
-    });
+    const editor = monaco.editor.createDiffEditor(
+      this.host().nativeElement,
+      diffEditorOptions({
+        sideBySide: request.mode === DiffMode.Split,
+        readOnly: request.readOnly,
+        ignoreTrimWhitespace: request.ignoreTrimWhitespace,
+      }),
+    );
+    editor.getOriginalEditor().updateOptions(originalSideOptions());
     editor.setModel({ original: entry.original, modified: entry.modified });
     this.editor = editor;
     this.activeKey = key;
@@ -378,11 +305,23 @@ export class DiffEditorComponent {
     this.disposeModels(evicted);
 
     this.zoneManager = new DiffViewZoneManager(editor, this.viewContainerRef);
-    this.wireSideEvents(monaco, editor.getOriginalEditor(), DiffSide.Original);
-    this.wireSideEvents(monaco, editor.getModifiedEditor(), DiffSide.Modified);
+    this.sideDecorations.attachSide(
+      monaco,
+      editor.getOriginalEditor(),
+      DiffSide.Original,
+    );
+    this.sideDecorations.attachSide(
+      monaco,
+      editor.getModifiedEditor(),
+      DiffSide.Modified,
+    );
     if (typeof editor.onDidUpdateDiff === "function") {
       this.listeners.push(
-        editor.onDidUpdateDiff(() => this.zoneManager?.syncSpacerPositions()),
+        editor.onDidUpdateDiff(() => {
+          this.zoneManager?.syncZonePositions();
+          // The event also fires when a swap clears the old diff; wait for the computed one.
+          if (editor.getLineChanges() !== null) this.revealAfterPaint();
+        }),
       );
     }
     this.zoneManager.sync(
@@ -390,7 +329,7 @@ export class DiffEditorComponent {
       request.mode,
       untracked(this.zoneTemplate),
     );
-    this.applyDecorations(untracked(this.decorations));
+    this.sideDecorations.apply(untracked(this.decorations));
   }
 
   private updateEditor(
@@ -415,10 +354,12 @@ export class DiffEditorComponent {
     });
 
     if (keyChanged) {
+      this.freezeFrame();
       editor.setModel({ original: entry.original, modified: entry.modified });
       this.activeKey = key;
-      this.lastSelectionKey = undefined;
-      this.clearHoverGlyphs();
+      this.sideDecorations.resetSelection();
+      this.sideDecorations.clearHover();
+      this.hideUntilDiff();
     }
     this.disposeModels(evicted);
 
@@ -455,6 +396,7 @@ export class DiffEditorComponent {
     }
     if (changed) {
       editor.updateOptions(patch);
+      editor.getOriginalEditor().updateOptions(originalSideOptions());
       this.appliedOptions = {
         mode: request.mode,
         readOnly: request.readOnly,
@@ -462,119 +404,6 @@ export class DiffEditorComponent {
       };
     }
     return modeChanged;
-  }
-
-  private wireSideEvents(
-    monaco: typeof Monaco,
-    sideEditor: Monaco.editor.IStandaloneCodeEditor,
-    side: DiffSide,
-  ): void {
-    const collection = sideEditor.createDecorationsCollection?.([]);
-    if (collection) {
-      this.hoverDecorations.set(side, collection);
-    }
-    const markers = sideEditor.createDecorationsCollection?.([]);
-    if (markers) {
-      this.markerDecorations.set(side, markers);
-    }
-
-    if (typeof sideEditor.onMouseMove === "function") {
-      this.listeners.push(
-        sideEditor.onMouseMove((event) => {
-          const line = event.target.position?.lineNumber;
-          this.setHoverGlyph(side, line && line >= 1 ? line : undefined);
-        }),
-      );
-    }
-    if (typeof sideEditor.onMouseLeave === "function") {
-      this.listeners.push(
-        sideEditor.onMouseLeave(() => this.setHoverGlyph(side, undefined)),
-      );
-    }
-    if (typeof sideEditor.onMouseDown === "function") {
-      const glyphTarget = monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN;
-      this.listeners.push(
-        sideEditor.onMouseDown((event) => {
-          const line = event.target.position?.lineNumber;
-          if (event.target.type === glyphTarget && line && line >= 1) {
-            this.lineClicked.emit({ side, line });
-          }
-        }),
-      );
-    }
-    if (typeof sideEditor.onDidChangeCursorSelection === "function") {
-      this.listeners.push(
-        sideEditor.onDidChangeCursorSelection((event) =>
-          this.handleSelectionChange(side, event.selection),
-        ),
-      );
-    }
-    if (typeof sideEditor.onKeyDown === "function") {
-      this.listeners.push(
-        sideEditor.onKeyDown((event) => {
-          if (event.keyCode === monaco.KeyCode.Escape) {
-            event.stopPropagation();
-          }
-        }),
-      );
-    }
-  }
-
-  private setHoverGlyph(side: DiffSide, line: number | undefined): void {
-    const collection = this.hoverDecorations.get(side);
-    if (!collection) {
-      return;
-    }
-    if (line === undefined) {
-      collection.clear();
-      return;
-    }
-    collection.set([
-      {
-        range: {
-          startLineNumber: line,
-          startColumn: 1,
-          endLineNumber: line,
-          endColumn: 1,
-        },
-        options: {
-          glyphMarginClassName: ADD_GLYPH_CLASS,
-        },
-      },
-    ]);
-  }
-
-  private clearHoverGlyphs(): void {
-    for (const collection of this.hoverDecorations.values()) {
-      collection.clear();
-    }
-  }
-
-  private handleSelectionChange(
-    side: DiffSide,
-    selection: Monaco.Selection,
-  ): void {
-    const isEmpty =
-      selection.startLineNumber === selection.endLineNumber &&
-      selection.startColumn === selection.endColumn;
-    if (isEmpty) {
-      this.lastSelectionKey = undefined;
-      return;
-    }
-    const startLine = Math.min(
-      selection.startLineNumber,
-      selection.endLineNumber,
-    );
-    const endLine = Math.max(
-      selection.startLineNumber,
-      selection.endLineNumber,
-    );
-    const selectionKey = `${side}:${startLine}:${endLine}`;
-    if (this.lastSelectionKey === selectionKey) {
-      return;
-    }
-    this.lastSelectionKey = selectionKey;
-    this.lineRangeSelected.emit({ side, startLine, endLine });
   }
 
   private disposeModels(
@@ -591,14 +420,13 @@ export class DiffEditorComponent {
 
   private dispose(): void {
     this.destroyed = true;
+    clearTimeout(this.revealTimer);
+    this.revealTimer = undefined;
+    this.snapshot?.remove();
+    this.snapshot = undefined;
     this.zoneManager?.dispose();
     this.zoneManager = undefined;
-    this.clearHoverGlyphs();
-    this.hoverDecorations.clear();
-    for (const collection of this.markerDecorations.values()) {
-      collection.clear();
-    }
-    this.markerDecorations.clear();
+    this.sideDecorations.dispose();
     for (const disposable of this.listeners.splice(0)) {
       disposable.dispose();
     }
@@ -608,6 +436,5 @@ export class DiffEditorComponent {
     this.modelCache.disposeAll();
     this.activeKey = undefined;
     this.appliedOptions = undefined;
-    this.lastSelectionKey = undefined;
   }
 }

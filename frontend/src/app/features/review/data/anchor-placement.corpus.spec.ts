@@ -1,13 +1,14 @@
 /** The M1 spike corpus (formerly backend AnchoringTest and LineDiffTest), run on the one implementation. */
 import { describe, expect, it } from "vitest";
 import { matchLines, placeAnchor, splitLines } from "./anchor-placement";
-import { AnchorSide, OutdatedReason, PlacementKind } from "./thread-anchoring";
+import { Side } from "./threads";
+import { OutdatedReason, PlacementKind } from "./thread-anchoring";
 import type { Anchor, Placement } from "./thread-anchoring";
 
 const BASE = "a\nb\nc\nd\ne\n";
 
 const right = (startLine: number, endLine: number): Anchor => ({
-  side: AnchorSide.Right,
+  side: Side.RIGHT,
   startLine,
   endLine,
 });
@@ -161,9 +162,9 @@ describe("anchor placement corpus: whitespace, lines and edges", () => {
 
 describe("anchor placement corpus: sides and large files", () => {
   it("side is kept", () => {
-    const left: Anchor = { side: AnchorSide.Left, startLine: 2, endLine: 2 };
+    const left: Anchor = { side: Side.LEFT, startLine: 2, endLine: 2 };
     expect(placeAnchor(left, BASE, "x\n" + BASE).anchor).toEqual({
-      side: AnchorSide.Left,
+      side: Side.LEFT,
       startLine: 3,
       endLine: 3,
     });

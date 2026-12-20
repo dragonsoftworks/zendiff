@@ -1,8 +1,8 @@
 /** Pure helpers of the review screen state (UI.md section 4, PRD FR-9..FR-12). Framework-free. */
 import { currentObjectId } from "./changed-files";
 import type { FileChange, FileGroup } from "./changed-files";
-import type { ReviewDecision } from "../../../api";
-import type { PullRequestDetailResponse } from "../../../api";
+import { PullRequestState } from "../../../api";
+import type { PullRequestDetailResponse, ReviewDecision } from "../../../api";
 import { errorText } from "../../../shared/util/error-text";
 import { WriteKind } from "./review-writes";
 import type { WriteFailure } from "./review-writes";
@@ -13,14 +13,8 @@ import type {
   Identity,
   ThreadAnchor,
 } from "./threads";
-import { AnchorSide, PlacementKind } from "./thread-anchoring";
+import { PlacementKind } from "./thread-anchoring";
 import type { AnchoredThread, Placement } from "./thread-anchoring";
-
-/** How the diff is laid out (the page maps it to the editor's mode). */
-export enum ViewMode {
-  Unified = "unified",
-  Split = "split",
-}
 
 /** What the diff pane shows: the PR overview or one file. */
 export enum EntryKind {
@@ -46,11 +40,7 @@ export enum ContentStatus {
 /** Draft keys of the drafts API: `pr`, `file:<path>:<side>:<line>`, `reply:<threadId>`. */
 export const PR_DRAFT_KEY = "pr";
 
-export function fileDraftKey(
-  path: string,
-  side: AnchorSide,
-  line: number,
-): string {
+export function fileDraftKey(path: string, side: Side, line: number): string {
   return `file:${path}:${side}:${line}`;
 }
 
@@ -81,6 +71,17 @@ export function defaultEntry(
 /** Files in display order (group by group). */
 export function flatten(groups: readonly FileGroup[]): readonly FileChange[] {
   return groups.flatMap((g) => g.files);
+}
+
+/** Files to warm after `path` opens: those after it in display order, then the ones before it. */
+export function prefetchOrder(
+  groups: readonly FileGroup[],
+  path: string,
+): readonly FileChange[] {
+  const files = flatten(groups);
+  const at = files.findIndex((f) => f.path === path);
+  if (at < 0) return [];
+  return [...files.slice(at + 1), ...files.slice(0, at)];
 }
 
 /** The file after `path` in display order, or undefined at the end. */
@@ -151,12 +152,12 @@ export function lineThreads(
   );
 }
 
-export function sideOf(thread: CommentThreadView): AnchorSide {
-  return thread.anchor.side === Side.LEFT ? AnchorSide.Left : AnchorSide.Right;
+export function sideOf(thread: CommentThreadView): Side {
+  return thread.anchor.side === Side.LEFT ? Side.LEFT : Side.RIGHT;
 }
 
 export function anchorOf(thread: CommentThreadView): {
-  readonly side: AnchorSide;
+  readonly side: Side;
   readonly startLine: number;
   readonly endLine: number;
 } {
@@ -224,7 +225,7 @@ export function withDecision(
 
 const ME: Identity = {
   id: "",
-  displayName: $localize`:@@review.page.me:You`,
+  displayName: $localize`:@@review.me:You`,
   isGroup: false,
 };
 
@@ -303,4 +304,51 @@ export function activeThreadCounts(
     }
   }
   return counts;
+}
+
+function pullRequestStatusLabel(
+  pullRequest: Pick<PullRequestDetailResponse, "state" | "draft">,
+): string {
+  switch (pullRequest.state) {
+    case PullRequestState.MERGED:
+      return $localize`:@@review.footer.status.merged:Merged`;
+    case PullRequestState.CLOSED:
+      return $localize`:@@review.footer.status.closed:Closed`;
+    case PullRequestState.OPEN:
+      return pullRequest.draft
+        ? $localize`:@@review.draft:Draft`
+        : $localize`:@@review.footer.status.open:Open`;
+    default: {
+      const exhaustive: never = pullRequest.state;
+      return exhaustive;
+    }
+  }
+}
+
+/** Formats the review screen footer summary (e.g. `Draft · 3 open threads · 1 resolved`). */
+export function reviewFooterSummary(
+  pullRequest: Pick<PullRequestDetailResponse, "state" | "draft"> | undefined,
+  counts: { readonly active: number; readonly resolved: number },
+  locale: string,
+): string {
+  if (pullRequest === undefined) return "";
+  const format = new Intl.NumberFormat(locale);
+  const parts = [pullRequestStatusLabel(pullRequest)];
+  if (counts.active > 0) {
+    const count = format.format(counts.active);
+    parts.push(
+      counts.active === 1
+        ? $localize`:@@review.footer.threads.open.one:1 open thread`
+        : $localize`:@@review.footer.threads.open:${count}:count: open threads`,
+    );
+  }
+  if (counts.resolved > 0) {
+    const count = format.format(counts.resolved);
+    parts.push(
+      counts.resolved === 1
+        ? $localize`:@@review.footer.threads.resolved.one:1 resolved`
+        : $localize`:@@review.footer.threads.resolved:${count}:count: resolved`,
+    );
+  }
+  return parts.join(" · ");
 }

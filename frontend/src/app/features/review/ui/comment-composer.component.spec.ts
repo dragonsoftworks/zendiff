@@ -108,3 +108,26 @@ describe("CommentComposerComponent submit and cancel", () => {
     expect(c.textarea().value).toBe("Saved offline");
   });
 });
+
+describe("CommentComposerComponent focus", () => {
+  it("focuses the textarea once it is shown, as Monaco shows a view zone a frame late", () => {
+    let shown = false;
+    const rects = vi
+      .spyOn(HTMLElement.prototype, "getClientRects")
+      .mockImplementation(
+        () =>
+          (shown ? [new DOMRect(0, 0, 10, 10)] : []) as unknown as DOMRectList,
+      );
+    try {
+      const c = createComposer({ autoFocus: true });
+      c.fixture.detectChanges();
+      expect(document.activeElement).not.toBe(c.textarea());
+      shown = true;
+      vi.advanceTimersToNextFrame();
+      vi.advanceTimersToNextFrame();
+      expect(document.activeElement).toBe(c.textarea());
+    } finally {
+      rects.mockRestore();
+    }
+  });
+});

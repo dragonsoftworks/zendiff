@@ -48,9 +48,12 @@ export interface ThreadStatusEvent {
  * renders the PR description as sanitized markdown with mentions, PR-level comment threads
  * with Active/Resolved/All scope filtering, and a composer for new PR-level threads.
  */
+import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
+
 @Component({
   selector: "app-pr-overview",
   imports: [
+    TokenLinkComponent,
     CommentComposerComponent,
     IconComponent,
     MarkdownComponent,
@@ -115,9 +118,7 @@ export interface ThreadStatusEvent {
                 <svg appIcon name="circle-alert" [size]="14"></svg>
                 <span class="error-msg">{{ err }}</span>
                 @if (newThreadTokenUrl(); as url) {
-                  <a class="token-link" [href]="url" i18n="@@error.createToken"
-                    >Create token</a
-                  >
+                  <app-token-link [url]="url" />
                 }
                 <button
                   mat-stroked-button

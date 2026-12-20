@@ -7,7 +7,7 @@ describe("ChangedFileRowComponent", () => {
     TestBed.configureTestingModule({});
   });
 
-  it("shows file name, dimmed directory path, and kind icon label per change kind", () => {
+  it("shows file name only, and kind icon label per change kind", () => {
     const cases: readonly { kind: ChangeKind; label: string }[] = [
       { kind: ChangeKind.ADD, label: "Added" },
       { kind: ChangeKind.MODIFY, label: "Modified" },
@@ -21,7 +21,6 @@ describe("ChangedFileRowComponent", () => {
       });
       expect(h.kindIconLabel()).toBe(c.label);
       expect(h.nameText()).toBe("main.ts");
-      expect(h.dirText()).toBe("src/app/");
       expect(h.host.getAttribute("data-kind")).toBe(c.kind);
     }
 
@@ -32,7 +31,20 @@ describe("ChangedFileRowComponent", () => {
     expect(rootFile.dirText()).toBe("");
   });
 
-  it("shows old -> new path on a second line only for renames with oldPath", () => {
+  it("shows the folder only when showDir is set", () => {
+    const h = createChangedFileRow({
+      file: { kind: ChangeKind.MODIFY, path: "src/app/main.ts" },
+    });
+    expect(h.dirText()).toBe("");
+    h.fixture.componentRef.setInput("showDir", true);
+    h.fixture.detectChanges();
+    expect(h.dirText()).toBe("src/app/");
+    expect(h.host.querySelector(".file-label")?.getAttribute("title")).toBe(
+      "src/app/main.ts",
+    );
+  });
+
+  it("shows only the new name for a rename, with the old path in the tooltip", () => {
     const renamed = createChangedFileRow({
       file: {
         kind: ChangeKind.RENAME,
@@ -40,12 +52,13 @@ describe("ChangedFileRowComponent", () => {
         path: "src/new.ts",
       },
     });
-    expect(renamed.renameText()).toBe("src/old.ts→src/new.ts");
+    expect(renamed.nameText()).toBe("new.ts");
+    expect(renamed.titleText()).toBe("src/old.ts → src/new.ts");
 
     const modified = createChangedFileRow({
       file: { kind: ChangeKind.MODIFY, path: "src/a.ts" },
     });
-    expect(modified.renameText()).toBeNull();
+    expect(modified.titleText()).toBe("src/a.ts");
   });
 });
 

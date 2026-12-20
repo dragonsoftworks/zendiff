@@ -113,7 +113,11 @@
 }
 
 .viewed-toggle {
-  font-size: 12px;
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+  --mat-checkbox-state-layer-size: 28px;
+  --mat-checkbox-label-text-size: 11px;
+  --mat-checkbox-label-text-color: var(--mat-sys-on-surface-variant);
 }
 
 .divider {
@@ -140,19 +144,4 @@
 .nav-btn:focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: -2px;
-}
-
-.key-hint {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 3px;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 2px;
-  color: var(--mat-sys-on-surface-variant);
-  font-family: inherit;
-  font-size: 10px;
-  line-height: 1;
 }

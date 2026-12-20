@@ -37,6 +37,22 @@ describe("InboxPage keys", () => {
     expect(facade.selectedId()).toBe(1);
   });
 
+  it("moves focus from the filter onto the rows on ArrowDown, keeping the selection", async () => {
+    const { fixture, facade } = await setup();
+    const input = fixture.nativeElement.querySelector(
+      "input",
+    ) as HTMLInputElement;
+    const list = fixture.nativeElement.querySelector(
+      "[role='listbox']",
+    ) as HTMLElement;
+    input.focus();
+    expect(key(input, { key: "ArrowDown" }).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(list);
+    expect(facade.selectedId()).toBe(1);
+    key(list, { key: "ArrowDown" });
+    expect(facade.selectedId()).toBe(2);
+  });
+
   it("jumps with Home/End and pages by visible rows minus one", async () => {
     const { fixture, facade, viewport } = await setup();
     key(document.body, { key: "End" });
@@ -100,7 +116,7 @@ describe("InboxPage shortcuts and footer", () => {
     key(document.body, { key: "ArrowDown" });
     expect(footer.text()).toBe("https://example.test/2");
     expect(hints.hints()).toBe(
-      "↑/↓ Navigate · Enter Open · / Filter · o Open in browser · r Refresh",
+      "↑/↓ Navigate · Enter/o Open · / Filter · r Refresh",
     );
     expect(sync.available()).toBe(true);
     const reload = vi.spyOn(facade, "refresh");
@@ -114,7 +130,7 @@ describe("InboxPage shortcuts and footer", () => {
 });
 
 describe("InboxPage open and ignore shortcuts", () => {
-  it("opens the review route on Enter, opens browser on o, and ignores shortcuts in overlays or other inputs", async () => {
+  it("opens the review route on Enter and o, and ignores shortcuts in overlays or other inputs", async () => {
     const { fixture, facade } = await setup();
     const refreshSpy = vi.spyOn(facade, "refresh");
     const navigateSpy = vi
@@ -150,9 +166,10 @@ describe("InboxPage open and ignore shortcuts", () => {
         "mat-button-toggle button",
       ) as HTMLButtonElement;
       key(toggle, { key: "Enter" });
-      expect(clicks).toEqual(["https://example.test/2"]);
-      expect(navigateSpy).toHaveBeenCalledTimes(1);
-      expect(navigateSpy).toHaveBeenCalledWith(["/review", "r1", 2]);
+      expect(clicks).toEqual([]);
+      expect(navigateSpy).toHaveBeenCalledTimes(2);
+      expect(navigateSpy).toHaveBeenNthCalledWith(1, ["/review", "r1", 2]);
+      expect(navigateSpy).toHaveBeenNthCalledWith(2, ["/review", "r1", 2]);
     } finally {
       menu.remove();
       otherInput.remove();

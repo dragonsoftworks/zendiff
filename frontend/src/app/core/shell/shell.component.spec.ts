@@ -185,7 +185,7 @@ describe("ShellComponent connection switch errors", () => {
       fixture.nativeElement
         .querySelector("app-error-message")
         ?.textContent?.trim(),
-    ).toBe("The local backend is not reachable.");
+    ).toBe("Can't reach the local backend.");
 
     openAndPick();
     await fixture.whenStable();
@@ -298,7 +298,7 @@ describe("ShellComponent switcher load error", () => {
       fixture.nativeElement
         .querySelector("app-error-message")
         ?.textContent?.trim(),
-    ).toBe("The local backend is not reachable.");
+    ).toBe("Can't reach the local backend.");
   });
 });
 

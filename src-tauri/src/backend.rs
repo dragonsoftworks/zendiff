@@ -177,24 +177,28 @@ fn watch(
             let _ = port.set(p);
             if let Err(reason) = navigate_ready(p, |url| window.navigate(url)) {
                 stop(app);
-                window::fail(app, log_dir, &reason, "");
+                window::fail(app, Some(log_dir), &reason, "");
                 return;
             }
         }
         Ok(Startup::Exited) | Err(RecvTimeoutError::Disconnected) => {
             let stderr = stderr_buf.snapshot(STDERR_WAIT_TIMEOUT);
-            window::fail(app, log_dir, "the backend stopped during start", &stderr);
+            window::fail(
+                app,
+                Some(log_dir),
+                "the backend stopped during start",
+                &stderr,
+            );
             return;
         }
         Err(RecvTimeoutError::Timeout) => {
             stop(app);
             let stderr = stderr_buf.snapshot(STDERR_WAIT_TIMEOUT);
-            window::fail(
-                app,
-                log_dir,
-                "the backend did not start within 30 seconds",
-                &stderr,
+            let reason = format!(
+                "the backend did not start within {} seconds",
+                READY_TIMEOUT.as_secs()
             );
+            window::fail(app, Some(log_dir), &reason, &stderr);
             return;
         }
     }
@@ -411,8 +415,7 @@ pub(crate) fn stop(app: &AppHandle) {
         }
         thread::sleep(Duration::from_millis(100));
     }
-    let _ = child.kill();
-    let _ = child.wait();
+    kill_child(&mut child);
 }
 
 #[cfg(test)]

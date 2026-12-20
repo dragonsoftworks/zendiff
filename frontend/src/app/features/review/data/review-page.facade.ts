@@ -10,6 +10,7 @@ import {
 import { rxResource } from "@angular/core/rxjs-interop";
 import { catchError, firstValueFrom, forkJoin, map, of } from "rxjs";
 import { ReviewService } from "../../../api";
+import { CLOCK } from "../../../core/shell/sync-status";
 import type {
   DraftResponse,
   PullRequestDetailResponse,
@@ -34,7 +35,6 @@ import { ReviewPageThreads } from "./review-page-threads.facade";
 import { WriteKind } from "./review-writes";
 import {
   EntryKind,
-  ViewMode,
   anchorOf,
   anchored,
   defaultEntry,
@@ -42,19 +42,19 @@ import {
   hasOverview,
   isPrLevel,
   lineThreads,
-  nextAfter,
+  prefetchOrder,
   activeThreadCounts,
   viewedMarks,
   withDecision,
   withEntry,
 } from "./review-page.model";
 import type { NewThreadSpec, SelectedEntry } from "./review-page.model";
-import { sortThreads } from "./threads";
+import { scopeCounts, sortThreads } from "./threads";
 import type { ThreadStatus } from "./threads";
 import { PlacementKind } from "./thread-anchoring";
 import type { AnchoredThread } from "./thread-anchoring";
 
-export { ContentStatus, EntryKind, ViewMode } from "./review-page.model";
+export { ContentStatus, EntryKind } from "./review-page.model";
 export { WriteKind } from "./review-writes";
 export type { NewThreadSpec, SelectedEntry } from "./review-page.model";
 export type { FileView } from "./review-content";
@@ -99,6 +99,7 @@ const samePullRequest = (a: LoadParams, b: LoadParams): boolean =>
 export class ReviewPageFacade {
   private readonly api = inject(ReviewService);
   private readonly switcher = inject(ConnectionSwitcher);
+  private readonly clock = inject(CLOCK);
   private readonly content = inject(ReviewPageContent);
   private readonly writes = inject(ReviewPageThreads);
 
@@ -156,7 +157,6 @@ export class ReviewPageFacade {
         : viewedMarks(loaded.review.files, loaded.review.viewed),
   });
   private readonly filterState = signal("");
-  private readonly modeState = signal(ViewMode.Split);
   private readonly choiceState = signal<SelectedEntry | undefined>(undefined);
   private readonly decisionPendingState = signal(false);
 
@@ -167,6 +167,17 @@ export class ReviewPageFacade {
     return LoadStatus.Ready;
   });
   readonly loading = computed(() => this.status() === LoadStatus.Loading);
+  /** True while the same review reloads and the earlier one stays on screen. */
+  readonly refreshing = computed(
+    () => this.loading() && this.loaded() !== undefined,
+  );
+  /** Epoch ms the review content last arrived, or undefined before the first load. */
+  readonly loadedAt = linkedSignal<LoadResult | undefined, number | undefined>({
+    source: () =>
+      this.resource.hasValue() ? this.resource.value() : undefined,
+    computation: (value, previous) =>
+      value === undefined ? previous?.value : this.clock(),
+  });
   /** The failed load, shown through the shared error message (a missing scope names the scope and token page). */
   readonly error = computed(() => {
     const error: unknown = this.resource.error();
@@ -203,12 +214,14 @@ export class ReviewPageFacade {
   );
   /** Open-thread count per file path, for the file rows. */
   readonly threadCounts = computed(() => activeThreadCounts(this.threads()));
+  /** Open and resolved thread counts across the whole pull request, for the footer. */
+  readonly threadSummary = computed(() => scopeCounts(this.threads()));
   /** Viewed marks: path -> object id the mark was made at. */
   readonly viewed = this.marksState.asReadonly();
   readonly draftError = this.writes.draftError;
   readonly filterText = this.filterState.asReadonly();
-  readonly mode = this.modeState.asReadonly();
   readonly fileView = this.content.fileView;
+  readonly fileSkeleton = this.content.skeleton;
   readonly failures = this.writes.failures;
 
   private readonly index = computed(() => indexFiles(this.files()));
@@ -296,16 +309,6 @@ export class ReviewPageFacade {
     this.filterState.set(text);
   }
 
-  setMode(mode: ViewMode): void {
-    this.modeState.set(mode);
-  }
-
-  toggleMode(): void {
-    this.modeState.update((m) =>
-      m === ViewMode.Split ? ViewMode.Unified : ViewMode.Split,
-    );
-  }
-
   /** Selects the Overview or a file and loads its content. */
   async select(entry: SelectedEntry): Promise<void> {
     this.choiceState.set(entry);
@@ -362,7 +365,7 @@ export class ReviewPageFacade {
       revisions: this.revisions(),
       latestRevisionId: this.latestRevisionId(),
       threads: this.threads(),
-      next: nextAfter(this.groups(), file.path),
+      prefetch: prefetchOrder(this.groups(), file.path),
       full,
     });
   }

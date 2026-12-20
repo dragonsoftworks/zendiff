@@ -111,21 +111,14 @@
           organizations” tokens were retired on Dec 1, 2026.</span
         >
         @if (tokenUrl(); as url) {
-        <a [href]="url" class="token-link" i18n="@@connections.form.token.link"
-          >Create token</a
-        >
+        <app-token-link [url]="url" />
         } }
       </mat-hint>
       @if (message(Field.Token); as text) {
       <mat-error
         >{{ text }} @if (scopeLink() && (scopeErrorUrl() ?? tokenUrl()); as url)
         {
-        <a
-          [href]="url"
-          class="token-link"
-          i18n="@@connections.form.token.link-error"
-          >Create token</a
-        >
+        <app-token-link [url]="url" />
         }
       </mat-error>
       }

@@ -21,7 +21,12 @@ vi.mock("monaco-editor/editor/editor.api.js", () => ({
       ref.current.defineTheme(...args),
     setTheme: (...args: Parameters<MonacoTestHarness["setTheme"]>) =>
       ref.current.setTheme(...args),
-    MouseTargetType: { UNKNOWN: 0, GUTTER_GLYPH_MARGIN: 2, CONTENT_TEXT: 6 },
+    MouseTargetType: {
+      UNKNOWN: 0,
+      GUTTER_GLYPH_MARGIN: 2,
+      GUTTER_LINE_NUMBERS: 3,
+      CONTENT_TEXT: 6,
+    },
   },
   languages: { getLanguages: () => ref.current.getLanguages() },
   KeyCode: { Escape: 9 },
@@ -40,7 +45,7 @@ describe("DiffEditorComponent view zones", () => {
     vi.unstubAllGlobals();
   });
 
-  it("projects zones with aligned spacers and resizes via ResizeObserver", async () => {
+  it("projects a split zone once on its own side and resizes via ResizeObserver", async () => {
     mocks.setLineChanges([
       {
         originalStartLineNumber: 2,
@@ -59,21 +64,18 @@ describe("DiffEditorComponent view zones", () => {
     const orig = mocks.getOriginalEditor();
     const mod = mocks.getModifiedEditor();
     const [modId, modZone] = [...mod.zones.entries()][0] ?? [];
-    const [origId, origZone] = [...orig.zones.entries()][0] ?? [];
     expect(
       modZone?.domNode.querySelector(".thread-card")?.textContent?.trim(),
     ).toBe("t1");
-    expect(origZone?.afterLineNumber).toBe(3);
-    expect(origZone?.domNode.className).toContain("spacer");
+    expect(mod.zones.size).toBe(1);
+    expect(orig.zones.size).toBe(0);
 
     const content = modZone?.domNode.querySelector(
       ".diff-editor-view-zone-content",
     );
     if (content) mocks.triggerResize(content, 142.3);
     expect(modZone?.heightInPx).toBe(143);
-    expect(origZone?.heightInPx).toBe(143);
     expect(mod.layoutCalls).toContain(modId);
-    expect(orig.layoutCalls).toContain(origId);
     expect(mocks.createDiffEditor).toHaveBeenCalledTimes(1);
 
     fixture.componentInstance.zones.set([]);
@@ -112,9 +114,10 @@ describe("DiffEditorComponent unified view zones", () => {
       },
     ]);
     mocks.emitDiffUpdated();
+    expect(mocks.getModifiedEditor().zones.size).toBe(0);
     expect(
-      [...mocks.getModifiedEditor().zones.values()][0]?.afterLineNumber,
-    ).toBe(7);
+      [...mocks.getOriginalEditor().zones.values()][0]?.afterLineNumber,
+    ).toBe(4);
 
     fixture.componentInstance.mode.set(DiffMode.Unified);
     fixture.detectChanges();
@@ -155,6 +158,36 @@ describe("DiffEditorComponent view zone height", () => {
     Object.defineProperty(content, "scrollHeight", { value: 210.4 });
     mocks.triggerResize(content, 200);
     expect(modZone?.heightInPx).toBe(211);
+    fixture.destroy();
+  });
+});
+
+describe("DiffEditorComponent view zone clicks", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", mocks.FakeResizeObserver);
+    mocks.reset();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps mouse presses inside a zone away from Monaco, which would take the focus", async () => {
+    const fixture = TestBed.createComponent(ZoneHostComponent);
+    fixture.componentInstance.zones.set([
+      { id: "t1", side: DiffSide.Modified, afterLine: 5, heightPx: 80 },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const modZone = [...mocks.getModifiedEditor().zones.values()][0];
+    const content = modZone?.domNode.querySelector(
+      ".diff-editor-view-zone-content",
+    );
+    if (!content || !modZone) throw new Error("no zone content");
+    const reachedEditor = vi.fn();
+    modZone.domNode.addEventListener("mousedown", reachedEditor);
+    content.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    expect(reachedEditor).not.toHaveBeenCalled();
     fixture.destroy();
   });
 });

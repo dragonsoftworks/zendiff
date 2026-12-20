@@ -42,7 +42,6 @@ const ALL_REVIEW_KEYS: readonly [string, ReviewShortcutAction][] = [
   ["p", ReviewShortcutAction.PrevChange],
   ["]", ReviewShortcutAction.NextThread],
   ["[", ReviewShortcutAction.PrevThread],
-  ["c", ReviewShortcutAction.Comment],
   ["u", ReviewShortcutAction.ToggleDiffMode],
   ["Enter", ReviewShortcutAction.ExpandThread],
   ["?", ReviewShortcutAction.Sheet],

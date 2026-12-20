@@ -8,7 +8,8 @@ import type {
   DiffViewZone,
 } from "../../../shared/ui/diff-editor/diff-editor.component";
 import { splitLines } from "../data/anchor-placement";
-import { AnchorSide, mapThreadsToDiffEditor } from "../data/thread-anchoring";
+import { mapThreadsToDiffEditor } from "../data/thread-anchoring";
+import { Side } from "../data/threads";
 import type { AnchoredThread } from "../data/thread-anchoring";
 
 /** Zone id of the new-thread composer. */
@@ -16,7 +17,7 @@ export const COMPOSE_ZONE_ID = "compose";
 
 /** Where the new-thread composer sits. */
 export interface ComposeAt {
-  readonly side: AnchorSide;
+  readonly side: Side;
   readonly startLine: number;
   readonly endLine: number;
 }
@@ -29,11 +30,11 @@ export interface DiffZones {
   readonly outdated: ReadonlySet<string>;
 }
 
-export const diffSideOf = (side: AnchorSide): DiffSide =>
-  side === AnchorSide.Left ? DiffSide.Original : DiffSide.Modified;
+export const diffSideOf = (side: Side): DiffSide =>
+  side === Side.LEFT ? DiffSide.Original : DiffSide.Modified;
 
-export const anchorSideOf = (side: DiffSide): AnchorSide =>
-  side === DiffSide.Original ? AnchorSide.Left : AnchorSide.Right;
+export const sideOfDiff = (side: DiffSide): Side =>
+  side === DiffSide.Original ? Side.LEFT : Side.RIGHT;
 
 /** Zones for the anchored threads of `path` (clamped to the content) plus the composer, if open. */
 export function buildZones(

@@ -134,7 +134,7 @@ describe("InboxPage loading states", () => {
     ]);
     const refresh = vi.spyOn(facade, "refresh");
     expect(el(fixture, ".banner")?.textContent).toContain(
-      "The local backend is not reachable.",
+      "Can't reach the local backend.",
     );
     expect(el(fixture, "cdk-virtual-scroll-viewport")).toBeNull();
     const button = el(fixture, ".banner button") as HTMLButtonElement;
@@ -162,7 +162,7 @@ describe("InboxPage error banners", () => {
       ),
     ]);
     expect(el(fixture, ".banner")?.textContent).toContain(
-      "Rate limited by provider. Try again in 20 s.",
+      "The provider is rate limiting requests. Try again in 20 s.",
     );
     expect(el(fixture, ".banner button")?.textContent?.trim()).toBe("Retry");
   });

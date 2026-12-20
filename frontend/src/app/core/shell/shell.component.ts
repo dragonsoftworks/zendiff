@@ -109,16 +109,14 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
         mat-icon-button
         type="button"
         class="theme"
-        i18n-aria-label="@@shell.theme"
-        aria-label="Toggle light and dark theme"
-        i18n-matTooltip="@@shell.theme.tip"
-        matTooltip="Toggle light and dark theme"
+        [attr.aria-label]="themeLabel"
+        [matTooltip]="themeLabel"
         (click)="theme.toggle()"
       >
         @if (theme.light()) {
-          <svg appIcon name="moon" [size]="18"></svg>
-        } @else {
           <svg appIcon name="sun" [size]="18"></svg>
+        } @else {
+          <svg appIcon name="moon" [size]="18"></svg>
         }
       </button>
     </header>
@@ -248,6 +246,7 @@ export class ShellComponent {
       : this.switcher.error(),
   );
   protected readonly switchError = signal<AppError | undefined>(undefined);
+  protected readonly themeLabel = $localize`:@@shell.theme:Switch theme`;
   protected readonly connectionLabel = $localize`:@@shell.connection.menu:Connections`;
 
   constructor() {

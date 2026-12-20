@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -119,7 +120,7 @@ export class CommentComposerComponent {
 
   protected readonly control = new FormControl("", { nonNullable: true });
   protected readonly offlineId = "zd-composer-offline-note";
-  protected readonly offlineTip = $localize`:@@review.composer.offline:Offline — your draft is kept until you reconnect`;
+  protected readonly offlineTip = $localize`:@@review.composer.offline:Offline. Your draft is kept until you reconnect.`;
   protected readonly shortcutHint = isApplePlatform()
     ? $localize`:@@review.composer.hint.mac:⌘Enter Send · Esc Cancel`
     : $localize`:@@review.composer.hint.other:Ctrl+Enter Send · Esc Cancel`;
@@ -151,8 +152,17 @@ export class CommentComposerComponent {
     });
 
     effect(() => {
-      if (this.autoFocus()) {
-        this.textarea()?.nativeElement.focus();
+      const textarea = this.textarea()?.nativeElement;
+      if (this.autoFocus() && textarea !== undefined) {
+        focusWhenAttached(textarea, FOCUS_ATTEMPTS);
+      }
+    });
+    // A composer rendered into a diff view zone gets no second change detection
+    // pass, so the effect above may never see its textarea: focus after render too.
+    afterNextRender(() => {
+      const textarea = this.textarea()?.nativeElement;
+      if (this.autoFocus() && textarea !== undefined) {
+        focusWhenAttached(textarea, FOCUS_ATTEMPTS);
       }
     });
   }
@@ -207,5 +217,17 @@ export class CommentComposerComponent {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = undefined;
     }
+  }
+}
+
+/** Frames to wait for a composer inside a diff view zone, which Monaco shows after it renders. */
+const FOCUS_ATTEMPTS = 10;
+
+function focusWhenAttached(element: HTMLElement, attempts: number): void {
+  // Monaco attaches a view zone hidden and shows it on its next render.
+  if (element.isConnected && element.getClientRects().length > 0) {
+    element.focus();
+  } else if (attempts > 0) {
+    requestAnimationFrame(() => focusWhenAttached(element, attempts - 1));
   }
 }

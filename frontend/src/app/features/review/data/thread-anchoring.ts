@@ -1,10 +1,5 @@
+import { Side } from "../../../api";
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
-
-/** Side of a diff an anchor sits on. */
-export enum AnchorSide {
-  Left = "LEFT",
-  Right = "RIGHT",
-}
 
 /** Why a placement no longer matches the latest revision. */
 export enum OutdatedReason {
@@ -20,7 +15,7 @@ export enum PlacementKind {
 
 /** 1-based inclusive line range on one side of a file. */
 export interface Anchor {
-  readonly side: AnchorSide;
+  readonly side: Side;
   readonly startLine: number;
   readonly endLine: number;
 }
@@ -38,7 +33,7 @@ export type Placement =
 export interface ThreadAnchor {
   readonly threadId: string;
   readonly file: string;
-  readonly side: AnchorSide;
+  readonly side: Side;
   readonly startLine: number;
   readonly endLine: number;
   readonly revision: string;
@@ -53,7 +48,7 @@ export interface AnchoredThread {
 /** View-zone descriptor positioned beneath an anchored line range in a Monaco diff pane. */
 export interface ThreadViewZoneSpec {
   readonly threadId: string;
-  readonly side: AnchorSide;
+  readonly side: Side;
   readonly afterLineNumber: number;
   readonly outdated: boolean;
   readonly outdatedReason?: OutdatedReason;
@@ -195,7 +190,7 @@ export function mapThreadsToDiffEditor(
       continue;
     }
     const side = placement.anchor.side;
-    const isLeft = side === AnchorSide.Left;
+    const isLeft = side === Side.LEFT;
     const maxLine = isLeft
       ? options.originalLineCount
       : options.modifiedLineCount;

@@ -1,22 +1,8 @@
 <header
   class="pr-header"
-  i18n-aria-label="@@review.page.headerLabel"
+  i18n-aria-label="@@review.headerLabel"
   aria-label="Pull request summary"
 >
-  <button
-    mat-icon-button
-    type="button"
-    class="toggle-files"
-    [attr.aria-expanded]="!filesCollapsed()"
-    [attr.aria-label]="toggleFilesLabel()"
-    (click)="toggleFiles()"
-  >
-    @if (filesCollapsed()) {
-    <svg appIcon name="panel-left-open" [size]="16"></svg>
-    } @else {
-    <svg appIcon name="panel-left-close" [size]="16"></svg>
-    }
-  </button>
   @if (facade.pullRequest(); as pullRequest) {
   <app-pr-header
     class="pr-header-info"
@@ -24,11 +10,11 @@
     [decisionOptions]="facade.decisionOptions()"
     [decision]="pullRequest.myDecision"
     [decisionPending]="facade.decisionPending()"
-    [decisionError]="decisionError()"
-    [decisionTokenUrl]="decisionTokenUrl()"
-    [mode]="editorMode()"
-    (decide)="decide($event)"
-    (decisionRetry)="retryDecision()"
+    [decisionError]="threadActions.decisionError()"
+    [decisionTokenUrl]="threadActions.decisionTokenUrl()"
+    [mode]="mode()"
+    (decide)="threadActions.decide($event)"
+    (decisionRetry)="threadActions.retryDecision()"
     (comment)="commentOnPr()"
     (modeChange)="setMode($event)"
   />
@@ -43,102 +29,39 @@
   (shortcut)="onShortcut($event)"
   [width]="filesWidth()"
   (widthChange)="onFilesWidthChange($event)"
-  [(collapsed)]="filesCollapsed"
   [splitterLabel]="splitterLabel"
 >
-  <aside
+  <app-files-pane
     paneStart
-    class="files-pane"
-    i18n-aria-label="@@review.page.filesLabel"
-    aria-label="Changed files"
-  >
-    <input
-      matInput
-      type="search"
-      class="files-filter"
-      i18n-aria-label="@@review.page.filter.label"
-      aria-label="Filter changed files"
-      i18n-placeholder="@@review.page.filter.placeholder"
-      placeholder="Filter files (-term excludes)"
-      [value]="facade.filterText()"
-      (input)="onFilter($event)"
-    />
-    <p class="files-counts" role="status">
-      <span i18n="@@review.page.counts"
-        >{{ facade.counts().filtered }} of {{ facade.counts().total }} files ·
-        {{ facade.counts().viewed }} viewed</span
-      >
-    </p>
-    @if (facade.skippedFiles() > 0) {
-    <p class="files-skipped" i18n="@@review.page.skipped">
-      {{ facade.skippedFiles() }} entries could not be listed.
-    </p>
-    }
-    <div
-      class="files-list"
-      role="listbox"
-      i18n-aria-label="@@review.page.filesListLabel"
-      aria-label="Files"
-    >
-      @if (facade.overviewAvailable()) {
-      <button
-        type="button"
-        role="option"
-        class="overview-row"
-        [attr.aria-selected]="facade.selected().kind === EntryKind.Overview"
-        [class.selected]="facade.selected().kind === EntryKind.Overview"
-        (click)="selectOverview()"
-        i18n="@@review.page.overview"
-      >
-        Overview
-      </button>
-      } @for (group of facade.groups(); track group.id) {
-      <div role="group" class="file-group">
-        <h3 class="group-title">
-          @switch (group.id) { @case (FileClass.App) {
-          <span i18n="@@review.page.group.app">Application code</span>
-          } @case (FileClass.Test) {
-          <span i18n="@@review.page.group.test">Tests</span>
-          } @default {
-          <span i18n="@@review.page.group.other">Other</span>
-          } }
-          <span class="group-count">{{ group.files.length }}</span>
-        </h3>
-        @for (file of group.files; track file.path) {
-        <app-changed-file-row
-          [file]="file"
-          [selected]="facade.selectedFile()?.path === file.path"
-          [viewed]="isViewed(file, facade.viewed())"
-          [threadCount]="facade.threadCounts().get(file.path) ?? 0"
-          [tabIndex]="facade.selectedFile()?.path === file.path ? 0 : -1"
-          (activated)="selectFile(file.path)"
-        />
-        }
-      </div>
-      }
-    </div>
-  </aside>
+    [filterText]="facade.filterText()"
+    [counts]="facade.counts()"
+    [skippedFiles]="facade.skippedFiles()"
+    [overviewAvailable]="facade.overviewAvailable()"
+    [overviewSelected]="facade.selected().kind === EntryKind.Overview"
+    [groups]="facade.groups()"
+    [selectedPath]="facade.selectedFile()?.path"
+    [viewed]="facade.viewed()"
+    [threadCounts]="facade.threadCounts()"
+    (filterChange)="facade.setFilter($event)"
+    (overviewSelect)="selectOverview()"
+    (fileSelect)="selectFile($event)"
+  />
   <section
     paneEnd
     class="diff-pane"
-    i18n-aria-label="@@review.page.diffLabel"
+    i18n-aria-label="@@review.diffLabel"
     aria-label="Diff viewer"
   >
     @if (facade.status() === LoadStatus.Failed) {
     <div class="state" role="alert">
       <app-error-message [error]="facade.error()" />
-      <button
-        mat-button
-        type="button"
-        (click)="reload()"
-        i18n="@@review.page.retry"
-      >
+      <button mat-button type="button" (click)="reload()" i18n="@@review.retry">
         Retry
       </button>
     </div>
     } @else if (facade.pullRequest() === undefined) { @if (loadingUi.visible())
     {
-    <p class="state" role="status" i18n="@@review.page.loading">
+    <p class="state" role="status" i18n="@@review.loading">
       Loading pull request…
     </p>
     } } @else if (facade.selected().kind === EntryKind.Overview) {
@@ -150,17 +73,17 @@
       [canReply]="true"
       [canSetStatus]="facade.canSetThreadStatus()"
       [newThreadDraft]="facade.draft(PR_DRAFT_KEY)"
-      [newThreadError]="prThreadError()"
-      [newThreadTokenUrl]="prThreadTokenUrl()"
-      [replyDrafts]="replyDrafts()"
+      [newThreadError]="threadActions.prThreadError()"
+      [newThreadTokenUrl]="threadActions.prThreadTokenUrl()"
+      [replyDrafts]="threadActions.replyDrafts()"
       [(composerOpen)]="overviewComposerOpen"
-      (newThread)="newPrThread($event)"
+      (newThread)="threadActions.newPrThread($event)"
       (newThreadDraftChange)="facade.saveDraft(PR_DRAFT_KEY, $event)"
-      (newThreadRetry)="retryNewPrThread()"
-      (reply)="replyTo($event)"
-      (replyDraftChange)="replyDraft($event)"
-      (statusChange)="setStatus($event)"
-      (retry)="retryThread($event)"
+      (newThreadRetry)="threadActions.retryNewPrThread()"
+      (reply)="threadActions.replyTo($event)"
+      (replyDraftChange)="threadActions.replyDraft($event)"
+      (statusChange)="threadActions.setStatus($event)"
+      (retry)="threadActions.retryThread($event)"
     />
     } @else if (facade.selectedFile(); as file) {
     <div class="diff-header">
@@ -178,11 +101,12 @@
       @if (facade.fileView(); as view) { @switch (view.status) { @case
       (ContentStatus.Ready) {
       <app-diff-editor
+        [class.diff-hidden]="facade.fileSkeleton()"
         [original]="view.original"
         [modified]="view.modified"
         [path]="view.path"
-        [modelKey]="view.path + ':' + (file.newObjectId ?? '') + ':' + (file.oldObjectId ?? '')"
-        [mode]="editorMode()"
+        [modelKey]="view.key"
+        [mode]="mode()"
         [zones]="diff().zones"
         [decorations]="diff().decorations"
         (lineClicked)="onLineClicked($event)"
@@ -191,40 +115,38 @@
         <ng-template let-zone>
           @if (zone.id === COMPOSE_ZONE_ID) {
           <app-comment-composer
-            [draft]="facade.draft(composeDraftKey())"
+            [draft]="facade.draft(threadActions.composeDraftKey())"
             [autoFocus]="true"
-            (draftChange)="facade.saveDraft(composeDraftKey(), $event)"
-            (submitted)="sendInline($event)"
-            (cancelled)="closeCompose()"
+            (draftChange)="facade.saveDraft(threadActions.composeDraftKey(), $event)"
+            (submitted)="threadActions.sendInline($event)"
+            (cancelled)="threadActions.closeCompose()"
           />
-          @if (inlineError(); as reason) {
+          @if (threadActions.inlineError(); as reason) {
           <p class="inline-error" role="alert">
-            {{ reason }} @if (inlineTokenUrl(); as url) {
-            <a class="token-link" [href]="url" i18n="@@error.createToken"
-              >Create token</a
-            >
+            {{ reason }} @if (threadActions.inlineTokenUrl(); as url) {
+            <app-token-link [url]="url" />
             }
           </p>
-          } } @else if (threadsById().get(zone.id); as thread) {
+          } } @else if (threadActions.threadsById().get(zone.id); as thread) {
           <app-thread-card
             [thread]="thread"
             [outdated]="diff().outdated.has(thread.id)"
             [canReply]="true"
             [canSetStatus]="facade.canSetThreadStatus()"
             [replyDraft]="facade.draft('reply:' + thread.id)"
-            (reply)="replyTo({ threadId: thread.id, body: $event })"
+            (reply)="threadActions.replyTo({ threadId: thread.id, body: $event })"
             (replyDraftChange)="
-              replyDraft({ threadId: thread.id, body: $event })
+              threadActions.replyDraft({ threadId: thread.id, body: $event })
             "
-            (statusChange)="setStatus({ threadId: thread.id, status: $event })"
-            (retry)="retryThread(thread.id)"
+            (statusChange)="threadActions.setStatus({ threadId: thread.id, status: $event })"
+            (retry)="threadActions.retryThread(thread.id)"
           />
           }
         </ng-template>
       </app-diff-editor>
-      } @case (ContentStatus.Loading) { @if (fileLoadingUi.visible()) {
-      <app-file-placeholder [loading]="true" [changeKind]="file.kind" />
-      } } @case (ContentStatus.Failed) {
+      } @case (ContentStatus.Loading) {
+      <!-- the skeleton below covers the diff area -->
+      } @case (ContentStatus.Failed) {
       <app-file-placeholder
         [changeKind]="file.kind"
         [error]="loadFailedText"
@@ -236,7 +158,9 @@
         [changeKind]="file.kind"
         (loadAnyway)="facade.loadAnyway()"
       />
-      } } }
+      } } } @if (facade.fileSkeleton()) {
+      <app-diff-skeleton [split]="mode() === DiffMode.Split" />
+      }
     </div>
     }
   </section>

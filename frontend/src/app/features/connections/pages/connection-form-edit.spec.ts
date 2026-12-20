@@ -226,7 +226,7 @@ describe("ConnectionFormPage delete", () => {
     );
     await clickDelete(s);
     expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
-      "Changed by someone else, reload.",
+      "Someone else changed this. Reload to see it.",
     );
 
     s.facade.get.mockRejectedValue(
@@ -247,7 +247,7 @@ describe("ConnectionFormPage delete", () => {
     await fetched?.catch(() => undefined);
     await settle(s);
     expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
-      "The local backend is not reachable.",
+      "Can't reach the local backend.",
     );
   });
 });

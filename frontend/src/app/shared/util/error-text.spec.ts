@@ -3,7 +3,7 @@ import { errorText } from "./error-text";
 describe("errorText", () => {
   it("uses the translated text for a known code", () => {
     expect(errorText("edit.conflict", "Conflict.")).toBe(
-      "Changed by someone else, reload.",
+      "Someone else changed this. Reload to see it.",
     );
   });
 
@@ -15,7 +15,7 @@ describe("errorText", () => {
 
   it("translates network unreachable", () => {
     expect(errorText("network.unreachable", "Unknown")).toBe(
-      "The local backend is not reachable.",
+      "Can't reach the local backend.",
     );
   });
 
@@ -48,7 +48,7 @@ describe("errorText", () => {
       "No active connection or project was found.",
     );
     expect(errorText("review.throttled", "x")).toBe(
-      "Rate limited by provider.",
+      "The provider is rate limiting requests.",
     );
     expect(errorText("review.unauthorized", "x")).toBe(
       "The token was rejected. It may have expired or been revoked.",
@@ -80,7 +80,7 @@ describe("errorText connections", () => {
       "The connection or project was not found.",
     );
     expect(errorText("connections.throttled", "x")).toBe(
-      "Rate limited by provider.",
+      "The provider is rate limiting requests.",
     );
     expect(errorText("connections.unavailable", "x")).toBe(
       "Can't reach the server right now.",

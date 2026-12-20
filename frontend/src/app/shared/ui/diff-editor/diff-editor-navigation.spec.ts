@@ -21,7 +21,12 @@ vi.mock("monaco-editor/editor/editor.api.js", () => ({
       ref.current.defineTheme(...args),
     setTheme: (...args: Parameters<MonacoTestHarness["setTheme"]>) =>
       ref.current.setTheme(...args),
-    MouseTargetType: { UNKNOWN: 0, GUTTER_GLYPH_MARGIN: 2, CONTENT_TEXT: 6 },
+    MouseTargetType: {
+      UNKNOWN: 0,
+      GUTTER_GLYPH_MARGIN: 2,
+      GUTTER_LINE_NUMBERS: 3,
+      CONTENT_TEXT: 6,
+    },
   },
   languages: { getLanguages: () => ref.current.getLanguages() },
   KeyCode: { Escape: 9 },
@@ -119,4 +124,57 @@ it("reveals a zone, focuses its control, and reports unknown zones", async () =>
   node.remove();
   expect(mocks.getModifiedEditor().revealLineInCenter).toHaveBeenCalledWith(2);
   expect(editor.revealZone("nope")).toBe(false);
+});
+
+describe("model swap", () => {
+  const swap = async () => {
+    const fixture = await setup();
+    const host = fixture.nativeElement.querySelector(
+      ".diff-editor",
+    ) as HTMLElement;
+    const painted = document.createElement("div");
+    painted.textContent = "old diff";
+    host.appendChild(painted);
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame"],
+    });
+    fixture.componentInstance.path.set("src/Other.java");
+    fixture.componentInstance.modified.set("x\ny\n");
+    fixture.detectChanges();
+    for (let i = 0; i < 20; i++) {
+      await Promise.resolve();
+    }
+    return host;
+  };
+  const hidden = (host: HTMLElement) =>
+    host.classList.contains("diff-editor--awaiting-diff");
+
+  afterEach(() => vi.useRealTimers());
+
+  it("hides the editor until the diff of the new models is painted", async () => {
+    const host = await swap();
+    expect(hidden(host)).toBe(true);
+    mocks.emitDiffUpdated();
+    expect(hidden(host)).toBe(true);
+    await vi.advanceTimersByTimeAsync(40);
+    expect(hidden(host)).toBe(false);
+  });
+
+  it("shows the editor again after the fallback delay", async () => {
+    const host = await swap();
+    expect(hidden(host)).toBe(true);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(hidden(host)).toBe(false);
+  });
+
+  it("covers the swap with a copy of the old diff until the new one shows", async () => {
+    const host = await swap();
+    const snapshot = () =>
+      host.parentElement?.querySelector(".diff-editor-snapshot");
+    expect(snapshot()?.textContent).toBe("old diff");
+    expect(snapshot()?.getAttribute("aria-hidden")).toBe("true");
+    mocks.emitDiffUpdated();
+    await vi.advanceTimersByTimeAsync(40);
+    expect(snapshot()).toBeNull();
+  });
 });

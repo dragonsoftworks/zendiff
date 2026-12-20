@@ -1,10 +1,8 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   padding: 6px 10px 6px 8px;
   border-left: 2px solid transparent;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
   color: var(--mat-sys-on-surface);
   cursor: pointer;
   user-select: none;
@@ -95,10 +93,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 0 5px;
-  border-radius: 2px;
-  background: var(--app-tag-bg);
-  color: var(--app-tag-fg);
+  color: var(--mat-sys-on-surface-variant);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   line-height: 18px;
@@ -107,27 +102,4 @@
 .viewed-mark {
   flex: none;
   color: var(--app-success);
-}
-
-.rename-line {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding-left: 20px;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 11px;
-  line-height: 14px;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.old-path,
-.new-path {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rename-arrow {
-  flex: none;
 }

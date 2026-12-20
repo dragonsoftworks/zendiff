@@ -1,19 +1,26 @@
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
+import { of } from "rxjs";
+import { SettingsService, ThemeChoice } from "../../api";
 import { ConnectionSwitcher } from "./connection-switcher";
 import { shellSwitcherStub } from "./connection-switcher.testing";
 import { ShellComponent } from "./shell.component";
 
-describe("ShellComponent theme toggle", () => {
+describe("ShellComponent theme switch", () => {
   afterEach(() => document.documentElement.classList.remove("light"));
 
-  it("flips the light class on html", () => {
+  it("flips to light on one click and stores it", async () => {
+    const put = vi.fn(() => of({ theme: ThemeChoice.LIGHT }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: ConnectionSwitcher, useValue: shellSwitcherStub() },
         {
-          provide: ConnectionSwitcher,
-          useValue: shellSwitcherStub(),
+          provide: SettingsService,
+          useValue: {
+            settingsGet: () => of({ theme: ThemeChoice.DARK }),
+            settingsPut: put,
+          },
         },
       ],
     });
@@ -23,8 +30,9 @@ describe("ShellComponent theme toggle", () => {
       ".theme",
     ) as HTMLButtonElement;
     button.click();
+    fixture.detectChanges();
+
     expect(document.documentElement.classList.contains("light")).toBe(true);
-    button.click();
-    expect(document.documentElement.classList.contains("light")).toBe(false);
+    expect(put).toHaveBeenCalledWith({ theme: "LIGHT" });
   });
 });

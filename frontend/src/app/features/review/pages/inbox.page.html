@@ -22,9 +22,9 @@
         #filterInput
         matInput
         type="text"
-        i18n-placeholder="@@review.filter.placeholder"
+        i18n-placeholder="@@inbox.filter.placeholder"
         placeholder="Filter open PRs…"
-        i18n-aria-label="@@review.filter.label"
+        i18n-aria-label="@@inbox.filter.label"
         aria-label="Filter open PRs"
         [value]="text()"
         (input)="onText($event)"
@@ -41,7 +41,7 @@
       mat-stroked-button
       type="button"
       (click)="reconnect()"
-      i18n="@@review.reconnect"
+      i18n="@@inbox.reconnect"
     >
       Reconnect
     </button>
@@ -57,14 +57,14 @@
   }
 
   <div class="list-header">
-    <h1 class="caption" i18n="@@review.list.title">
+    <h1 class="caption" i18n="@@inbox.list.title">
       Open pull requests ({{ rows().length | number }})
     </h1>
     <mat-button-toggle-group
       hideSingleSelectionIndicator
       [value]="quick()"
       (change)="onQuick($event.value)"
-      i18n-aria-label="@@review.quick.label"
+      i18n-aria-label="@@inbox.quick.label"
       aria-label="Quick filter"
     >
       @for (qf of quickFilters(); track qf.id) {
@@ -77,7 +77,7 @@
     </mat-button-toggle-group>
   </div>
 
-  @if (initialLoading()) {
+  @switch (listView()) { @case (ListView.Loading) {
   <div class="skeleton" aria-busy="true">
     @for (n of skeletonRows; track n) {
     <div class="row skeleton-row">
@@ -86,32 +86,30 @@
     </div>
     }
   </div>
-  } @else if (loadFailed()) {
-  <div class="load-failed"></div>
-  } @else if (empty()) {
+  } @case (ListView.Empty) {
   <div class="empty">
     <p>{{ emptyText() }}</p>
     <button mat-stroked-button type="button" (click)="refresh()">
       {{ refreshLabel }}
     </button>
   </div>
-  } @else if (filteredEmpty()) {
+  } @case (ListView.FilteredEmpty) {
   <div class="empty">
     <p class="filtered-empty">{{ filteredEmptyText() }}</p>
     @if (text().trim() !== "") {
-    <p class="empty-hint" i18n="@@review.empty.clearHint">
-      Press Esc to clear the filter
+    <p class="empty-hint" i18n="@@inbox.empty.clearHint">
+      Press Esc to clear the filter.
     </p>
     }
   </div>
-  } @else {
+  } @case (ListView.Rows) {
   <cdk-virtual-scroll-viewport
     [itemSize]="rowHeight"
     class="list"
     role="listbox"
     tabindex="0"
     [attr.aria-activedescendant]="activeRowId()"
-    i18n-aria-label="@@review.list.label"
+    i18n-aria-label="@@inbox.list.label"
     aria-label="Open pull requests"
   >
     <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- keys and focus live on the listbox (aria-activedescendant); rows never take focus -->
@@ -120,7 +118,7 @@
       class="row"
       [id]="rowId(pr.id)"
       [class.selected]="pr.id === selectedId()"
-      (click)="onSelect(pr.id)"
+      (click)="onOpen(pr.id)"
       role="option"
       [attr.aria-selected]="pr.id === selectedId()"
     >
@@ -128,14 +126,8 @@
         <div class="line1">
           <span class="title">{{ pr.title }}</span>
           @if (pr.draft) {
-          <span class="badge" i18n="@@review.draft">Draft</span>
+          <span class="badge draft" i18n="@@review.draft">Draft</span>
           }
-          <span
-            class="age"
-            [title]="pr.updatedLabel"
-            [attr.aria-label]="pr.updatedLabel"
-            >{{ pr.age }}</span
-          >
         </div>
         <div class="line2 muted">
           <span class="pr-id">#{{ pr.id }}</span>
@@ -148,7 +140,7 @@
           <span class="sep" aria-hidden="true">·</span>
           <span class="meta-item comments">
             <svg appIcon name="message-square" [size]="12"></svg>
-            <span i18n="@@review.comments"
+            <span i18n="@@inbox.comments"
               >{pr.comments, plural, =1 {1 comment} other {{{ pr.comments |
               number }} comments}}</span
             >
@@ -218,9 +210,14 @@
           }
         </div>
       </div>
+      <span
+        class="age"
+        [title]="pr.updatedLabel"
+        [attr.aria-label]="pr.updatedLabel"
+        >{{ pr.age }}</span
+      >
       @if (pr.url; as url) {
       <a
-        mat-icon-button
         class="open-link"
         [href]="url"
         (click)="$event.stopPropagation()"
@@ -231,5 +228,5 @@
       }
     </div>
   </cdk-virtual-scroll-viewport>
-  }
+  } }
 </div>

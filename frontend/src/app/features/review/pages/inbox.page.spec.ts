@@ -1,3 +1,4 @@
+import { Router } from "@angular/router";
 import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -56,6 +57,7 @@ describe("InboxPage", () => {
 
   it("selects a clicked row and renders a plain external anchor without target", async () => {
     const { fixture, facade, list, viewport } = await setup();
+    vi.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
     viewport.checkViewportSize();
     fixture.detectChanges();
     const focus = vi.spyOn(list, "focus");
@@ -77,6 +79,22 @@ describe("InboxPage", () => {
     expect(press.defaultPrevented).toBe(false);
     expect(focus).not.toHaveBeenCalled();
     expect(facade.selectedId()).toBe(3);
+  });
+});
+
+describe("InboxPage row click", () => {
+  it("opens the review of the clicked row", async () => {
+    const { fixture, viewport } = await setup();
+    viewport.checkViewportSize();
+    fixture.detectChanges();
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    const row = fixture.nativeElement.querySelectorAll(
+      ".row",
+    )[1] as HTMLElement;
+    row.click();
+    expect(navigate).toHaveBeenCalledWith(["/review", "r1", 2]);
   });
 });
 

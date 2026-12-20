@@ -19,6 +19,8 @@ export interface ContentPair {
 /** What the diff pane renders for the selected file. */
 export interface FileView {
   readonly path: string;
+  /** Identifies the content (path and object ids): the diff editor's model cache key. */
+  readonly key: string;
   readonly status: ContentStatus;
   readonly original: string;
   readonly modified: string;
@@ -28,6 +30,7 @@ export interface FileView {
 
 export const loadingView = (path: string): FileView => ({
   path,
+  key: path,
   status: ContentStatus.Loading,
   original: "",
   modified: "",
@@ -71,6 +74,7 @@ const keyOf = (ref: ContentRef): string =>
 /** Fetched content kept for the life of the screen, by object id (or commit and path). */
 export class ContentCache {
   private readonly entries = new Map<string, Promise<FileContentResponse>>();
+  private readonly arrived = new Set<string>();
   private readonly fetchOne: (
     ref: ContentRef,
     full: boolean,
@@ -82,8 +86,14 @@ export class ContentCache {
     this.fetchOne = fetchOne;
   }
 
+  /** True once a fetch for the content has started (it may still be in flight). */
   has(ref: ContentRef): boolean {
     return this.entries.has(keyOf(ref));
+  }
+
+  /** True when the content has arrived and can be shown without waiting. */
+  ready(ref: ContentRef): boolean {
+    return this.arrived.has(keyOf(ref));
   }
 
   /** The cached content, or one fetch (shared by concurrent callers). `full` always refetches. */
@@ -93,9 +103,15 @@ export class ContentCache {
     if (cached !== undefined && !full) return cached;
     const pending = this.fetchOne(ref, full);
     this.entries.set(key, pending);
-    pending.catch(() => {
-      if (this.entries.get(key) === pending) this.entries.delete(key);
-    });
+    this.arrived.delete(key);
+    pending.then(
+      () => {
+        if (this.entries.get(key) === pending) this.arrived.add(key);
+      },
+      () => {
+        if (this.entries.get(key) === pending) this.entries.delete(key);
+      },
+    );
     return pending;
   }
 }
@@ -105,6 +121,7 @@ export function combine(
   path: string,
   original: FileContentResponse | undefined,
   modified: FileContentResponse | undefined,
+  key: string = path,
 ): FileView {
   const sides = [original, modified].filter((s) => s !== undefined);
   const kinds = new Set(sides.map((s) => s.kind));
@@ -115,6 +132,7 @@ export function combine(
       : ContentStatus.Ready;
   return {
     path,
+    key,
     status,
     original: original?.text ?? "",
     modified: modified?.text ?? "",

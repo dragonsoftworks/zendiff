@@ -41,12 +41,17 @@ export interface MockSideEditor {
     mouseDown: ((e: unknown) => void)[];
     selection: ((e: unknown) => void)[];
     keyDown: ((e: unknown) => void)[];
+    cursor: ((e: unknown) => void)[];
   };
+  getPosition: ReturnType<typeof vi.fn>;
+  getVisibleRanges: ReturnType<typeof vi.fn>;
+  onDidChangeCursorPosition: ReturnType<typeof vi.fn>;
   disposables: ReturnType<typeof vi.fn>[];
   getModel: () => MockModel | undefined;
   changeViewZones: ReturnType<typeof vi.fn>;
   revealLineInCenter: ReturnType<typeof vi.fn>;
   createDecorationsCollection: ReturnType<typeof vi.fn>;
+  updateOptions: ReturnType<typeof vi.fn>;
   onMouseMove: ReturnType<typeof vi.fn>;
   onMouseLeave: ReturnType<typeof vi.fn>;
   onMouseDown: ReturnType<typeof vi.fn>;
@@ -78,6 +83,14 @@ function makeAccessor(
   };
 }
 
+function makeCursorStub(onDidChangeCursorPosition: ReturnType<typeof vi.fn>) {
+  return {
+    onDidChangeCursorPosition,
+    getPosition: vi.fn(() => ({ lineNumber: 1 })),
+    getVisibleRanges: vi.fn(() => [{ startLineNumber: 1 }]),
+  };
+}
+
 export function makeSideEditorStub(
   getModel: () => MockModel | undefined,
   onDispose: () => void,
@@ -89,6 +102,7 @@ export function makeSideEditorStub(
     mouseDown: [],
     selection: [],
     keyDown: [],
+    cursor: [],
   };
   const disposables: ReturnType<typeof vi.fn>[] = [];
   const reg = <T>(list: T[]) =>
@@ -127,11 +141,13 @@ export function makeSideEditorStub(
       side.collections.push(collection);
       return collection;
     }),
+    updateOptions: vi.fn(),
     onMouseMove: reg(handlers.mouseMove),
     onMouseLeave: reg(handlers.mouseLeave),
     onMouseDown: reg(handlers.mouseDown),
     onDidChangeCursorSelection: reg(handlers.selection),
     onKeyDown: reg(handlers.keyDown),
+    ...makeCursorStub(reg(handlers.cursor)),
   };
   return side;
 }

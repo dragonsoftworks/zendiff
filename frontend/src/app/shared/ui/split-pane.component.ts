@@ -14,39 +14,32 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * Two-pane horizontal split with a resizable, collapsible start pane.
+ * Two-pane horizontal split with a resizable start pane.
  * Uses pointer events (never mousedown) and a keyboard-accessible vertical separator.
  */
 @Component({
   selector: "app-split-pane",
   template: `
-    <div
-      class="start"
-      [id]="startId"
-      [hidden]="collapsed()"
-      [style.width.px]="currentWidth()"
-    >
+    <div class="start" [id]="startId" [style.width.px]="currentWidth()">
       <ng-content select="[paneStart]" />
     </div>
-    @if (!collapsed()) {
-      <div
-        class="splitter"
-        [class.dragging]="dragWidth() !== undefined"
-        role="separator"
-        tabindex="0"
-        [attr.aria-orientation]="'vertical'"
-        [attr.aria-label]="splitterLabel()"
-        [attr.aria-controls]="startId"
-        [attr.aria-valuemin]="minWidth()"
-        [attr.aria-valuemax]="maxWidth()"
-        [attr.aria-valuenow]="currentWidth()"
-        (pointerdown)="onPointerDown($event)"
-        (pointermove)="onPointerMove($event)"
-        (pointerup)="onPointerUp($event)"
-        (pointercancel)="onPointerCancel()"
-        (keydown)="onKeyDown($event)"
-      ></div>
-    }
+    <div
+      class="splitter"
+      [class.dragging]="dragWidth() !== undefined"
+      role="separator"
+      tabindex="0"
+      [attr.aria-orientation]="'vertical'"
+      [attr.aria-label]="splitterLabel()"
+      [attr.aria-controls]="startId"
+      [attr.aria-valuemin]="minWidth()"
+      [attr.aria-valuemax]="maxWidth()"
+      [attr.aria-valuenow]="currentWidth()"
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp($event)"
+      (pointercancel)="onPointerCancel()"
+      (keydown)="onKeyDown($event)"
+    ></div>
     <div class="end">
       <ng-content select="[paneEnd]" />
     </div>
@@ -116,7 +109,6 @@ export class SplitPaneComponent {
   readonly minWidth = input(180);
   readonly maxWidth = input(600);
   readonly step = input(16);
-  readonly collapsed = model(false);
   readonly splitterLabel = input.required<string>();
 
   protected readonly startId = `split-pane-start-${nextPaneId++}`;
@@ -197,10 +189,6 @@ export class SplitPaneComponent {
       case "End":
         next = this.maxWidth();
         break;
-      case "Enter":
-        event.preventDefault();
-        this.collapsed.set(true);
-        return;
       default:
         return;
     }

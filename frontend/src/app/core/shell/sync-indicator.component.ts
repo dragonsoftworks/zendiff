@@ -27,10 +27,8 @@ const TICK_MS = 30_000;
       mat-icon-button
       type="button"
       class="refresh"
-      i18n-aria-label="@@shell.refresh"
-      aria-label="Refresh"
-      i18n-matTooltip="@@shell.refresh.tip"
-      matTooltip="Refresh"
+      [attr.aria-label]="refreshLabel"
+      [matTooltip]="refreshLabel"
       (click)="sync.refresh()"
     >
       <svg appIcon name="refresh-cw" [size]="18"></svg>
@@ -53,6 +51,8 @@ const TICK_MS = 30_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SyncIndicator {
+  protected readonly refreshLabel = $localize`:@@shell.refresh:Refresh`;
+
   protected readonly sync = inject(SyncStatus);
   private readonly clock = inject(CLOCK);
   private readonly locale = inject(LOCALE_ID);

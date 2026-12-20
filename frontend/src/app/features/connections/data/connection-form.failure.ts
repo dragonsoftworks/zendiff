@@ -37,7 +37,7 @@ export function placeFailure(
     case "connections.unknown-provider":
       return field(
         FormField.Provider,
-        $localize`:@@connections.form.error.unknown-provider:Choose a provider`,
+        $localize`:@@connections.form.error.unknown-provider:Choose a provider.`,
       );
     case "connections.throttled":
       return banner(

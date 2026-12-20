@@ -92,7 +92,7 @@ describe("placeFailure banners", () => {
         .banner,
     ).toContain("keychain is unavailable");
     expect(placeFailure(err("edit.conflict", 409), url, "P").banner).toBe(
-      "Changed by someone else, reload.",
+      "Someone else changed this. Reload to see it.",
     );
   });
 

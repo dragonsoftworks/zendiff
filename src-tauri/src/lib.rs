@@ -29,9 +29,9 @@ pub fn run() {
             if let Err(error) = setup(app.handle(), &port) {
                 // The dialog blocks, so it must not run on the main thread that drives setup.
                 let app = app.handle().clone();
-                let log_dir = app.path().app_log_dir().unwrap_or_default();
+                let log_dir = app.path().app_log_dir().ok();
                 let reason = format!("the backend could not start ({error})");
-                thread::spawn(move || window::fail(&app, &log_dir, &reason, ""));
+                thread::spawn(move || window::fail(&app, log_dir.as_deref(), &reason, ""));
             }
             Ok(())
         })

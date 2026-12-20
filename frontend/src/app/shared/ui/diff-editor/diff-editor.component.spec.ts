@@ -26,7 +26,12 @@ vi.mock("monaco-editor/editor/editor.api.js", () => ({
       ref.current.defineTheme(...args),
     setTheme: (...args: Parameters<MonacoTestHarness["setTheme"]>) =>
       ref.current.setTheme(...args),
-    MouseTargetType: { UNKNOWN: 0, GUTTER_GLYPH_MARGIN: 2, CONTENT_TEXT: 6 },
+    MouseTargetType: {
+      UNKNOWN: 0,
+      GUTTER_GLYPH_MARGIN: 2,
+      GUTTER_LINE_NUMBERS: 3,
+      CONTENT_TEXT: 6,
+    },
   },
   languages: { getLanguages: () => ref.current.getLanguages() },
   KeyCode: { Escape: 9 },
@@ -65,7 +70,7 @@ describe("DiffEditorComponent options and language", () => {
         renderSideBySide: true,
         maxComputationTime: 1000,
         ignoreTrimWhitespace: false,
-        renderOverviewRuler: true,
+        renderOverviewRuler: false,
         glyphMargin: true,
         hideUnchangedRegions: expect.objectContaining({ enabled: true }),
       }),
@@ -195,6 +200,7 @@ describe("DiffEditorComponent events and keyboard", () => {
   setupHooks();
 
   it("emits lineClicked from the glyph margin and toggles hover glyph", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame"] });
     const fixture = createDiffFixture("a\nb\n", "a\nc\n", { path: "a.ts" });
     await fixture.whenStable();
     const clicks: DiffLineClick[] = [];
@@ -212,10 +218,12 @@ describe("DiffEditorComponent events and keyboard", () => {
     mod.handlers.mouseDown.forEach((fn) =>
       fn({ target: { type: 2, position: { lineNumber: 2 } } }),
     );
+    vi.advanceTimersToNextFrame();
     expect(clicks).toEqual([{ side: DiffSide.Modified, line: 2 }]);
     mod.handlers.mouseLeave.forEach((fn) => fn({ target: null }));
     expect(mod.decorations).toHaveLength(0);
     fixture.destroy();
+    vi.useRealTimers();
   });
 
   it("emits normalized lineRangeSelected for non-empty selections only", async () => {
@@ -328,11 +336,9 @@ describe("DiffEditorComponent theme", () => {
     );
   });
 
-  it("normalizes 3-digit hex, 6-digit hex, and rgb tokens with alpha", async () => {
+  it("normalizes rgb tokens to hex with alpha", async () => {
     const style = document.documentElement.style;
-    style.setProperty("--mat-sys-outline", "#abc");
-    style.setProperty("--mat-sys-primary", "rgb(16, 32, 48)");
-    style.setProperty("--mat-sys-error", "#112233");
+    style.setProperty("--mat-sys-outline", "rgb(16, 32, 48)");
     try {
       fixture = createDiffFixture("a", "b");
       await fixture.whenStable();
@@ -340,16 +346,12 @@ describe("DiffEditorComponent theme", () => {
         "zendiff",
         expect.objectContaining({
           colors: expect.objectContaining({
-            "scrollbarSlider.background": "#aabbcc80",
-            "diffEditor.insertedTextBackground": "#10203040",
-            "diffEditor.removedTextBackground": "#11223340",
+            "scrollbarSlider.background": "#10203033",
           }),
         }),
       );
     } finally {
       style.removeProperty("--mat-sys-outline");
-      style.removeProperty("--mat-sys-primary");
-      style.removeProperty("--mat-sys-error");
     }
   });
 });

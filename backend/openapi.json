@@ -763,6 +763,70 @@
         },
         "tags" : [ "review" ]
       }
+    },
+    "/api/settings/preferences" : {
+      "get" : {
+        "operationId" : "settingsGet",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreferencesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "settings" ]
+      },
+      "put" : {
+        "operationId" : "settingsPut",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PreferencesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreferencesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "settings" ]
+      }
     }
   },
   "components" : {
@@ -1173,6 +1237,24 @@
         },
         "required" : [ "body", "kind" ]
       },
+      "PreferencesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "theme" : {
+            "$ref" : "#/components/schemas/ThemeChoice"
+          }
+        },
+        "required" : [ "theme" ]
+      },
+      "PreferencesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "theme" : {
+            "$ref" : "#/components/schemas/ThemeChoice"
+          }
+        },
+        "required" : [ "theme" ]
+      },
       "ProviderGuide" : {
         "type" : "object",
         "properties" : {
@@ -1453,6 +1535,10 @@
       "Side" : {
         "type" : "string",
         "enum" : [ "LEFT", "RIGHT" ]
+      },
+      "ThemeChoice" : {
+        "type" : "string",
+        "enum" : [ "LIGHT", "DARK" ]
       },
       "ThreadAnchor" : {
         "type" : "object",

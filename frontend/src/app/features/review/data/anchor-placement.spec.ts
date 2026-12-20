@@ -10,10 +10,10 @@ import type { ContentCache } from "./review-content";
 import { ContentStatus } from "./review-page.model";
 import { AnchorKind, Side } from "./threads";
 import { makeThread } from "./threads.testing";
-import { AnchorSide, OutdatedReason, PlacementKind } from "./thread-anchoring";
+import { OutdatedReason, PlacementKind } from "./thread-anchoring";
 
 const at = (startLine: number, endLine = startLine) => ({
-  side: AnchorSide.Right,
+  side: Side.RIGHT,
   startLine,
   endLine,
 });
@@ -114,6 +114,7 @@ const file = {
 };
 const view = {
   path: "a.ts",
+  key: "a.ts",
   status: ContentStatus.Ready,
   original: "",
   modified: "zero\none\ntwo",

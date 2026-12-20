@@ -98,9 +98,11 @@ function decisionTone(decision: ReviewDecision | undefined): string {
  * Lists only the provider's `decisionOptions`, shows optimistic pending and failed/Retry states,
  * and marks the currently active decision in the menu.
  */
+import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
+
 @Component({
   selector: "app-decision-button",
-  imports: [IconComponent, MatButtonModule, MatMenuModule],
+  imports: [TokenLinkComponent, IconComponent, MatButtonModule, MatMenuModule],
   template: `
     @if (decisionOptions().length > 0) {
       <div class="decision-wrap">
@@ -179,9 +181,7 @@ function decisionTone(decision: ReviewDecision | undefined): string {
             <svg appIcon name="circle-alert" [size]="14"></svg>
             <span class="error-msg">{{ err }}</span>
             @if (tokenUrl(); as url) {
-              <a class="token-link" [href]="url" i18n="@@error.createToken"
-                >Create token</a
-              >
+              <app-token-link [url]="url" />
             }
             <button
               mat-stroked-button
