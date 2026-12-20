@@ -112,7 +112,8 @@ public class ReviewService {
     }
 
     private PullRequestResponse toResponse(PullRequestSummary pr, String userId) {
-        return mapper.toResponse(pr, isMine(pr, userId), myDecision(pr, userId));
+        return mapper.toResponse(
+                pr, isMine(pr, userId), myDecision(pr, userId), awaitingMyVote(pr, userId));
     }
 
     private static boolean isMine(PullRequestSummary pr, String userId) {
@@ -124,6 +125,17 @@ public class ReviewService {
                 && !userId.isBlank()
                 && otherId != null
                 && userId.equalsIgnoreCase(otherId);
+    }
+
+    /** True when the user is a required reviewer by name (not a group) who has not voted. */
+    private static boolean awaitingMyVote(PullRequestSummary pr, String userId) {
+        return !isMine(pr, userId)
+                && pr.reviewers().stream()
+                        .anyMatch(r ->
+                                !r.identity().isGroup()
+                                        && sameUser(userId, r.identity().id())
+                                        && Boolean.TRUE.equals(r.isRequired())
+                                        && r.decision() == ReviewDecision.RESET);
     }
 
     /** The current user's decision as a reviewer; {@code RESET} and no entry both mean none. */

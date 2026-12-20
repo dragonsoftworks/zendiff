@@ -14,6 +14,7 @@ export type { PullRequestDetailResponse, Reviewer };
 export enum QuickFilter {
   All = "all",
   Mine = "mine",
+  AwaitingMe = "awaitingMe",
 }
 
 export interface QuickFilterDef {
@@ -34,6 +35,12 @@ export const QUICK_FILTERS: readonly QuickFilterDef[] = [
     label: () => $localize`:@@inbox.quick.mine.label:Created by me`,
     predicate: (pr) => pr.mine,
   },
+  {
+    id: QuickFilter.AwaitingMe,
+    label: () =>
+      $localize`:@@inbox.quick.awaitingMe.label:Requires my approval`,
+    predicate: (pr) => pr.awaitingMyVote,
+  },
 ];
 
 export interface PullRequest {
@@ -51,6 +58,8 @@ export interface PullRequest {
   /** ISO-8601 instant, as the API sends it. */
   readonly updatedAt: string;
   readonly mine: boolean;
+  /** True when the current user is a required reviewer by name and has not voted. */
+  readonly awaitingMyVote: boolean;
   /** The current user's decision as a reviewer; absent when they have none. */
   readonly myDecision?: ReviewDecision | undefined;
   /** The provider's web page, only when it is a safe http(s) URL. */

@@ -28,7 +28,7 @@ async function facade(clock?: () => number): Promise<ReviewFacade> {
                 },
               ],
             }),
-            pr(20, now, { mine: false }),
+            pr(20, now, { mine: false, awaitingMyVote: true }),
             pr(10, now, { mine: true, title: "Add cache" }),
           ]),
       },
@@ -52,6 +52,7 @@ describe("ReviewFacade", () => {
     expect(f.quickFilters().map((q) => [q.id, q.count])).toEqual([
       [QuickFilter.All, 3],
       [QuickFilter.Mine, 2],
+      [QuickFilter.AwaitingMe, 1],
     ]);
   });
 
@@ -101,6 +102,14 @@ describe("ReviewFacade", () => {
     f.reload();
     await TestBed.inject(ApplicationRef).whenStable();
     expect(f.loadedAt()).toBe(Date.parse("2026-01-01T10:05:00Z"));
+  });
+});
+
+describe("ReviewFacade awaiting filter", () => {
+  it("narrows the list to pull requests awaiting my vote", async () => {
+    const f = await facade();
+    f.setQuick(QuickFilter.AwaitingMe);
+    expect(f.rows().map((r) => r.id)).toEqual([20]);
   });
 });
 

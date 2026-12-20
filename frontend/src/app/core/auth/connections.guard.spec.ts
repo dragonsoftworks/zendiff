@@ -64,7 +64,7 @@ describe("connections guards", () => {
     TestBed.tick();
     expect(await home()).toBe(true);
     expect(await home()).toBe(true);
-    expect(await welcome()).toBe("/review");
+    expect(await welcome()).toBe("/inbox");
     await switcher.list();
     expect(list).toHaveBeenCalledTimes(1);
   });
@@ -91,6 +91,6 @@ describe("connections guards", () => {
 
   it("welcome never shows when a connection exists", async () => {
     setup(() => of([{ id: "c1" }]));
-    expect(await welcome()).toBe("/review");
+    expect(await welcome()).toBe("/inbox");
   });
 });

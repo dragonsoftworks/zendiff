@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { PullRequestState, ReviewDecision } from "../../../api";
-import type { PullRequestDetailResponse } from "../../../api";
+import type { PullRequestDetailResponse, Reviewer } from "../../../api";
 import { AppError } from "../../../shared/util/app-error";
 import { ChangeKind, FileClass } from "./changed-files";
 import type { FileChange, FileGroup } from "./changed-files";
@@ -19,6 +19,7 @@ import {
   lineThreads,
   mapThread,
   nextAfter,
+  orderReviewers,
   prefetchOrder,
   pendingComment,
   pendingThread,
@@ -464,5 +465,39 @@ describe("reviewFooterSummary", () => {
     expect(fmt(PullRequestState.OPEN, false, 1234, 0)).toBe(
       "1,234 open threads",
     );
+  });
+});
+
+describe("orderReviewers", () => {
+  const r = (
+    name: string,
+    decision: ReviewDecision,
+    isRequired?: boolean,
+  ): Reviewer => ({
+    identity: { id: name, displayName: name, isGroup: false },
+    decision,
+    ...(isRequired === undefined ? {} : { isRequired }),
+  });
+
+  it("puts required first, then reject, wait, suggestions, approve, none, then name", () => {
+    const ordered = orderReviewers([
+      r("Zed", ReviewDecision.APPROVE),
+      r("Amy", ReviewDecision.RESET),
+      r("Bo", ReviewDecision.APPROVE),
+      r("Cat", ReviewDecision.REJECT),
+      r("Dan", ReviewDecision.WAIT),
+      r("Eve", ReviewDecision.APPROVE_WITH_SUGGESTIONS),
+      r("Fay", ReviewDecision.RESET, true),
+    ]);
+
+    expect(ordered.map((x) => x.identity.displayName)).toEqual([
+      "Fay",
+      "Cat",
+      "Dan",
+      "Eve",
+      "Bo",
+      "Zed",
+      "Amy",
+    ]);
   });
 });

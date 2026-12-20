@@ -304,7 +304,7 @@ export class ShellComponent {
       if (!item.active) {
         await this.switcher.activate(item.id);
       }
-      await this.router.navigate(["/review"]);
+      await this.router.navigate(["/inbox"]);
     } catch (error) {
       this.switchError.set(AppError.from(error));
     }

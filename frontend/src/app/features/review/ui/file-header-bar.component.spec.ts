@@ -47,4 +47,26 @@ describe("FileHeaderBarComponent controls", () => {
     expect(prevBtn?.disabled).toBe(true);
     expect(nextBtn?.disabled).toBe(true);
   });
+
+  it("shows added and removed counts right of the path with one label", () => {
+    const h = createFileHeaderBar({
+      file: { kind: ChangeKind.MODIFY, path: "src/a.ts" },
+      stats: { added: 18, removed: 7 },
+    });
+    expect(h.statsText()).toEqual(["+18", "−7"]);
+    expect(h.statsLabel()).toBe("Lines added: 18, removed: 7");
+  });
+
+  it("hides the stats until counts arrive and again when they clear", () => {
+    const h = createFileHeaderBar({
+      file: { kind: ChangeKind.MODIFY, path: "src/a.ts" },
+    });
+    expect(h.statsText()).toEqual([]);
+    h.fixture.componentRef.setInput("stats", { added: 1, removed: 0 });
+    h.fixture.detectChanges();
+    expect(h.statsText()).toEqual(["+1", "−0"]);
+    h.fixture.componentRef.setInput("stats", undefined);
+    h.fixture.detectChanges();
+    expect(h.statsText()).toEqual([]);
+  });
 });

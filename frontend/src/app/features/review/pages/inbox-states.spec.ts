@@ -39,6 +39,7 @@ function pr(id: number): PullRequest {
     reviewers: [],
     updatedAt: "2026-01-01T00:00:00Z",
     mine: id % 2 === 0,
+    awaitingMyVote: false,
     url: `https://example.test/${id}`,
   };
 }

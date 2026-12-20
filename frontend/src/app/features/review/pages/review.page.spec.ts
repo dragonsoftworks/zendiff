@@ -83,7 +83,7 @@ describe("ReviewPage", () => {
     expect(topBar.back()).toEqual({
       label: "Back to Inbox",
       shortcut: "Esc",
-      route: "/review",
+      route: "/inbox",
     });
     expect(topBar.connection()).toBe("Acme");
     expect(hints.hints()).toContain("Esc Back");
@@ -119,7 +119,7 @@ describe("ReviewPage", () => {
 
     const esc = key(document.body, { key: "Escape" });
     expect(esc.defaultPrevented).toBe(true);
-    expect(navigate).toHaveBeenCalledWith(["/review"]);
+    expect(navigate).toHaveBeenCalledWith(["/inbox"]);
   });
 });
 

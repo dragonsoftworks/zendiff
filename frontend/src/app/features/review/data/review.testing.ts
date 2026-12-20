@@ -22,6 +22,7 @@ export function pr(
     reviewers: [],
     updatedAt: new Date(now - 5 * 60_000).toISOString(),
     mine: true,
+    awaitingMyVote: false,
     url: `https://example.test/${id}`,
     ...overrides,
   };

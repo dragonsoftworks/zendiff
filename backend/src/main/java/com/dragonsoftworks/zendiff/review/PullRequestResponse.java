@@ -13,7 +13,8 @@ import java.util.List;
 /**
  * One pull request shown in the inbox; {@code updatedAt} is its last activity and {@code mine}
  * whether the current user created it; {@code myDecision} is the current user's decision as a
- * reviewer, null when they have none.
+ * reviewer, null when they have none; {@code awaitingMyVote} is true when they are a required
+ * reviewer by name and have not voted yet.
  */
 public record PullRequestResponse(
         long id,
@@ -31,4 +32,5 @@ public record PullRequestResponse(
         int commentCount,
         boolean mine,
         @Nullable ReviewDecision myDecision,
+        boolean awaitingMyVote,
         String url) {}

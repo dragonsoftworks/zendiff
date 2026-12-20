@@ -230,7 +230,7 @@ describe("ConnectionFormPage submit, reconnect and escape", () => {
       project: "Core",
       token: "secret",
     });
-    expect(s.router.navigate).toHaveBeenCalledWith(["/review"]);
+    expect(s.router.navigate).toHaveBeenCalledWith(["/inbox"]);
   });
 });
 

@@ -16,7 +16,19 @@ export const routes: Routes = [
     path: "",
     pathMatch: "full",
     canMatch: [firstRunConnectionGuard],
-    children: [{ path: "", pathMatch: "full", redirectTo: "/review" }],
+    children: [{ path: "", pathMatch: "full", redirectTo: "/inbox" }],
+  },
+  {
+    path: "review",
+    pathMatch: "full",
+    canMatch: [firstRunConnectionGuard],
+    children: [{ path: "", pathMatch: "full", redirectTo: "/inbox" }],
+  },
+  {
+    path: "inbox",
+    canMatch: [firstRunConnectionGuard],
+    loadChildren: () =>
+      import("./features/review/review.routes").then((m) => m.inboxRoutes),
   },
   {
     path: "review",

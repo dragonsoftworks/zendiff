@@ -30,6 +30,8 @@ import {
   DiffModelCache,
   detectLanguageFromPath,
 } from "./diff-editor-model-cache";
+import { countLineChanges } from "./diff-editor-line-stats";
+import type { LineStats } from "./diff-editor-line-stats";
 import { diffEditorOptions, originalSideOptions } from "./diff-editor-options";
 import { followTheme } from "./diff-editor-theme";
 import { MonacoLoader } from "./monaco-loader";
@@ -42,6 +44,7 @@ import type { DiffViewZone, DiffZoneTemplate } from "./diff-editor-view-zones";
 
 export { DiffDecorationKind, DiffMode, DiffSide };
 export type {
+  LineStats,
   DiffDecoration,
   DiffLineClick,
   DiffLineSelection,
@@ -155,6 +158,12 @@ export class DiffEditorComponent {
   protected readonly failed = signal(false);
 
   private readonly paintedState = signal(false);
+  private readonly lineStatsState = signal<
+    ({ key: string } & LineStats) | undefined
+  >(undefined);
+  /** Lines added and removed of the current model's diff; undefined until it is computed. */
+  readonly lineStats = this.lineStatsState.asReadonly();
+
   /** False from a model swap until its computed diff is painted. */
   readonly painted = this.paintedState.asReadonly();
 
@@ -326,11 +335,7 @@ export class DiffEditorComponent {
     );
     if (typeof editor.onDidUpdateDiff === "function") {
       this.listeners.push(
-        editor.onDidUpdateDiff(() => {
-          this.zoneManager?.syncZonePositions();
-          // The event also fires when a swap clears the old diff; wait for the computed one.
-          if (editor.getLineChanges() !== null) this.revealAfterPaint();
-        }),
+        editor.onDidUpdateDiff(() => this.onDiffUpdated(editor)),
       );
     }
     this.zoneManager.sync(
@@ -339,6 +344,18 @@ export class DiffEditorComponent {
       untracked(this.zoneTemplate),
     );
     this.sideDecorations.apply(untracked(this.decorations));
+  }
+
+  private onDiffUpdated(editor: Monaco.editor.IStandaloneDiffEditor): void {
+    this.zoneManager?.syncZonePositions();
+    // The event also fires when a swap clears the old diff; wait for the computed one.
+    const changes = editor.getLineChanges();
+    if (changes === null) return;
+    this.lineStatsState.set({
+      key: this.activeKey ?? "",
+      ...countLineChanges(changes),
+    });
+    this.revealAfterPaint();
   }
 
   private updateEditor(
@@ -366,6 +383,7 @@ export class DiffEditorComponent {
       this.freezeFrame();
       editor.setModel({ original: entry.original, modified: entry.modified });
       this.activeKey = key;
+      this.lineStatsState.set(undefined);
       this.sideDecorations.resetSelection();
       this.sideDecorations.clearHover();
       this.hideUntilDiff();

@@ -209,7 +209,7 @@ describe("ConnectionFormPage delete", () => {
     s.facade.list.mockResolvedValue([{ ...saved, id: "c2" }]);
     await clickDelete(s);
     expect(s.facade.remove).toHaveBeenCalledWith("c1");
-    expect(s.router.navigate).toHaveBeenCalledWith(["/review"]);
+    expect(s.router.navigate).toHaveBeenCalledWith(["/inbox"]);
   });
 
   it("goes to welcome when removing the last connection", async () => {

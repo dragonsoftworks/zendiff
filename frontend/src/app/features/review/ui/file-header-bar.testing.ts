@@ -5,8 +5,7 @@ import { FileHeaderBarComponent } from "./file-header-bar.component";
 
 export interface FileHeaderBarOptions {
   readonly file: FileChangeDisplay;
-  readonly added?: number;
-  readonly removed?: number;
+  readonly stats?: { added: number; removed: number };
   readonly viewed?: boolean;
   readonly canPrevious?: boolean;
   readonly canNext?: boolean;
@@ -22,6 +21,7 @@ export interface FileHeaderBarHarness {
   nameText(): string;
   badgeText(): string | null;
   statsText(): string[];
+  statsLabel(): string | null;
   viewedInput(): HTMLInputElement | null;
   navButtons(): HTMLButtonElement[];
 }
@@ -31,11 +31,8 @@ export function createFileHeaderBar(
 ): FileHeaderBarHarness {
   const fixture = TestBed.createComponent(FileHeaderBarComponent);
   fixture.componentRef.setInput("file", options.file);
-  if (options.added !== undefined) {
-    fixture.componentRef.setInput("added", options.added);
-  }
-  if (options.removed !== undefined) {
-    fixture.componentRef.setInput("removed", options.removed);
+  if (options.stats !== undefined) {
+    fixture.componentRef.setInput("stats", options.stats);
   }
   if (options.viewed !== undefined) {
     fixture.componentRef.setInput("viewed", options.viewed);
@@ -79,6 +76,8 @@ export function createFileHeaderBar(
       Array.from(root.querySelectorAll(".stat")).map(
         (el) => el.textContent?.trim() ?? "",
       ),
+    statsLabel: () =>
+      root.querySelector(".line-stats")?.getAttribute("aria-label") ?? null,
     viewedInput: () => root.querySelector('input[type="checkbox"]'),
     navButtons: () => Array.from(root.querySelectorAll("button.nav-btn")),
   };

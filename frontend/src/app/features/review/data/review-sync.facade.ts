@@ -45,6 +45,7 @@ export const PULL_REQUEST_SOURCE = new InjectionToken<
             reviewers: pr.reviewers,
             updatedAt: pr.updatedAt,
             mine: pr.mine,
+            awaitingMyVote: pr.awaitingMyVote,
             myDecision: pr.myDecision,
             url: safeHttpUrl(pr.url),
           })),

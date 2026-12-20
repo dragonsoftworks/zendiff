@@ -15,6 +15,7 @@ import { Reviewer } from './reviewer';
 
 export interface PullRequestResponse { 
     author: Identity;
+    awaitingMyVote: boolean;
     commentCount: number;
     createdAt: string;
     draft: boolean;

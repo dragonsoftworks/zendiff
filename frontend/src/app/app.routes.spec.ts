@@ -117,7 +117,7 @@ describe("app routes first-run onboarding", () => {
     expect(router.url).toBe("/welcome");
   });
 
-  it("redirects /welcome to /review when at least one connection exists", async () => {
+  it("redirects /welcome to /inbox when at least one connection exists", async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
@@ -128,10 +128,10 @@ describe("app routes first-run onboarding", () => {
     const harness = await RouterTestingHarness.create();
 
     await harness.navigateByUrl("/welcome");
-    expect(router.url).toBe("/review");
+    expect(router.url).toBe("/inbox");
   });
 
-  it("redirects / to /review when at least one connection exists", async () => {
+  it("redirects / to /inbox when at least one connection exists", async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
@@ -142,7 +142,7 @@ describe("app routes first-run onboarding", () => {
     const harness = await RouterTestingHarness.create();
 
     await harness.navigateByUrl("/");
-    expect(router.url).toBe("/review");
+    expect(router.url).toBe("/inbox");
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe(
       "app-inbox-page",
     );
@@ -179,5 +179,26 @@ describe("app routes review detail", () => {
 
     await harness.navigateByUrl("/review/repo-1/42");
     expect(router.url).toBe("/welcome");
+  });
+});
+
+describe("app routes legacy inbox link", () => {
+  it("redirects /review to /inbox and keeps /review/r/1 on the review page", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        fakeApi([sampleConnection]),
+      ],
+    });
+    const router = TestBed.inject(Router);
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl("/review");
+    expect(router.url).toBe("/inbox");
+    await harness.navigateByUrl("/review/r/1");
+    expect(router.url).toBe("/review/r/1");
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe(
+      "app-review-page",
+    );
   });
 });

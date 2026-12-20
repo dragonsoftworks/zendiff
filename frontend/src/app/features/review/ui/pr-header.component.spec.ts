@@ -1,6 +1,6 @@
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
 import { ReviewDecision } from "../data/review.facade";
-import { createPrHeader } from "./pr-header.testing";
+import { createPrHeader, makePrDetail } from "./pr-header.testing";
 
 describe("PrHeaderComponent actions", () => {
   it("hides review write controls when read-only and forwards decide and retry outputs", () => {
@@ -38,5 +38,48 @@ describe("PrHeaderComponent actions", () => {
     h.setInputs({ mode: DiffMode.Unified });
     expect(unifiedBtn?.getAttribute("aria-pressed")).toBe("true");
     expect(splitBtn?.getAttribute("aria-pressed")).toBe("false");
+  });
+});
+
+describe("PrHeaderComponent reviewers", () => {
+  const person = (id: string, displayName: string) => ({
+    id,
+    displayName,
+    isGroup: false,
+  });
+
+  it("describes every vote and the required flag in the aria-label, ordered", () => {
+    const h = createPrHeader({
+      pullRequest: makePrDetail({
+        reviewers: [
+          { identity: person("1", "Ann"), decision: ReviewDecision.APPROVE },
+          {
+            identity: person("2", "Bob"),
+            decision: ReviewDecision.REJECT,
+            isRequired: true,
+          },
+          {
+            identity: person("3", "Cy"),
+            decision: ReviewDecision.APPROVE_WITH_SUGGESTIONS,
+          },
+          { identity: person("4", "Di"), decision: ReviewDecision.WAIT },
+          { identity: person("5", "Ed"), decision: ReviewDecision.RESET },
+        ],
+      }),
+    });
+
+    const el = h.root.querySelector(".reviewers");
+    expect(el?.getAttribute("aria-label")).toBe(
+      "Bob rejected (required); Di is waiting for the author; Cy approved with suggestions; Ann approved; Ed has not voted",
+    );
+    expect(h.root.querySelectorAll(".reviewer")).toHaveLength(5);
+    expect(h.root.querySelector(".reviewer")?.classList).toContain("required");
+  });
+
+  it("appends nothing without reviewers", () => {
+    const h = createPrHeader();
+
+    expect(h.root.querySelector(".reviewers")).toBeNull();
+    expect(h.root.querySelectorAll(".line2 .sep")).toHaveLength(2);
   });
 });

@@ -242,7 +242,7 @@ export class ConnectionsPage {
       if (!row.active) {
         await this.switcher.activate(row.id);
       }
-      await this.router.navigate(["/review"]);
+      await this.router.navigate(["/inbox"]);
     } catch (error) {
       this.openError.set(AppError.from(error));
     }
@@ -260,7 +260,7 @@ export class ConnectionsPage {
   }
 
   protected back(): void {
-    void this.router.navigate(["/review"]);
+    void this.router.navigate(["/inbox"]);
   }
 
   /** Arrow keys move focus between the open buttons of the rows. */

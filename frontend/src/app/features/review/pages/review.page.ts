@@ -29,7 +29,7 @@ import { ErrorMessageComponent } from "../../../shared/ui/error-message.componen
 import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
 import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
 import { inOverlay } from "../../../shared/util/overlay";
-import { isViewed } from "../data/changed-files";
+import { ChangeKind, isViewed } from "../data/changed-files";
 import type { FileChange } from "../data/changed-files";
 import { FileContentKind } from "../data/file-content";
 import {
@@ -47,6 +47,7 @@ import { FileHeaderBarComponent } from "../ui/file-header-bar.component";
 import { FilePlaceholderComponent } from "../ui/file-placeholder.component";
 import { PrHeaderComponent } from "../ui/pr-header.component";
 import { PrOverviewComponent } from "../ui/pr-overview.component";
+import type { FileThreadOpenEvent } from "../ui/pr-overview.component";
 import { ReviewShortcutsDirective } from "../ui/review-shortcuts.directive";
 import { ReviewShortcutAction } from "../ui/shortcut-keymap";
 import { ThreadCardComponent } from "../ui/thread-card.component";
@@ -123,6 +124,10 @@ export class ReviewPage {
   protected readonly filesWidth = signal(DEFAULT_FILES_WIDTH);
   protected readonly mode = signal(DiffMode.Split);
   protected readonly overviewComposerOpen = signal(false);
+  /** The Overview thread row waiting for its file to paint, to scroll the thread into view. */
+  private readonly pendingReveal = signal<FileThreadOpenEvent | undefined>(
+    undefined,
+  );
   private readonly editor = viewChild(DiffEditorComponent);
   /** The last text diff shown: the editor stays mounted (hidden) on Overview and placeholders. */
   protected readonly editorView = linkedSignal<
@@ -146,6 +151,18 @@ export class ReviewPage {
       this.facade.fileSkeleton() ||
       (this.textFileSelected() && !(this.editor()?.painted() ?? false)),
   );
+  /** Lines added/removed of the open text file; none for placeholders or before its diff is computed. */
+  protected readonly fileStats = computed(() => {
+    const counts = this.editor()?.lineStats();
+    const view = this.facade.fileView();
+    if (!this.textFileSelected() || counts === undefined) return undefined;
+    if (counts.key !== view?.key) return undefined;
+    // The empty side of an added or deleted file reads as one blank line.
+    const kind = this.facade.selectedFile()?.kind;
+    if (kind === ChangeKind.ADD) return { ...counts, removed: 0 };
+    if (kind === ChangeKind.DELETE) return { ...counts, added: 0 };
+    return counts;
+  });
   protected readonly textFileSelected = computed(
     () =>
       this.facade.selected().kind !== EntryKind.Overview &&
@@ -224,6 +241,25 @@ export class ReviewPage {
       }
     });
     effect(() => {
+      const target = this.pendingReveal();
+      if (target === undefined) return;
+      const view = this.facade.fileView();
+      if (
+        this.facade.selectedFile()?.path !== target.path ||
+        view?.status !== ContentStatus.Ready ||
+        view.path !== target.path ||
+        !this.editorShown()
+      ) {
+        return;
+      }
+      const placed = this.diff().zones.some((z) => z.id === target.threadId);
+      untracked(() => {
+        if (!placed || this.editor()?.revealZone(target.threadId) === true) {
+          this.pendingReveal.set(undefined);
+        }
+      });
+    });
+    effect(() => {
       const repositoryId = this.repositoryId();
       const id = Number(this.id());
       untracked(() => {
@@ -240,12 +276,21 @@ export class ReviewPage {
     this.facade.load(this.repositoryId(), Number(this.id()));
   }
 
+  /** Opens the file of an Overview thread row; the thread is revealed once the diff is painted. */
+  protected openFileThread(target: FileThreadOpenEvent): void {
+    this.threadActions.closeCompose();
+    this.pendingReveal.set(target);
+    void this.facade.select({ kind: EntryKind.File, path: target.path });
+  }
+
   protected selectOverview(): void {
+    this.pendingReveal.set(undefined);
     this.threadActions.closeCompose();
     void this.facade.select({ kind: EntryKind.Overview });
   }
 
   protected selectFile(path: string): void {
+    this.pendingReveal.set(undefined);
     this.threadActions.closeCompose();
     void this.facade.select({ kind: EntryKind.File, path });
   }
@@ -386,7 +431,7 @@ export class ReviewPage {
       return;
     }
     event.preventDefault();
-    void this.router.navigate(["/review"]);
+    void this.router.navigate(["/inbox"]);
   }
 }
 

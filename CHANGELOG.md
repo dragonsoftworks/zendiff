@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to ZenDiff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - unreleased
+
+First release: a calm, keyboard-first desktop reviewer for Azure DevOps pull requests.
+
+### Connections
+- Connect to Azure DevOps with a server URL, project and personal access token; the token is checked before it is saved and kept only in the OS keychain.
+- Several connections; switch from the top bar, and picking one opens its inbox. Manage, edit and delete them on one page.
+
+### Inbox (`/inbox`)
+- Open pull requests of the active project with repo tag, author, branches, comments, reviewers and age.
+- Fuzzy text filter (`/`, Ctrl/⌘+K) and quick filters: All, Created by me, Requires my approval.
+- Arrows and `j`/`k` walk the list; Enter or a click opens the review.
+- Calm skeleton, empty, error and token-rejected states.
+
+### Review (`/review/<repo>/<id>`)
+- Header: title, repo, author, `target ← source`, reviewers with their votes; approve, approve with suggestions, wait for author, reject.
+- Files pane: Overview plus changed files grouped by folder, with a filter and Viewed marks that clear when a push changes the file (`v`).
+- Monaco diff, split or unified (`u`), wrapped lines, `+N −M` per file; every file is prefetched after the open one.
+- Comment threads inline in the code: new threads from a line number, replies, resolve and reopen, Markdown rendering. Drafts are saved locally.
+- Navigation: `n`/`p` next change, `]`/`[` next comment, `r` refresh, Esc back to the inbox; `?` lists every key.
+- One calm skeleton while loading and no layout shift.
+
+### App
+- Light and dark theme (default dark), stored with the other settings in local SQLite.
+- Desktop builds for Windows, macOS and Linux (Tauri 2 shell with a bundled Java runtime).

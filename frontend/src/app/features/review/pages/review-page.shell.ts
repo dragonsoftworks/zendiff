@@ -21,7 +21,7 @@ export function registerReviewShell(
   topBar.setBack({
     label: $localize`:@@review.back:Back to Inbox`,
     shortcut: "Esc",
-    route: "/review",
+    route: "/inbox",
   });
   hints.setHints(
     $localize`:@@review.hints:↑/↓ j/k File · n/p Next change · ]/[ Next comment · u Unified/Split · v Viewed · / Filter · r Refresh · Esc Back`,

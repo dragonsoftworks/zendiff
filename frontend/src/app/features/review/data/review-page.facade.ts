@@ -253,6 +253,14 @@ export class ReviewPageFacade {
   readonly prThreads = computed(() =>
     sortThreads(this.threads().filter(isPrLevel)),
   );
+  /** File-level and line threads of the whole pull request, for the Overview. */
+  readonly overviewFileThreads = computed(() =>
+    this.threads().filter((t) => !isPrLevel(t)),
+  );
+  /** Paths of the changed files in files-pane order (filter ignored). */
+  readonly filePaths = computed(() =>
+    flatten(group(this.index().files)).map((f) => f.path),
+  );
   /** File-level and line threads of the selected file, in display order. */
   readonly fileThreads = computed(() => {
     const path = this.selectedFile()?.path;

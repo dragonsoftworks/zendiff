@@ -24,6 +24,7 @@ function pr(over: Partial<PullRequest>): PullRequest {
     reviewers: [],
     updatedAt: "2026-01-01T00:00:00Z",
     mine: false,
+    awaitingMyVote: false,
     url: "https://example.test/1",
     ...over,
   };

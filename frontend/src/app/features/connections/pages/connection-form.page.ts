@@ -205,7 +205,7 @@ export class ConnectionFormPage {
     this.testing.set(true);
     try {
       await this.save();
-      await this.router.navigate(["/review"]);
+      await this.router.navigate(["/inbox"]);
     } catch (error) {
       if (error instanceof ConnectionSavedError) {
         // Saved but not activated: edit it from now on, so a retry cannot create a duplicate.
@@ -244,7 +244,7 @@ export class ConnectionFormPage {
     try {
       await this.facade.remove(connection.id);
       const rest = await this.facade.list();
-      await this.router.navigate([rest.length === 0 ? "/welcome" : "/review"]);
+      await this.router.navigate([rest.length === 0 ? "/welcome" : "/inbox"]);
     } catch (error) {
       this.bannerError.set(AppError.from(error));
     }

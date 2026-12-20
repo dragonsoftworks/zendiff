@@ -1,8 +1,8 @@
 /** Pure helpers of the review screen state (UI.md section 4, PRD FR-9..FR-12). Framework-free. */
 import { currentObjectId } from "./changed-files";
 import type { FileChange, FileGroup } from "./changed-files";
-import { PullRequestState } from "../../../api";
-import type { PullRequestDetailResponse, ReviewDecision } from "../../../api";
+import { PullRequestState, ReviewDecision } from "../../../api";
+import type { PullRequestDetailResponse, Reviewer } from "../../../api";
 import { errorText } from "../../../shared/util/error-text";
 import { WriteKind } from "./review-writes";
 import type { WriteFailure } from "./review-writes";
@@ -354,4 +354,37 @@ export function reviewFooterSummary(
     );
   }
   return parts.join(" · ");
+}
+
+/** Sort rank of a reviewer's vote: reject, wait, suggestions, approve, then no vote. */
+function voteRank(decision: ReviewDecision): number {
+  switch (decision) {
+    case ReviewDecision.REJECT:
+      return 0;
+    case ReviewDecision.WAIT:
+      return 1;
+    case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
+      return 2;
+    case ReviewDecision.APPROVE:
+      return 3;
+    case ReviewDecision.COMMENT:
+    case ReviewDecision.RESET:
+      return 4;
+    default: {
+      const exhaustive: never = decision;
+      return exhaustive;
+    }
+  }
+}
+
+/** Header order of reviewers: required first, then by vote, then by name. */
+export function orderReviewers(
+  reviewers: readonly Reviewer[],
+): readonly Reviewer[] {
+  return [...reviewers].sort(
+    (a, b) =>
+      Number(b.isRequired === true) - Number(a.isRequired === true) ||
+      voteRank(a.decision) - voteRank(b.decision) ||
+      a.identity.displayName.localeCompare(b.identity.displayName),
+  );
 }

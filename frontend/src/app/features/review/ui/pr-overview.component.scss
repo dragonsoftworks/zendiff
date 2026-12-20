@@ -96,6 +96,100 @@
   font-size: 13px;
 }
 
+.file-thread-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-thread-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 2px;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-small);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+
+  &.unavailable {
+    cursor: default;
+    color: var(--mat-sys-on-surface-variant);
+
+    &:hover {
+      background: var(--mat-sys-surface-container-low);
+    }
+  }
+
+  .file-ref {
+    display: inline-flex;
+    flex: 0 1 40%;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  // The folders give way first; the file name and line always stay whole.
+  .folder {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .name,
+  .line {
+    flex: none;
+  }
+
+  .author,
+  .status,
+  .replies,
+  .gone {
+    flex: none;
+    color: var(--mat-sys-on-surface-variant);
+    white-space: nowrap;
+  }
+
+  .excerpt {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  // A fixed author column keeps the excerpts aligned.
+  .author {
+    width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .replies {
+    min-width: 64px;
+    text-align: right;
+  }
+}
+
 .new-thread-btn svg {
   margin-right: 6px;
 }

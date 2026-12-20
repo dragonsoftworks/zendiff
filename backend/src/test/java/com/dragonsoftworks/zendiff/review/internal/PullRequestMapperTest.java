@@ -44,7 +44,8 @@ class PullRequestMapperTest {
                         5,
                         "https://x/7");
 
-        PullRequestResponse response = mapper.toResponse(summary, true, ReviewDecision.APPROVE);
+        PullRequestResponse response =
+                mapper.toResponse(summary, true, ReviewDecision.APPROVE, true);
 
         assertThat(response)
                 .isEqualTo(
@@ -64,6 +65,7 @@ class PullRequestMapperTest {
                                 5,
                                 true,
                                 ReviewDecision.APPROVE,
+                                true,
                                 "https://x/7"));
     }
 }

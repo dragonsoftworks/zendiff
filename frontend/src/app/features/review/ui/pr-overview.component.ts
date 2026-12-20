@@ -6,6 +6,7 @@ import {
   model,
   output,
 } from "@angular/core";
+import { NgTemplateOutlet } from "@angular/common";
 import { MatButtonModule } from "@angular/material/button";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
@@ -14,6 +15,7 @@ import {
   ThreadScope,
   ThreadStatus,
   filterByScope,
+  orderComments,
   scopeCounts,
   sortThreads,
 } from "../data/threads";
@@ -43,6 +45,64 @@ export interface ThreadStatusEvent {
   readonly status: ThreadStatus;
 }
 
+export interface FileThreadOpenEvent {
+  readonly path: string;
+  readonly threadId: string;
+}
+
+interface FileThreadRow {
+  readonly id: string;
+  readonly path: string;
+  readonly name: string;
+  readonly folder: string;
+  readonly line: number | undefined;
+  readonly author: string;
+  readonly excerpt: string;
+  readonly status: string;
+  readonly replies: number;
+  readonly available: boolean;
+}
+
+function statusText(status: ThreadStatus): string {
+  switch (status) {
+    case ThreadStatus.OPEN:
+      return $localize`:@@review.threads.status.open:Open`;
+    case ThreadStatus.RESOLVED:
+      return $localize`:@@review.threads.status.resolved:Resolved`;
+    case ThreadStatus.WONT_FIX:
+      return $localize`:@@review.threads.status.wontFix:Won't fix`;
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
+
+function rowOf(
+  thread: CommentThreadView,
+  available: ReadonlySet<string>,
+): FileThreadRow {
+  const path = thread.anchor.path ?? "";
+  const slash = path.lastIndexOf("/");
+  const first = orderComments(thread.comments)[0]?.comment;
+  const body = first?.body.trim() ?? "";
+  return {
+    id: thread.id,
+    path,
+    name: path.slice(slash + 1),
+    folder: slash < 0 ? "" : path.slice(0, slash + 1),
+    line:
+      thread.anchor.kind === AnchorKind.LINE
+        ? thread.anchor.startLine
+        : undefined,
+    author: first?.author.displayName ?? "",
+    excerpt: body.split("\n")[0] ?? "",
+    status: statusText(thread.status),
+    replies: Math.max(0, thread.comments.length - 1),
+    available: available.has(path),
+  };
+}
+
 /**
  * Presentational content for the Review "Overview" entry:
  * renders the PR description as sanitized markdown with mentions, PR-level comment threads
@@ -53,6 +113,7 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 @Component({
   selector: "app-pr-overview",
   imports: [
+    NgTemplateOutlet,
     TokenLinkComponent,
     CommentComposerComponent,
     IconComponent,
@@ -154,10 +215,67 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
               (retry)="retry.emit(thread.id)"
             />
           } @empty {
-            <p class="empty-note">{{ emptyThreadsText() }}</p>
+            @if (fileRows().length === 0) {
+              <p class="empty-note">{{ emptyThreadsText() }}</p>
+            }
           }
         </div>
       </section>
+
+      @if (fileThreadsSorted().length > 0 && fileRows().length > 0) {
+        <section class="section file-threads-section">
+          <h2 class="section-title" i18n="@@review.overview.fileThreads">
+            Comments on files
+          </h2>
+          <ul class="file-thread-list">
+            @for (row of fileRows(); track row.id) {
+              <li>
+                @if (row.available) {
+                  <button
+                    type="button"
+                    class="file-thread-row"
+                    (click)="openFileThread(row)"
+                  >
+                    <ng-container
+                      *ngTemplateOutlet="rowBody; context: { $implicit: row }"
+                    />
+                  </button>
+                } @else {
+                  <div class="file-thread-row unavailable">
+                    <ng-container
+                      *ngTemplateOutlet="rowBody; context: { $implicit: row }"
+                    />
+                    <span class="gone" i18n="@@review.overview.fileGone"
+                      >file not in this version</span
+                    >
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <ng-template #rowBody let-row>
+        <span class="file-ref">
+          <span class="folder">{{ row.folder }}</span
+          ><span class="name">{{ row.name }}</span>
+          @if (row.line !== undefined) {
+            <span class="line">:{{ row.line }}</span>
+          }
+        </span>
+        <span class="author">{{ row.author }}</span>
+        <span class="excerpt">{{ row.excerpt }}</span>
+        <span class="status">{{ row.status }}</span>
+        <span class="replies">
+          @if (row.replies > 0) {
+            <ng-container i18n="@@review.overview.replies">{row.replies, plural,
+              =1 {1 reply}
+              other {{{ row.replies }} replies}
+            }</ng-container>
+          }
+        </span>
+      </ng-template>
     </div>
   `,
   styleUrl: "./pr-overview.component.scss",
@@ -180,6 +298,11 @@ export class PrOverviewComponent {
   readonly newThreadTokenUrl = input<string | undefined>(undefined);
   readonly replyDrafts = input<Readonly<Record<string, string>>>({});
 
+  /** File-level and line threads of the whole pull request. */
+  readonly fileThreads = input<readonly CommentThreadView[]>([]);
+  /** Paths of the latest iteration in files-pane order; threads on other paths are not clickable. */
+  readonly filePaths = input<readonly string[]>([]);
+
   readonly scope = model<ThreadScope>(ThreadScope.Active);
   readonly composerOpen = model(false);
 
@@ -190,6 +313,12 @@ export class PrOverviewComponent {
   readonly replyDraftChange = output<ThreadDraftEvent>();
   readonly statusChange = output<ThreadStatusEvent>();
   readonly retry = output<string>();
+  /** A file thread row was chosen: open its file and reveal the thread. */
+  readonly fileThreadOpen = output<FileThreadOpenEvent>();
+
+  protected openFileThread(row: FileThreadRow): void {
+    this.fileThreadOpen.emit({ path: row.path, threadId: row.id });
+  }
 
   protected readonly hasDescription = computed(
     () => this.description().trim().length > 0,
@@ -199,10 +328,34 @@ export class PrOverviewComponent {
       this.threads().filter((t) => t.anchor.kind === AnchorKind.PULL_REQUEST),
     ),
   );
-  protected readonly counts = computed(() => scopeCounts(this.prThreads()));
+  /** Line and file threads in the files-pane order, then by line; threads of vanished files last. */
+  protected readonly fileThreadsSorted = computed(() => {
+    const order = new Map(this.filePaths().map((p, i) => [p, i]));
+    const rankOf = (t: CommentThreadView): number =>
+      order.get(t.anchor.path ?? "") ?? order.size;
+    return sortThreads(
+      this.fileThreads().filter(
+        (t) => t.anchor.kind !== AnchorKind.PULL_REQUEST,
+      ),
+    ).sort(
+      (a, b) =>
+        rankOf(a) - rankOf(b) ||
+        (a.anchor.startLine ?? 0) - (b.anchor.startLine ?? 0),
+    );
+  });
+  /** Counts cover both sections, so the filter reads the same above the PR and the file comments. */
+  protected readonly counts = computed(() =>
+    scopeCounts([...this.prThreads(), ...this.fileThreadsSorted()]),
+  );
   protected readonly visibleThreads = computed(() =>
     filterByScope(this.prThreads(), this.scope()),
   );
+  protected readonly fileRows = computed<FileThreadRow[]>(() => {
+    const available = new Set(this.filePaths());
+    return filterByScope(this.fileThreadsSorted(), this.scope()).map((t) =>
+      rowOf(t, available),
+    );
+  });
   protected readonly emptyThreadsText = computed(() => {
     if (this.prThreads().length === 0) {
       return $localize`:@@review.overview.noThreads:No pull request comments yet.`;

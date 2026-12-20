@@ -37,5 +37,5 @@ export const noConnectionGuard: CanMatchFn = async () => {
   const count = await connectionCount();
   return count === undefined || count === 0
     ? true
-    : router.createUrlTree(["/review"]);
+    : router.createUrlTree(["/inbox"]);
 };

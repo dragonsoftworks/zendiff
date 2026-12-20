@@ -6,6 +6,7 @@ import type { CommentThreadView, ThreadScope } from "../data/threads";
 import { BASE_TIME_MS, makeThread } from "../data/threads.testing";
 import { PrOverviewComponent } from "./pr-overview.component";
 import type {
+  FileThreadOpenEvent,
   ThreadDraftEvent,
   ThreadReplyEvent,
   ThreadStatusEvent,
@@ -23,6 +24,8 @@ export function makePrThread(
 export interface PrOverviewOptions {
   description?: string;
   threads?: readonly CommentThreadView[];
+  fileThreads?: readonly CommentThreadView[];
+  filePaths?: readonly string[];
   mentions?: Readonly<Record<string, string>>;
   canComment?: boolean;
   canReply?: boolean;
@@ -46,6 +49,7 @@ export interface PrOverviewHarness {
   readonly replyDrafts: ThreadDraftEvent[];
   readonly statusChanges: ThreadStatusEvent[];
   readonly retries: string[];
+  readonly fileOpens: FileThreadOpenEvent[];
   setInputs(updates: Partial<PrOverviewOptions>): void;
 }
 
@@ -59,6 +63,12 @@ function applyOverviewInputs(
   }
   if (options.threads !== undefined) {
     ref.setInput("threads", options.threads);
+  }
+  if (options.fileThreads !== undefined) {
+    ref.setInput("fileThreads", options.fileThreads);
+  }
+  if (options.filePaths !== undefined) {
+    ref.setInput("filePaths", options.filePaths);
   }
   if (options.mentions !== undefined) {
     ref.setInput("mentions", options.mentions);
@@ -122,6 +132,8 @@ export function createPrOverview(
   cmp.replyDraftChange.subscribe((v) => replyDrafts.push(v));
   cmp.statusChange.subscribe((v) => statusChanges.push(v));
   cmp.retry.subscribe((v) => retries.push(v));
+  const fileOpens: FileThreadOpenEvent[] = [];
+  cmp.fileThreadOpen.subscribe((v) => fileOpens.push(v));
   fixture.detectChanges();
 
   return {
@@ -134,6 +146,7 @@ export function createPrOverview(
     replyDrafts,
     statusChanges,
     retries,
+    fileOpens,
     setInputs(updates: Partial<PrOverviewOptions>) {
       applyOverviewInputs(fixture, updates);
       fixture.detectChanges();

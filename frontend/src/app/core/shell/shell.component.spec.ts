@@ -180,7 +180,7 @@ describe("ShellComponent connection pick", () => {
     menuItems()[0]?.click();
     await fixture.whenStable();
     expect(activate).toHaveBeenCalledWith("a");
-    expect(navigate).toHaveBeenCalledWith(["/review"]);
+    expect(navigate).toHaveBeenCalledWith(["/inbox"]);
   });
 
   it("opens the inbox without re-activating the active connection", async () => {
@@ -189,7 +189,7 @@ describe("ShellComponent connection pick", () => {
     menuItems()[1]?.click();
     await fixture.whenStable();
     expect(activate).not.toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(["/review"]);
+    expect(navigate).toHaveBeenCalledWith(["/inbox"]);
   });
 
   it("stays on the page when the switch fails", async () => {
@@ -209,7 +209,7 @@ describe("ShellComponent connection switch errors", () => {
     const activate = vi.fn(() => Promise.resolve());
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: "review", children: [] }]),
+        provideRouter([{ path: "inbox", children: [] }]),
         {
           provide: ConnectionSwitcher,
           useValue: shellSwitcherStub({
@@ -442,13 +442,13 @@ describe("ShellComponent back link slot", () => {
     topBar.setBack({
       label: "Back to Inbox",
       shortcut: "Esc",
-      route: "/review",
+      route: "/inbox",
     });
     fixture.detectChanges();
     const link = fixture.nativeElement.querySelector(
       "a.back-link",
     ) as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("/review");
+    expect(link.getAttribute("href")).toBe("/inbox");
     expect(link.textContent).toContain("Back to Inbox");
     expect(link.textContent).toContain("Esc");
 

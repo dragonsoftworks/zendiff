@@ -6,14 +6,101 @@ import {
   output,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
+import { MatTooltipModule } from "@angular/material/tooltip";
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { safeHttpUrl } from "../../../shared/util/app-error";
+import type { IconName } from "../../../shared/ui/icon/icons";
+import { orderReviewers } from "../data/review-page.model";
+import { ReviewDecision } from "../data/review.facade";
 import type {
   PullRequestDetailResponse,
-  ReviewDecision,
+  Reviewer,
 } from "../data/review.facade";
 import { DecisionButtonComponent } from "./decision-button.component";
+
+interface ReviewerChip {
+  readonly key: string;
+  readonly name: string;
+  readonly icon: IconName;
+  readonly tone: string;
+  readonly required: boolean;
+  readonly text: string;
+}
+
+function voteText(decision: ReviewDecision, name: string): string {
+  switch (decision) {
+    case ReviewDecision.APPROVE:
+      return $localize`:@@review.header.reviewers.approve:${name}:name: approved`;
+    case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
+      return $localize`:@@review.header.reviewers.approveSuggestions:${name}:name: approved with suggestions`;
+    case ReviewDecision.WAIT:
+      return $localize`:@@review.header.reviewers.wait:${name}:name: is waiting for the author`;
+    case ReviewDecision.REJECT:
+      return $localize`:@@review.header.reviewers.reject:${name}:name: rejected`;
+    case ReviewDecision.COMMENT:
+    case ReviewDecision.RESET:
+      return $localize`:@@review.header.reviewers.none:${name}:name: has not voted`;
+    default: {
+      const exhaustive: never = decision;
+      return exhaustive;
+    }
+  }
+}
+
+function voteIcon(decision: ReviewDecision): IconName {
+  switch (decision) {
+    case ReviewDecision.APPROVE:
+    case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
+      return "circle-check";
+    case ReviewDecision.WAIT:
+      return "clock";
+    case ReviewDecision.REJECT:
+      return "circle-x";
+    case ReviewDecision.COMMENT:
+    case ReviewDecision.RESET:
+      return "circle-dashed";
+    default: {
+      const exhaustive: never = decision;
+      return exhaustive;
+    }
+  }
+}
+
+function voteTone(decision: ReviewDecision): string {
+  switch (decision) {
+    case ReviewDecision.APPROVE:
+    case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
+      return "tone-success";
+    case ReviewDecision.WAIT:
+      return "tone-warning";
+    case ReviewDecision.REJECT:
+      return "tone-danger";
+    case ReviewDecision.COMMENT:
+    case ReviewDecision.RESET:
+      return "tone-neutral";
+    default: {
+      const exhaustive: never = decision;
+      return exhaustive;
+    }
+  }
+}
+
+function toChip(reviewer: Reviewer): ReviewerChip {
+  const name = reviewer.identity.displayName;
+  const required = reviewer.isRequired === true;
+  const base = voteText(reviewer.decision, name);
+  return {
+    key: reviewer.identity.id,
+    name,
+    icon: voteIcon(reviewer.decision),
+    tone: voteTone(reviewer.decision),
+    required,
+    text: required
+      ? $localize`:@@review.header.reviewers.required:${base}:vote: (required)`
+      : base,
+  };
+}
 
 interface ModeOption {
   readonly id: DiffMode;
@@ -26,7 +113,12 @@ interface ModeOption {
  */
 @Component({
   selector: "app-pr-header",
-  imports: [DecisionButtonComponent, IconComponent, MatButtonModule],
+  imports: [
+    DecisionButtonComponent,
+    IconComponent,
+    MatButtonModule,
+    MatTooltipModule,
+  ],
   template: `
     <div class="pr-header">
       <div class="info">
@@ -50,6 +142,24 @@ interface ModeOption {
           <span class="branches"
             >{{ pullRequest().target }} ← {{ pullRequest().source }}</span
           >
+          @if (reviewerChips().length > 0) {
+            <span class="sep" aria-hidden="true">·</span>
+            <span
+              class="reviewers"
+              [matTooltip]="reviewersText()"
+              [attr.aria-label]="reviewersText()"
+            >
+              @for (chip of reviewerChips(); track chip.key) {
+                <span
+                  class="reviewer"
+                  [class.required]="chip.required"
+                  [class]="chip.tone"
+                  ><svg appIcon [name]="chip.icon" [size]="12"></svg
+                  ><span class="reviewer-name">{{ chip.name }}</span></span
+                >
+              }
+            </span>
+          }
         </div>
       </div>
 
@@ -129,6 +239,14 @@ export class PrHeaderComponent {
 
   protected readonly activeDecision = computed(
     () => this.decision() ?? this.pullRequest().myDecision,
+  );
+  protected readonly reviewerChips = computed<readonly ReviewerChip[]>(() =>
+    orderReviewers(this.pullRequest().reviewers).map(toChip),
+  );
+  protected readonly reviewersText = computed(() =>
+    this.reviewerChips()
+      .map((chip) => chip.text)
+      .join("; "),
   );
   protected readonly safeUrl = computed(() =>
     safeHttpUrl(this.pullRequest().url),

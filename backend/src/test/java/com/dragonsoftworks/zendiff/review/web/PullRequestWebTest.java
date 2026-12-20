@@ -66,6 +66,7 @@ class PullRequestWebTest {
                                         4,
                                         true,
                                         ReviewDecision.APPROVE,
+                                        false,
                                         "https://dev.azure.com/acme/Web/_git/web/pullrequest/7")));
 
         assertThat(withToken(mvc.get().uri(PATH)))

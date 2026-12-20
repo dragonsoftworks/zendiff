@@ -90,6 +90,9 @@
       class="overview"
       [description]="facade.pullRequest()?.description ?? ''"
       [threads]="facade.prThreads()"
+      [fileThreads]="facade.overviewFileThreads()"
+      [filePaths]="facade.filePaths()"
+      (fileThreadOpen)="openFileThread($event)"
       [canComment]="true"
       [canReply]="true"
       [canSetStatus]="facade.canSetThreadStatus()"
@@ -115,7 +118,9 @@
       @if (facade.selectedFile(); as file) {
       <div class="diff-header">
         <app-file-header-bar
+          class="file-header-bar"
           [file]="file"
+          [stats]="fileStats()"
           [viewed]="isViewed(file, facade.viewed())"
           [canPrevious]="facade.previousFile() !== undefined"
           [canNext]="facade.nextFile() !== undefined"

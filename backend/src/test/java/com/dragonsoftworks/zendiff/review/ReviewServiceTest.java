@@ -102,6 +102,7 @@ class ReviewServiceTest {
                                 3,
                                 true,
                                 null,
+                                false,
                                 "https://dev.azure.com/acme/Web/_git/web/pullrequest/1"),
                         new PullRequestResponse(
                                 2L,
@@ -123,6 +124,7 @@ class ReviewServiceTest {
                                 3,
                                 false,
                                 null,
+                                false,
                                 "https://dev.azure.com/acme/Web/_git/web/pullrequest/2"));
     }
 
@@ -136,6 +138,44 @@ class ReviewServiceTest {
         assertThat(service.openPullRequests())
                 .extracting(PullRequestResponse::myDecision)
                 .containsExactly(ReviewDecision.APPROVE, null, null);
+    }
+
+    @Test
+    void flagsOnlyRequiredByNameReviewersWhoHaveNotVoted() {
+        PullRequestSummary base = summary(1L, "user-xyz");
+        PullRequestSummary requiredNone = reviewedBy(base, "me", false, true, ReviewDecision.RESET);
+        PullRequestSummary optional = reviewedBy(base, "me", false, false, ReviewDecision.RESET);
+        PullRequestSummary voted = reviewedBy(base, "me", false, true, ReviewDecision.APPROVE);
+        PullRequestSummary group = reviewedBy(base, "me", true, true, ReviewDecision.RESET);
+        PullRequestSummary authored =
+                reviewedBy(summary(6L, "me"), "me", false, true, ReviewDecision.RESET);
+        activeWith(user("ME"), List.of(requiredNone, optional, voted, group, authored, base));
+        assertThat(service.openPullRequests())
+                .extracting(PullRequestResponse::awaitingMyVote)
+                .containsExactly(true, false, false, false, false, false);
+    }
+
+    private static PullRequestSummary reviewedBy(
+            PullRequestSummary pr,
+            String id,
+            boolean group,
+            boolean required,
+            ReviewDecision decision) {
+        return new PullRequestSummary(
+                pr.id(),
+                pr.title(),
+                pr.draft(),
+                pr.state(),
+                pr.repositoryId(),
+                pr.repo(),
+                pr.author(),
+                List.of(new Reviewer(new Identity(id, "Me", group), required, decision)),
+                pr.source(),
+                pr.target(),
+                pr.createdAt(),
+                pr.updatedAt(),
+                pr.commentCount(),
+                pr.url());
     }
 
     private static PullRequestSummary withReviewers(PullRequestSummary pr, ReviewDecision mine) {

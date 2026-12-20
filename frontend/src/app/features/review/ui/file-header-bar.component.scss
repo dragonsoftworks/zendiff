@@ -40,6 +40,14 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+// The folders give way first; the file name always stays whole.
+.dir {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .old-path {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,6 +98,9 @@
   flex: none;
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  /* Room for "+1,234 −1,234": the slot never resizes between files. */
+  min-width: 13ch;
   gap: 6px;
   font-family: ui-monospace, monospace;
   font-size: 12px;

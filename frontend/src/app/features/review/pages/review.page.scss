@@ -56,6 +56,12 @@
   background: var(--mat-sys-surface-container-low);
 }
 
+// The bar fills the row whatever the path length, so Viewed and the arrows never move.
+.file-header-bar {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .diff-view {
   display: flex;
   flex: 1;

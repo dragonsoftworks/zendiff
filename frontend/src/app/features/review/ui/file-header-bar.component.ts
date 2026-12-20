@@ -58,36 +58,23 @@ import type { FileChangeDisplay } from "./file-display";
             >{{ kindLabel() }}</span
           >
         }
-
-        @if (hasLineStats()) {
-          <span class="line-stats">
-            @if (added(); as addCount) {
-              <span class="stat stat-add" [attr.aria-label]="addedAriaLabel()"
-                >+{{ addCount | number }}</span
-              >
-            } @else if (added() === 0) {
-              <span class="stat stat-add" [attr.aria-label]="addedAriaLabel()"
-                >+{{ 0 | number }}</span
-              >
-            }
-            @if (removed(); as removeCount) {
-              <span
-                class="stat stat-remove"
-                [attr.aria-label]="removedAriaLabel()"
-                >-{{ removeCount | number }}</span
-              >
-            } @else if (removed() === 0) {
-              <span
-                class="stat stat-remove"
-                [attr.aria-label]="removedAriaLabel()"
-                >-{{ 0 | number }}</span
-              >
-            }
-          </span>
-        }
       </div>
 
       <div class="actions">
+        <!-- The slot keeps its width while counts load, so Viewed never moves. -->
+        <span
+          class="line-stats"
+          [attr.aria-label]="stats() ? statsAriaLabel() : null"
+        >
+          @if (stats(); as counts) {
+            <span class="stat stat-add" aria-hidden="true"
+              >+{{ counts.added | number }}</span
+            >
+            <span class="stat stat-remove" aria-hidden="true"
+              >−{{ counts.removed | number }}</span
+            >
+          }
+        </span>
         <mat-checkbox
           class="viewed-toggle"
           [checked]="viewed()"
@@ -140,8 +127,8 @@ export class FileHeaderBarComponent {
   protected readonly previousLabel = $localize`:@@review.fileHeader.previous:Previous file (k)`;
 
   readonly file = input.required<FileChangeDisplay>();
-  readonly added = input<number>();
-  readonly removed = input<number>();
+  /** Lines added and removed in the open file; undefined hides the stats. */
+  readonly stats = input<{ added: number; removed: number }>();
   readonly viewed = input(false);
   readonly canPrevious = input(true);
   readonly canNext = input(true);
@@ -165,19 +152,8 @@ export class FileHeaderBarComponent {
   protected readonly kindLabel = computed(() =>
     changeKindLabel(this.file().kind),
   );
-  protected readonly hasLineStats = computed(
-    () => this.added() !== undefined || this.removed() !== undefined,
-  );
-  protected readonly addedAriaLabel = computed(() => {
-    const count = this.added() ?? 0;
-    return count === 1
-      ? $localize`:@@review.fileHeader.added.one:1 line added`
-      : $localize`:@@review.fileHeader.added:${count}:count: lines added`;
-  });
-  protected readonly removedAriaLabel = computed(() => {
-    const count = this.removed() ?? 0;
-    return count === 1
-      ? $localize`:@@review.fileHeader.removed.one:1 line removed`
-      : $localize`:@@review.fileHeader.removed:${count}:count: lines removed`;
+  protected readonly statsAriaLabel = computed(() => {
+    const counts = this.stats();
+    return $localize`:@@review.file.stats:Lines added: ${counts?.added ?? 0}:added:, removed: ${counts?.removed ?? 0}:removed:`;
   });
 }

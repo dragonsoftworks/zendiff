@@ -77,7 +77,7 @@ describe("ConnectionsPage navigation", () => {
     expect(navigate).not.toHaveBeenCalled();
 
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    expect(navigate).toHaveBeenCalledWith(["/review"]);
+    expect(navigate).toHaveBeenCalledWith(["/inbox"]);
     fixture.nativeElement.remove();
   });
 });
@@ -92,7 +92,7 @@ describe("ConnectionsPage open", () => {
     rowButtons(fixture.nativeElement)[1]?.click();
     await fixture.whenStable();
     expect(activate).toHaveBeenCalledWith("b");
-    expect(navigate).toHaveBeenCalledWith(["/review"]);
+    expect(navigate).toHaveBeenCalledWith(["/inbox"]);
     fixture.nativeElement.remove();
   });
 
@@ -105,7 +105,7 @@ describe("ConnectionsPage open", () => {
     buttons[0]?.click();
     await fixture.whenStable();
     expect(activate).not.toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(["/review"]);
+    expect(navigate).toHaveBeenCalledWith(["/inbox"]);
     fixture.nativeElement.remove();
   });
 

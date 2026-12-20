@@ -30,6 +30,7 @@ export function pr(id: number, mine: boolean, now: number): PullRequest {
     reviewers: [],
     updatedAt: new Date(now - 5 * 60_000).toISOString(),
     mine,
+    awaitingMyVote: false,
     url: `https://example.test/${id}`,
   };
 }

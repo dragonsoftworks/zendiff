@@ -68,9 +68,51 @@
 }
 
 .branches {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.reviewers {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reviewer {
+  margin-right: 10px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.reviewer:last-child {
+  margin-right: 0;
+}
+
+.reviewer.required {
+  color: var(--mat-sys-on-surface);
+}
+
+.reviewer svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.tone-success svg {
+  color: var(--app-success);
+}
+
+.tone-warning svg {
+  color: var(--app-warning);
+}
+
+.tone-danger svg {
+  color: var(--app-danger);
+}
+
+.tone-neutral svg {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .actions {

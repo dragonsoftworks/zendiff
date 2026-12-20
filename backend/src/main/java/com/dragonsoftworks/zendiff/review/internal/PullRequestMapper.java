@@ -14,7 +14,10 @@ import org.mapstruct.ReportingPolicy;
 public interface PullRequestMapper {
 
     PullRequestResponse toResponse(
-            PullRequestSummary summary, boolean mine, @Nullable ReviewDecision myDecision);
+            PullRequestSummary summary,
+            boolean mine,
+            @Nullable ReviewDecision myDecision,
+            boolean awaitingMyVote);
 
     PullRequestDetailResponse toDetail(
             PullRequestSummary summary,

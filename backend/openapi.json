@@ -1370,6 +1370,9 @@
           "author" : {
             "$ref" : "#/components/schemas/Identity"
           },
+          "awaitingMyVote" : {
+            "type" : "boolean"
+          },
           "commentCount" : {
             "type" : "integer",
             "format" : "int32"
@@ -1425,7 +1428,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "author", "commentCount", "createdAt", "draft", "id", "mine", "repo", "repositoryId", "reviewers", "source", "state", "target", "title", "updatedAt", "url" ]
+        "required" : [ "author", "awaitingMyVote", "commentCount", "createdAt", "draft", "id", "mine", "repo", "repositoryId", "reviewers", "source", "state", "target", "title", "updatedAt", "url" ]
       },
       "PullRequestReviewResponse" : {
         "type" : "object",
