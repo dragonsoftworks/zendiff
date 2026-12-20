@@ -1,3 +1,4 @@
+import { MyDecisionIcon } from "../data/my-decision";
 import { DecimalPipe } from "@angular/common";
 import {
   CdkVirtualScrollViewport,
@@ -19,8 +20,13 @@ import { MatInputModule } from "@angular/material/input";
 import { Router } from "@angular/router";
 import {
   LucideCircleAlert,
+  LucideCircleCheck,
+  LucideCircleX,
+  LucideClock,
   LucideExternalLink,
+  LucideMessageSquare,
   LucideSearch,
+  LucideUsers,
 } from "@lucide/angular";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
@@ -42,8 +48,13 @@ const ROW_HEIGHT = 44;
     ErrorMessageComponent,
     InboxShortcutsDirective,
     LucideCircleAlert,
+    LucideCircleCheck,
+    LucideCircleX,
+    LucideClock,
     LucideExternalLink,
+    LucideMessageSquare,
     LucideSearch,
+    LucideUsers,
     ScrollingModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -51,7 +62,7 @@ const ROW_HEIGHT = 44;
     MatInputModule,
   ],
   templateUrl: "./inbox.page.html",
-  styleUrl: "./inbox.page.scss",
+  styleUrls: ["./inbox.page.scss", "./inbox-skeleton.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InboxPage {
@@ -64,6 +75,7 @@ export class InboxPage {
   protected readonly viewport = viewChild(CdkVirtualScrollViewport);
 
   protected readonly rowHeight = ROW_HEIGHT;
+  protected readonly DecisionIcon = MyDecisionIcon;
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
   protected readonly text = this.facade.text;
   protected readonly quick = this.facade.quick;
@@ -77,10 +89,13 @@ export class InboxPage {
   protected readonly tokenRejected = this.facade.tokenRejected;
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6, 7, 8];
   protected readonly rejectedText = computed(() => {
+    const provider =
+      this.facade.rejectedProviderName() ||
+      $localize`:@@review.provider.generic:The provider`;
     const name = this.facade.rejectedConnection()?.name;
     return name === undefined
-      ? $localize`:@@review.rejected.unnamed:The provider rejected the token. It may have expired or been revoked.`
-      : $localize`:@@review.rejected:The provider rejected the token for ${name}:name:. It may have expired or been revoked.`;
+      ? $localize`:@@review.rejected.unnamed:${provider}:provider: rejected the token. It may have expired or been revoked.`
+      : $localize`:@@review.rejected:${provider}:provider: rejected the token for ${name}:name:. It may have expired or been revoked.`;
   });
   protected readonly bannerError = computed(() => {
     const error = this.facade.error();

@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { ConnectionSwitcher } from "./connection-switcher";
+import { shellSwitcherStub } from "./connection-switcher.testing";
 import { ShellComponent } from "./shell.component";
 
 describe("ShellComponent theme toggle", () => {
@@ -12,11 +13,7 @@ describe("ShellComponent theme toggle", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: {
-            items: () => [],
-            activeName: () => "",
-            error: () => undefined,
-          },
+          useValue: shellSwitcherStub(),
         },
       ],
     });

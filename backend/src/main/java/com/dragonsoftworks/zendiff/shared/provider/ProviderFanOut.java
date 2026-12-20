@@ -2,41 +2,65 @@ package com.dragonsoftworks.zendiff.shared.provider;
 
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.Semaphore;
 
 /**
- * Runs provider calls in parallel on virtual threads, at most {@code parallelism} at a time. {@link
- * #join()} returns when every call has finished; the first failure cancels (interrupts) the others
- * and is rethrown at once, without waiting for them to stop. One thread forks, then joins.
+ * Runs provider calls in parallel on a bounded pool of virtual threads, at most {@code parallelism}
+ * at a time (never spawning parked threads for queued items). {@link #join()} returns when every
+ * call has finished; the first failure cancels (interrupts) the others and is rethrown at once,
+ * without waiting for them to stop. One thread forks, then joins.
  */
 public final class ProviderFanOut {
 
-    private final Semaphore permits;
+    private final int parallelism;
+    private final Object lock = new Object();
+    private final Deque<Task<?>> queue = new ArrayDeque<>();
     private final BlockingQueue<Future<?>> finished = new LinkedBlockingQueue<>();
     private final List<Future<?>> forked = new ArrayList<>();
+    private int activeWorkers;
+    private int peakWorkers;
 
     public ProviderFanOut(int parallelism) {
         if (parallelism < 1) {
             throw new IllegalArgumentException("parallelism must be at least 1");
         }
-        this.permits = new Semaphore(parallelism);
+        this.parallelism = parallelism;
     }
 
     /**
      * Starts {@code call}; read its value with {@link Future#resultNow()} after {@link #join()}.
      */
     public <T> Future<T> fork(Callable<T> call) {
-        Task<T> task = new Task<>(() -> bounded(call), finished);
+        Task<T> task = new Task<>(call, finished);
         forked.add(task);
-        Thread.ofVirtual().start(task);
+        boolean spawn;
+        synchronized (lock) {
+            queue.addLast(task);
+            spawn = activeWorkers < parallelism;
+            if (spawn) {
+                activeWorkers++;
+                peakWorkers = Math.max(peakWorkers, activeWorkers);
+            }
+        }
+        if (spawn) {
+            Thread.ofVirtual().start(this::drain);
+        }
         return task;
+    }
+
+    /** Most workers alive at once; a worker that drained the queue may be replaced later. */
+    int peakWorkers() {
+        synchronized (lock) {
+            return peakWorkers;
+        }
     }
 
     /**
@@ -59,16 +83,24 @@ public final class ProviderFanOut {
         }
     }
 
-    private <T> T bounded(Callable<T> call) throws Exception {
-        permits.acquire();
-        try {
-            return call.call();
-        } finally {
-            permits.release();
+    private void drain() {
+        while (true) {
+            Task<?> next;
+            synchronized (lock) {
+                next = queue.pollFirst();
+                if (next == null) {
+                    activeWorkers--;
+                    return;
+                }
+            }
+            next.run();
         }
     }
 
     private void cancelAll() {
+        synchronized (lock) {
+            queue.clear();
+        }
         forked.forEach(f -> f.cancel(true));
     }
 

@@ -21,11 +21,15 @@ class AzureDevOpsConfig {
     }
 
     @Bean
-    AzureDevOpsClient azureDevOpsClient(AzureDevOpsApi api, JsonMapper json, Clock clock) {
+    AzureDevOpsClient azureDevOpsClient(
+            AzureDevOpsApi api,
+            JsonMapper json,
+            Clock clock,
+            AzureDevOpsPullRequestMapper pullRequestMapper) {
         AzureDevOpsHttp http = new AzureDevOpsHttp(api, clock);
         return new AzureDevOpsClient(
                 new AzureDevOpsConnectionProbe(http, json),
                 new AzureDevOpsPullRequestReader(
-                        http, json, new AzureDevOpsThreadReader(http, json)));
+                        http, json, new AzureDevOpsThreadReader(http, json), pullRequestMapper));
     }
 }

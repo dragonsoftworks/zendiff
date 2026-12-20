@@ -5,45 +5,12 @@ import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { CLOCK } from "../../../core/shell/sync-status";
 import { AppError } from "../../../shared/util/app-error";
 import type { PullRequest } from "./review.model";
+import { pr, switcherStub } from "./review.testing";
 import {
   PULL_REQUEST_SOURCE,
   ReviewSync,
   TOKEN_REJECTED,
 } from "./review-sync.facade";
-
-function pr(id: number, now: number): PullRequest {
-  return {
-    id,
-    title: `Change ${id}`,
-    draft: false,
-    repo: "web",
-    author: "Ann",
-    target: "main",
-    source: `fix/${id}`,
-    comments: 0,
-    updatedAt: new Date(now - 5 * 60_000).toISOString(),
-    mine: true,
-    url: `https://example.test/${id}`,
-  };
-}
-
-function switcherStub(
-  activeId = signal<string | undefined>("c1"),
-  revision = signal(0),
-) {
-  return {
-    activeId,
-    activeName: signal("Acme"),
-    activeConnection: signal<
-      { id: string; name: string; active: boolean } | undefined
-    >({
-      id: "c1",
-      name: "Acme",
-      active: true,
-    }),
-    revision,
-  };
-}
 
 describe("ReviewSync", () => {
   it("loads pull requests, tracks statusMessage and moves loadedAt via CLOCK", async () => {
@@ -109,7 +76,7 @@ describe("ReviewSync connection cache", () => {
             return c1Refresh;
           },
         },
-        { provide: ConnectionSwitcher, useValue: switcherStub(activeId) },
+        { provide: ConnectionSwitcher, useValue: switcherStub({ activeId }) },
       ],
     });
     const sync = TestBed.inject(ReviewSync);
@@ -187,7 +154,7 @@ describe("ReviewSync reloads and errors", () => {
         { provide: PULL_REQUEST_SOURCE, useValue: source },
         {
           provide: ConnectionSwitcher,
-          useValue: switcherStub(activeId, revision),
+          useValue: switcherStub({ activeId, revision }),
         },
       ],
     });
@@ -219,7 +186,10 @@ describe("ReviewSync reloads and errors", () => {
               ? throwError(() => new AppError(403, TOKEN_REJECTED, "rejected"))
               : of([pr(5, t)]),
         },
-        { provide: ConnectionSwitcher, useValue: switcherStub() },
+        {
+          provide: ConnectionSwitcher,
+          useValue: switcherStub({ providerName: "Azure DevOps" }),
+        },
       ],
     });
     const sync = TestBed.inject(ReviewSync);
@@ -230,6 +200,85 @@ describe("ReviewSync reloads and errors", () => {
     expect(sync.stale()).toBe(true);
     expect(sync.tokenRejected()).toBe(true);
     expect(sync.rejectedConnection()?.name).toBe("Acme");
+    expect(sync.rejectedProviderName()).toBe("Azure DevOps");
     expect(sync.list().map((r) => r.id)).toEqual([5]);
+  });
+});
+
+describe("ReviewSync connection list ordering", () => {
+  it("waits for the connection list before reloading, so rows are never cached under the old id", async () => {
+    const activeId = signal<string | undefined>("c1");
+    const revision = signal(0);
+    const loading = signal(false);
+    // The backend answers for whichever connection is active there; the stub list follows `server`.
+    let server = "c1";
+    const source = vi.fn((t: number) => of([pr(server === "c1" ? 1 : 2, t)]));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PULL_REQUEST_SOURCE, useValue: source },
+        {
+          provide: ConnectionSwitcher,
+          useValue: switcherStub({ activeId, revision, loading }),
+        },
+      ],
+    });
+    const sync = TestBed.inject(ReviewSync);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(sync.list().map((r) => r.id)).toEqual([1]);
+
+    // Switcher reload: the list is loading, activeId is still c1, the backend switched to c2.
+    server = "c2";
+    loading.set(true);
+    revision.set(1);
+    TestBed.tick();
+    expect(source).toHaveBeenCalledTimes(1);
+
+    activeId.set("c2");
+    loading.set(false);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(sync.list().map((r) => r.id)).toEqual([2]);
+
+    // Back to c1: its cached rows are the c1 rows, not c2's.
+    server = "c1";
+    activeId.set("c1");
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(sync.list().map((r) => r.id)).toEqual([1]);
+  });
+});
+
+describe("ReviewSync first construction", () => {
+  it("does not cache the first load under the old active id while the connection list settles", async () => {
+    const activeId = signal<string | undefined>("c1");
+    const loading = signal(true);
+    const c1Load = new Subject<PullRequest[]>();
+    let backBack = false;
+    const source = vi.fn((t: number) => (backBack ? c1Load : of([pr(2, t)])));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PULL_REQUEST_SOURCE, useValue: source },
+        {
+          provide: ConnectionSwitcher,
+          useValue: switcherStub({ activeId, loading }),
+        },
+      ],
+    });
+    // Built right after a create: activeId is still c1 while the backend already answers for c2.
+    const sync = TestBed.inject(ReviewSync);
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    activeId.set("c2");
+    loading.set(false);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(sync.list().map((r) => r.id)).toEqual([2]);
+
+    // Back to c1: nothing of c2 may sit in c1's cache slot.
+    backBack = true;
+    activeId.set("c1");
+    TestBed.tick();
+    TestBed.tick();
+    expect(sync.list()).toEqual([]);
+    c1Load.next([pr(1, 0)]);
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(sync.list().map((r) => r.id)).toEqual([1]);
   });
 });

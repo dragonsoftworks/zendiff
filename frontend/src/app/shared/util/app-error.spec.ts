@@ -101,3 +101,45 @@ describe("AppError.from fallbacks", () => {
     expect(valid.retryAfterSeconds).toBe(12);
   });
 });
+
+describe("AppError.from forbidden details", () => {
+  it("reads requiredScopes and validated http(s) tokenPageUrl from a 403 problem", () => {
+    const error = AppError.from(
+      new HttpErrorResponse({
+        status: 403,
+        error: {
+          code: "review.forbidden",
+          detail: "The token lacks a scope",
+          requiredScopes: ["Code (Read & Write)", " ", 42],
+          tokenPageUrl: "https://dev.azure.com/acme/_usersSettings/tokens",
+        },
+      }),
+    );
+    expect(error.requiredScopes).toEqual(["Code (Read & Write)"]);
+    expect(error.tokenPageUrl).toBe(
+      "https://dev.azure.com/acme/_usersSettings/tokens",
+    );
+  });
+
+  it("drops unsafe or invalid tokenPageUrl values", () => {
+    for (const url of ["javascript:alert(1)", "not a url", "ftp://example"]) {
+      const error = AppError.from(
+        new HttpErrorResponse({
+          status: 403,
+          error: {
+            code: "connections.forbidden",
+            detail: "Missing scope",
+            tokenPageUrl: url,
+          },
+        }),
+      );
+      expect(error.tokenPageUrl).toBeUndefined();
+    }
+    const direct = new AppError(403, "review.forbidden", "Missing", {}, 0, {
+      requiredScopes: ["repo"],
+      tokenPageUrl: "javascript:void(0)",
+    });
+    expect(direct.requiredScopes).toEqual(["repo"]);
+    expect(direct.tokenPageUrl).toBeUndefined();
+  });
+});

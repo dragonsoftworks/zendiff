@@ -34,12 +34,14 @@ class ProviderFanOutTest {
     @Test
     void neverRunsMoreThanTheParallelismAtOnce() {
         ProviderFanOut fanOut = new ProviderFanOut(2);
+        CountDownLatch twoAtOnce = new CountDownLatch(2);
         AtomicInteger running = new AtomicInteger();
         AtomicInteger peak = new AtomicInteger();
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i < 6; i++) {
             fanOut.fork(() -> {
                 peak.accumulateAndGet(running.incrementAndGet(), Math::max);
-                Thread.sleep(5);
+                twoAtOnce.countDown();
+                twoAtOnce.await();
                 running.decrementAndGet();
                 return null;
             });
@@ -47,7 +49,23 @@ class ProviderFanOutTest {
 
         fanOut.join();
 
-        assertThat(peak.get()).isBetween(1, 2);
+        assertThat(peak.get()).isEqualTo(2);
+        assertThat(fanOut.peakWorkers()).isLessThanOrEqualTo(2);
+    }
+
+    @Test
+    void neverSpawnsMoreWorkersThanParallelismForManyQueuedItems() {
+        ProviderFanOut fanOut = new ProviderFanOut(2);
+        List<Future<Integer>> results =
+                IntStream.range(0, 100).mapToObj(i -> fanOut.fork(() -> i + 1)).toList();
+
+        fanOut.join();
+
+        assertThat(fanOut.peakWorkers()).isLessThanOrEqualTo(2);
+        assertThat(results.stream().map(Future::resultNow).toList())
+                .hasSize(100)
+                .first()
+                .isEqualTo(1);
     }
 
     @Test

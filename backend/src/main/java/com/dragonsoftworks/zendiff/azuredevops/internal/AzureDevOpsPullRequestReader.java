@@ -2,9 +2,9 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ProbeResult;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ValidatedTarget;
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapping.AdoPullRequest;
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapping.AdoRepository;
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapping.PullRequestList;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapper.AdoPullRequest;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapper.AdoRepository;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapper.PullRequestList;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadReader.Activity;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 
 /**
@@ -33,17 +34,24 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 class AzureDevOpsPullRequestReader {
 
-    static final Limits LIMITS = new Limits(100, 100, 32L * 1024 * 1024, 8);
+    static final Limits LIMITS = new Limits(100, 100, 32L * 1024 * 1024, 8, 500, 64L * 1024 * 1024);
 
     private final AzureDevOpsHttp http;
     private final JsonMapper json;
     private final AzureDevOpsThreadReader threads;
+    private final AzureDevOpsPullRequestMapper mapper;
 
     /**
-     * Paging and fan-out bounds: page size, page count, total characters across all pages, and
-     * thread calls in flight at once.
+     * Paging and fan-out bounds: page size, page count, total characters across all pages, thread
+     * calls in flight at once, total thread calls, and cumulative thread response bytes.
      */
-    record Limits(int pageSize, int maxPages, long maxTotalChars, int parallelism) {}
+    record Limits(
+            int pageSize,
+            int maxPages,
+            long maxTotalChars,
+            int parallelism,
+            int maxThreadCalls,
+            long maxTotalThreadBytes) {}
 
     List<PullRequestSummary> openPullRequests(ConnectionTarget target, String secret) {
         return openPullRequests(target, secret, LIMITS);
@@ -53,13 +61,26 @@ class AzureDevOpsPullRequestReader {
             ConnectionTarget target, String secret, Limits limits) {
         ValidatedTarget valid = AzureDevOpsHttp.requireValid(target, secret);
         List<AdoPullRequest> prs = activePullRequests(valid, limits);
+        long threadCalls = prs.stream().filter(pr -> !repositoryId(pr).isEmpty()).count();
+        if (threadCalls > limits.maxThreadCalls()) {
+            throw new ProviderFailure(Outcome.UNREACHABLE, "too many pull request thread calls");
+        }
+        AtomicLong threadBytes = new AtomicLong();
         ProviderFanOut fanOut = new ProviderFanOut(limits.parallelism());
         List<Future<Activity>> activity =
-                prs.stream().map(pr -> fanOut.fork(() -> activityOf(valid, pr))).toList();
+                prs.stream()
+                        .map(pr ->
+                                fanOut.fork(() ->
+                                        activityOf(
+                                                valid,
+                                                pr,
+                                                threadBytes,
+                                                limits.maxTotalThreadBytes())))
+                        .toList();
         fanOut.join();
         return IntStream.range(0, prs.size())
                 .mapToObj(i ->
-                        AzureDevOpsPullRequestMapping.toSummary(
+                        mapper.toSummary(
                                 prs.get(i),
                                 activity.get(i).resultNow(),
                                 valid.base(),
@@ -67,12 +88,23 @@ class AzureDevOpsPullRequestReader {
                 .toList();
     }
 
-    private Activity activityOf(ValidatedTarget target, AdoPullRequest pr) {
+    private Activity activityOf(
+            ValidatedTarget target,
+            AdoPullRequest pr,
+            AtomicLong threadBytes,
+            long maxTotalThreadBytes) {
+        String repoId = repositoryId(pr);
+        return repoId.isEmpty()
+                ? Activity.NONE
+                : threads.activity(
+                        target, repoId, pr.pullRequestId(), threadBytes, maxTotalThreadBytes);
+    }
+
+    private static String repositoryId(AdoPullRequest pr) {
         return Optional.ofNullable(pr.repository())
                 .map(AdoRepository::id)
                 .filter(id -> !id.isBlank())
-                .map(id -> threads.activity(target, id, pr.pullRequestId()))
-                .orElse(Activity.NONE);
+                .orElse("");
     }
 
     /** All pages, deduplicated by id (a page shifts when a pull request opens meanwhile). */

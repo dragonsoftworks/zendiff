@@ -178,18 +178,4 @@ describe("DiffEditorComponent theme", () => {
       style.removeProperty("--mat-sys-error");
     }
   });
-
-  it("renders the load error paragraph with role alert", () => {
-    fixture = create("a", "b");
-    (
-      fixture.componentInstance as unknown as {
-        failed: { set: (v: boolean) => void };
-      }
-    ).failed.set(true);
-    fixture.detectChanges();
-    const error = fixture.nativeElement.querySelector(
-      ".diff-error",
-    ) as HTMLElement | null;
-    expect(error?.getAttribute("role")).toBe("alert");
-  });
 });

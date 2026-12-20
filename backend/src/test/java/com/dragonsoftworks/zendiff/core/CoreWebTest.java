@@ -54,6 +54,10 @@ class CoreWebTest {
         HttpResponse<String> api = get("/api", null);
         assertThat(api.statusCode()).isEqualTo(401);
         assertThat(api.body()).doesNotContain("<html");
+        HttpResponse<String> apiWithToken = get("/api", TOKEN);
+        assertThat(apiWithToken.statusCode()).isEqualTo(404);
+        assertThat(apiWithToken.body()).contains("\"code\":\"http.404\"");
+        assertThat(apiWithToken.body()).doesNotContain("<html");
     }
 
     @Test

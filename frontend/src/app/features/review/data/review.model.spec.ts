@@ -1,16 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { ageLabel, filterPullRequests, type PullRequest } from "./review.model";
+import {
+  PullRequestState,
+  ReviewDecision,
+  ageLabel,
+  filterPullRequests,
+  summarizeReviewers,
+  updatedLabel,
+  type PullRequest,
+} from "./review.model";
 
 function pr(over: Partial<PullRequest>): PullRequest {
   return {
     id: 1,
     title: "Fix login",
     draft: false,
+    state: PullRequestState.OPEN,
+    repositoryId: "r1",
     repo: "web",
     author: "Ann",
     target: "main",
     source: "fix/login",
     comments: 0,
+    reviewers: [],
     updatedAt: "2026-01-01T00:00:00Z",
     mine: false,
     url: "https://example.test/1",
@@ -82,6 +93,17 @@ describe("filterPullRequests", () => {
   });
 });
 
+describe("malformed timestamps", () => {
+  it("yield empty labels instead of throwing", () => {
+    expect(
+      ageLabel("not-a-date", Date.parse("2026-01-01T00:00:00Z"), "en"),
+    ).toBe("");
+    expect(
+      updatedLabel("not-a-date", Date.parse("2026-01-01T00:00:00Z"), "en"),
+    ).toBe("");
+  });
+});
+
 describe("ageLabel", () => {
   const start = Date.parse("2026-01-01T00:00:00Z");
   const iso = new Date(start).toISOString();
@@ -90,5 +112,64 @@ describe("ageLabel", () => {
     expect(ageLabel(iso, start + 5 * 60_000, "en")).toBe("5m");
     expect(ageLabel(iso, start + 2 * 3_600_000, "en")).toBe("2h");
     expect(ageLabel(iso, start + 3 * 86_400_000, "en")).toBe("3d");
+  });
+
+  it("formats relative updated labels for the locale", () => {
+    expect(updatedLabel(iso, start + 2 * 3_600_000, "en")).toBe(
+      "Updated 2h ago",
+    );
+  });
+});
+
+describe("summarizeReviewers", () => {
+  const who = (id: string) => ({ id, displayName: id, isGroup: false });
+
+  it("returns undefined when there are no reviewers", () => {
+    expect(summarizeReviewers([])).toBeUndefined();
+  });
+
+  it("counts approve, wait and reject decisions and required reviewers", () => {
+    expect(
+      summarizeReviewers([
+        {
+          identity: who("a"),
+          isRequired: true,
+          decision: ReviewDecision.APPROVE,
+        },
+        {
+          identity: who("b"),
+          decision: ReviewDecision.APPROVE_WITH_SUGGESTIONS,
+        },
+        { identity: who("c"), isRequired: true, decision: ReviewDecision.WAIT },
+        { identity: who("d"), decision: ReviewDecision.REJECT },
+        { identity: who("e"), decision: ReviewDecision.COMMENT },
+        { identity: who("f"), decision: ReviewDecision.RESET },
+      ]),
+    ).toEqual({
+      total: 6,
+      required: 2,
+      approved: 2,
+      waiting: 1,
+      rejected: 1,
+      label: "2 approved, 1 waiting, 1 rejected, 2 required",
+    });
+  });
+
+  it("summarizes undecided reviewers as reviewer count", () => {
+    expect(
+      summarizeReviewers([
+        { identity: who("a"), decision: ReviewDecision.RESET },
+      ])?.label,
+    ).toBe("1 reviewer");
+    expect(
+      summarizeReviewers([
+        { identity: who("a"), decision: ReviewDecision.RESET },
+        {
+          identity: who("b"),
+          isRequired: true,
+          decision: ReviewDecision.COMMENT,
+        },
+      ])?.label,
+    ).toBe("2 reviewers, 1 required");
   });
 });

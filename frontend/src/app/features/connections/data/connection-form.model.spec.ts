@@ -2,16 +2,18 @@ import { AppError } from "../../../shared/util/app-error";
 import {
   FormField,
   defaultName,
-  placeFailure,
+  formatScopes,
   tokenPageUrl,
 } from "./connection-form.model";
+import { placeFailure } from "./connection-form.failure";
 
 const err = (
   code: string,
   status = 422,
   fields = {},
   retryAfterSeconds?: number,
-) => new AppError(status, code, "msg", fields, retryAfterSeconds);
+  details?: { requiredScopes?: string[]; tokenPageUrl?: string },
+) => new AppError(status, code, "msg", fields, retryAfterSeconds, details);
 const url = "https://tfs.example.com/tfs/DefaultCollection";
 
 describe("placeFailure", () => {
@@ -22,11 +24,29 @@ describe("placeFailure", () => {
       [FormField.Token]:
         "The token was rejected. It may be mistyped, expired or revoked.",
     });
-    const scope = placeFailure(err("connections.forbidden", 403), url, "P");
+    const scope = placeFailure(err("connections.forbidden", 403), url, "P", [
+      "Repo (Read & Write)",
+    ]);
     expect(scope.fields[FormField.Token]).toBe(
-      "The token lacks Code (Read & Write).",
+      "The token lacks Repo (Read & Write).",
     );
     expect(scope.scopeLink).toBe(true);
+    const problemScope = placeFailure(
+      err("connections.forbidden", 403, {}, undefined, {
+        requiredScopes: ["Repo (Read)"],
+      }),
+      url,
+      "P",
+      ["Repo (Read & Write)"],
+    );
+    expect(problemScope.fields[FormField.Token]).toBe(
+      "The token lacks Repo (Read).",
+    );
+    const noScope = placeFailure(err("connections.forbidden", 403), url, "P");
+    expect(noScope.fields[FormField.Token]).toBe(
+      "The token lacks the required permission scope.",
+    );
+    expect(noScope.scopeLink).toBe(true);
     expect(
       placeFailure(err("connections.not-found", 404), url, " P ").fields,
     ).toEqual({ [FormField.Project]: 'No project "P" on this server.' });
@@ -88,12 +108,47 @@ describe("placeFailure banners", () => {
 });
 
 describe("form helpers", () => {
-  it("builds the token page from a valid URL only", () => {
-    expect(tokenPageUrl("https://dev.azure.com/contoso/")).toBe(
-      "https://dev.azure.com/contoso/_usersSettings/tokens",
+  it("builds the token page from the guide template and allows http/https only", () => {
+    expect(
+      tokenPageUrl("https://git.example.com/team/", "{serverUrl}/tokens/new"),
+    ).toBe("https://git.example.com/team/tokens/new");
+    expect(
+      tokenPageUrl(
+        "https://git.example.com/team",
+        "https://tokens.example.com/new",
+      ),
+    ).toBe("https://tokens.example.com/new");
+    expect(
+      tokenPageUrl(
+        "https://git.example.com/team",
+        "http://tokens.example.com/new",
+      ),
+    ).toBe("http://tokens.example.com/new");
+    expect(
+      tokenPageUrl(
+        "https://git.example.com/team",
+        "https://tokens.example.com/new?from={serverUrl}",
+      ),
+    ).toBe("https://tokens.example.com/new?from=https://git.example.com/team");
+    expect(
+      tokenPageUrl("https://git.example.com/team", "javascript:alert(1)"),
+    ).toBeUndefined();
+    expect(
+      tokenPageUrl("https://git.example.com/team", "data:text/html,hi"),
+    ).toBeUndefined();
+    expect(
+      tokenPageUrl("https://git.example.com/team", undefined),
+    ).toBeUndefined();
+    expect(tokenPageUrl("not a url", "{serverUrl}/tokens")).toBeUndefined();
+    expect(tokenPageUrl("", "{serverUrl}/tokens")).toBeUndefined();
+  });
+
+  it("formats non-blank scopes and ignores empty entries", () => {
+    expect(formatScopes([" api ", "", "  ", "read_repo"])).toBe(
+      "api, read_repo",
     );
-    expect(tokenPageUrl("not a url")).toBeUndefined();
-    expect(tokenPageUrl("")).toBeUndefined();
+    expect(formatScopes([" ", ""])).toBeUndefined();
+    expect(formatScopes(undefined)).toBeUndefined();
   });
 
   it("derives the default name from org and project", () => {

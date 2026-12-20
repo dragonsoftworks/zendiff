@@ -10,6 +10,7 @@ import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSu
 import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSupport.threadsUrl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -33,9 +34,9 @@ import java.time.Instant;
 import java.util.List;
 
 /** Recorded pull request and thread JSON mapped onto the neutral summary. */
-class AzureDevOpsPullRequestMappingTest {
+class AzureDevOpsPullRequestMapperTest {
 
-    private static final Limits LIMITS = new Limits(10, 10, Long.MAX_VALUE, 4);
+    private static final Limits LIMITS = new Limits(10, 10, Long.MAX_VALUE, 4, 100, Long.MAX_VALUE);
     private static final ConnectionTarget TARGET = new ConnectionTarget(CLOUD_URL, PROJECT);
 
     private MockRestServiceServer server;
@@ -117,6 +118,21 @@ class AzureDevOpsPullRequestMappingTest {
     }
 
     @Test
+    void pullRequestWithoutIdIsRejectedNotMappedToZero() {
+        var pr =
+                new AzureDevOpsPullRequestMapper.AdoPullRequest(
+                        null, "t", false, "active", null, null, null, null, null, Instant.EPOCH);
+        assertThatThrownBy(() ->
+                        new AzureDevOpsPullRequestMapperImpl()
+                                .toSummary(
+                                        pr,
+                                        AzureDevOpsThreadReader.Activity.NONE,
+                                        CLOUD_URL,
+                                        PROJECT))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
     void missingOptionalFieldsGetNeutralDefaultsAndNoThreadCall() {
         respond(pullRequestsUrl(10, 0), fixture("pull-requests-edge-cases.json"));
 
@@ -159,6 +175,97 @@ class AzureDevOpsPullRequestMappingTest {
         assertThat(pr.commentCount()).isZero();
     }
 
+    @Test
+    void deletedNewerThreadDoesNotAdvanceLastActivity() {
+        respond(pullRequestsUrl(10, 0), fixture("pull-requests-page-2.json"));
+        respond(
+                threadsUrl(REPO_A, 39),
+                """
+                {"value":[
+                  {"lastUpdatedDate":"2026-12-10T08:00:00Z","isDeleted":false,"comments":[{"commentType":"text","isDeleted":false}]},
+                  {"lastUpdatedDate":"2026-12-15T12:00:00Z","isDeleted":true,"comments":[{"commentType":"text","isDeleted":false}]}
+                ]}
+                """);
+
+        PullRequestSummary pr = reader.openPullRequests(TARGET, SECRET, LIMITS).getFirst();
+
+        assertThat(pr.updatedAt()).isEqualTo(Instant.parse("2026-12-10T08:00:00Z"));
+        assertThat(pr.commentCount()).isEqualTo(1);
+    }
+
+    @Test
+    void encodedServerUrlIsNotEncodedTwice() {
+        var pr =
+                new AzureDevOpsPullRequestMapper.AdoPullRequest(
+                        7L,
+                        "Title",
+                        false,
+                        "active",
+                        new AzureDevOpsPullRequestMapper.AdoRepository(REPO_A, "repo"),
+                        null,
+                        List.of(),
+                        "refs/heads/feat",
+                        "refs/heads/main",
+                        Instant.parse("2026-12-10T00:00:00Z"));
+        PullRequestSummary summary =
+                new AzureDevOpsPullRequestMapperImpl()
+                        .toSummary(
+                                pr,
+                                AzureDevOpsThreadReader.Activity.NONE,
+                                "https://srv/My%20Coll",
+                                PROJECT);
+        assertThat(summary.url())
+                .isEqualTo("https://srv/My%20Coll/Sample%20Project/_git/repo/pullrequest/7");
+    }
+
+    @Test
+    void specialCharactersInRepoNameDoNotCorruptWebUrl() {
+        var specialRepo =
+                new AzureDevOpsPullRequestMapper.AdoPullRequest(
+                        55L,
+                        "Title",
+                        false,
+                        "active",
+                        new AzureDevOpsPullRequestMapper.AdoRepository(REPO_A, "a?b#c"),
+                        null,
+                        List.of(),
+                        "refs/heads/feat",
+                        "refs/heads/main",
+                        Instant.parse("2026-12-10T00:00:00Z"));
+        PullRequestSummary encoded =
+                new AzureDevOpsPullRequestMapperImpl()
+                        .toSummary(
+                                specialRepo,
+                                AzureDevOpsThreadReader.Activity.NONE,
+                                CLOUD_URL,
+                                PROJECT);
+        assertThat(encoded.url())
+                .isEqualTo(CLOUD_URL + "/Sample%20Project/_git/a%3Fb%23c/pullrequest/55");
+
+        for (String unsafe : List.of(".", "..", "a/b", "a\\b")) {
+            var unsafePr =
+                    new AzureDevOpsPullRequestMapper.AdoPullRequest(
+                            56L,
+                            "Title",
+                            false,
+                            "active",
+                            new AzureDevOpsPullRequestMapper.AdoRepository(REPO_A, unsafe),
+                            null,
+                            List.of(),
+                            "refs/heads/feat",
+                            "refs/heads/main",
+                            Instant.parse("2026-12-10T00:00:00Z"));
+            PullRequestSummary summary =
+                    new AzureDevOpsPullRequestMapperImpl()
+                            .toSummary(
+                                    unsafePr,
+                                    AzureDevOpsThreadReader.Activity.NONE,
+                                    CLOUD_URL,
+                                    PROJECT);
+            assertThat(summary.url()).isEqualTo(CLOUD_URL + "/Sample%20Project/pullrequest/56");
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({
         "10, APPROVE",
@@ -170,12 +277,12 @@ class AzureDevOpsPullRequestMappingTest {
         ", RESET"
     })
     void votesMapToNeutralDecisions(Integer vote, ReviewDecision expected) {
-        assertThat(AzureDevOpsPullRequestMapping.decision(vote)).isEqualTo(expected);
+        assertThat(AzureDevOpsPullRequestMapper.decision(vote)).isEqualTo(expected);
     }
 
     @ParameterizedTest
     @CsvSource({"active, OPEN", "completed, MERGED", "abandoned, CLOSED", "notSet, OPEN", ", OPEN"})
     void statusesMapToNeutralStates(String status, PullRequestState expected) {
-        assertThat(AzureDevOpsPullRequestMapping.state(status)).isEqualTo(expected);
+        assertThat(AzureDevOpsPullRequestMapper.state(status)).isEqualTo(expected);
     }
 }

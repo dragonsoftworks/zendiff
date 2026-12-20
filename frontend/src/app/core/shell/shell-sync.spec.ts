@@ -2,48 +2,51 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { ConnectionSwitcher } from "./connection-switcher";
+import { shellSwitcherStub } from "./connection-switcher.testing";
 import { ShellComponent } from "./shell.component";
 import { CLOCK, SyncStatus } from "./sync-status";
 
-describe("ShellComponent sync status", () => {
-  const start = 1_000_000_000_000;
-  let now = start;
+const start = 1_000_000_000_000;
+let now = start;
 
-  function setup() {
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        {
-          provide: ConnectionSwitcher,
-          useValue: {
-            items: () => [],
-            activeName: () => "",
-            error: () => undefined,
-          },
-        },
-        { provide: CLOCK, useValue: () => now },
-      ],
-    });
-    const fixture = TestBed.createComponent(ShellComponent);
-    const loadedAt = signal<number | undefined>(start);
-    const refreshing = signal(false);
-    const refresh = vi.fn();
-    TestBed.inject(SyncStatus).setSource({ loadedAt, refreshing, refresh });
-    fixture.detectChanges();
-    return { fixture, refresh, refreshing };
-  }
-
-  function text(fixture: { nativeElement: HTMLElement }): string {
-    return (fixture.nativeElement.querySelector(".synced") as HTMLElement)
-      .textContent;
-  }
-
-  beforeEach(() => {
-    now = start;
-    vi.useFakeTimers();
+function setup() {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: ConnectionSwitcher,
+        useValue: shellSwitcherStub(),
+      },
+      { provide: CLOCK, useValue: () => now },
+    ],
   });
-  afterEach(() => vi.useRealTimers());
+  const fixture = TestBed.createComponent(ShellComponent);
+  const loadedAt = signal<number | undefined>(start);
+  const refreshing = signal(false);
+  const stale = signal(false);
+  const refresh = vi.fn();
+  TestBed.inject(SyncStatus).setSource({
+    loadedAt,
+    refreshing,
+    refresh,
+    stale,
+  });
+  fixture.detectChanges();
+  return { fixture, refresh, refreshing, stale };
+}
 
+function text(fixture: { nativeElement: HTMLElement }): string {
+  return (fixture.nativeElement.querySelector(".synced") as HTMLElement)
+    .textContent;
+}
+
+beforeEach(() => {
+  now = start;
+  vi.useFakeTimers();
+});
+afterEach(() => vi.useRealTimers());
+
+describe("ShellComponent sync status", () => {
   it("shows the age of the last load from the injected clock", () => {
     const { fixture } = setup();
     expect(text(fixture)).toBe("Synced just now");
@@ -51,6 +54,17 @@ describe("ShellComponent sync status", () => {
     vi.advanceTimersByTime(30_000);
     fixture.detectChanges();
     expect(text(fixture)).toContain("Synced 1");
+  });
+
+  it("says Last synced while the rows are stale, just now and after a minute", () => {
+    const { fixture, stale } = setup();
+    stale.set(true);
+    fixture.detectChanges();
+    expect(text(fixture)).toBe("Last synced just now");
+    now = start + 60_000;
+    vi.advanceTimersByTime(30_000);
+    fixture.detectChanges();
+    expect(text(fixture)).toMatch(/^Last synced .*1/);
   });
 
   it("calls the page's reload when the refresh button is pressed", () => {
@@ -79,11 +93,7 @@ describe("ShellComponent sync visibility", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: {
-            items: () => [],
-            activeName: () => "",
-            error: () => undefined,
-          },
+          useValue: shellSwitcherStub(),
         },
         { provide: CLOCK, useValue: () => 1_000_000_000_000 },
       ],

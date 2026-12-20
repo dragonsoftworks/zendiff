@@ -6,6 +6,15 @@
   } @if (providersError(); as error) {
   <div class="banner providers-error">
     <app-error-message [error]="error" />
+    <button
+      mat-button
+      type="button"
+      class="retry-providers"
+      i18n="@@connections.form.providers.retry"
+      (click)="retryProviders()"
+    >
+      Retry
+    </button>
   </div>
   }
 
@@ -34,14 +43,11 @@
         formControlName="serverUrl"
         autocomplete="off"
         spellcheck="false"
-        i18n-placeholder="@@connections.form.url.placeholder"
-        placeholder="https://dev.azure.com/your-org"
+        [placeholder]="urlPlaceholder()"
       />
-      <mat-hint i18n="@@connections.form.url.hint"
-        >On-premises: the collection URL, e.g.
-        https://tfs.example.com/tfs/DefaultCollection</mat-hint
-      >
-      @if (message(Field.ServerUrl); as text) {
+      @if (urlHint(); as hint) {
+      <mat-hint>{{ hint }}</mat-hint>
+      } @if (message(Field.ServerUrl); as text) {
       <mat-error>{{ text }}</mat-error>
       }
     </mat-form-field>
@@ -97,11 +103,9 @@
         <span i18n="@@connections.form.token.hint.edit"
           >Stored in the system keychain. Leave empty to keep it.</span
         >
-        } @else {
-        <span i18n="@@connections.form.token.hint.add"
-          >Needs Code (Read & Write).</span
-        >
-        @if (tokenUrl(); as url) {
+        } @else { @if (tokenScopesHint(); as scopesHint) {
+        <span>{{ scopesHint }}</span>
+        } @if (tokenUrl(); as url) {
         <a [href]="url" class="token-link" i18n="@@connections.form.token.link"
           >Create token</a
         >
@@ -109,7 +113,8 @@
       </mat-hint>
       @if (message(Field.Token); as text) {
       <mat-error
-        >{{ text }} @if (scopeLink() && tokenUrl(); as url) {
+        >{{ text }} @if (scopeLink() && (scopeErrorUrl() ?? tokenUrl()); as url)
+        {
         <a
           [href]="url"
           class="token-link"
@@ -146,7 +151,12 @@
   }
 
   <div class="actions">
-    <button mat-flat-button type="submit" class="save" [disabled]="testing()">
+    <button
+      mat-flat-button
+      type="submit"
+      class="save"
+      [disabled]="testing() || !ready()"
+    >
       @if (testing()) {
       <span i18n="@@connections.form.testing">Testing…</span>
       } @else {
@@ -170,6 +180,7 @@
     mat-button
     type="button"
     class="delete"
+    [disabled]="!ready()"
     i18n="@@connections.form.delete"
     (click)="remove()"
   >

@@ -1,10 +1,10 @@
+import { inOverlay } from "../../../shared/util/overlay";
 import type { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 import { Directive, inject, input } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { ReviewFacade } from "../data/review.facade";
 import { ShortcutSheetDialogComponent } from "./shortcut-sheet-dialog.component";
 
-const OVERLAY_SEL = "[role='menu'], [role='dialog'], .cdk-overlay-pane";
 const NAV_IGNORE_SEL =
   "mat-button-toggle-group, [role='radiogroup'], [role='tablist']";
 const ENTER_IGNORE_SEL = `button, a, [role='button'], ${NAV_IGNORE_SEL}`;
@@ -28,12 +28,11 @@ export class InboxShortcutsDirective {
     }
     const target = event.target;
     const input = this.filterInput();
-    const inOverlay =
-      target instanceof Element && target.closest(OVERLAY_SEL) !== null;
+    const overlayOpen = inOverlay(target);
     const typing = target === input || isEditable(target);
     if (event.key === "Escape") {
       if (
-        !inOverlay &&
+        !overlayOpen &&
         (target === input || (!typing && this.facade.text().trim() !== ""))
       ) {
         this.facade.setText("");
@@ -41,7 +40,7 @@ export class InboxShortcutsDirective {
       }
       return;
     }
-    if (typing || inOverlay) {
+    if (typing || overlayOpen) {
       return;
     }
     if (
@@ -49,7 +48,9 @@ export class InboxShortcutsDirective {
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey) ||
-      (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey))
+      (event.key.toLowerCase() === "k" &&
+        !event.altKey &&
+        (event.metaKey || event.ctrlKey))
     ) {
       event.preventDefault();
       input?.focus();
@@ -75,8 +76,7 @@ export class InboxShortcutsDirective {
       return true;
     }
     if (event.key === "o") {
-      this.openSelected();
-      return true;
+      return this.openSelected();
     }
     if (
       event.key === "Enter" &&

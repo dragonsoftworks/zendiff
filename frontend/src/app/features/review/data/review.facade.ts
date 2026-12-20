@@ -1,19 +1,30 @@
 import { Injectable, LOCALE_ID, computed, inject, signal } from "@angular/core";
+import { myDecisionIcon } from "./my-decision";
 import { ReviewSync } from "./review-sync.facade";
 import {
   QUICK_FILTERS,
   QuickFilter,
   ageLabel,
   filterPullRequests,
+  myDecisionLabel,
+  summarizeReviewers,
+  updatedLabel,
 } from "./review.model";
 import type { PullRequestRow } from "./review.model";
 
 export { PULL_REQUEST_SOURCE, TOKEN_REJECTED } from "./review-sync.facade";
-export { QUICK_FILTERS, QuickFilter } from "./review.model";
+export {
+  PullRequestState,
+  QUICK_FILTERS,
+  QuickFilter,
+  ReviewDecision,
+} from "./review.model";
 export type {
   PullRequest,
   PullRequestRow,
   QuickFilterDef,
+  Reviewer,
+  ReviewerSummary,
 } from "./review.model";
 
 /** Review inbox state: the open pull requests, the filters and the selection. */
@@ -36,6 +47,8 @@ export class ReviewFacade {
   readonly tokenRejected = this.sync.tokenRejected;
   /** The active connection whose token was rejected, for the Reconnect banner. */
   readonly rejectedConnection = this.sync.rejectedConnection;
+  /** Display name of the rejected connection's provider from metadata, when available. */
+  readonly rejectedProviderName = this.sync.rejectedProviderName;
   /** Active connection name, used for the empty-state scope label. */
   readonly activeConnectionName = this.sync.activeConnectionName;
   /** Rows stay on screen but the last load failed. */
@@ -88,6 +101,10 @@ export class ReviewFacade {
     return matches.map((pr) => ({
       ...pr,
       age: ageLabel(pr.updatedAt, now, this.locale),
+      updatedLabel: updatedLabel(pr.updatedAt, now, this.locale),
+      reviewerSummary: summarizeReviewers(pr.reviewers),
+      myDecisionLabel: myDecisionLabel(pr.myDecision),
+      myDecisionIcon: myDecisionIcon(pr.myDecision),
     }));
   });
   /** The chosen row; when it is not in the list (or none is chosen) the first row. */

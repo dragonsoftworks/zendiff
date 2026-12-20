@@ -36,12 +36,13 @@ class BackupBeforeMigrate implements FlywayMigrationStrategy {
     }
 
     static void backup(Flyway flyway) {
+        Path stagingDir = null;
         Path temp = null;
         try (Connection c = flyway.getConfiguration().getDataSource().getConnection();
                 PreparedStatement s = c.prepareStatement("VACUUM INTO ?")) {
-            Path target = backupPath(c.getMetaData().getURL());
-            temp = target.resolveSibling(target.getFileName() + ".tmp");
-            Files.deleteIfExists(temp);
+            Path target = backupPath(c.getMetaData().getURL()).toAbsolutePath();
+            stagingDir = createStagingDirectory(target.getParent());
+            temp = stagingDir.resolve(target.getFileName());
             s.setString(1, temp.toString());
             s.execute();
             ownerOnly(temp);
@@ -57,7 +58,19 @@ class BackupBeforeMigrate implements FlywayMigrationStrategy {
             throw new UncheckedIOException("Cannot replace the old backup", e);
         } finally {
             deleteQuietly(temp);
+            deleteQuietly(stagingDir);
         }
+    }
+
+    static Path createStagingDirectory(Path parent) throws IOException {
+        if (parent.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            return Files.createTempDirectory(
+                    parent,
+                    ".backup-",
+                    PosixFilePermissions.asFileAttribute(
+                            PosixFilePermissions.fromString("rwx------")));
+        }
+        return Files.createTempDirectory(parent, ".backup-");
     }
 
     /** The backup holds every saved connection: owner read/write only where POSIX modes exist. */

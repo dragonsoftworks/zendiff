@@ -15,7 +15,7 @@ import type { Observable } from "rxjs";
 import { ReviewService } from "../../../api";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { CLOCK } from "../../../core/shell/sync-status";
-import { AppError } from "../../../shared/util/app-error";
+import { AppError, safeHttpUrl } from "../../../shared/util/app-error";
 import type { PullRequest } from "./review.model";
 
 /** Problem code of a provider that rejected the stored token (HTTP 403). */
@@ -35,14 +35,18 @@ export const PULL_REQUEST_SOURCE = new InjectionToken<
             id: pr.id,
             title: pr.title,
             draft: pr.draft,
+            state: pr.state,
+            repositoryId: pr.repositoryId,
             repo: pr.repo,
             author: pr.author.displayName,
             target: pr.target,
             source: pr.source,
             comments: pr.commentCount,
+            reviewers: pr.reviewers,
             updatedAt: pr.updatedAt,
             mine: pr.mine,
-            url: pr.url,
+            myDecision: pr.myDecision,
+            url: safeHttpUrl(pr.url),
           })),
         ),
       );
@@ -77,7 +81,10 @@ export class ReviewSync {
     seq: 0,
     now: this.clock(),
     refreshed: false,
-    connectionId: this.switcher.activeId(),
+    // While the list settles, `activeId` may still be the old connection: do not tag the load with it.
+    connectionId: this.switcher.loading()
+      ? undefined
+      : this.switcher.activeId(),
   });
 
   private readonly resource = rxResource<LoadResult, LoadParams>({
@@ -127,6 +134,12 @@ export class ReviewSync {
   readonly rejectedConnection = computed(() =>
     this.tokenRejected() ? this.switcher.activeConnection() : undefined,
   );
+  /** Display name of the rejected connection's provider from metadata, when available. */
+  readonly rejectedProviderName = computed(() =>
+    this.tokenRejected()
+      ? this.switcher.activeProviderName() || undefined
+      : undefined,
+  );
   /** Active connection name, used for the empty-state scope label. */
   readonly activeConnectionName = computed(() => this.switcher.activeName());
   /** Rows stay on screen but the last load failed. */
@@ -159,30 +172,44 @@ export class ReviewSync {
         const value = this.resource.value();
         if (value.connectionId === this.loadRequest().connectionId) {
           this.lastGoodState.set(value);
-          const cacheKey = value.connectionId ?? this.switcher.activeId();
-          if (cacheKey !== undefined) {
-            this.cache.set(cacheKey, { ...value, connectionId: cacheKey });
+          // A load tagged with no id is cached by the switch effect once the active id is known:
+          // `activeId` here could already be a newer connection than the one the rows belong to.
+          if (value.connectionId !== undefined) {
+            this.cache.set(value.connectionId, value);
           }
         }
       }
     });
     // Reload on connection switch or when switcher.reload() fires (e.g. reconnecting the same active id).
+    // The reload waits for the connection list to settle: until then `activeId` is the old one
+    // while the backend already answers for the new one.
     let previousId: string | undefined;
     let previousRevision: number | undefined;
+    let reloadPending = false;
     effect(() => {
       const id = this.switcher.activeId();
       const revision = this.switcher.revision();
+      const settling = this.switcher.loading();
       if (previousRevision !== undefined && revision !== previousRevision) {
+        reloadPending = true;
+      }
+      previousRevision = revision;
+      if (reloadPending) {
+        if (settling) {
+          return;
+        }
+        reloadPending = false;
         previousId = id;
-        previousRevision = revision;
         untracked(() => this.reload());
         return;
       }
-      previousRevision = revision;
       if (id === undefined) {
         return;
       }
       if (previousId === undefined) {
+        if (settling) {
+          return;
+        }
         // Cache an initial load that started before activeId resolved.
         if (
           this.resource.hasValue() &&

@@ -2,8 +2,9 @@ package com.dragonsoftworks.zendiff.connections;
 
 import com.dragonsoftworks.zendiff.core.Forbidden;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
-import java.util.Map;
 
 /**
  * Provider rejected the token or its scopes during a connection check. A missing scope names the
@@ -18,10 +19,10 @@ public class ConnectionForbidden extends Forbidden {
     }
 
     public ConnectionForbidden(
-            String code, String message, List<String> requiredScopes, String tokenPageUrl) {
-        super(
-                code,
-                message,
-                Map.of(REQUIRED_SCOPES, List.copyOf(requiredScopes), TOKEN_PAGE_URL, tokenPageUrl));
+            String code,
+            String message,
+            List<String> requiredScopes,
+            @Nullable String tokenPageUrl) {
+        super(code, message, requiredScopes, tokenPageUrl);
     }
 }

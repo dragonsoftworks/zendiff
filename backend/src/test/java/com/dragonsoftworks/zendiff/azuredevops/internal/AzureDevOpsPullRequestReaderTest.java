@@ -12,8 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestReader.Limits;
@@ -27,25 +25,22 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import tools.jackson.databind.json.JsonMapper;
 
-import java.net.SocketTimeoutException;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.List;
 
-/** Paging, caps and error mapping of the pull request list and its thread fan-out. */
+/** Paging, fan-out budgets and size caps of the pull request list and its thread fan-out. */
 class AzureDevOpsPullRequestReaderTest {
 
     static final String REPO_A = "33333333-4444-5555-6666-777777777777";
     static final String REPO_B = "44444444-5555-6666-7777-888888888888";
-    private static final ConnectionTarget TARGET = new ConnectionTarget(CLOUD_URL, PROJECT);
-    private static final Limits SMALL = new Limits(2, 10, Long.MAX_VALUE, 4);
+    static final ConnectionTarget TARGET = new ConnectionTarget(CLOUD_URL, PROJECT);
+    static final Limits SMALL = new Limits(2, 10, Long.MAX_VALUE, 4, 100, Long.MAX_VALUE);
 
     private MockRestServiceServer server;
     private AzureDevOpsPullRequestReader reader;
@@ -55,7 +50,10 @@ class AzureDevOpsPullRequestReaderTest {
                 new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC());
         JsonMapper json = JsonMapper.builder().build();
         return new AzureDevOpsPullRequestReader(
-                http, json, new AzureDevOpsThreadReader(http, json));
+                http,
+                json,
+                new AzureDevOpsThreadReader(http, json),
+                new AzureDevOpsPullRequestMapperImpl());
     }
 
     @BeforeEach
@@ -66,19 +64,23 @@ class AzureDevOpsPullRequestReaderTest {
         reader = reader(builder);
     }
 
-    private void expectPage(int top, int skip, String body) {
+    static void expectPage(MockRestServiceServer server, int top, int skip, String body) {
         server.expect(requestTo(pullRequestsUrl(top, skip)))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, BASIC_AUTH))
                 .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
     }
 
-    private void expectThreads(String repo, long id, String body) {
+    static void expectThreads(MockRestServiceServer server, String repo, long id, String body) {
         server.expect(requestTo(threadsUrl(repo, id)))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, BASIC_AUTH))
                 .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
     }
 
-    private void assertFails(Limits limits, Outcome expected) {
+    static void assertFails(
+            AzureDevOpsPullRequestReader reader,
+            MockRestServiceServer server,
+            Limits limits,
+            Outcome expected) {
         assertThatThrownBy(() -> reader.openPullRequests(TARGET, SECRET, limits))
                 .isInstanceOfSatisfying(
                         ProviderFailure.class,
@@ -89,6 +91,18 @@ class AzureDevOpsPullRequestReaderTest {
                                     .doesNotContain(BASIC_AUTH);
                         });
         server.verify();
+    }
+
+    private void expectPage(int top, int skip, String body) {
+        expectPage(server, top, skip, body);
+    }
+
+    private void expectThreads(String repo, long id, String body) {
+        expectThreads(server, repo, id, body);
+    }
+
+    private void assertFails(Limits limits, Outcome expected) {
+        assertFails(reader, server, limits, expected);
     }
 
     @Test
@@ -128,141 +142,47 @@ class AzureDevOpsPullRequestReaderTest {
     void totalSizeCapStopsPagingBeforeAnyThreadCall() {
         expectPage(2, 0, fixture("pull-requests-page-1.json"));
 
-        assertFails(new Limits(2, 10, 100, 4), Outcome.UNREACHABLE);
+        assertFails(new Limits(2, 10, 100, 4, 100, Long.MAX_VALUE), Outcome.UNREACHABLE);
     }
 
     @Test
     void pageLimitIsAFailureNotATruncatedList() {
         expectPage(2, 0, fixture("pull-requests-page-1.json"));
 
-        assertFails(new Limits(2, 1, Long.MAX_VALUE, 4), Outcome.UNREACHABLE);
+        assertFails(new Limits(2, 1, Long.MAX_VALUE, 4, 100, Long.MAX_VALUE), Outcome.UNREACHABLE);
     }
 
     @Test
-    void failureOnTheSecondPageFailsTheList() {
+    void threadCallBudgetStopsBeforeCallingAnyThreadEndpoint() {
         expectPage(2, 0, fixture("pull-requests-page-1.json"));
-        server.expect(requestTo(pullRequestsUrl(2, 2)))
-                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+        expectPage(2, 2, fixture("pull-requests-empty.json"));
 
-        assertFails(SMALL, Outcome.UNREACHABLE);
+        assertFails(new Limits(2, 10, Long.MAX_VALUE, 4, 1, Long.MAX_VALUE), Outcome.UNREACHABLE);
     }
 
     @Test
-    void mapsListStatusesToOutcomes() {
-        record Case(HttpStatus status, String body, Outcome outcome) {}
-        for (Case c :
-                List.of(
-                        new Case(
-                                HttpStatus.UNAUTHORIZED,
-                                fixture("unauthorized.json"),
-                                Outcome.UNAUTHORIZED),
-                        new Case(
-                                HttpStatus.FORBIDDEN,
-                                fixture("code-probe-forbidden.json"),
-                                Outcome.MISSING_SCOPE),
-                        new Case(
-                                HttpStatus.NOT_FOUND,
-                                fixture("project-not-found.json"),
-                                Outcome.PROJECT_NOT_FOUND))) {
-            server.reset();
-            server.expect(requestTo(pullRequestsUrl(2, 0)))
-                    .andRespond(
-                            withStatus(c.status())
-                                    .contentType(MediaType.APPLICATION_JSON)
-                                    .body(c.body()));
-            assertFails(SMALL, c.outcome());
-        }
-    }
+    void cumulativeThreadByteCapFailsFanOut() {
+        String threads = fixture("threads-mixed.json");
+        expectPage(2, 0, fixture("pull-requests-page-1.json"));
+        expectPage(2, 2, fixture("pull-requests-empty.json"));
+        expectThreads(REPO_A, 42, threads);
+        expectThreads(REPO_B, 41, threads);
 
-    @Test
-    void throttledListKeepsRetryAfter() {
-        server.expect(requestTo(pullRequestsUrl(100, 0)))
-                .andRespond(
-                        withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                                .header(HttpHeaders.RETRY_AFTER, "75"));
-
-        assertThatThrownBy(() -> reader.openPullRequests(TARGET, SECRET))
-                .isInstanceOfSatisfying(
-                        ProviderFailure.class,
-                        e -> {
-                            assertThat(e.getOutcome()).isEqualTo(Outcome.THROTTLED);
-                            assertThat(e.getRetryAfter()).isEqualTo(Duration.ofSeconds(75));
-                        });
-    }
-
-    @Test
-    void timeoutIsUnreachable() {
-        server.expect(requestTo(pullRequestsUrl(2, 0)))
-                .andRespond(withException(new SocketTimeoutException("read timed out")));
-
-        assertFails(SMALL, Outcome.UNREACHABLE);
+        assertFails(
+                new Limits(2, 10, Long.MAX_VALUE, 2, 10, threads.length() + 10L),
+                Outcome.UNREACHABLE);
     }
 
     @ParameterizedTest
-    @ValueSource(
-            strings = {
-                "{bad",
-                "{\"value\":null}",
-                "{\"value\":[{\"pullRequestId\":1}]}",
-                "{\"value\":[{\"creationDate\":\"2026-12-01T00:00:00Z\"}]}"
-            })
-    void malformedOrIncompleteListIsUnreachable(String body) {
+    @ValueSource(strings = {".", "..", "a/b", "a\\b"})
+    void unsafeRepositoryIdIsRejectedBeforeCallingThreads(String repositoryId) {
+        String body =
+                """
+                {"value":[{"pullRequestId":39,"creationDate":"2026-12-01T00:00:00Z",\
+                "repository":{"id":"%s","name":"r"}}]}
+                """
+                        .formatted(repositoryId.replace("\\", "\\\\"));
         expectPage(2, 0, body);
-
-        assertFails(SMALL, Outcome.UNREACHABLE);
-    }
-
-    @Test
-    void aFailedThreadCallFailsTheList() {
-        expectPage(2, 0, fixture("pull-requests-page-1.json"));
-        expectThreads(REPO_A, 42, fixture("threads-empty.json"));
-        server.expect(requestTo(threadsUrl(REPO_B, 41)))
-                .andRespond(withStatus(HttpStatus.FORBIDDEN));
-        server.expect(requestTo(pullRequestsUrl(2, 2)))
-                .andRespond(
-                        withSuccess(
-                                fixture("pull-requests-empty.json"), MediaType.APPLICATION_JSON));
-
-        assertThatThrownBy(() -> reader.openPullRequests(TARGET, SECRET, SMALL))
-                .isInstanceOfSatisfying(
-                        ProviderFailure.class,
-                        e -> assertThat(e.getOutcome()).isEqualTo(Outcome.MISSING_SCOPE));
-    }
-
-    @Test
-    void threadsOfAPullRequestThatWentAwayCountAsNoActivity() {
-        expectPage(2, 0, fixture("pull-requests-page-2.json"));
-        server.expect(requestTo(threadsUrl(REPO_A, 39)))
-                .andRespond(withStatus(HttpStatus.NOT_FOUND));
-
-        List<PullRequestSummary> prs = reader.openPullRequests(TARGET, SECRET, SMALL);
-
-        assertThat(prs)
-                .singleElement()
-                .satisfies(pr -> {
-                    assertThat(pr.commentCount()).isZero();
-                    assertThat(pr.updatedAt()).isEqualTo(pr.createdAt());
-                });
-        server.verify();
-    }
-
-    @Test
-    void threadListOverTheBodyCapIsUnreachable() {
-        expectPage(2, 0, fixture("pull-requests-page-2.json"));
-        String huge =
-                "{\"value\":[{\"comments\":[{\"content\":\""
-                        + "a".repeat(AzureDevOpsHttp.MAX_LIST_BODY_BYTES)
-                        + "\"}]}]}";
-        expectThreads(REPO_A, 39, huge);
-
-        assertFails(SMALL, Outcome.UNREACHABLE);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"{bad", "{\"value\":null}"})
-    void malformedThreadListIsUnreachable(String body) {
-        expectPage(2, 0, fixture("pull-requests-page-2.json"));
-        expectThreads(REPO_A, 39, body);
 
         assertFails(SMALL, Outcome.UNREACHABLE);
     }

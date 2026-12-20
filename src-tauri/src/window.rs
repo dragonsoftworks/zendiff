@@ -26,13 +26,19 @@ fn opens_in_browser(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https")
 }
 
+/// Returns `true` for the app's own splash origin with no explicit port.
+fn is_own_origin(url: &Url) -> bool {
+    url.port().is_none()
+        && matches!(
+            (url.scheme(), url.host_str()),
+            ("tauri", Some("localhost")) | ("http" | "https", Some("tauri.localhost"))
+        )
+}
+
 /// Allows the splash origin and the backend origin; `http`/`https` URLs open in the browser, all other schemes are cancelled.
 fn navigation_guard(app: AppHandle, port: Arc<OnceLock<u16>>) -> impl Fn(&Url) -> bool {
     move |url| {
-        let own = matches!(
-            (url.scheme(), url.host_str()),
-            ("tauri", Some("localhost")) | ("http" | "https", Some("tauri.localhost"))
-        );
+        let own = is_own_origin(url);
         let backend = port.get().is_some_and(|p| {
             url.scheme() == "http" && url.host_str() == Some("127.0.0.1") && url.port() == Some(*p)
         });
@@ -128,6 +134,35 @@ mod tests {
         ] {
             let url = Url::parse(blocked).expect("valid URL");
             assert!(!opens_in_browser(&url), "expected {blocked} to be blocked");
+        }
+    }
+
+    #[test]
+    fn is_own_origin_rejects_explicit_ports() {
+        for allowed in [
+            "tauri://localhost/splash.html",
+            "http://tauri.localhost/",
+            "https://tauri.localhost/splash.html",
+            "http://tauri.localhost:80/",
+            "https://tauri.localhost:443/",
+        ] {
+            let url = Url::parse(allowed).expect("valid URL");
+            assert!(is_own_origin(&url), "expected {allowed} to be own origin");
+        }
+        for rejected in [
+            "tauri://localhost:1234/splash.html",
+            "http://tauri.localhost:8080/",
+            "https://tauri.localhost:8443/",
+            "http://tauri.localhost:443/",
+            "https://tauri.localhost:80/",
+            "http://127.0.0.1:8080/",
+            "http://example.com/",
+        ] {
+            let url = Url::parse(rejected).expect("valid URL");
+            assert!(
+                !is_own_origin(&url),
+                "expected {rejected} not to be own origin"
+            );
         }
     }
 

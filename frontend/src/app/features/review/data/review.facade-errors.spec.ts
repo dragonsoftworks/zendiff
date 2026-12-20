@@ -1,4 +1,4 @@
-import { ApplicationRef, signal } from "@angular/core";
+import { ApplicationRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Subject, firstValueFrom, of, throwError } from "rxjs";
 import { ReviewService } from "../../../api";
@@ -6,35 +6,13 @@ import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { AppError } from "../../../shared/util/app-error";
 import {
   PULL_REQUEST_SOURCE,
+  PullRequestState,
+  ReviewDecision,
   ReviewFacade,
   TOKEN_REJECTED,
 } from "./review.facade";
 import type { PullRequest } from "./review.facade";
-
-function pr(id: number, mine: boolean, now: number): PullRequest {
-  return {
-    id,
-    title: `Change ${id}`,
-    draft: false,
-    repo: "web",
-    author: "Ann",
-    target: "main",
-    source: `fix/${id}`,
-    comments: 0,
-    updatedAt: new Date(now - 5 * 60_000).toISOString(),
-    mine,
-    url: `https://example.test/${id}`,
-  };
-}
-
-function switcher(activeConnection: unknown = undefined) {
-  return {
-    activeId: signal("c1"),
-    activeName: signal("Acme"),
-    activeConnection: signal(activeConnection),
-    revision: signal(0),
-  };
-}
+import { pr, switcherStub } from "./review.testing";
 
 describe("ReviewFacade errors", () => {
   it("leaves rejectedConnection undefined when switcher has no active connection", async () => {
@@ -45,7 +23,10 @@ describe("ReviewFacade errors", () => {
           useValue: () =>
             throwError(() => new AppError(403, TOKEN_REJECTED, "rejected")),
         },
-        { provide: ConnectionSwitcher, useValue: switcher(undefined) },
+        {
+          provide: ConnectionSwitcher,
+          useValue: switcherStub({ activeConnection: undefined }),
+        },
       ],
     });
     const f = TestBed.inject(ReviewFacade);
@@ -69,12 +50,12 @@ describe("ReviewFacade errors", () => {
                 () => new AppError(403, TOKEN_REJECTED, "rejected"),
               );
             }
-            return calls === 2 ? pending : of([pr(5, true, now)]);
+            return calls === 2 ? pending : of([pr(5, now)]);
           },
         },
         {
           provide: ConnectionSwitcher,
-          useValue: switcher({ id: "c1", name: "Acme", active: true }),
+          useValue: switcherStub({ providerName: "Azure DevOps" }),
         },
       ],
     });
@@ -82,14 +63,16 @@ describe("ReviewFacade errors", () => {
     await TestBed.inject(ApplicationRef).whenStable();
     expect(f.error()?.code).toBe(TOKEN_REJECTED);
     expect(f.rejectedConnection()?.name).toBe("Acme");
+    expect(f.rejectedProviderName()).toBe("Azure DevOps");
 
     f.reload();
     TestBed.tick();
     expect(f.error()).toBeUndefined();
     expect(f.rejectedConnection()).toBeUndefined();
+    expect(f.rejectedProviderName()).toBeUndefined();
     expect(f.initialLoading()).toBe(true);
 
-    pending.next([pr(5, true, 0)]);
+    pending.next([pr(5, 0)]);
     await TestBed.inject(ApplicationRef).whenStable();
     expect(f.rows().map((r) => r.id)).toEqual([5]);
   });
@@ -105,9 +88,9 @@ describe("ReviewFacade stale refresh", () => {
           useValue: (now: number) =>
             fail
               ? throwError(() => new AppError(502, "review.unavailable", "x"))
-              : of([pr(5, true, now)]),
+              : of([pr(5, now)]),
         },
-        { provide: ConnectionSwitcher, useValue: switcher() },
+        { provide: ConnectionSwitcher, useValue: switcherStub() },
       ],
     });
     const f = TestBed.inject(ReviewFacade);
@@ -135,11 +118,20 @@ describe("ReviewFacade defaults", () => {
                   id: 7,
                   title: "Default map",
                   draft: false,
+                  state: PullRequestState.OPEN,
+                  repositoryId: "repo-7",
                   repo: "api",
                   author: ann,
                   target: "main",
                   source: "feat/map",
                   commentCount: 3,
+                  reviewers: [
+                    {
+                      identity: ann,
+                      isRequired: true,
+                      decision: ReviewDecision.APPROVE,
+                    },
+                  ],
                   createdAt,
                   updatedAt: createdAt,
                   mine: true,
@@ -155,18 +147,80 @@ describe("ReviewFacade defaults", () => {
     expect(items).toEqual([
       expect.objectContaining({
         id: 7,
+        state: PullRequestState.OPEN,
+        repositoryId: "repo-7",
         author: "Ann",
         comments: 3,
+        reviewers: [
+          {
+            identity: ann,
+            isRequired: true,
+            decision: ReviewDecision.APPROVE,
+          },
+        ],
         updatedAt: createdAt,
       }),
     ]);
   });
+});
 
+describe("default PULL_REQUEST_SOURCE url and decision", () => {
+  function listWith(url: string, myDecision?: ReviewDecision) {
+    const ann = { id: "a1", displayName: "Ann", isGroup: false };
+    const at = "2026-01-01T00:00:00Z";
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: ReviewService,
+          useValue: {
+            reviewList: () =>
+              of([
+                {
+                  id: 1,
+                  title: "t",
+                  draft: false,
+                  state: PullRequestState.OPEN,
+                  repositoryId: "r",
+                  repo: "api",
+                  author: ann,
+                  target: "main",
+                  source: "s",
+                  commentCount: 0,
+                  reviewers: [],
+                  createdAt: at,
+                  updatedAt: at,
+                  mine: false,
+                  myDecision,
+                  url,
+                },
+              ]),
+          },
+        },
+      ],
+    });
+    return firstValueFrom(TestBed.inject(PULL_REQUEST_SOURCE)(0));
+  }
+
+  it("drops a provider url that is not http(s)", async () => {
+    expect((await listWith("javascript:alert(1)"))[0]?.url).toBeUndefined();
+  });
+
+  it("keeps an https url and the current user's decision", async () => {
+    const [item] = await listWith(
+      "https://example.test/1",
+      ReviewDecision.WAIT,
+    );
+    expect(item?.url).toBe("https://example.test/1");
+    expect(item?.myDecision).toBe(ReviewDecision.WAIT);
+  });
+});
+
+describe("ReviewFacade empty move", () => {
   it("handles move() on an empty list", async () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: PULL_REQUEST_SOURCE, useValue: () => of([]) },
-        { provide: ConnectionSwitcher, useValue: switcher() },
+        { provide: ConnectionSwitcher, useValue: switcherStub() },
       ],
     });
     const f = TestBed.inject(ReviewFacade);

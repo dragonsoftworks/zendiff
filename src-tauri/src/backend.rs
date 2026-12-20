@@ -19,6 +19,7 @@ const READY_PREFIX: &str = "APP_READY port=";
 const READY_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 const STDERR_TAIL_LIMIT: usize = 2048;
+const STDOUT_LINE_LIMIT: usize = 4096;
 const STDERR_WAIT_TIMEOUT: Duration = Duration::from_millis(200);
 
 /// The running backend; stdin is its lifeline, dropping it asks Spring to stop.
@@ -154,6 +155,15 @@ fn attach_backend(
     Ok((rx, stderr_buf))
 }
 
+fn navigate_ready<E: std::fmt::Display>(
+    port: u16,
+    navigate: impl FnOnce(Url) -> Result<(), E>,
+) -> Result<(), String> {
+    let url = Url::parse(&format!("http://127.0.0.1:{port}/"))
+        .map_err(|_| "the backend reported an invalid port".to_string())?;
+    navigate(url).map_err(|error| format!("the app window could not load the backend ({error})"))
+}
+
 fn watch(
     app: &AppHandle,
     window: &WebviewWindow,
@@ -165,10 +175,9 @@ fn watch(
     match rx.recv_timeout(READY_TIMEOUT) {
         Ok(Startup::Ready(p)) => {
             let _ = port.set(p);
-            if let Ok(url) = Url::parse(&format!("http://127.0.0.1:{p}/")) {
-                let _ = window.navigate(url);
-            } else {
-                window::fail(app, log_dir, "the backend reported an invalid port", "");
+            if let Err(reason) = navigate_ready(p, |url| window.navigate(url)) {
+                stop(app);
+                window::fail(app, log_dir, &reason, "");
                 return;
             }
         }
@@ -294,23 +303,75 @@ fn parse_ready_port(line: &str) -> Option<u16> {
         .filter(|&port| port > 0)
 }
 
+enum LineRead {
+    Eof,
+    Line,
+    Truncated,
+}
+
+/// Reads at most `limit` bytes up to the next `\n`; longer lines are discarded through `\n`.
+fn read_bounded_line(
+    reader: &mut impl BufRead,
+    buf: &mut Vec<u8>,
+    limit: usize,
+) -> std::io::Result<LineRead> {
+    buf.clear();
+    let mut truncated = false;
+    loop {
+        let available = match reader.fill_buf() {
+            Ok(bytes) => bytes,
+            Err(err) if err.kind() == ErrorKind::Interrupted => continue,
+            Err(err) => return Err(err),
+        };
+        if available.is_empty() {
+            return Ok(if truncated {
+                LineRead::Truncated
+            } else if buf.is_empty() {
+                LineRead::Eof
+            } else {
+                LineRead::Line
+            });
+        }
+        let newline = available.iter().position(|&b| b == b'\n');
+        let slice = match newline {
+            Some(idx) => &available[..=idx],
+            None => available,
+        };
+        if !truncated {
+            if buf.len() + slice.len() <= limit {
+                buf.extend_from_slice(slice);
+            } else {
+                buf.clear();
+                truncated = true;
+            }
+        }
+        let consumed = slice.len();
+        reader.consume(consumed);
+        if newline.is_some() {
+            return Ok(if truncated {
+                LineRead::Truncated
+            } else {
+                LineRead::Line
+            });
+        }
+    }
+}
+
 /// Reads stdout to the end (an undrained pipe blocks the JVM) and reports the ready line.
 fn drain_stdout(stdout: impl Read + Send + 'static, tx: Sender<Startup>) {
     thread::spawn(move || {
         let mut reader = BufReader::new(stdout);
         let mut buf = Vec::new();
         loop {
-            buf.clear();
-            match reader.read_until(b'\n', &mut buf) {
-                Ok(0) => break,
-                Ok(_) => {
+            match read_bounded_line(&mut reader, &mut buf, STDOUT_LINE_LIMIT) {
+                Ok(LineRead::Truncated) => {}
+                Ok(LineRead::Line) => {
                     let line = decode_stdout_line(&buf);
                     if let Some(port) = parse_ready_port(&line) {
                         let _ = tx.send(Startup::Ready(port));
                     }
                 }
-                Err(err) if err.kind() == ErrorKind::Interrupted => {}
-                Err(_) => break,
+                Ok(LineRead::Eof) | Err(_) => break,
             }
         }
         let _ = tx.send(Startup::Exited);
@@ -389,6 +450,49 @@ mod tests {
     }
 
     #[test]
+    fn drain_stdout_discards_oversized_lines_and_keeps_reading() {
+        let (tx, rx) = mpsc::channel();
+        let mut data = vec![b'x'; STDOUT_LINE_LIMIT + 1024];
+        data.push(b'\n');
+        data.extend_from_slice(b"APP_READY port=4321\n");
+        drain_stdout(std::io::Cursor::new(data), tx);
+        assert!(matches!(
+            rx.recv_timeout(Duration::from_secs(2)),
+            Ok(Startup::Ready(4321))
+        ));
+        assert!(matches!(
+            rx.recv_timeout(Duration::from_secs(2)),
+            Ok(Startup::Exited)
+        ));
+    }
+
+    #[test]
+    fn read_bounded_line_enforces_limit_without_growing_buffer() {
+        let mut buf = Vec::new();
+        let mut oversized = vec![b'a'; 32];
+        oversized.extend_from_slice(b"\nshort\n");
+        let mut reader = BufReader::with_capacity(5, std::io::Cursor::new(oversized));
+
+        assert!(matches!(
+            read_bounded_line(&mut reader, &mut buf, 16),
+            Ok(LineRead::Truncated)
+        ));
+        assert!(buf.is_empty());
+        assert!(buf.capacity() <= 16);
+
+        assert!(matches!(
+            read_bounded_line(&mut reader, &mut buf, 16),
+            Ok(LineRead::Line)
+        ));
+        assert_eq!(buf, b"short\n");
+
+        assert!(matches!(
+            read_bounded_line(&mut reader, &mut buf, 16),
+            Ok(LineRead::Eof)
+        ));
+    }
+
+    #[test]
     fn drain_stdout_survives_invalid_utf8_before_ready_line() {
         let (tx, rx) = mpsc::channel();
         let data = b"noise \xff\xfe line\nAPP_READY port=0\nAPP_READY port=4321\r\n";
@@ -401,6 +505,23 @@ mod tests {
             rx.recv_timeout(Duration::from_secs(2)),
             Ok(Startup::Exited)
         ));
+    }
+
+    #[test]
+    fn navigate_ready_navigates_to_loopback_port_and_reports_errors() {
+        let mut seen = None;
+        let ok = navigate_ready(4321, |url| {
+            seen = Some(url.to_string());
+            Ok::<(), &str>(())
+        });
+        assert_eq!(ok, Ok(()));
+        assert_eq!(seen.as_deref(), Some("http://127.0.0.1:4321/"));
+
+        let err = navigate_ready(4321, |_| Err("webview closed"));
+        assert_eq!(
+            err,
+            Err("the app window could not load the backend (webview closed)".to_string())
+        );
     }
 
     #[test]

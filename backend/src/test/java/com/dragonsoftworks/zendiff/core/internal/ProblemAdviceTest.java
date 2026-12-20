@@ -10,28 +10,26 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.data.core.PropertyReferenceException;
-import org.springframework.data.core.TypeInformation;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.time.Duration;
 import java.util.List;
 
-/** The advice alone (spring.md section 3): every error leaves with a {@code code}. */
+/** The advice alone (spring.md section 3): app exceptions and {@code Retry-After} handling. */
 class ProblemAdviceTest {
 
-    private final MockMvcTester mvc =
-            MockMvcTester.of(
-                    List.of(new Thrower()),
-                    b -> b.setControllerAdvice(new ProblemAdvice()).build());
+    static MockMvcTester mvc() {
+        return MockMvcTester.of(
+                List.of(new Thrower()), b -> b.setControllerAdvice(new ProblemAdvice()).build());
+    }
+
+    private final MockMvcTester mvc = mvc();
 
     @Test
     void unknownApiPathIs404WithHttpCode() {
@@ -55,6 +53,11 @@ class ProblemAdviceTest {
     @Test
     void negativeRetryAfterIsClampedToZero() {
         assertThat(mvc.get().uri("/throttled-negative")).hasHeader("Retry-After", "0");
+    }
+
+    @Test
+    void subSecondRetryAfterRoundsUpToOneSecond() {
+        assertThat(mvc.get().uri("/throttled-subsecond")).hasHeader("Retry-After", "1");
     }
 
     @Test
@@ -88,73 +91,6 @@ class ProblemAdviceTest {
     }
 
     @Test
-    void blankFieldGetsKebabValidationCode() {
-        var body =
-                assertThat(
-                                mvc.post()
-                                        .uri("/validated")
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content("{\"name\":\"\"}"))
-                        .hasStatus(HttpStatus.BAD_REQUEST)
-                        .bodyJson();
-        body.extractingPath("$.code").isEqualTo("validation");
-        body.extractingPath("$.errors[0].field").isEqualTo("name");
-        body.extractingPath("$.errors[0].code").isEqualTo("validation.not-blank");
-    }
-
-    @Test
-    void malformedJsonIs400WithHttpCode() {
-        assertThat(
-                        mvc.post()
-                                .uri("/validated")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{not json"))
-                .hasStatus(HttpStatus.BAD_REQUEST)
-                .bodyJson()
-                .extractingPath("$.code")
-                .isEqualTo("http.400");
-    }
-
-    @Test
-    void wrongMethodIs405WithHttpCode() {
-        assertThat(mvc.post().uri("/boom"))
-                .hasStatus(HttpStatus.METHOD_NOT_ALLOWED)
-                .bodyJson()
-                .extractingPath("$.code")
-                .isEqualTo("http.405");
-    }
-
-    @Test
-    void wrongMediaTypeIs415WithHttpCode() {
-        assertThat(
-                        mvc.post()
-                                .uri("/validated")
-                                .contentType(MediaType.TEXT_PLAIN)
-                                .content("{\"name\":\"x\"}"))
-                .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
-                .bodyJson()
-                .extractingPath("$.code")
-                .isEqualTo("http.415");
-    }
-
-    @Test
-    void uploadTooLargeIs413WithCode() {
-        assertThat(mvc.get().uri("/too-large"))
-                .hasStatus(HttpStatus.CONTENT_TOO_LARGE)
-                .bodyJson()
-                .extractingPath("$.code")
-                .isEqualTo("upload.too-large");
-    }
-
-    @Test
-    void badSortIs400WithFixedDetailThatLeaksNoPropertyName() {
-        var body =
-                assertThat(mvc.get().uri("/bad-sort")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson();
-        body.extractingPath("$.code").isEqualTo("paging.bad-sort");
-        body.extractingPath("$.detail").isEqualTo("Invalid sort field");
-    }
-
-    @Test
     void unexpectedExceptionIs500WithCodeAndNoLeak() {
         var response =
                 assertThat(mvc.get().uri("/boom")).hasStatus(HttpStatus.INTERNAL_SERVER_ERROR);
@@ -174,12 +110,17 @@ class ProblemAdviceTest {
 
         @GetMapping("/throttled-negative")
         void throttledNegative() {
-            throw new NegativeThrottled();
+            throw new DemoThrottled(Duration.ofSeconds(-5));
+        }
+
+        @GetMapping("/throttled-subsecond")
+        void throttledSubSecond() {
+            throw new DemoThrottled(Duration.ofMillis(100));
         }
 
         @GetMapping("/field-error")
         void fieldError() {
-            throw new FieldError();
+            throw new FieldInvalid();
         }
 
         @GetMapping("/boom")
@@ -194,31 +135,20 @@ class ProblemAdviceTest {
 
         @GetMapping("/throttled")
         void throttled() {
-            throw new DemoThrottled();
+            throw new DemoThrottled(Duration.ofSeconds(30));
         }
 
         @GetMapping("/unavailable")
         void unavailable() {
             throw new DemoUnavailable();
         }
-
-        @GetMapping("/too-large")
-        void tooLarge() {
-            throw new MaxUploadSizeExceededException(1024);
-        }
-
-        @GetMapping("/bad-sort")
-        void badSort() {
-            throw new PropertyReferenceException(
-                    "nope", TypeInformation.of(Named.class), List.of());
-        }
     }
 
     static class DemoThrottled extends Throttled {
         private static final long serialVersionUID = 1L;
 
-        DemoThrottled() {
-            super("demo.throttled", "Slow down", Duration.ofSeconds(30));
+        DemoThrottled(Duration retryAfter) {
+            super("demo.throttled", "Slow down", retryAfter);
         }
     }
 
@@ -230,19 +160,11 @@ class ProblemAdviceTest {
         }
     }
 
-    static class FieldError extends Invalid {
+    static class FieldInvalid extends Invalid {
         private static final long serialVersionUID = 1L;
 
-        FieldError() {
+        FieldInvalid() {
             super("demo.field", "Bad token", "token");
-        }
-    }
-
-    static class NegativeThrottled extends Throttled {
-        private static final long serialVersionUID = 1L;
-
-        NegativeThrottled() {
-            super("demo.throttled", "Slow down", Duration.ofSeconds(-5));
         }
     }
 }

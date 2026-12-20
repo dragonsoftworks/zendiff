@@ -208,12 +208,4 @@ html.light {
       selected-state-text-color: var(--mat-sys-on-surface),
     )
   );
-
-  .mat-button-toggle-checked {
-    box-shadow: inset 0 0 0 1px var(--mat-sys-outline);
-  }
-}
-
-.mat-button-toggle-group {
-  border-color: var(--mat-sys-outline-variant);
 }

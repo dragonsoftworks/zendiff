@@ -101,6 +101,7 @@ final class LineDiff {
         private final int delta;
         private final boolean odd;
         private final int max;
+        private final int limit;
         private final int offset;
 
         Search(int aLo, int aHi, int bLo, int bHi) {
@@ -113,7 +114,8 @@ final class LineDiff {
             this.delta = n - m;
             this.odd = (delta & 1) != 0;
             this.max = (n + m + 1) / 2;
-            this.offset = max + 1;
+            this.limit = Math.min(max, MAX_EDITS / 2 + 1);
+            this.offset = limit + 1;
         }
 
         /**
@@ -122,14 +124,13 @@ final class LineDiff {
          * @return start x, start y and end x relative to the part, or empty past the cap
          */
         int[] middleSnake() {
-            int size = 2 * max + 3;
+            int size = 2 * limit + 3;
             if (forward.length < size) {
                 forward = new int[size];
                 backward = new int[size];
             }
             forward[offset + 1] = 0;
             backward[offset + 1] = 0;
-            int limit = Math.min(max, MAX_EDITS / 2 + 1);
             for (int d = 0; d <= limit; d++) {
                 int[] snake = forwardStep(d);
                 if (snake.length == 0) {

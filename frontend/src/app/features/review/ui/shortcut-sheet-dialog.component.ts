@@ -70,6 +70,14 @@ export class ShortcutSheetDialogComponent {
       label: $localize`:@@review.shortcuts.navigate:Move selection`,
     },
     {
+      keys: "PgUp / PgDn",
+      label: $localize`:@@review.shortcuts.page:Move selection by a page`,
+    },
+    {
+      keys: "Home / End",
+      label: $localize`:@@review.shortcuts.ends:Jump to first or last`,
+    },
+    {
       keys: "Esc",
       label: $localize`:@@review.shortcuts.clear:Clear filter`,
     },

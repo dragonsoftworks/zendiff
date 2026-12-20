@@ -2,7 +2,9 @@ package com.dragonsoftworks.zendiff.core.internal;
 
 import com.dragonsoftworks.zendiff.core.Forbidden;
 
+import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.jackson.ModelResolver;
+import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.models.media.ArraySchema;
 import io.swagger.v3.oas.models.media.Content;
@@ -21,11 +23,13 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * spring.md section 6: one server {@code /}, every property required unless {@code @Nullable} (then
- * absent when null), stable operation ids, one model per enum, and {@code ApiProblem} as the
- * default error response of every operation.
+ * spring.md section 6: one server {@code /}, every record component required unless
+ * {@code @Nullable} (then absent when null), stable operation ids, one model per enum, and {@code
+ * ApiProblem} as the default error response of every operation.
  */
 @Configuration
 class OpenApiConfig {
@@ -33,9 +37,27 @@ class OpenApiConfig {
     private static final String PROBLEM = "ApiProblem";
     private static final String PROBLEM_REF = "#/components/schemas/" + PROBLEM;
 
+    private final Set<String> recordSchemas = ConcurrentHashMap.newKeySet();
+
     static {
         // An enum becomes one shared model, not an inline copy per use.
         ModelResolver.enumsAsRef = true;
+    }
+
+    /** Remembers the schema names generated from Java records: only those get {@code required}. */
+    @Bean
+    ModelConverter recordSchemaTracker() {
+        return (type, context, chain) -> {
+            Schema<?> schema = chain.hasNext() ? chain.next().resolve(type, context, chain) : null;
+            Class<?> raw = Json.mapper().constructType(type.getType()).getRawClass();
+            if (raw.isRecord()) {
+                recordSchemas.add(
+                        schema != null && schema.getName() != null
+                                ? schema.getName()
+                                : raw.getSimpleName());
+            }
+            return schema;
+        };
     }
 
     /** {@code <tag><MethodName>}, for example {@code settingsStatus}: stable, no numeric suffix. */
@@ -60,9 +82,11 @@ class OpenApiConfig {
             api.setServers(List.of(new Server().url("/")));
             var schemas = api.getComponents().getSchemas();
             if (schemas != null) {
-                for (Schema<?> schema : schemas.values()) {
-                    requireNonNullable(schema);
-                }
+                schemas.forEach((name, schema) -> {
+                    if (recordSchemas.contains(name)) {
+                        requireNonNullable(schema);
+                    }
+                });
             }
             api.getComponents().addSchemas(PROBLEM, problemSchema());
             var problem =

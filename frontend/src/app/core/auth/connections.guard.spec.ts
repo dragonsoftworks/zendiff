@@ -3,6 +3,7 @@ import type { Route } from "@angular/router";
 import { Router, UrlSegment } from "@angular/router";
 import { of, throwError } from "rxjs";
 import { ConnectionsService } from "../../api";
+import { ConnectionSwitcher } from "../shell/connection-switcher";
 import {
   firstRunConnectionGuard,
   noConnectionGuard,
@@ -16,7 +17,10 @@ function setup(list: () => unknown) {
         provide: Router,
         useValue: { createUrlTree: vi.fn((commands: string[]) => commands[0]) },
       },
-      { provide: ConnectionsService, useValue: { connectionsList: list } },
+      {
+        provide: ConnectionsService,
+        useValue: { connectionsList: list, connectionsProviders: () => of([]) },
+      },
     ],
   });
 }
@@ -51,6 +55,18 @@ describe("connections guards", () => {
         new UrlSegment("extra", {}),
       ]),
     ).toBe("/welcome");
+  });
+
+  it("the / redirect, /review and the top bar menu share one list request", async () => {
+    const list = vi.fn(() => of([{ id: "c1", active: true }]));
+    setup(list);
+    const switcher = TestBed.inject(ConnectionSwitcher);
+    TestBed.tick();
+    expect(await home()).toBe(true);
+    expect(await home()).toBe(true);
+    expect(await welcome()).toBe("/review");
+    await switcher.list();
+    expect(list).toHaveBeenCalledTimes(1);
   });
 
   it("home stays when a connection exists", async () => {

@@ -7,6 +7,11 @@ export interface FieldError {
   message: string;
 }
 
+export interface AppErrorDetails {
+  readonly requiredScopes?: readonly string[] | undefined;
+  readonly tokenPageUrl?: string | undefined;
+}
+
 /** The one error shape the UI sees, built from the backend ProblemDetail. */
 export class AppError extends Error {
   readonly status: number;
@@ -14,6 +19,10 @@ export class AppError extends Error {
   readonly fieldErrors: Record<string, string[]>;
   /** From the Retry-After header (seconds), on a throttled 503. */
   readonly retryAfterSeconds?: number;
+  /** Required token scopes from a 403 forbidden ProblemDetail, when sent. */
+  readonly requiredScopes?: readonly string[];
+  /** Validated http(s) token creation URL from a 403 forbidden ProblemDetail, when sent. */
+  readonly tokenPageUrl?: string;
 
   constructor(
     status: number,
@@ -21,6 +30,7 @@ export class AppError extends Error {
     message: string,
     fieldErrors: Record<string, string[]> = {},
     retryAfterSeconds?: number,
+    details?: AppErrorDetails,
   ) {
     super(message);
     this.name = "AppError";
@@ -29,6 +39,10 @@ export class AppError extends Error {
     this.fieldErrors = fieldErrors;
     if (retryAfterSeconds !== undefined)
       this.retryAfterSeconds = retryAfterSeconds;
+    const scopes = cleanScopes(details?.requiredScopes);
+    if (scopes !== undefined) this.requiredScopes = scopes;
+    const tokenUrl = safeHttpUrl(details?.tokenPageUrl);
+    if (tokenUrl !== undefined) this.tokenPageUrl = tokenUrl;
   }
 
   static from(error: unknown): AppError {
@@ -57,6 +71,13 @@ function fromHttp(error: HttpErrorResponse): AppError {
       body.detail ?? body.title ?? error.message,
       groupByField(body.errors ?? []),
       retryAfter(error),
+      {
+        requiredScopes: Array.isArray(body.requiredScopes)
+          ? body.requiredScopes
+          : undefined,
+        tokenPageUrl:
+          typeof body.tokenPageUrl === "string" ? body.tokenPageUrl : undefined,
+      },
     );
   }
   return new AppError(
@@ -66,6 +87,29 @@ function fromHttp(error: HttpErrorResponse): AppError {
     {},
     retryAfter(error),
   );
+}
+
+function cleanScopes(
+  raw: readonly unknown[] | undefined,
+): readonly string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const scopes = raw.filter(
+    (s): s is string => typeof s === "string" && s.trim().length > 0,
+  );
+  return scopes.length > 0 ? scopes : undefined;
+}
+
+/** Returns `url` only when it parses as an `http:` or `https:` URL. */
+export function safeHttpUrl(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === "https:" || parsed.protocol === "http:"
+      ? parsed.toString()
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function retryAfter(error: HttpErrorResponse): number | undefined {
@@ -80,6 +124,8 @@ interface Problem {
   title?: string;
   detail?: string;
   errors?: FieldError[];
+  requiredScopes?: unknown;
+  tokenPageUrl?: unknown;
 }
 
 function groupByField(errors: FieldError[]): Record<string, string[]> {

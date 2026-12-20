@@ -24,9 +24,24 @@ function fakeApi(connections: unknown[]) {
               status: 200,
               body: [
                 {
-                  kind: "azure_devops",
+                  kind: "azure-devops",
                   displayName: "Azure DevOps",
-                  credentialKinds: ["PERSONAL_ACCESS_TOKEN"],
+                  capabilities: {
+                    credentialKinds: ["PERSONAL_ACCESS_TOKEN"],
+                    decisionOptions: ["APPROVE"],
+                    markdownFlavor: "COMMONMARK",
+                    multiLineAnchor: false,
+                    reactions: false,
+                    reviewerFilter: false,
+                    stagedReviews: false,
+                    suggestions: false,
+                    threadStatus: true,
+                  },
+                  guide: {
+                    requiredScopes: ["Code (Read & Write)"],
+                    serverUrlExamples: ["https://dev.azure.com/your-org"],
+                    tokenPageUrlTemplate: "{serverUrl}/_usersSettings/tokens",
+                  },
                 },
               ],
             }),
@@ -47,7 +62,7 @@ function fakeApi(connections: unknown[]) {
 const sampleConnection = {
   id: "c1",
   name: "Acme / Core",
-  providerKind: "azure_devops",
+  providerKind: "azure-devops",
   serverUrl: "https://dev.azure.com/acme",
   project: "Core",
   secretSet: true,
@@ -111,5 +126,22 @@ describe("app routes first-run onboarding", () => {
 
     await harness.navigateByUrl("/welcome");
     expect(router.url).toBe("/review");
+  });
+
+  it("redirects / to /review when at least one connection exists", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        fakeApi([sampleConnection]),
+      ],
+    });
+    const router = TestBed.inject(Router);
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl("/");
+    expect(router.url).toBe("/review");
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe(
+      "app-inbox-page",
+    );
   });
 });

@@ -2,8 +2,9 @@ package com.dragonsoftworks.zendiff.review;
 
 import com.dragonsoftworks.zendiff.core.Forbidden;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
-import java.util.Map;
 
 /**
  * Provider rejected the token or its scopes, or the keychain secret is missing. A missing scope
@@ -18,10 +19,10 @@ public class ReviewForbidden extends Forbidden {
     }
 
     public ReviewForbidden(
-            String code, String message, List<String> requiredScopes, String tokenPageUrl) {
-        super(
-                code,
-                message,
-                Map.of(REQUIRED_SCOPES, List.copyOf(requiredScopes), TOKEN_PAGE_URL, tokenPageUrl));
+            String code,
+            String message,
+            List<String> requiredScopes,
+            @Nullable String tokenPageUrl) {
+        super(code, message, requiredScopes, tokenPageUrl);
     }
 }

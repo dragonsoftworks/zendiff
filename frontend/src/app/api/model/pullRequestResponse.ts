@@ -8,6 +8,7 @@
  * Do not edit the class manually.
  */
 import { PullRequestState } from './pullRequestState';
+import { ReviewDecision } from './reviewDecision';
 import { Identity } from './identity';
 import { Reviewer } from './reviewer';
 
@@ -19,6 +20,7 @@ export interface PullRequestResponse {
     draft: boolean;
     id: number;
     mine: boolean;
+    myDecision?: ReviewDecision;
     repo: string;
     repositoryId: string;
     reviewers: Array<Reviewer>;

@@ -100,6 +100,7 @@ class ReviewServiceTest {
                                 UPDATED,
                                 3,
                                 true,
+                                null,
                                 "https://dev.azure.com/acme/Web/_git/web/pullrequest/1"),
                         new PullRequestResponse(
                                 2L,
@@ -120,16 +121,57 @@ class ReviewServiceTest {
                                 UPDATED,
                                 3,
                                 false,
+                                null,
                                 "https://dev.azure.com/acme/Web/_git/web/pullrequest/2"));
     }
 
     @Test
-    void blankOrMissingIdsAreNeverMine() {
-        activeWith(user(""), List.of(summary(1L, ""), summary(2L, "user-abc")));
+    void reportsTheCurrentUsersOwnDecisionAsAReviewer() {
+        PullRequestSummary base = summary(1L, "user-xyz");
+        PullRequestSummary approved = withReviewers(base, ReviewDecision.APPROVE);
+        PullRequestSummary reset = withReviewers(base, ReviewDecision.RESET);
+        activeWith(user("ME"), List.of(approved, reset, base));
 
         assertThat(service.openPullRequests())
+                .extracting(PullRequestResponse::myDecision)
+                .containsExactly(ReviewDecision.APPROVE, null, null);
+    }
+
+    private static PullRequestSummary withReviewers(PullRequestSummary pr, ReviewDecision mine) {
+        return new PullRequestSummary(
+                pr.id(),
+                pr.title(),
+                pr.draft(),
+                pr.state(),
+                pr.repositoryId(),
+                pr.repo(),
+                pr.author(),
+                List.of(
+                        new Reviewer(
+                                new Identity("team-1", "Web Team", true),
+                                true,
+                                ReviewDecision.WAIT),
+                        new Reviewer(new Identity("me", "Me", false), false, mine)),
+                pr.source(),
+                pr.target(),
+                pr.createdAt(),
+                pr.updatedAt(),
+                pr.commentCount(),
+                pr.url());
+    }
+
+    @Test
+    void blankOrMissingIdsAreNeverMine() {
+        activeWith(user(""), List.of(summary(1L, ""), summary(2L, "user-abc"), summary(3L, null)));
+        assertThat(service.openPullRequests())
                 .extracting(PullRequestResponse::mine)
-                .containsExactly(false, false);
+                .containsExactly(false, false, false);
+
+        activeWith(
+                user(null), List.of(summary(1L, ""), summary(2L, "user-abc"), summary(3L, null)));
+        assertThat(service.openPullRequests())
+                .extracting(PullRequestResponse::mine)
+                .containsExactly(false, false, false);
     }
 
     @Test

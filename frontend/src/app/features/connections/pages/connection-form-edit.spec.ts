@@ -6,43 +6,42 @@ import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { of } from "rxjs";
 import type { Mock } from "vitest";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { TopBar } from "../../../core/shell/top-bar";
 import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionResponse } from "../data/connections.facade";
-import {
-  ConnectionsFacade,
-  CredentialKind,
-  ProviderKind,
-} from "../data/connections.facade";
+import { ConnectionsFacade } from "../data/connections.facade";
 import { ConnectionFormPage } from "./connection-form.page";
+import {
+  gitProviderResponse,
+  savedConnection,
+  settleForm,
+  typeIn,
+} from "./connection-form.testing";
 
-const saved: ConnectionResponse = {
-  id: "c1",
+const saved = savedConnection({
   name: "Contoso / Platform",
-  providerKind: ProviderKind.azure_devops,
   serverUrl: "https://dev.azure.com/contoso",
   project: "Platform",
-  secretSet: true,
-  active: true,
-  version: 3,
-};
+});
+const gitProvider = gitProviderResponse({
+  serverUrlExamples: [
+    "https://host.example.com/org",
+    "https://onprem.example.com/org",
+  ],
+  requiredScopes: ["Repo (Read & Write)"],
+});
 
 interface EditSetup {
   fixture: ComponentFixture<ConnectionFormPage>;
   el: HTMLElement;
   facade: { list: Mock; get: Mock; update: Mock; remove: Mock };
-  switcher: { reload: Mock };
   router: { navigate: ReturnType<typeof vi.fn> };
   dialog: { open: ReturnType<typeof vi.fn> };
   location: { back: ReturnType<typeof vi.fn> };
 }
 
 async function settle(s: EditSetup): Promise<void> {
-  TestBed.tick();
-  await s.fixture.whenStable();
-  s.fixture.detectChanges();
-  await s.fixture.whenStable();
+  await settleForm(s.fixture);
 }
 
 async function setup(
@@ -51,25 +50,17 @@ async function setup(
     others?: ConnectionResponse[];
     confirm?: boolean;
     navigationId?: number;
+    get?: () => Promise<ConnectionResponse>;
   } = {},
 ): Promise<EditSetup> {
   const facade = {
-    providers: signal([
-      {
-        kind: ProviderKind.azure_devops,
-        displayName: "Azure DevOps",
-        capabilities: {
-          credentialKinds: [CredentialKind.PERSONAL_ACCESS_TOKEN],
-        },
-      },
-    ]),
+    providers: signal([gitProvider]),
     providersError: signal<AppError | undefined>(undefined),
     list: vi.fn(() => Promise.resolve(opts.others ?? [saved])),
-    get: vi.fn(() => Promise.resolve(saved)),
+    get: vi.fn(opts.get ?? (() => Promise.resolve(saved))),
     update: vi.fn(() => Promise.resolve(saved)),
     remove: vi.fn(() => Promise.resolve()),
   };
-  const switcher = { reload: vi.fn() };
   const router = { navigate: vi.fn(() => Promise.resolve(true)) };
   const dialog = {
     open: vi.fn(() => ({ afterClosed: () => of(opts.confirm ?? true) })),
@@ -81,7 +72,6 @@ async function setup(
   TestBed.configureTestingModule({
     providers: [
       { provide: ConnectionsFacade, useValue: facade },
-      { provide: ConnectionSwitcher, useValue: switcher },
       { provide: Router, useValue: router },
       { provide: MatDialog, useValue: dialog },
       { provide: Location, useValue: location },
@@ -95,7 +85,6 @@ async function setup(
     fixture,
     el: fixture.nativeElement as HTMLElement,
     facade,
-    switcher,
     router,
     dialog,
     location,
@@ -104,11 +93,6 @@ async function setup(
   return s;
 }
 
-const typeIn = (el: HTMLElement, sel: string, val: string) => {
-  const input = el.querySelector(sel) as HTMLInputElement;
-  input.value = val;
-  input.dispatchEvent(new Event("input"));
-};
 const submit = async (s: EditSetup) => {
   const before = s.facade.update.mock.results.length;
   (s.el.querySelector("button.save") as HTMLButtonElement).click();
@@ -161,7 +145,6 @@ describe("ConnectionFormPage edit", () => {
     expect(id).toBe("c1");
     expect(request).not.toHaveProperty("token");
     expect(request["version"]).toBe(3);
-    expect(s.switcher.reload).toHaveBeenCalledTimes(1);
   });
 
   it("sends a newly typed token and omits blank name", async () => {
@@ -172,6 +155,44 @@ describe("ConnectionFormPage edit", () => {
     const req = s.facade.update.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(req).toMatchObject({ token: "fresh" });
     expect(req).not.toHaveProperty("name");
+  });
+});
+
+describe("ConnectionFormPage edit loading", () => {
+  const disabled = (s: EditSetup, sel: string) =>
+    (s.el.querySelector(sel) as HTMLButtonElement).disabled;
+
+  it("keeps Save and Delete disabled until the connection has loaded", async () => {
+    let resolve: (c: ConnectionResponse) => void = () => undefined;
+    const s = await setup({
+      id: "c1",
+      get: () =>
+        new Promise<ConnectionResponse>((r) => {
+          resolve = r;
+        }),
+    });
+    expect(disabled(s, "button.save")).toBe(true);
+    expect(disabled(s, "button.delete")).toBe(true);
+    resolve(saved);
+    await settle(s);
+    expect(disabled(s, "button.save")).toBe(false);
+    expect(disabled(s, "button.delete")).toBe(false);
+  });
+
+  it("blocks submit after the edit load failed instead of creating a connection", async () => {
+    const s = await setup({
+      id: "c1",
+      get: () =>
+        Promise.reject(new AppError(500, "network.unreachable", "raw")),
+    });
+    expect(disabled(s, "button.save")).toBe(true);
+    (s.el.querySelector("form") as HTMLFormElement).dispatchEvent(
+      new Event("submit"),
+    );
+    await settle(s);
+    expect(s.facade.update).not.toHaveBeenCalled();
+    expect(s.facade).not.toHaveProperty("create");
+    expect(s.router.navigate).not.toHaveBeenCalled();
   });
 });
 
@@ -188,7 +209,6 @@ describe("ConnectionFormPage delete", () => {
     s.facade.list.mockResolvedValue([{ ...saved, id: "c2" }]);
     await clickDelete(s);
     expect(s.facade.remove).toHaveBeenCalledWith("c1");
-    expect(s.switcher.reload).toHaveBeenCalledTimes(1);
     expect(s.router.navigate).toHaveBeenCalledWith(["/review"]);
   });
 
@@ -205,7 +225,6 @@ describe("ConnectionFormPage delete", () => {
       new AppError(409, "edit.conflict", "raw conflict"),
     );
     await clickDelete(s);
-    expect(s.switcher.reload).not.toHaveBeenCalled();
     expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
       "Changed by someone else, reload.",
     );

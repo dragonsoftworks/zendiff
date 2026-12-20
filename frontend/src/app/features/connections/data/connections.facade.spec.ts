@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { of, throwError } from "rxjs";
 import { ConnectionsService } from "../../../api";
 import type { ConnectionResponse } from "./connections.facade";
-import { ConnectionsFacade } from "./connections.facade";
+import { ConnectionSavedError, ConnectionsFacade } from "./connections.facade";
 
 const base: ConnectionResponse = {
   id: "c1",
@@ -184,5 +184,31 @@ describe("ConnectionsFacade rows", () => {
     expect(f.rows()).toEqual([
       { id: "a", name: "Work", detail: "https://dev.azure.com/acme · Core" },
     ]);
+  });
+});
+
+describe("ConnectionsFacade create without activation", () => {
+  it("reloads the list and reports the saved connection when activation fails", async () => {
+    const connectionsList = vi.fn(() => of([]));
+    const failure = new Error("activate failed");
+    const f = facade({
+      connectionsList,
+      connectionsCreate: () => of(base),
+      connectionsActivate: () => throwError(() => failure),
+    });
+    TestBed.tick();
+    const error: unknown = await f
+      .create({
+        providerKind: ProviderKind.azure_devops,
+        serverUrl: base.serverUrl,
+        project: "p",
+        token: "t",
+      })
+      .catch((e: unknown) => e);
+    TestBed.tick();
+    expect(error).toBeInstanceOf(ConnectionSavedError);
+    expect((error as ConnectionSavedError).connection).toEqual(base);
+    expect((error as ConnectionSavedError).reason).toBe(failure);
+    expect(connectionsList).toHaveBeenCalledTimes(2);
   });
 });

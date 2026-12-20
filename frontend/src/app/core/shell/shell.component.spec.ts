@@ -1,9 +1,10 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { provideRouter } from "@angular/router";
+import { Router, provideRouter } from "@angular/router";
 import { AppError } from "../../shared/util/app-error";
 import { FooterStatus } from "./footer-status";
 import { ConnectionSwitcher } from "./connection-switcher";
+import { shellSwitcherStub } from "./connection-switcher.testing";
 import { ShellComponent } from "./shell.component";
 import { ShortcutHints } from "./shortcut-hints";
 import { SyncStatus } from "./sync-status";
@@ -16,11 +17,7 @@ describe("ShellComponent", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: {
-            items: () => [],
-            activeName: () => "",
-            error: () => undefined,
-          },
+          useValue: shellSwitcherStub(),
         },
       ],
     });
@@ -46,11 +43,7 @@ describe("ShellComponent", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: {
-            items: () => [],
-            activeName: () => "",
-            error: () => undefined,
-          },
+          useValue: shellSwitcherStub(),
         },
       ],
     });
@@ -73,11 +66,7 @@ describe("ShellComponent bare top bar", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: {
-            items: () => [],
-            activeName: () => "",
-            error: () => undefined,
-          },
+          useValue: shellSwitcherStub(),
         },
       ],
     });
@@ -105,15 +94,14 @@ describe("ShellComponent connection menu", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: {
+          useValue: shellSwitcherStub({
             items: () => [
               { id: "a", name: "Work", active: false },
               { id: "b", name: "Home", active: true },
             ],
             activeName: () => "Home",
-            error: () => undefined,
             activate,
-          },
+          }),
         },
       ],
     });
@@ -167,15 +155,14 @@ describe("ShellComponent connection switch errors", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: {
+          useValue: shellSwitcherStub({
             items: () => [
               { id: "a", name: "Work", active: false },
               { id: "b", name: "Home", active: true },
             ],
             activeName: () => "Home",
-            error: () => undefined,
             activate,
-          },
+          }),
         },
       ],
     });
@@ -207,6 +194,86 @@ describe("ShellComponent connection switch errors", () => {
   });
 });
 
+describe("ShellComponent connection switch errors on reload", () => {
+  it("clears a failed switch when the connections reload", async () => {
+    const revision = signal(0);
+    const activate = vi.fn(() =>
+      Promise.reject(new AppError(500, "network.unreachable", "raw")),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: shellSwitcherStub({
+            items: () => [{ id: "a", name: "Work", active: false }],
+            activeName: () => "Home",
+            revision,
+            activate,
+          }),
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+    (
+      fixture.nativeElement.querySelector("button.connection") as HTMLElement
+    ).click();
+    fixture.detectChanges();
+    document.querySelector<HTMLElement>("[mat-menu-item]")?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector("app-error-message"),
+    ).not.toBeNull();
+
+    revision.set(1);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("app-error-message")).toBeNull();
+  });
+});
+
+describe("ShellComponent connection switch errors on navigation", () => {
+  it("clears a failed switch when a navigation ends", async () => {
+    const activate = vi.fn(() =>
+      Promise.reject(new AppError(500, "network.unreachable", "raw")),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: "away", children: [] }]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: shellSwitcherStub({
+            items: () => [{ id: "a", name: "Work", active: false }],
+            activeName: () => "Home",
+            activate,
+          }),
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+    (
+      fixture.nativeElement.querySelector("button.connection") as HTMLElement
+    ).click();
+    fixture.detectChanges();
+    document.querySelector<HTMLElement>("[mat-menu-item]")?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector("app-error-message"),
+    ).not.toBeNull();
+
+    await TestBed.inject(Router).navigateByUrl("/away");
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("app-error-message")).toBeNull();
+  });
+});
+
 describe("ShellComponent switcher load error", () => {
   it("shows switcher load errors and sets a fallback aria-label when activeName is empty", () => {
     const error = signal<AppError | undefined>(
@@ -217,7 +284,7 @@ describe("ShellComponent switcher load error", () => {
         provideRouter([]),
         {
           provide: ConnectionSwitcher,
-          useValue: { items: () => [], activeName: () => "", error },
+          useValue: shellSwitcherStub({ error }),
         },
       ],
     });
@@ -232,5 +299,72 @@ describe("ShellComponent switcher load error", () => {
         .querySelector("app-error-message")
         ?.textContent?.trim(),
     ).toBe("The local backend is not reachable.");
+  });
+});
+
+describe("ShellComponent connection switch errors on navigation", () => {
+  it("clears a failed switch when the user navigates", async () => {
+    const activate = vi.fn(() =>
+      Promise.reject(new AppError(500, "network.unreachable", "raw")),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: "other", children: [] }]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: shellSwitcherStub({
+            items: () => [{ id: "a", name: "Work", active: false }],
+            activeName: () => "Home",
+            activate,
+          }),
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    fixture.detectChanges();
+    (
+      fixture.nativeElement.querySelector("button.connection") as HTMLElement
+    ).click();
+    fixture.detectChanges();
+    document.querySelector<HTMLElement>("[mat-menu-item]")?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector("app-error-message"),
+    ).not.toBeNull();
+
+    await TestBed.inject(Router).navigateByUrl("/other");
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("app-error-message")).toBeNull();
+  });
+});
+
+describe("ShellComponent list error on the connections page", () => {
+  it("leaves the list error to the connections page", async () => {
+    const error = signal<AppError | undefined>(
+      new AppError(500, "network.unreachable", "down"),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: "connections", children: [] },
+          { path: "other", children: [] },
+        ]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: shellSwitcherStub({ error }),
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl("/other");
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector("app-error-message"),
+    ).not.toBeNull();
+    await router.navigateByUrl("/connections");
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("app-error-message")).toBeNull();
   });
 });

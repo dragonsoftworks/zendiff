@@ -12,6 +12,8 @@ permissions:
 
 env:
   DSW: ${{ github.workspace }}/.dsw
+  # Pinned to the tauri crate's version (src-tauri/Cargo.toml); the cache key follows it.
+  TAURI_CLI_VERSION: 2.13.1
 
 jobs:
   gates:
@@ -81,8 +83,18 @@ jobs:
       # Signing goes here, before training: a changed jar drops the AOT cache (owner decision: certificates).
       - name: AOT training run
         run: make desktop-aot
+      # cargo install compiles tauri-cli for minutes: cache the binary, keyed on its version.
+      - name: Cache Tauri CLI
+        id: tauri-cli
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-tauri
+            ~/.cargo/bin/cargo-tauri.exe
+          key: tauri-cli-${{ env.TAURI_CLI_VERSION }}-${{ runner.os }}-${{ runner.arch }}
       - name: Tauri CLI
-        run: cargo install tauri-cli --version "^2" --locked
+        if: steps.tauri-cli.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version "=${TAURI_CLI_VERSION}" --locked
       - name: Package
         working-directory: src-tauri
         run: cargo tauri build

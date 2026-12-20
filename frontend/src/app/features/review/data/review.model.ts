@@ -1,5 +1,14 @@
 import uFuzzy from "@leeoniya/ufuzzy";
-import { formatCompactAge } from "../../../shared/util/relative-time";
+import { PullRequestState, ReviewDecision } from "../../../api";
+import type { Reviewer } from "../../../api";
+import type { MyDecisionIcon } from "./my-decision";
+import {
+  formatCompactAge,
+  formatRelativeTime,
+} from "../../../shared/util/relative-time";
+
+export { PullRequestState, ReviewDecision };
+export type { Reviewer };
 
 /** Quick filter of the inbox list. */
 export enum QuickFilter {
@@ -31,20 +40,40 @@ export interface PullRequest {
   readonly id: number;
   readonly title: string;
   readonly draft: boolean;
+  readonly state: PullRequestState;
+  readonly repositoryId: string;
   readonly repo: string;
   readonly author: string;
   readonly target: string;
   readonly source: string;
   readonly comments: number;
+  readonly reviewers: readonly Reviewer[];
   /** ISO-8601 instant, as the API sends it. */
   readonly updatedAt: string;
   readonly mine: boolean;
-  readonly url: string;
+  /** The current user's decision as a reviewer; absent when they have none. */
+  readonly myDecision?: ReviewDecision | undefined;
+  /** The provider's web page, only when it is a safe http(s) URL. */
+  readonly url: string | undefined;
 }
 
-/** A pull request as the inbox shows it: with its age already formatted. */
+/** Compact decision counts and accessible summary for a PR's reviewers. */
+export interface ReviewerSummary {
+  readonly total: number;
+  readonly required: number;
+  readonly approved: number;
+  readonly waiting: number;
+  readonly rejected: number;
+  readonly label: string;
+}
+
+/** A pull request as the inbox shows it: with its age and reviewer summary formatted. */
 export interface PullRequestRow extends PullRequest {
   readonly age: string;
+  readonly updatedLabel: string;
+  readonly reviewerSummary: ReviewerSummary | undefined;
+  readonly myDecisionLabel: string | undefined;
+  readonly myDecisionIcon: MyDecisionIcon | undefined;
 }
 
 /** One fuzzy matcher for the whole app; uFuzzy holds no per-search state. */
@@ -115,4 +144,132 @@ export function ageLabel(
   locale: string,
 ): string {
   return formatCompactAge(Date.parse(updatedAt), now, locale);
+}
+
+/** Relative last-updated label for tooltips and assistive text (`Updated 2h ago`). */
+export function updatedLabel(
+  updatedAt: string,
+  now: number,
+  locale: string,
+): string {
+  const relative = formatRelativeTime(Date.parse(updatedAt), now, locale);
+  if (relative === "") {
+    return "";
+  }
+  return $localize`:@@review.updated:Updated ${relative}:age:`;
+}
+
+/** Accessible text of the current user's own decision on a pull request, or undefined without one. */
+export function myDecisionLabel(
+  decision: ReviewDecision | undefined,
+): string | undefined {
+  switch (decision) {
+    case undefined:
+    case ReviewDecision.RESET:
+      return undefined;
+    case ReviewDecision.APPROVE:
+      return $localize`:@@review.mine.approve:You approved`;
+    case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
+      return $localize`:@@review.mine.approve-suggestions:You approved with suggestions`;
+    case ReviewDecision.WAIT:
+      return $localize`:@@review.mine.wait:You are waiting for the author`;
+    case ReviewDecision.REJECT:
+      return $localize`:@@review.mine.reject:You rejected`;
+    case ReviewDecision.COMMENT:
+      return $localize`:@@review.mine.comment:You commented`;
+    default: {
+      const exhaustive: never = decision;
+      return exhaustive;
+    }
+  }
+}
+
+/** Summarizes reviewers and their current decisions for an inbox row. */
+export function summarizeReviewers(
+  reviewers: readonly Reviewer[],
+): ReviewerSummary | undefined {
+  if (reviewers.length === 0) {
+    return undefined;
+  }
+  let approved = 0;
+  let waiting = 0;
+  let rejected = 0;
+  let required = 0;
+  for (const reviewer of reviewers) {
+    if (reviewer.isRequired === true) {
+      required += 1;
+    }
+    switch (reviewer.decision) {
+      case ReviewDecision.APPROVE:
+      case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
+        approved += 1;
+        break;
+      case ReviewDecision.WAIT:
+        waiting += 1;
+        break;
+      case ReviewDecision.REJECT:
+        rejected += 1;
+        break;
+      case ReviewDecision.COMMENT:
+      case ReviewDecision.RESET:
+        break;
+      default: {
+        const exhaustive: never = reviewer.decision;
+        return exhaustive;
+      }
+    }
+  }
+  const label = reviewerLabel({
+    total: reviewers.length,
+    required,
+    approved,
+    waiting,
+    rejected,
+  });
+  return {
+    total: reviewers.length,
+    required,
+    approved,
+    waiting,
+    rejected,
+    label,
+  };
+}
+
+function reviewerLabel(counts: {
+  total: number;
+  required: number;
+  approved: number;
+  waiting: number;
+  rejected: number;
+}): string {
+  const parts: string[] = [];
+  if (counts.approved > 0) {
+    parts.push(
+      $localize`:@@review.reviewers.approved:${counts.approved}:count: approved`,
+    );
+  }
+  if (counts.waiting > 0) {
+    parts.push(
+      $localize`:@@review.reviewers.waiting:${counts.waiting}:count: waiting`,
+    );
+  }
+  if (counts.rejected > 0) {
+    parts.push(
+      $localize`:@@review.reviewers.rejected:${counts.rejected}:count: rejected`,
+    );
+  }
+  if (parts.length === 0) {
+    parts.push(
+      counts.total === 1
+        ? $localize`:@@review.reviewers.one:1 reviewer`
+        : $localize`:@@review.reviewers.many:${counts.total}:count: reviewers`,
+    );
+  }
+  if (counts.required > 0) {
+    parts.push(
+      $localize`:@@review.reviewers.required:${counts.required}:count: required`,
+    );
+  }
+  return parts.join(", ");
 }

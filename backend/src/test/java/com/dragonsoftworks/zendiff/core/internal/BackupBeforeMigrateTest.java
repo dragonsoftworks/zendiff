@@ -94,13 +94,31 @@ class BackupBeforeMigrateTest {
                         .locations("classpath:db/migration")
                         .load();
         flyway.migrate();
-        // a directory in the temp file's place makes VACUUM INTO fail
-        Files.createDirectories(tmp.resolve("keep.db.bak.tmp").resolve("x"));
+        // Close the database by writing garbage so VACUUM INTO fails
+        Files.writeString(db, "not a sqlite database");
 
         assertThatThrownBy(() -> BackupBeforeMigrate.backup(flyway))
                 .isInstanceOfAny(IllegalStateException.class, UncheckedIOException.class);
 
         assertThat(bak).hasContent("old backup");
+        try (var entries = Files.list(tmp)) {
+            assertThat(entries.map(p -> p.getFileName().toString()))
+                    .noneMatch(name -> name.startsWith(".backup-"));
+        }
+    }
+
+    @Test
+    void stagingDirectoryIsOwnerOnly() throws Exception {
+        Path staging = BackupBeforeMigrate.createStagingDirectory(tmp);
+        try {
+            assertThat(Files.getPosixFilePermissions(staging))
+                    .containsExactlyInAnyOrder(
+                            PosixFilePermission.OWNER_READ,
+                            PosixFilePermission.OWNER_WRITE,
+                            PosixFilePermission.OWNER_EXECUTE);
+        } finally {
+            Files.deleteIfExists(staging);
+        }
     }
 
     @Test
@@ -119,7 +137,10 @@ class BackupBeforeMigrateTest {
 
         assertThat(bak).isNotEmptyFile();
         assertThat(Files.readAllBytes(bak)).isNotEqualTo("old backup".getBytes());
-        assertThat(tmp.resolve("swap.db.bak.tmp")).doesNotExist();
+        try (var entries = Files.list(tmp)) {
+            assertThat(entries.map(p -> p.getFileName().toString()))
+                    .noneMatch(name -> name.startsWith(".backup-"));
+        }
     }
 
     @Test

@@ -62,7 +62,9 @@
       aria-label="Quick filter"
     >
       @for (qf of quickFilters(); track qf.id) {
-      <mat-button-toggle [value]="qf.id"
+      <mat-button-toggle
+        [value]="qf.id"
+        [class.quick-selected]="qf.id === quick()"
         >{{ qf.label }} ({{ qf.count | number }})</mat-button-toggle
       >
       }
@@ -122,7 +124,12 @@
           @if (pr.draft) {
           <span class="badge" i18n="@@review.draft">Draft</span>
           }
-          <span class="age">{{ pr.age }}</span>
+          <span
+            class="age"
+            [title]="pr.updatedLabel"
+            [attr.aria-label]="pr.updatedLabel"
+            >{{ pr.age }}</span
+          >
         </div>
         <div class="line2 muted">
           <span class="pr-id">#{{ pr.id }}</span>
@@ -133,22 +140,89 @@
           <span>{{ pr.target }} ← {{ pr.source }}</span>
           @if (pr.comments > 0) {
           <span class="sep" aria-hidden="true">·</span>
-          <span i18n="@@review.comments"
-            >{pr.comments, plural, =1 {1 comment} other {{{ pr.comments | number
-            }} comments}}</span
+          <span class="meta-item comments">
+            <svg lucideMessageSquare [size]="12" aria-hidden="true"></svg>
+            <span i18n="@@review.comments"
+              >{pr.comments, plural, =1 {1 comment} other {{{ pr.comments |
+              number }} comments}}</span
+            >
+          </span>
+          } @if (pr.reviewerSummary; as summary) {
+          <span class="sep" aria-hidden="true">·</span>
+          <span
+            class="meta-item reviewers"
+            [title]="summary.label"
+            [attr.aria-label]="summary.label"
           >
+            @if (summary.approved > 0) {
+            <span class="decision decision-approved">
+              <svg lucideCircleCheck [size]="12" aria-hidden="true"></svg>
+              <span class="count">{{ summary.approved | number }}</span>
+            </span>
+            } @if (summary.waiting > 0) {
+            <span class="decision decision-waiting">
+              <svg lucideClock [size]="12" aria-hidden="true"></svg>
+              <span class="count">{{ summary.waiting | number }}</span>
+            </span>
+            } @if (summary.rejected > 0) {
+            <span class="decision decision-rejected">
+              <svg lucideCircleX [size]="12" aria-hidden="true"></svg>
+              <span class="count">{{ summary.rejected | number }}</span>
+            </span>
+            } @if (summary.approved === 0 && summary.waiting === 0 &&
+            summary.rejected === 0) {
+            <span class="decision decision-pending">
+              <svg lucideUsers [size]="12" aria-hidden="true"></svg>
+              <span class="count">{{ summary.total | number }}</span>
+            </span>
+            }
+          </span>
+          } @if (pr.myDecisionLabel; as mine) {
+          <span class="sep" aria-hidden="true">·</span>
+          <span
+            class="meta-item my-decision"
+            [title]="mine"
+            [attr.aria-label]="mine"
+          >
+            @switch (pr.myDecisionIcon) { @case (DecisionIcon.Rejected) {
+            <svg
+              class="decision-rejected"
+              lucideCircleX
+              [size]="12"
+              aria-hidden="true"
+            ></svg>
+            } @case (DecisionIcon.Waiting) {
+            <svg
+              class="decision-waiting"
+              lucideClock
+              [size]="12"
+              aria-hidden="true"
+            ></svg>
+            } @case (DecisionIcon.Commented) {
+            <svg lucideMessageSquare [size]="12" aria-hidden="true"></svg>
+            } @case (DecisionIcon.Approved) {
+            <svg
+              class="decision-approved"
+              lucideCircleCheck
+              [size]="12"
+              aria-hidden="true"
+            ></svg>
+            } }
+          </span>
           }
         </div>
       </div>
+      @if (pr.url; as url) {
       <a
         mat-icon-button
         class="open-link"
-        [href]="pr.url"
+        [href]="url"
         (click)="$event.stopPropagation()"
         [attr.aria-label]="openLabel(pr.id)"
       >
         <svg lucideExternalLink [size]="14"></svg>
       </a>
+      }
     </div>
   </cdk-virtual-scroll-viewport>
   }

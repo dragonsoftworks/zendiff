@@ -1,8 +1,7 @@
 import { inject } from "@angular/core";
 import type { CanMatchFn, UrlSegment } from "@angular/router";
 import { Router } from "@angular/router";
-import { firstValueFrom } from "rxjs";
-import { ConnectionsService } from "../../api";
+import { ConnectionSwitcher } from "../shell/connection-switcher";
 
 function isNewConnection(segments: UrlSegment[]): boolean {
   return (
@@ -12,11 +11,10 @@ function isNewConnection(segments: UrlSegment[]): boolean {
   );
 }
 
-/** How many connections are saved; undefined when the call fails, so the page shows its own error. */
+/** How many connections are saved; undefined when the call fails, so the page shows its own error. Shares the switcher's one list request. */
 async function connectionCount(): Promise<number | undefined> {
   try {
-    return (await firstValueFrom(inject(ConnectionsService).connectionsList()))
-      .length;
+    return (await inject(ConnectionSwitcher).list()).length;
   } catch {
     return undefined;
   }

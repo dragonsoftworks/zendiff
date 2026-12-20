@@ -113,6 +113,23 @@ class ReviewServiceFailureTest {
     }
 
     @Test
+    void forbiddenOmitsTokenPageUrlWhenNullOrBlank() {
+        var nullUrl =
+                new ReviewForbidden(
+                        "review.forbidden", "Missing scope", List.of("Code (Read)"), null);
+        var blankUrl =
+                new ReviewForbidden(
+                        "review.forbidden", "Missing scope", List.of("Code (Read)"), " ");
+
+        assertThat(nullUrl.getProperties())
+                .containsEntry("requiredScopes", List.of("Code (Read)"))
+                .doesNotContainKey("tokenPageUrl");
+        assertThat(blankUrl.getProperties())
+                .containsEntry("requiredScopes", List.of("Code (Read)"))
+                .doesNotContainKey("tokenPageUrl");
+    }
+
+    @Test
     void missingScopeNamesScopesAndTheTokenPageOfTheServer() {
         when(provider.currentUser(TARGET, "pat-123")).thenReturn(user("me"));
         doThrow(new ProviderFailure(Outcome.MISSING_SCOPE, "403"))

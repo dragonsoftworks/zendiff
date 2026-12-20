@@ -1,8 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from "@angular/core";
 import {
   LucideCheck,
@@ -15,7 +18,14 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatDividerModule } from "@angular/material/divider";
 import { MatMenuModule } from "@angular/material/menu";
-import { RouterLink, RouterOutlet } from "@angular/router";
+import {
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterOutlet,
+} from "@angular/router";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { filter } from "rxjs";
 import { ErrorMessageComponent } from "../../shared/ui/error-message.component";
 import { AppError } from "../../shared/util/app-error";
 import { ConnectionSwitcher } from "./connection-switcher";
@@ -115,7 +125,7 @@ import { TopBar } from "./top-bar";
         }
       </button>
     </header>
-    @if (switchError() ?? switcher.error(); as error) {
+    @if (switchError() ?? listError(); as error) {
       <div class="switch-error">
         <app-error-message [error]="error" />
       </div>
@@ -202,8 +212,30 @@ export class ShellComponent {
   protected readonly theme = inject(Theme);
   protected readonly topBar = inject(TopBar);
   protected readonly switcher = inject(ConnectionSwitcher);
+  private readonly navigation = toSignal(
+    inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)),
+  );
+  // The connections page shows the list error itself, with a retry.
+  protected readonly listError = computed(() =>
+    this.navigation()?.urlAfterRedirects.split(/[?#]/)[0] === "/connections"
+      ? undefined
+      : this.switcher.error(),
+  );
   protected readonly switchError = signal<AppError | undefined>(undefined);
   protected readonly connectionLabel = $localize`:@@shell.connection.menu:Connections`;
+
+  constructor() {
+    // A reload of the connections (add, edit, remove) makes an earlier switch failure stale.
+    // Leaving the page makes an earlier switch failure stale too.
+    effect(() => {
+      this.navigation();
+      untracked(() => this.switchError.set(undefined));
+    });
+    effect(() => {
+      this.switcher.revision();
+      untracked(() => this.switchError.set(undefined));
+    });
+  }
 
   protected async pick(item: SwitcherItem): Promise<void> {
     if (item.active) {

@@ -25,6 +25,12 @@ describe("errorText", () => {
     );
   });
 
+  it("translates pattern validation code", () => {
+    expect(
+      errorText("validation.pattern", 'must match "(?i)https://\\S+"'),
+    ).toBe("The format is not allowed.");
+  });
+
   it("translates size validation code", () => {
     expect(errorText("validation.size", "bad size")).toBe(
       "The length is not allowed.",
@@ -78,6 +84,18 @@ describe("errorText connections", () => {
     );
     expect(errorText("connections.keychain-unavailable", "x")).toBe(
       "The system keychain is unavailable, and ZenDiff stores tokens only there.",
+    );
+  });
+
+  it("names required scopes for forbidden error codes when provided", () => {
+    expect(errorText("review.forbidden", "x", ["Code (Read & Write)"])).toBe(
+      "The token lacks Code (Read & Write).",
+    );
+    expect(errorText("connections.forbidden", "x", ["repo", "read:user"])).toBe(
+      "The token lacks repo, read:user.",
+    );
+    expect(errorText("review.forbidden", "x", [])).toBe(
+      "The token lacks permission to read pull requests.",
     );
   });
 

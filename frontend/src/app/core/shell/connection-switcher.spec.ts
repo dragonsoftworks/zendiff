@@ -2,26 +2,50 @@ import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { of, throwError } from "rxjs";
 import type { Observable } from "rxjs";
-import { ConnectionsService } from "../../api";
+import { ConnectionsService, ProviderKind } from "../../api";
 import { ConnectionSwitcher } from "./connection-switcher";
 import { SyncStatus } from "./sync-status";
 
 function setup(
   listFn: () => Observable<
-    { id: string; name: string; active: boolean }[]
+    {
+      id: string;
+      name: string;
+      active: boolean;
+      providerKind?: ProviderKind;
+    }[]
   > = () =>
     of([
-      { id: "a", name: "Work", active: false },
-      { id: "b", name: "Home", active: true },
+      {
+        id: "a",
+        name: "Work",
+        active: false,
+        providerKind: ProviderKind.azure_devops,
+      },
+      {
+        id: "b",
+        name: "Home",
+        active: true,
+        providerKind: ProviderKind.azure_devops,
+      },
     ]),
+  providersFn: () => Observable<
+    { kind: ProviderKind; displayName: string }[]
+  > = () =>
+    of([{ kind: ProviderKind.azure_devops, displayName: "Azure DevOps" }]),
 ) {
   const connectionsList = vi.fn(listFn);
+  const connectionsProviders = vi.fn(providersFn);
   const connectionsActivate = vi.fn(() => of({}));
   TestBed.configureTestingModule({
     providers: [
       {
         provide: ConnectionsService,
-        useValue: { connectionsList, connectionsActivate },
+        useValue: {
+          connectionsList,
+          connectionsProviders,
+          connectionsActivate,
+        },
       },
     ],
   });
@@ -45,6 +69,13 @@ describe("ConnectionSwitcher", () => {
     ]);
     expect(switcher.activeName()).toBe("Home");
     expect(switcher.activeId()).toBe("b");
+    expect(switcher.activeProviderName()).toBe("Azure DevOps");
+  });
+
+  it("returns empty activeProviderName when provider metadata is missing", async () => {
+    const { switcher } = setup(undefined, () => of([]));
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(switcher.activeProviderName()).toBe("");
   });
 
   it("activates, then reloads the list without a second page refresh", async () => {
@@ -65,6 +96,27 @@ describe("ConnectionSwitcher", () => {
     TestBed.tick();
     expect(connectionsList).toHaveBeenCalledTimes(2);
     expect(switcher.revision()).toBe(1);
+  });
+});
+
+describe("ConnectionSwitcher requests", () => {
+  it("shares one list request between the menu and list() callers", async () => {
+    const { switcher, connectionsList } = setup();
+    await TestBed.inject(ApplicationRef).whenStable();
+    await switcher.list();
+    await switcher.list();
+    expect(connectionsList).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again after a failed list request", async () => {
+    const connectionsList = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new Error("down")))
+      .mockReturnValue(of([]));
+    const { switcher } = setup(connectionsList);
+    await TestBed.inject(ApplicationRef).whenStable();
+    await expect(switcher.list()).resolves.toEqual([]);
+    expect(connectionsList).toHaveBeenCalledTimes(2);
   });
 
   it("exposes error, empty items and undefined activeConnection when connectionsList fails", async () => {

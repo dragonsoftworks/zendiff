@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Reads the comment threads of one pull request and keeps only what the inbox shows: how many
@@ -33,7 +34,15 @@ class AzureDevOpsThreadReader {
     private final AzureDevOpsHttp http;
     private final JsonMapper json;
 
-    Activity activity(ValidatedTarget target, String repositoryId, long pullRequestId) {
+    Activity activity(
+            ValidatedTarget target,
+            String repositoryId,
+            long pullRequestId,
+            AtomicLong threadBytes,
+            long maxTotalThreadBytes) {
+        if (!AzureDevOpsHttp.isSafeSegment(repositoryId)) {
+            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid repository id");
+        }
         ProbeResult result =
                 http.execute(
                         target,
@@ -54,6 +63,9 @@ class AzureDevOpsThreadReader {
                 return Activity.NONE;
             }
             throw AzureDevOpsHttp.toFailure(result.rejection());
+        }
+        if (threadBytes.addAndGet(result.byteLength()) > maxTotalThreadBytes) {
+            throw new ProviderFailure(Outcome.UNREACHABLE, "pull request threads too large");
         }
         return parse(result.body(), target.host());
     }
@@ -77,6 +89,7 @@ class AzureDevOpsThreadReader {
                         .sum();
         Instant last =
                 threads.stream()
+                        .filter(t -> !Boolean.TRUE.equals(t.isDeleted()))
                         .map(AdoThread::lastUpdatedDate)
                         .filter(Objects::nonNull)
                         .max(Instant::compareTo)

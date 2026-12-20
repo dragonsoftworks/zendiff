@@ -41,9 +41,9 @@ public class ConnectionRowService {
     }
 
     @Transactional
-    public ConnectionRow create(ConnectionCreateRequest request) {
-        boolean first = connections.count() == 0;
-        var target = new ConnectionTarget(request.serverUrl(), request.project());
+    public ConnectionRow create(
+            ConnectionCreateRequest request, ConnectionTarget target, boolean allowActive) {
+        boolean first = allowActive && connections.count() == 0;
         var connection =
                 new SavedConnection(
                         nameOrDefault(request.name(), target),
@@ -55,12 +55,11 @@ public class ConnectionRowService {
     }
 
     @Transactional
-    public ConnectionRow update(UUID id, ConnectionUpdateRequest request) {
+    public ConnectionRow update(UUID id, ConnectionUpdateRequest request, ConnectionTarget target) {
         var connection = find(id);
         if (!connection.getVersion().equals(request.version())) {
             throw new ConnectionConflict();
         }
-        var target = new ConnectionTarget(request.serverUrl(), request.project());
         connection.update(
                 nameOrDefault(request.name(), target),
                 request.providerKind(),

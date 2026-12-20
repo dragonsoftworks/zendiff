@@ -30,4 +30,20 @@ describe("formatRelativeTime", () => {
     expect(formatCompactAge(now - 2 * 3_600_000, now, "en")).toBe("2h");
     expect(formatCompactAge(now - 3 * 86_400_000, now, "en")).toBe("3d");
   });
+
+  it("returns an empty string instead of throwing on a malformed time", () => {
+    expect(formatRelativeTime(Number.NaN, now, "en")).toBe("");
+    expect(formatCompactAge(Number.NaN, now, "en")).toBe("");
+  });
+
+  it("builds one RelativeTimeFormat per locale and numeric mode", () => {
+    const spy = vi.spyOn(Intl, "RelativeTimeFormat");
+    try {
+      formatRelativeTime(now - 60_000, now, "de");
+      formatRelativeTime(now - 120_000, now, "de");
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

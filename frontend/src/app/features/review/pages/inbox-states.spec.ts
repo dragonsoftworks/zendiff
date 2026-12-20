@@ -7,7 +7,11 @@ import type { Observable } from "rxjs";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
-import { PULL_REQUEST_SOURCE, ReviewFacade } from "../data/review.facade";
+import {
+  PULL_REQUEST_SOURCE,
+  PullRequestState,
+  ReviewFacade,
+} from "../data/review.facade";
 import type { PullRequest } from "../data/review.facade";
 import { InboxPage } from "./inbox.page";
 
@@ -16,11 +20,14 @@ function pr(id: number): PullRequest {
     id,
     title: `Change ${id}`,
     draft: false,
+    state: PullRequestState.OPEN,
+    repositoryId: "r1",
     repo: "web",
     author: "Ann",
     target: "main",
     source: `fix/${id}`,
     comments: 0,
+    reviewers: [],
     updatedAt: "2026-01-01T00:00:00Z",
     mine: id % 2 === 0,
     url: `https://example.test/${id}`,
@@ -34,6 +41,7 @@ function setup(
   opts?: {
     activeId?: string | undefined;
     activeName?: string;
+    activeProviderName?: string;
     activeConnection?:
       | { id: string; name: string; active: boolean }
       | undefined;
@@ -52,12 +60,18 @@ function setup(
         useValue: {
           activeId: signal(opts && "activeId" in opts ? opts.activeId : "c1"),
           activeName: signal(opts?.activeName ?? "Acme"),
+          activeProviderName: signal(
+            opts && "activeProviderName" in opts
+              ? opts.activeProviderName
+              : "Azure DevOps",
+          ),
           activeConnection: signal(
             opts && "activeConnection" in opts
               ? opts.activeConnection
               : { id: "c1", name: "Acme", active: true },
           ),
           revision: signal(0),
+          loading: signal(false),
         },
       },
     ],
@@ -143,6 +157,35 @@ describe("InboxPage error banners", () => {
     );
     expect(el(fixture, ".banner button")?.textContent?.trim()).toBe("Retry");
   });
+
+  it("names missing scopes and offers a Create token link on review.forbidden", () => {
+    const { fixture } = setup([
+      throwError(
+        () =>
+          new AppError(
+            403,
+            "review.forbidden",
+            "Missing scope",
+            {},
+            undefined,
+            {
+              requiredScopes: ["Code (Read & Write)"],
+              tokenPageUrl: "https://dev.azure.com/acme/_usersSettings/tokens",
+            },
+          ),
+      ),
+    ]);
+    const banner = el(fixture, ".banner");
+    expect(banner?.textContent).toContain(
+      "The token lacks Code (Read & Write).",
+    );
+    const link = banner?.querySelector("a.token-link") as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe("Create token");
+    expect(link.getAttribute("href")).toBe(
+      "https://dev.azure.com/acme/_usersSettings/tokens",
+    );
+    expect(link.hasAttribute("target")).toBe(false);
+  });
 });
 
 describe("InboxPage failures and refresh", () => {
@@ -159,7 +202,7 @@ describe("InboxPage failures and refresh", () => {
     expect(facade.stale()).toBe(true);
     const banner = el(fixture, ".banner");
     expect(banner?.textContent).toContain(
-      "The provider rejected the token for Acme. It may have expired or been revoked.",
+      "Azure DevOps rejected the token for Acme. It may have expired or been revoked.",
     );
     (banner?.querySelector("button") as HTMLButtonElement).click();
     expect(navigate).toHaveBeenCalledWith(["connections", "c1"], {
@@ -171,6 +214,7 @@ describe("InboxPage failures and refresh", () => {
     const { fixture } = setup([throwError(() => rejected)], {
       activeId: undefined,
       activeName: "",
+      activeProviderName: "",
       activeConnection: undefined,
     });
     await TestBed.inject(ApplicationRef).whenStable();

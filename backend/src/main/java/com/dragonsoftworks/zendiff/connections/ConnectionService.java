@@ -8,14 +8,18 @@ import com.dragonsoftworks.zendiff.core.SecretStore;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderRejections;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProviders;
 
 import lombok.RequiredArgsConstructor;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +32,36 @@ import java.util.function.Supplier;
 @Service
 @RequiredArgsConstructor
 public class ConnectionService {
+
+    private static final ProviderRejections<AppException> REJECTIONS = new Rejections();
+
+    private static final class Rejections implements ProviderRejections<AppException> {
+        @Override
+        public AppException unauthorized() {
+            return new ConnectionForbidden("connections.unauthorized", "The token was rejected");
+        }
+
+        @Override
+        public AppException missingScope(List<String> scopes, @Nullable String pageUrl) {
+            return new ConnectionForbidden(
+                    "connections.forbidden", "The token lacks a scope", scopes, pageUrl);
+        }
+
+        @Override
+        public AppException projectNotFound() {
+            return new ConnectionNotFound("Project not found");
+        }
+
+        @Override
+        public AppException throttled(Duration retryAfter) {
+            return new ConnectionThrottled(retryAfter);
+        }
+
+        @Override
+        public AppException unreachable(@Nullable Throwable cause) {
+            return new ConnectionUnavailable("connections.unavailable", "Server unreachable");
+        }
+    }
 
     private final List<PullRequestProvider> providers;
     private final ConnectionRowService store;
@@ -62,11 +96,12 @@ public class ConnectionService {
 
     /** Checks the token, saves the row, then the secret; a failed secret write removes the row. */
     public ConnectionResponse create(ConnectionCreateRequest request) {
-        verify(
-                request.providerKind(),
-                new ConnectionTarget(request.serverUrl(), request.project()),
-                request.token());
-        var connection = store.create(request);
+        var target = new ConnectionTarget(request.serverUrl(), request.project());
+        verify(request.providerKind(), target, request.token());
+        // Row first, then secret: @UuidGenerator assigns the id on save, and the secret key needs
+        // it. If the secret write fails the row is deleted; if that delete fails too, the row
+        // shows secretSet=false and asks for the token again, never a wrong secret.
+        var connection = createRow(request, target);
         try {
             storeSecret(connection.id(), request.token());
         } catch (ConnectionUnavailable e) {
@@ -74,6 +109,15 @@ public class ConnectionService {
             throw e;
         }
         return mapper.toResponse(connection, true);
+    }
+
+    private ConnectionRow createRow(ConnectionCreateRequest request, ConnectionTarget target) {
+        try {
+            return store.create(request, target, true);
+        } catch (DataIntegrityViolationException e) {
+            // Two creates raced on an empty DB and hit uq_connection_single_active; retry inactive.
+            return store.create(request, target, false);
+        }
     }
 
     /**
@@ -92,12 +136,12 @@ public class ConnectionService {
         verify(request.providerKind(), target, token);
         if (keepsToken) {
             // storedTokenFor just read the secret, so it is set
-            return mapper.toResponse(store.update(id, request), true);
+            return mapper.toResponse(store.update(id, request, target), true);
         }
         String previous = readSecret(id).orElse(null);
         storeSecret(id, token);
         try {
-            return mapper.toResponse(store.update(id, request), true);
+            return mapper.toResponse(store.update(id, request, target), true);
         } catch (ConnectionConflict | ConnectionNotFound | DataAccessException e) {
             restoreSecret(id, previous, e);
             throw e;
@@ -138,39 +182,12 @@ public class ConnectionService {
                                         "connections.unknown-provider",
                                         "Unknown provider " + kind.id(),
                                         "providerKind"));
-        rejection(provider.check(target, token), provider, target)
+        ConnectionCheck check = provider.check(target, token);
+        REJECTIONS
+                .of(check.outcome(), check.retryAfter(), null, provider, target)
                 .ifPresent(e -> {
                     throw e;
                 });
-    }
-
-    private static Optional<AppException> rejection(
-            ConnectionCheck check, PullRequestProvider provider, ConnectionTarget target) {
-        return switch (check.outcome()) {
-            case OK -> Optional.empty();
-            case UNAUTHORIZED ->
-                    Optional.of(
-                            new ConnectionForbidden(
-                                    "connections.unauthorized", "The token was rejected"));
-            case MISSING_SCOPE ->
-                    Optional.of(
-                            new ConnectionForbidden(
-                                    "connections.forbidden",
-                                    "The token lacks a scope",
-                                    provider.guide().requiredScopes(),
-                                    provider.guide().tokenPageUrl(target)));
-            case PROJECT_NOT_FOUND -> Optional.of(new ConnectionNotFound("Project not found"));
-            case THROTTLED ->
-                    Optional.of(
-                            new ConnectionThrottled(
-                                    check.retryAfter() != null
-                                            ? check.retryAfter()
-                                            : PullRequestProviders.DEFAULT_RETRY_AFTER));
-            case UNREACHABLE ->
-                    Optional.of(
-                            new ConnectionUnavailable(
-                                    "connections.unavailable", "Server unreachable"));
-        };
     }
 
     /** {@code previous} is null when no token was stored. */

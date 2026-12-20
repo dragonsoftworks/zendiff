@@ -11,7 +11,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -20,10 +19,11 @@ import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.Validate
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
-import com.sun.net.httpserver.HttpServer;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -31,17 +31,10 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.DefaultUriBuilderFactory;
 
-import java.io.IOException;
-import java.net.ConnectException;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
-import java.net.SocketTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.concurrent.atomic.AtomicInteger;
 
-import javax.net.ssl.SSLHandshakeException;
-
+/** HTTP status classification and target validation in {@link AzureDevOpsHttp}. */
 class AzureDevOpsHttpTest {
 
     private MockRestServiceServer server;
@@ -147,46 +140,14 @@ class AzureDevOpsHttpTest {
         server.verify();
     }
 
-    @Test
-    void server5xxIsUnreachable() {
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(
-                        withStatus(HttpStatus.SERVICE_UNAVAILABLE)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .body(fixture("server-error.json")));
-
-        ProbeResult result = getConnectionData(false);
-
-        assertRejectedWithoutSecret(result.rejection(), Outcome.UNREACHABLE);
-        server.verify();
-    }
-
-    @Test
-    void timeoutIsUnreachable() {
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withException(new SocketTimeoutException("read timed out")));
-
-        ProbeResult result = getConnectionData(false);
-
-        assertRejectedWithoutSecret(result.rejection(), Outcome.UNREACHABLE);
-        server.verify();
-    }
-
-    @Test
-    void connectionRefusedIsUnreachable() {
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withException(new ConnectException("connection refused")));
-
-        ProbeResult result = getConnectionData(false);
-
-        assertRejectedWithoutSecret(result.rejection(), Outcome.UNREACHABLE);
-        server.verify();
-    }
-
-    @Test
-    void tlsFailureIsUnreachable() {
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withException(new SSLHandshakeException("untrusted cert")));
+    @ParameterizedTest
+    @ValueSource(ints = {500, 502, 503, 504})
+    void server5xxIsUnreachable(int status) {
+        var response = withStatus(HttpStatus.valueOf(status));
+        if (status == HttpStatus.SERVICE_UNAVAILABLE.value()) {
+            response.contentType(MediaType.APPLICATION_JSON).body(fixture("server-error.json"));
+        }
+        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData")).andRespond(response);
 
         ProbeResult result = getConnectionData(false);
 
@@ -214,76 +175,6 @@ class AzureDevOpsHttpTest {
     }
 
     @Test
-    void bodyAtSmallCapIsAcceptedAndOneByteOverIsUnreachable() {
-        String atCap = "{\"a\":\"" + "x".repeat(AzureDevOpsHttp.MAX_BODY_BYTES - 8) + "\"}";
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withSuccess(atCap, MediaType.APPLICATION_JSON));
-        ProbeResult ok = getConnectionData(false);
-        assertThat(ok.rejection()).isNull();
-        assertThat(ok.body()).hasSize(AzureDevOpsHttp.MAX_BODY_BYTES);
-        server.verify();
-
-        server.reset();
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withSuccess(atCap + " ", MediaType.APPLICATION_JSON));
-        ProbeResult over = getConnectionData(false);
-        assertRejectedWithoutSecret(over.rejection(), Outcome.UNREACHABLE);
-        assertThat(over.body()).isNull();
-        server.verify();
-    }
-
-    @Test
-    void bodyOver256KbIsRejectedNotTruncated() {
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(
-                        withSuccess(
-                                "x".repeat(AzureDevOpsHttp.MAX_BODY_BYTES * 2),
-                                MediaType.APPLICATION_JSON));
-
-        ProbeResult result = getConnectionData(false);
-
-        assertRejectedWithoutSecret(result.rejection(), Outcome.UNREACHABLE);
-        server.verify();
-    }
-
-    @Test
-    void pullRequestPageOver4MibIsRejectedAndAtCapAccepted() {
-        ValidatedTarget target =
-                AzureDevOpsHttp.validate(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET).target();
-        String atCap = "x".repeat(AzureDevOpsHttp.MAX_LIST_BODY_BYTES);
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withSuccess(atCap, MediaType.APPLICATION_JSON));
-        ProbeResult ok =
-                http.execute(
-                        target,
-                        "pull requests",
-                        true,
-                        api ->
-                                api.connectionData(
-                                        new DefaultUriBuilderFactory(CLOUD_URL),
-                                        target.authHeader(),
-                                        AzureDevOpsHttp.MAX_LIST_BODY_BYTES));
-        assertThat(ok.rejection()).isNull();
-        assertThat(ok.body()).hasSize(AzureDevOpsHttp.MAX_LIST_BODY_BYTES);
-
-        server.reset();
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withSuccess(atCap + "x", MediaType.APPLICATION_JSON));
-        ProbeResult over =
-                http.execute(
-                        target,
-                        "pull requests",
-                        true,
-                        api ->
-                                api.connectionData(
-                                        new DefaultUriBuilderFactory(CLOUD_URL),
-                                        target.authHeader(),
-                                        AzureDevOpsHttp.MAX_LIST_BODY_BYTES));
-        assertRejectedWithoutSecret(over.rejection(), Outcome.UNREACHABLE);
-        server.verify();
-    }
-
-    @Test
     void plainHttpServerUrlIsRejected() {
         assertRejectedWithoutSecret(
                 AzureDevOpsHttp.validate(
@@ -294,54 +185,6 @@ class AzureDevOpsHttpTest {
                         AzureDevOpsHttp.requireValid(
                                 new ConnectionTarget("http://tfs.example.com", PROJECT), SECRET))
                 .isInstanceOf(ProviderFailure.class);
-    }
-
-    @Test
-    void redirectIsNotFollowed() throws IOException {
-        AtomicInteger signInHits = new AtomicInteger();
-        HttpServer local =
-                HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        local.createContext(
-                "/_apis/connectionData",
-                exchange -> {
-                    exchange.getResponseHeaders().add("Location", "/signin");
-                    exchange.sendResponseHeaders(302, -1);
-                    exchange.close();
-                });
-        local.createContext(
-                "/signin",
-                exchange -> {
-                    signInHits.incrementAndGet();
-                    exchange.sendResponseHeaders(200, -1);
-                    exchange.close();
-                });
-        local.start();
-        try {
-            RestClient.Builder builder = RestClient.builder();
-            AzureDevOpsTransport.configure(builder);
-            AzureDevOpsHttp real =
-                    new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC());
-            ValidatedTarget target =
-                    AzureDevOpsHttp.validate(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET)
-                            .target();
-            String localBase = "http://127.0.0.1:" + local.getAddress().getPort();
-
-            ProbeResult result =
-                    real.execute(
-                            target,
-                            "connectionData",
-                            false,
-                            api ->
-                                    api.connectionData(
-                                            new DefaultUriBuilderFactory(localBase),
-                                            target.authHeader(),
-                                            AzureDevOpsHttp.MAX_BODY_BYTES));
-
-            assertRejectedWithoutSecret(result.rejection(), Outcome.UNAUTHORIZED);
-            assertThat(signInHits).hasValue(0);
-        } finally {
-            local.stop(0);
-        }
     }
 
     private ProbeResult getConnectionData(boolean projectMissingIs404) {

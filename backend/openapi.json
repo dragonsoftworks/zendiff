@@ -564,6 +564,11 @@
           "mine" : {
             "type" : "boolean"
           },
+          "myDecision" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/ReviewDecision"
+            } ]
+          },
           "repo" : {
             "type" : "string"
           },

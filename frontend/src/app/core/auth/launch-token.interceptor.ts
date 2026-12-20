@@ -7,9 +7,18 @@ declare global {
   }
 }
 
+function isApiUrl(url: string): boolean {
+  return (
+    url === "/api" ||
+    url.startsWith("/api/") ||
+    url.startsWith("/api?") ||
+    url.startsWith("/api#")
+  );
+}
+
 /** Adds the launch token to same-origin API calls; nothing else ever sees it. */
 export const launchTokenInterceptor: HttpInterceptorFn = (req, next) => {
   const token = window.__APP_TOKEN__;
-  if (!token || !req.url.startsWith("/api/")) return next(req);
+  if (!token || !isApiUrl(req.url)) return next(req);
   return next(req.clone({ setHeaders: { "X-App-Token": token } }));
 };

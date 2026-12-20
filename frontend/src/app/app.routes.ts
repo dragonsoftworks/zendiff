@@ -16,7 +16,7 @@ export const routes: Routes = [
     path: "",
     pathMatch: "full",
     canMatch: [firstRunConnectionGuard],
-    children: [{ path: "", pathMatch: "full", redirectTo: "review" }],
+    children: [{ path: "", pathMatch: "full", redirectTo: "/review" }],
   },
   {
     path: "review",

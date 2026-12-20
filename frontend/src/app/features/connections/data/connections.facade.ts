@@ -1,20 +1,21 @@
 import { Injectable, computed, inject } from "@angular/core";
-import { rxResource } from "@angular/core/rxjs-interop";
 import { firstValueFrom } from "rxjs";
 import type {
   ConnectionCreateRequest,
   ConnectionResponse,
   ConnectionUpdateRequest,
+  ProviderGuide,
   ProviderResponse,
 } from "../../../api";
 import { ConnectionsService, CredentialKind, ProviderKind } from "../../../api";
-import { AppError } from "../../../shared/util/app-error";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 
 export { CredentialKind, ProviderKind };
 export type {
   ConnectionCreateRequest,
   ConnectionResponse,
   ConnectionUpdateRequest,
+  ProviderGuide,
   ProviderResponse,
 };
 
@@ -26,47 +27,51 @@ export interface ConnectionRow {
   detail: string;
 }
 
+/** A create that was saved but could not be made active: the connection exists, so a retry must update it, not create another. */
+export class ConnectionSavedError extends Error {
+  readonly connection: ConnectionResponse;
+  readonly reason: unknown;
+
+  constructor(connection: ConnectionResponse, reason: unknown) {
+    super("The connection was saved but not activated");
+    this.connection = connection;
+    this.reason = reason;
+  }
+}
+
 /** Connections for the UI: the providers the app ships and the saved connections, read and changed through the generated client. */
 @Injectable({ providedIn: "root" })
 export class ConnectionsFacade {
   private readonly api = inject(ConnectionsService);
-  private readonly listResource = rxResource({
-    stream: () => this.api.connectionsList(),
-  });
-  private readonly providersResource = rxResource({
-    stream: () => this.api.connectionsProviders(),
-  });
+  private readonly switcher = inject(ConnectionSwitcher);
 
-  readonly providers = computed(() =>
-    this.providersResource.hasValue() ? this.providersResource.value() : [],
-  );
-  readonly listError = computed(() => {
-    const error: unknown = this.listResource.error();
-    return error === undefined ? undefined : AppError.from(error);
-  });
-  readonly providersError = computed(() => {
-    const error: unknown = this.providersResource.error();
-    return error === undefined ? undefined : AppError.from(error);
-  });
+  readonly providers = this.switcher.providers;
+  readonly listError = this.switcher.error;
+  readonly providersError = this.switcher.providersError;
 
-  readonly loading = this.listResource.isLoading;
+  readonly loading = this.switcher.loading;
   /** Saved connections as the manage page lists them. */
   readonly rows = computed<ConnectionRow[]>(() =>
-    this.listResource.hasValue()
-      ? this.listResource.value().map((c) => ({
-          id: c.id,
-          name: c.name,
-          detail: `${c.serverUrl} · ${c.project}`,
-        }))
-      : [],
+    this.switcher.connections().map((c) => ({
+      id: c.id,
+      name: c.name,
+      detail: `${c.serverUrl} · ${c.project}`,
+    })),
   );
 
+  /** Reads the connections and the provider metadata again (Retry). */
   reload(): void {
-    this.listResource.reload();
+    this.switcher.reload();
+    this.switcher.reloadProviders();
+  }
+
+  /** Reads the provider metadata again, after its load failed. */
+  reloadProviders(): void {
+    this.switcher.reloadProviders();
   }
 
   list(): Promise<ConnectionResponse[]> {
-    return firstValueFrom(this.api.connectionsList());
+    return this.switcher.list();
   }
 
   get(id: string): Promise<ConnectionResponse> {
@@ -76,7 +81,13 @@ export class ConnectionsFacade {
   /** Tests the credential and saves; the new connection becomes the active one. */
   async create(request: ConnectionCreateRequest): Promise<ConnectionResponse> {
     const saved = await firstValueFrom(this.api.connectionsCreate(request));
-    return this.changed(saved.active ? saved : await this.activate(saved.id));
+    if (saved.active) return this.changed(saved);
+    try {
+      return this.changed(await this.activate(saved.id));
+    } catch (error) {
+      this.switcher.reload();
+      throw new ConnectionSavedError(saved, error);
+    }
   }
 
   /** Tests the credential and saves; the edited connection becomes the active one. */
@@ -95,7 +106,7 @@ export class ConnectionsFacade {
 
   /** Re-reads the list the manage page shows after a write. */
   private changed<T>(result: T): T {
-    this.listResource.reload();
+    this.switcher.reload();
     return result;
   }
 

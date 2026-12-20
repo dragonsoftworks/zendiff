@@ -31,8 +31,12 @@ class AzureDevOpsRetryAfterTest {
                 "120 | 120",
                 "' 7 ' | 7",
                 "0 | 0",
+                "3600 | 3600",
+                "86400 | 3600",
+                "9223372036854775807 | 3600",
                 "Sun, 20 Dec 2026 00:01:30 GMT | 90",
-                "Sat, 19 Dec 2026 23:00:00 GMT | 0"
+                "Sat, 19 Dec 2026 23:00:00 GMT | 0",
+                "Wed, 21 Oct 2099 07:28:00 GMT | 3600"
             })
     void parsesSecondsAndDatesNeverNegative(String header, long seconds) {
         assertThat(AzureDevOpsHttp.parseRetryAfter(header, CLOCK))
@@ -69,7 +73,13 @@ class AzureDevOpsRetryAfterTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"\n\t  <!DOCTYPE html><html>", "   <HTML lang=\"en\">"})
+    @ValueSource(
+            strings = {
+                "\n\t  <!DOCTYPE html><html>",
+                "   <HTML lang=\"en\">",
+                "\uFEFF<!DOCTYPE html><html>",
+                "\uFEFF  <html>"
+            })
     void htmlBodyAfterLeadingWhitespaceIsASignInPage(String body) {
         assertThat(
                         AzureDevOpsHttp.classify(

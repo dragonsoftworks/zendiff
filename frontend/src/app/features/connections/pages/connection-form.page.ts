@@ -1,10 +1,11 @@
+import { inOverlay } from "../../../shared/util/overlay";
 import { Location } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
-  afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -22,28 +23,31 @@ import { MatSelectModule } from "@angular/material/select";
 import { Router } from "@angular/router";
 import { LucideEye, LucideEyeOff } from "@lucide/angular";
 import { firstValueFrom } from "rxjs";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { AppError } from "../../../shared/util/app-error";
 import {
-  FORM_FIELDS,
+  clearServerErrors,
   createConnectionForm,
   createRequest,
   FormField,
-  defaultName,
   fieldMessage,
   patchFromConnection,
-  placeFailure,
   setServerErrors,
   required,
   updateRequest,
-  tokenPageUrl,
 } from "../data/connection-form.model";
+import { focusField, focusFirstError } from "./connection-form.focus";
+import { providerHints } from "./connection-form.hints";
+import { placeFailure } from "../data/connection-form.failure";
 import type { ConnectionResponse } from "../data/connections.facade";
-import { ConnectionsFacade, CredentialKind } from "../data/connections.facade";
+import {
+  ConnectionSavedError,
+  ConnectionsFacade,
+  CredentialKind,
+} from "../data/connections.facade";
 import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
 
 /** Add (`connections/new`) or edit (`connections/:id`) a connection; Test and save checks the credential before saving. */
@@ -59,7 +63,7 @@ import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.
     MatSelectModule,
     ReactiveFormsModule,
   ],
-  host: { "(keydown.escape)": "onEscape($event)" },
+  host: { "(document:keydown.escape)": "onEscape($event)" },
   templateUrl: "./connection-form.page.html",
   styleUrl: "./connection-form.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +75,6 @@ export class ConnectionFormPage {
   readonly focus = input<string>();
 
   private readonly facade = inject(ConnectionsFacade);
-  private readonly switcher = inject(ConnectionSwitcher);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly dialog = inject(MatDialog);
@@ -81,43 +84,51 @@ export class ConnectionFormPage {
   protected readonly Field = FormField;
   protected readonly providers = this.facade.providers;
   protected readonly providersError = this.facade.providersError;
-  protected readonly isEdit = computed(() => this.id() !== undefined);
+  private readonly saved = signal<ConnectionResponse | undefined>(undefined);
+  /** Editing a saved connection: from the route, or after a create that saved but did not activate. */
+  protected readonly isEdit = computed(
+    () => this.id() !== undefined || this.saved() !== undefined,
+  );
   protected readonly testing = signal(false);
   protected readonly showToken = signal(false);
   protected readonly bannerError = signal<AppError | undefined>(undefined);
   private loadRequest = 0;
-  private readonly saved = signal<ConnectionResponse | undefined>(undefined);
+  /** False while editing a connection that has not loaded (or failed to load): saving and deleting wait for it. */
+  protected readonly ready = computed(
+    () => !this.isEdit() || this.saved() !== undefined,
+  );
 
   protected readonly form = createConnectionForm();
 
   private readonly values = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
-  /** The token field shows when the chosen provider authenticates with a personal access token. */
-  protected readonly usesToken = computed(() => {
+  /** The selected provider from backend metadata. */
+  protected readonly selectedProvider = computed(() => {
     const kind = this.values().providerKind;
-    return (
-      this.providers()
-        .find((p) => p.kind === kind)
-        ?.capabilities.credentialKinds.includes(
-          CredentialKind.PERSONAL_ACCESS_TOKEN,
-        ) ?? false
-    );
+    return this.providers().find((p) => p.kind === kind);
   });
-  protected readonly tokenUrl = computed(() =>
-    tokenPageUrl(this.values().serverUrl ?? ""),
-  );
-  protected readonly namePlaceholder = computed(
+  protected readonly guide = computed(() => this.selectedProvider()?.guide);
+  /** The token field shows when the chosen provider authenticates with a personal access token. */
+  protected readonly usesToken = computed(
     () =>
-      defaultName(this.values().serverUrl ?? "", this.values().project ?? "") ||
-      $localize`:@@connections.form.name.placeholder:Organization / Project`,
+      this.selectedProvider()?.capabilities.credentialKinds.includes(
+        CredentialKind.PERSONAL_ACCESS_TOKEN,
+      ) ?? false,
   );
+  private readonly hints = providerHints(this.values, this.guide);
+  protected readonly urlPlaceholder = this.hints.urlPlaceholder;
+  protected readonly urlHint = this.hints.urlHint;
+  protected readonly tokenScopesHint = this.hints.tokenScopesHint;
+  protected readonly tokenUrl = this.hints.tokenUrl;
+  protected readonly namePlaceholder = this.hints.namePlaceholder;
   protected readonly revealLabel = computed(() =>
     this.showToken()
       ? $localize`:@@connections.form.token.hide:Hide token`
       : $localize`:@@connections.form.token.show:Show token`,
   );
   protected readonly scopeLink = signal(false);
+  protected readonly scopeErrorUrl = signal<string | undefined>(undefined);
 
   constructor() {
     const hints = inject(ShortcutHints);
@@ -152,11 +163,30 @@ export class ConnectionFormPage {
         this.form.controls.token.updateValueAndValidity();
       });
     });
-    afterNextRender(() =>
-      this.focusField(
-        this.focus() === "token" ? FormField.Token : FormField.Provider,
-      ),
-    );
+    let initialFocusDone = false;
+    let pendingTokenFocus = false;
+    afterRenderEffect(() => {
+      const wantToken = this.focus() === "token";
+      const usesToken = this.usesToken();
+      if (!initialFocusDone) {
+        initialFocusDone = true;
+        if (wantToken) {
+          pendingTokenFocus = !untracked(() =>
+            this.focusField(FormField.Token),
+          );
+        } else {
+          untracked(() => this.focusField(FormField.Provider));
+        }
+        return;
+      }
+      if (
+        pendingTokenFocus &&
+        usesToken &&
+        untracked(() => this.focusField(FormField.Token))
+      ) {
+        pendingTokenFocus = false;
+      }
+    });
   }
 
   protected message(name: FormField): string {
@@ -164,21 +194,32 @@ export class ConnectionFormPage {
   }
 
   protected async submit(): Promise<void> {
-    if (this.testing()) return;
+    if (this.testing() || !this.ready()) return;
     this.bannerError.set(undefined);
     this.scopeLink.set(false);
+    this.scopeErrorUrl.set(undefined);
+    clearServerErrors(this.form);
     this.form.markAllAsTouched();
     if (this.form.invalid) return this.focusFirstError();
     this.testing.set(true);
     try {
       await this.save();
-      this.switcher.reload();
       await this.router.navigate(["/review"]);
     } catch (error) {
-      this.fail(AppError.from(error));
+      if (error instanceof ConnectionSavedError) {
+        // Saved but not activated: edit it from now on, so a retry cannot create a duplicate.
+        this.saved.set(error.connection);
+        this.fail(AppError.from(error.reason));
+      } else {
+        this.fail(AppError.from(error));
+      }
     } finally {
       this.testing.set(false);
     }
+  }
+
+  protected retryProviders(): void {
+    this.facade.reloadProviders();
   }
 
   protected cancel(): void {
@@ -188,7 +229,7 @@ export class ConnectionFormPage {
   }
 
   protected onEscape(event: Event): void {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || inOverlay(event.target)) return;
     this.cancel();
   }
 
@@ -201,7 +242,6 @@ export class ConnectionFormPage {
     if (!(await firstValueFrom(ref.afterClosed()))) return;
     try {
       await this.facade.remove(connection.id);
-      this.switcher.reload();
       const rest = await this.facade.list();
       await this.router.navigate([rest.length === 0 ? "/welcome" : "/review"]);
     } catch (error) {
@@ -219,31 +259,36 @@ export class ConnectionFormPage {
 
   private fail(error: AppError): void {
     const { serverUrl, project } = this.form.getRawValue();
-    const failure = placeFailure(error, serverUrl, project);
+    const failure = placeFailure(
+      error,
+      serverUrl,
+      project,
+      this.guide()?.requiredScopes,
+    );
     if (failure.banner !== undefined)
       this.bannerError.set(
         // A form-specific code: the generic error text must not replace the host-aware banner (UI.md §7).
         new AppError(error.status, "connections.form.banner", failure.banner),
       );
     this.scopeLink.set(failure.scopeLink);
+    this.scopeErrorUrl.set(error.tokenPageUrl);
     setServerErrors(this.form, failure.fields);
     this.focusFirstError();
   }
 
   private focusFirstError(): void {
-    const name = FORM_FIELDS.find((f) => this.form.controls[f].invalid);
-    if (name) this.focusField(name);
+    focusFirstError(this.host.nativeElement, this.form);
   }
 
-  private focusField(name: FormField): void {
-    this.host.nativeElement
-      .querySelector<HTMLElement>(`[formcontrolname="${name}"]`)
-      ?.focus();
+  private focusField(name: FormField): boolean {
+    return focusField(this.host.nativeElement, name);
   }
 
   private async load(id: string | undefined): Promise<void> {
     const request = ++this.loadRequest;
     this.bannerError.set(undefined);
+    this.scopeLink.set(false);
+    this.scopeErrorUrl.set(undefined);
     this.saved.set(undefined);
     this.form.reset({ providerKind: this.form.controls.providerKind.value });
     // Add: no switcher until the list says there are connections (no flash on first launch).

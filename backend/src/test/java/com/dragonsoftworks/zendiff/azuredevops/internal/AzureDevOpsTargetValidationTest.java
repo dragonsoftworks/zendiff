@@ -36,12 +36,31 @@ class AzureDevOpsTargetValidationTest {
                 "https://dev.azure.com/org?x=1",
                 "https://dev.azure.com/org#top",
                 "https://localhost/tfs",
+                "https://localhost./tfs",
                 "https://tfs.localhost/tfs",
                 "https://127.0.0.1/tfs",
+                "https://127.1/tfs",
+                "https://2130706433/tfs",
+                "https://0x7f000001/tfs",
+                "https://0x7f.0.0.1/tfs",
+                "https://0x7f.0000.0.0x1/tfs",
+                "https://0177.0.0.1/tfs",
+                "https://017700000001/tfs",
                 "https://0.0.0.0/tfs",
+                "https://0/tfs",
+                "https://0.1/tfs",
+                "https://0x0.0x0/tfs",
                 "https://169.254.169.254/latest",
+                "https://0xa9fea9fe/latest",
+                "https://2852039166/latest",
+                "https://0251.0376.0251.0376/latest",
+                "https://169.254.43518/latest",
+                "https://08.0.0.1/tfs",
                 "https://[::1]/tfs",
-                "https://[fe80::1]/tfs"
+                "https://[fe80::1]/tfs",
+                "https://[::]/tfs",
+                "https://[::ffff:127.0.0.1]/tfs",
+                "https://[::ffff:169.254.169.254]/tfs"
             })
     void urlsThatLeakCredentialsOrPointAtThisMachineAreRejected(String url) {
         assertRejectedWithoutSecret(validate(url, PROJECT).rejection(), Outcome.UNREACHABLE);
@@ -71,5 +90,17 @@ class AzureDevOpsTargetValidationTest {
 
         assertThat(printed).contains("authHeader=***").doesNotContain(BASIC_AUTH);
         assertThat(printed).doesNotContain(SECRET);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"", "  ", "repo\u0000x", "repo\nx", "repo\tx", "a\u007fb", ".", "..", "a/b"})
+    void unsafeSegmentsAreRejected(String segment) {
+        assertThat(AzureDevOpsUriGuard.isSafeSegment(segment)).isFalse();
+    }
+
+    @Test
+    void plainSegmentIsSafe() {
+        assertThat(AzureDevOpsUriGuard.isSafeSegment("Sample Project")).isTrue();
     }
 }

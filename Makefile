@@ -6,7 +6,7 @@ UNAME := $(shell uname -s)
 # jscpd for bin/check comes pinned from the frontend's devDependencies.
 export PATH := $(CURDIR)/frontend/node_modules/.bin:$(PATH)
 
-# Same flags as the launch line in src-tauri/src/lib.rs (desktop.md section 2 step 2), minus the per-run paths.
+# Same flags as the launch line in src-tauri/src/backend.rs (desktop.md section 2 step 2), minus the per-run paths.
 JVM_FLAGS := -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms128m -Xmx1g -XX:+ExitOnOutOfMemoryError \
 	-XX:-UsePerfData -Djava.net.useSystemProxies=true
 ifeq ($(UNAME),Darwin)
@@ -61,8 +61,12 @@ desktop-frontend:
 # Jar, extract, jlink, natives. CI signs between this and desktop-aot (a changed jar drops the cache).
 # Strip module-info.class into a temp copy so jdeps scans all app/lib jars (including ServiceLoader ones)
 # without aborting on optional requires (e.g. jakarta.transaction -> jakarta.cdi).
-desktop-jre:
+# The jar is rebuilt only when a backend source or the frontend build is newer, so after make check (CI gates) the verified jar is reused.
+BACKEND_INPUTS := $(shell find backend/pom.xml backend/src/main frontend/dist -type f 2>/dev/null)
+backend/target/app.jar: $(BACKEND_INPUTS)
 	cd backend && ./mvnw -B -ntp package -DskipTests
+
+desktop-jre: backend/target/app.jar
 	cd backend/target && rm -rf app jre natives app.aot .jdeps-tmp && java -Djarmode=tools -jar app.jar extract --destination app
 	cd backend/target && ( \
 		trap 'rm -rf .jdeps-tmp' EXIT; mkdir -p .jdeps-tmp/lib; \

@@ -20,8 +20,6 @@ import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -33,6 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 
+/** Happy paths and primary probe failures for {@link AzureDevOpsConnectionProbe}. */
 class AzureDevOpsConnectionProbeTest {
 
     private MockRestServiceServer server;
@@ -162,119 +161,35 @@ class AzureDevOpsConnectionProbeTest {
         server.verify();
     }
 
-    @Test
-    void html404OnProjectIsProjectNotFoundNotUnauthorized() {
-        expectConnectionDataOk(CLOUD_URL);
-        server.expect(
-                        requestTo(
-                                CLOUD_URL
-                                        + "/_apis/projects/missing-project?api-version="
-                                        + AzureDevOpsClient.API_VERSION))
-                .andRespond(
-                        withStatus(HttpStatus.NOT_FOUND)
-                                .contentType(MediaType.TEXT_HTML)
-                                .body(fixture("login-page.html")));
-
-        ConnectionCheck result =
-                probe.check(new ConnectionTarget(CLOUD_URL, "missing-project"), SECRET);
-
-        assertRejectedWithoutSecret(result, Outcome.PROJECT_NOT_FOUND);
-        server.verify();
-    }
-
-    @Test
-    void malformedJsonOnConnectionDataIsUnreachable() {
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withSuccess("{not-json", MediaType.APPLICATION_JSON));
-
-        ConnectionCheck result = probe.check(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET);
-
-        assertRejectedWithoutSecret(result, Outcome.UNREACHABLE);
-        server.verify();
-    }
-
-    @Test
-    void oversizedResponseBodyIsBoundedAndRejectedSafely() {
-        String huge = "{" + "\"x\":\"" + "a".repeat(300 * 1024) + "\"}";
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withSuccess(huge, MediaType.APPLICATION_JSON));
-
-        ConnectionCheck result = probe.check(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET);
-
-        assertRejectedWithoutSecret(result, Outcome.UNREACHABLE);
-        server.verify();
-    }
-
-    @ParameterizedTest
-    @CsvSource({"403, MISSING_SCOPE", "500, UNREACHABLE", "401, UNAUTHORIZED"})
-    void projectErrorsOtherThan404MapByStatus(int status, Outcome expected) {
-        expectConnectionDataOk(CLOUD_URL);
-        server.expect(
-                        requestTo(
-                                CLOUD_URL
-                                        + "/_apis/projects/Sample%20Project?api-version="
-                                        + AzureDevOpsClient.API_VERSION))
-                .andRespond(withStatus(HttpStatus.valueOf(status)));
-
-        ConnectionCheck result = probe.check(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET);
-
-        assertRejectedWithoutSecret(result, expected);
-        server.verify();
-    }
-
-    @Test
-    void http404OnCodeProbeIsProjectNotFound() {
-        expectConnectionDataOk(CLOUD_URL);
-        expectProjectOk(CLOUD_URL, "Sample%20Project");
-        server.expect(
-                        requestTo(
-                                CLOUD_URL
-                                        + "/Sample%20Project/_apis/git/repositories?$top=1&api-version="
-                                        + AzureDevOpsClient.API_VERSION))
-                .andRespond(withStatus(HttpStatus.NOT_FOUND));
-
-        ConnectionCheck result = probe.check(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET);
-
-        assertRejectedWithoutSecret(result, Outcome.PROJECT_NOT_FOUND);
-        server.verify();
-    }
-
     private void expectConnectionDataOk(String base) {
-        server.expect(requestTo(base + "/_apis/connectionData"))
-                .andExpect(method(HttpMethod.GET))
-                .andExpect(header(HttpHeaders.AUTHORIZATION, BASIC_AUTH))
-                .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
-                .andRespond(
-                        withSuccess(
-                                fixture("connection-data-ok.json"), MediaType.APPLICATION_JSON));
+        expectOk(base + "/_apis/connectionData", "connection-data-ok.json");
     }
 
     private void expectProjectOk(String base, String encodedProject) {
-        server.expect(
-                        requestTo(
-                                base
-                                        + "/_apis/projects/"
-                                        + encodedProject
-                                        + "?api-version="
-                                        + AzureDevOpsClient.API_VERSION))
-                .andExpect(method(HttpMethod.GET))
-                .andExpect(header(HttpHeaders.AUTHORIZATION, BASIC_AUTH))
-                .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
-                .andRespond(withSuccess(fixture("project-ok.json"), MediaType.APPLICATION_JSON));
+        expectOk(
+                base
+                        + "/_apis/projects/"
+                        + encodedProject
+                        + "?api-version="
+                        + AzureDevOpsClient.API_VERSION,
+                "project-ok.json");
     }
 
     private void expectCodeProbeOk(String base, String encodedProject) {
-        server.expect(
-                        requestTo(
-                                base
-                                        + "/"
-                                        + encodedProject
-                                        + "/_apis/git/repositories?$top=1&api-version="
-                                        + AzureDevOpsClient.API_VERSION))
+        expectOk(
+                base
+                        + "/"
+                        + encodedProject
+                        + "/_apis/git/repositories?$top=1&api-version="
+                        + AzureDevOpsClient.API_VERSION,
+                "repositories-ok.json");
+    }
+
+    private void expectOk(String url, String fixtureName) {
+        server.expect(requestTo(url))
                 .andExpect(method(HttpMethod.GET))
                 .andExpect(header(HttpHeaders.AUTHORIZATION, BASIC_AUTH))
                 .andExpect(header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
-                .andRespond(
-                        withSuccess(fixture("repositories-ok.json"), MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess(fixture(fixtureName), MediaType.APPLICATION_JSON));
     }
 }

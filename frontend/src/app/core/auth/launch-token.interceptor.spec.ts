@@ -19,16 +19,28 @@ describe("launchTokenInterceptor", () => {
 
   afterEach(() => delete window.__APP_TOKEN__);
 
-  it("adds X-App-Token to API calls", () => {
-    expect(
-      sentBy("/api/connections/providers")?.headers.get("X-App-Token"),
-    ).toBe("secret");
+  it("adds X-App-Token to API calls including bare /api", () => {
+    for (const url of [
+      "/api",
+      "/api/",
+      "/api?foo=bar",
+      "/api#section",
+      "/api/connections/providers",
+    ]) {
+      expect(sentBy(url)?.headers.get("X-App-Token"), url).toBe("secret");
+    }
   });
 
   it("never sends the token elsewhere", () => {
-    expect(sentBy("https://example.com/x")?.headers.has("X-App-Token")).toBe(
-      false,
-    );
+    for (const url of [
+      "https://example.com/x",
+      "https://example.com/api/x",
+      "/apix",
+      "/api-docs",
+      "/assets/api/x",
+    ]) {
+      expect(sentBy(url)?.headers.has("X-App-Token"), url).toBe(false);
+    }
   });
 
   it("omits X-App-Token when window.__APP_TOKEN__ is undefined", () => {

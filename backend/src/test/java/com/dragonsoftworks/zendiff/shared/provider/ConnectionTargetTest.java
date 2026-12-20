@@ -35,4 +35,14 @@ class ConnectionTargetTest {
         assertThat(new ConnectionTarget("mailto:x", "Web").defaultName())
                 .isEqualTo("mailto:x / Web");
     }
+
+    @Test
+    void defaultNameHandlesMissingProjectOrServerUrl() {
+        assertThat(new ConnectionTarget("https://dev.azure.com/acme", null).defaultName())
+                .isEqualTo("acme");
+        assertThat(new ConnectionTarget("https://dev.azure.com/acme", "  ").defaultName())
+                .isEqualTo("acme");
+        assertThat(new ConnectionTarget(null, "Web").defaultName()).isEqualTo(" / Web");
+        assertThat(new ConnectionTarget(null, null).defaultName()).isEmpty();
+    }
 }
