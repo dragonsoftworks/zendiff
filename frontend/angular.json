@@ -85,7 +85,8 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "coverageExclude": ["src/app/api/**"]
+            "coverageExclude": ["src/app/api/**"],
+            "coverageReporters": ["html", "text-summary", "json-summary"]
           }
         }
       }

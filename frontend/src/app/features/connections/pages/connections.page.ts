@@ -9,16 +9,16 @@ import {
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { Router, RouterLink } from "@angular/router";
-import { LucidePencil } from "@lucide/angular";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { ConnectionsFacade } from "../data/connections.facade";
+import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** Lists the saved connections; each row opens its edit page. */
 @Component({
   selector: "app-connections-page",
-  imports: [ErrorMessageComponent, LucidePencil, MatButtonModule, RouterLink],
+  imports: [IconComponent, ErrorMessageComponent, MatButtonModule, RouterLink],
   host: { "(document:keydown.escape)": "onEscape($event)" },
   template: `
     <section class="column">
@@ -59,7 +59,7 @@ import { ConnectionsFacade } from "../data/connections.facade";
                 [routerLink]="['/connections', row.id]"
                 [attr.aria-label]="editLabel(row.name)"
               >
-                <svg lucidePencil [size]="18"></svg>
+                <svg appIcon name="pencil" [size]="18"></svg>
               </a>
             </li>
           }

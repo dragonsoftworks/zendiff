@@ -78,6 +78,26 @@ export async function setup(): Promise<Setup> {
   };
 }
 
+// jsdom has no Element.scrollTo; the virtual list calls it from afterRender.
+// Specs install this from beforeEach and call the returned restore in afterEach.
+export function stubScrollTo(): () => void {
+  const original = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "scrollTo",
+  );
+  Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  return () => {
+    if (original) {
+      Object.defineProperty(HTMLElement.prototype, "scrollTo", original);
+    } else {
+      delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+    }
+  };
+}
+
 export function key(
   target: EventTarget,
   init: KeyboardEventInit,

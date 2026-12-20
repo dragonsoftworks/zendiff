@@ -9,18 +9,18 @@ import {
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { Router } from "@angular/router";
-import { LucideGitCompare } from "@lucide/angular";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { TopBar } from "../../../core/shell/top-bar";
+import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** First launch: one action, add a connection. */
 @Component({
   selector: "app-welcome-page",
-  imports: [LucideGitCompare, MatButtonModule],
+  imports: [IconComponent, MatButtonModule],
   host: { "(document:keydown.enter)": "onEnter($event)" },
   template: `
     <section class="panel">
-      <svg lucideGitCompare [size]="40" class="mark"></svg>
+      <svg appIcon name="git-compare" [size]="40" class="mark"></svg>
       <strong class="word" i18n="@@connections.welcome.word">ZenDiff</strong>
       <h1 i18n="@@connections.welcome.title">Connect to your pull requests</h1>
       <p class="lead" i18n="@@connections.welcome.lead">

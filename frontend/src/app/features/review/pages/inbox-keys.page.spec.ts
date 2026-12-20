@@ -5,7 +5,15 @@ import { By } from "@angular/platform-browser";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import {} from "./inbox.page";
-import { setup, key } from "./inbox.page.testing";
+import { setup, key, stubScrollTo } from "./inbox.page.testing";
+
+let restoreScrollTo: () => void;
+beforeEach(() => {
+  restoreScrollTo = stubScrollTo();
+});
+afterEach(() => {
+  restoreScrollTo();
+});
 
 describe("InboxPage keys", () => {
   it("moves selection from document keys even when viewport is unfocused", async () => {

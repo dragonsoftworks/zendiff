@@ -1,5 +1,5 @@
 # Gates and desktop resources (spring.md section 7, desktop.md sections 2 and 6).
-# DSW points at a dsw-guidelines checkout; CI passes its own (make check DSW=...).
+# DSW points at the local dsw-guidelines checkout; bin/check is internal: make check runs it, make ci (CI) does not.
 DSW ?= /home/dimitrios/projects/dsw-guidelines
 MAIN := com.dragonsoftworks.zendiff.ZendiffApplication
 UNAME := $(shell uname -s)
@@ -19,9 +19,12 @@ endif
 comma := ,
 JLINK_EXTRA := $(if $(shell java --list-modules 2>/dev/null | grep '^jdk.crypto.mscapi@'),$(comma)jdk.crypto.mscapi)
 
-.PHONY: check hooks frontend backend dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot
+.PHONY: check ci hooks frontend backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot
 
-check: hooks frontend backend dsw
+check: hooks frontend backend coverage-floor dsw
+
+# CI: the same gates without the internal bin/check.
+ci: frontend backend coverage-floor
 
 # 0. Git pre-commit hook (.githooks/pre-commit, from bin/preset): per-change gates on staged files. Safe to rerun; skipped outside git.
 hooks:
@@ -32,7 +35,7 @@ frontend:
 	cd frontend && npm ci && npm run api
 	@test -z "$$(git diff --name-only -- frontend/src/app/api; git ls-files --others --exclude-standard -- frontend/src/app/api)" || \
 		{ git status --short -- frontend/src/app/api; echo "stale client: commit the output of npm run api"; exit 1; }
-	cd frontend && npm run lint && npm test && npm run i18n && npm run build
+	cd frontend && npm run lint && npm run test:coverage && npm run i18n && npm run build
 
 # 2. Backend: all tests (architecture, module tests, the spec writer), Enforcer; then the spec diff.
 backend:
@@ -40,11 +43,15 @@ backend:
 	@test -z "$$(git diff --name-only -- backend/openapi.json; git ls-files --others --exclude-standard -- backend/openapi.json)" || \
 		{ git diff -- backend/openapi.json; echo "stale spec: commit backend/openapi.json and rerun npm run api"; exit 1; }
 
+# 2b. Coverage floor (spring.md and angular.md section 7): 80% of lines per module, backend and frontend.
+coverage-floor:
+	cd frontend && node dsw.coverage.mjs
+
 # 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks.
 dsw:
 	"$(DSW)/bin/check" .
 
-# Coverage reports (report only, no threshold gate; not part of make check).
+# Coverage reports with links (the 80% floor runs in make check as coverage-floor).
 coverage:
 	cd backend && ./mvnw -B -ntp test
 	cd frontend && npm run test:coverage

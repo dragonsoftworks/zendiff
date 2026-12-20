@@ -7,13 +7,6 @@ import {
   signal,
   untracked,
 } from "@angular/core";
-import {
-  LucideCheck,
-  LucideChevronDown,
-  LucidePlug,
-  LucideMoon,
-  LucideSun,
-} from "@lucide/angular";
 import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatDividerModule } from "@angular/material/divider";
@@ -36,17 +29,14 @@ import { SyncIndicator } from "./sync-indicator.component";
 import { SyncStatus } from "./sync-status";
 import { Theme } from "./theme";
 import { TopBar } from "./top-bar";
+import { IconComponent } from "../../shared/ui/icon/icon.component";
 
 /** App frame: top bar, the routed page and the footer. Pages fill the sync, status and hint slots. */
 @Component({
   selector: "app-shell",
   imports: [
+    IconComponent,
     ErrorMessageComponent,
-    LucideCheck,
-    LucideChevronDown,
-    LucidePlug,
-    LucideMoon,
-    LucideSun,
     MatButtonModule,
     MatDividerModule,
     MatMenuModule,
@@ -61,7 +51,7 @@ import { TopBar } from "./top-bar";
       @if (!topBar.bare()) {
         @if (topBar.connection(); as name) {
           <span class="connection label">
-            <svg lucidePlug [size]="16"></svg>
+            <svg appIcon name="plug" [size]="16"></svg>
             <span>{{ name }}</span>
           </span>
         } @else {
@@ -72,9 +62,9 @@ import { TopBar } from "./top-bar";
             [matMenuTriggerFor]="connectionMenu"
             [attr.aria-label]="switcher.activeName() || connectionLabel"
           >
-            <svg lucidePlug [size]="16"></svg>
+            <svg appIcon name="plug" [size]="16"></svg>
             <span class="name">{{ switcher.activeName() }}</span>
-            <svg lucideChevronDown [size]="14"></svg>
+            <svg appIcon name="chevron-down" [size]="14"></svg>
           </button>
           <mat-menu #connectionMenu="matMenu">
             @for (item of switcher.items(); track item.id) {
@@ -86,7 +76,7 @@ import { TopBar } from "./top-bar";
               >
                 <span class="check">
                   @if (item.active) {
-                    <svg lucideCheck [size]="16"></svg>
+                    <svg appIcon name="check" [size]="16"></svg>
                   }
                 </span>
                 <span>{{ item.name }}</span>
@@ -119,9 +109,9 @@ import { TopBar } from "./top-bar";
         (click)="theme.toggle()"
       >
         @if (theme.light()) {
-          <svg lucideMoon [size]="18"></svg>
+          <svg appIcon name="moon" [size]="18"></svg>
         } @else {
-          <svg lucideSun [size]="18"></svg>
+          <svg appIcon name="sun" [size]="18"></svg>
         }
       </button>
     </header>

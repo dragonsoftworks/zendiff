@@ -21,7 +21,6 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
 import { Router } from "@angular/router";
-import { LucideEye, LucideEyeOff } from "@lucide/angular";
 import { firstValueFrom } from "rxjs";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { FooterStatus } from "../../../core/shell/footer-status";
@@ -49,14 +48,14 @@ import {
   CredentialKind,
 } from "../data/connections.facade";
 import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
+import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** Add (`connections/new`) or edit (`connections/:id`) a connection; Test and save checks the credential before saving. */
 @Component({
   selector: "app-connection-form-page",
   imports: [
+    IconComponent,
     ErrorMessageComponent,
-    LucideEye,
-    LucideEyeOff,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,

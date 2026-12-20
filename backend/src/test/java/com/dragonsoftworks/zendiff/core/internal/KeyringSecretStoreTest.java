@@ -29,6 +29,7 @@ class KeyringSecretStoreTest {
     void everyBackendNoEntryMessageReadsAsNotFound() {
         for (String m :
                 new String[] {
+                    "Error code 1168",
                     "Password is not in wallet",
                     "The specified item could not be found in the keychain."
                 }) {
@@ -41,6 +42,10 @@ class KeyringSecretStoreTest {
         assertThat(KeyringSecretStore.isNotFound(new PasswordAccessException("Keychain is locked")))
                 .isFalse();
         assertThat(KeyringSecretStore.isNotFound(new PasswordAccessException("Access denied")))
+                .isFalse();
+        assertThat(KeyringSecretStore.isNotFound(new PasswordAccessException("Error code 5")))
+                .isFalse();
+        assertThat(KeyringSecretStore.isNotFound(new PasswordAccessException("Error code 11680")))
                 .isFalse();
         assertThat(
                         KeyringSecretStore.isNotFound(

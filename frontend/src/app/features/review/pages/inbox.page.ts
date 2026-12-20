@@ -18,16 +18,6 @@ import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { Router } from "@angular/router";
-import {
-  LucideCircleAlert,
-  LucideCircleCheck,
-  LucideCircleX,
-  LucideClock,
-  LucideExternalLink,
-  LucideMessageSquare,
-  LucideSearch,
-  LucideUsers,
-} from "@lucide/angular";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
@@ -37,6 +27,7 @@ import { isApplePlatform } from "../../../shared/util/platform";
 import type { QuickFilter } from "../data/review.facade";
 import { ReviewFacade } from "../data/review.facade";
 import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
+import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** Height in px of one list row; the viewport and the row style must agree. */
 const ROW_HEIGHT = 44;
@@ -44,17 +35,10 @@ const ROW_HEIGHT = 44;
 @Component({
   selector: "app-inbox-page",
   imports: [
+    IconComponent,
     DecimalPipe,
     ErrorMessageComponent,
     InboxShortcutsDirective,
-    LucideCircleAlert,
-    LucideCircleCheck,
-    LucideCircleX,
-    LucideClock,
-    LucideExternalLink,
-    LucideMessageSquare,
-    LucideSearch,
-    LucideUsers,
     ScrollingModule,
     MatButtonModule,
     MatButtonToggleModule,

@@ -93,9 +93,9 @@
         (click)="showToken.set(!showToken())"
       >
         @if (showToken()) {
-        <svg lucideEyeOff [size]="18"></svg>
+        <svg appIcon name="eye-off" [size]="18"></svg>
         } @else {
-        <svg lucideEye [size]="18"></svg>
+        <svg appIcon name="eye" [size]="18"></svg>
         }
       </button>
       <mat-hint>

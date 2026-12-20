@@ -39,10 +39,13 @@ class KeyringSecretStore implements SecretStore {
         this(Keyring::create);
     }
 
+    /** Windows Credential Manager: ERROR_NOT_FOUND (1168) for a missing entry. */
+    private static final String WINDOWS_NOT_FOUND = "error code 1168";
+
     /**
      * java-keyring has no error type for a missing entry. These are the exact messages its backends
-     * throw for "no such entry" (Windows, KWallet, Secret Service and modern macOS, legacy macOS);
-     * every other failure is a real error.
+     * throw for "no such entry" (KWallet, Secret Service and modern macOS, legacy macOS); Windows
+     * reports an error code (above). Every other failure is a real error.
      */
     private static final List<String> NOT_FOUND_PREFIXES =
             List.of(
@@ -72,7 +75,8 @@ class KeyringSecretStore implements SecretStore {
             return false;
         }
         String lower = message.trim().toLowerCase(Locale.ROOT);
-        return NOT_FOUND_PREFIXES.stream().anyMatch(lower::startsWith);
+        return WINDOWS_NOT_FOUND.equals(lower)
+                || NOT_FOUND_PREFIXES.stream().anyMatch(lower::startsWith);
     }
 
     @Override

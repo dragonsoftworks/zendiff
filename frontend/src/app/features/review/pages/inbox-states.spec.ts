@@ -14,6 +14,15 @@ import {
 } from "../data/review.facade";
 import type { PullRequest } from "../data/review.facade";
 import { InboxPage } from "./inbox.page";
+import { stubScrollTo } from "./inbox.page.testing";
+
+let restoreScrollTo: () => void;
+beforeEach(() => {
+  restoreScrollTo = stubScrollTo();
+});
+afterEach(() => {
+  restoreScrollTo();
+});
 
 function pr(id: number): PullRequest {
   return {
