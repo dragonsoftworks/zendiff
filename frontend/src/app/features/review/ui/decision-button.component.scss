@@ -40,18 +40,18 @@
 }
 
 .tone-success {
-  --mat-button-outlined-label-text-color: var(--app-success);
-  color: var(--app-success);
+  --mat-button-outlined-label-text-color: var(--dsw-success);
+  color: var(--dsw-success);
 }
 
 .tone-warning {
-  --mat-button-outlined-label-text-color: var(--app-warning);
-  color: var(--app-warning);
+  --mat-button-outlined-label-text-color: var(--dsw-warning);
+  color: var(--dsw-warning);
 }
 
 .tone-danger {
-  --mat-button-outlined-label-text-color: var(--app-danger);
-  color: var(--app-danger);
+  --mat-button-outlined-label-text-color: var(--dsw-danger);
+  color: var(--dsw-danger);
 }
 
 .tone-neutral {
@@ -90,8 +90,8 @@
   align-items: center;
   gap: 6px;
   padding: 2px 8px;
-  border: 1px solid var(--app-danger);
-  border-radius: 2px;
+  border: 1px solid var(--dsw-danger);
+  border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
   font-size: 12px;

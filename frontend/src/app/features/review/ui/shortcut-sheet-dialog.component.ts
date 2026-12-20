@@ -69,7 +69,7 @@ interface SheetSection {
     kbd {
       padding: 2px 6px;
       border: 1px solid var(--mat-sys-outline);
-      border-radius: 2px;
+      border-radius: var(--mat-sys-corner-small);
       font: var(--mat-sys-label-small);
       color: var(--mat-sys-on-surface-variant);
     }

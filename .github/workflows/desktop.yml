@@ -1,5 +1,7 @@
-# desktop.md section 6: the gates on Linux for every push and pull request; packaging (macOS and Windows
-# runners, billed at 10x and 2x) only on a release tag (v*) or a manual run.
+# desktop.md section 6: the gates on Linux for every push and pull request; packaging (macOS, Windows and Linux
+# runners, billed at 10x, 2x and 1x) only on a release tag (v*) or a manual run.
+# The preset files are gitignored: every job checks out dsw-guidelines (token secret DSW_GUIDELINES_TOKEN; actions/checkout keeps it inside
+# the workspace, so not a sibling) and runs bin/preset first.
 # CI runs `make ci` (the frontend and backend gates); bin/check is internal and runs only locally (hook, make check).
 name: desktop
 
@@ -24,12 +26,34 @@ env:
   TAURI_CLI_VERSION: 2.13.1
 
 jobs:
+  # Secrets cannot be tested in a job `if`: this job turns "secret set" into an output. Fork pull requests have no secret, so the gates skip.
+  token:
+    runs-on: ubuntu-latest
+    outputs:
+      present: ${{ steps.t.outputs.present }}
+    steps:
+      - id: t
+        env:
+          DSW_GUIDELINES_TOKEN: ${{ secrets.DSW_GUIDELINES_TOKEN }}
+        run: echo "present=$([ -n "$DSW_GUIDELINES_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   gates:
+    needs: token
+    if: needs.token.outputs.present == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - name: dsw-guidelines
+        uses: actions/checkout@v5
+        with:
+          repository: dragonsoftworks/dsw-guidelines
+          token: ${{ secrets.DSW_GUIDELINES_TOKEN }}
+          path: dsw-guidelines
+          persist-credentials: false
+      - name: Install the preset files (gitignored, never committed)
+        run: dsw-guidelines/bin/preset desktop .
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -48,7 +72,7 @@ jobs:
           restore-keys: |
             angular-cache-${{ runner.os }}-
       - name: make ci
-        run: make ci
+        run: make ci DSW="$GITHUB_WORKSPACE/dsw-guidelines"
       - name: cargo fmt
         working-directory: src-tauri
         run: cargo fmt --check
@@ -60,13 +84,22 @@ jobs:
       fail-fast: false
       matrix:
         # macos-15-intel: VERIFY the runner label (desktop.md section 6).
-        os: [macos-latest, macos-15-intel, windows-latest]
+        os: [macos-latest, macos-15-intel, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v5
+      - name: dsw-guidelines
+        uses: actions/checkout@v5
+        with:
+          repository: dragonsoftworks/dsw-guidelines
+          token: ${{ secrets.DSW_GUIDELINES_TOKEN }}
+          path: dsw-guidelines
+          persist-credentials: false
+      - name: Install the preset files (gitignored, never committed)
+        run: dsw-guidelines/bin/preset desktop .
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -87,14 +120,19 @@ jobs:
       - name: Frontend
         working-directory: frontend
         run: npm ci && npx ng build
+      - name: Install Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf libayatana-appindicator3-dev gnome-keyring dbus-x11
       - name: Install make (Windows)
         if: runner.os == 'Windows'
         run: choco install make --no-progress -y
       - name: Jar, extract, jlink, natives
-        run: make desktop-jre
+        run: make desktop-jre DSW="$GITHUB_WORKSPACE/dsw-guidelines"
       # Signing goes here, before training: a changed jar drops the AOT cache (owner decision: certificates).
       - name: AOT training run
-        run: make desktop-aot
+        run: make desktop-aot DSW="$GITHUB_WORKSPACE/dsw-guidelines"
       # Clippy per target: tauri-build needs the resources above, and each OS compiles its own cfg branches.
       - name: cargo clippy
         working-directory: src-tauri
@@ -113,8 +151,19 @@ jobs:
         run: cargo install tauri-cli --version "=${TAURI_CLI_VERSION}" --locked
       - name: Package
         working-directory: src-tauri
-        run: cargo tauri build
+        # Linux: linuxdeploy resolves the JRE's own libraries (libjvm.so sits in lib/server) only via LD_LIBRARY_PATH.
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            export LD_LIBRARY_PATH="$PWD/../backend/target/jre/lib/server:$PWD/../backend/target/jre/lib"
+          fi
+          cargo tauri build
+      - name: SecretStore round trip (Linux)
+        if: runner.os == 'Linux'
+        working-directory: backend
+        run: |
+          dbus-run-session -- sh -c 'echo -n "" | gnome-keyring-daemon --unlock --components=secrets && ./mvnw -B -ntp test -Dgroups=keychain -DexcludedGroups='
       - name: SecretStore round trip
+        if: runner.os != 'Linux'
         working-directory: backend
         run: ./mvnw -B -ntp test -Dgroups=keychain -DexcludedGroups=
       - uses: actions/upload-artifact@v4
@@ -122,4 +171,6 @@ jobs:
           name: bundle-${{ matrix.os }}
           path: |
             src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/msi/*.msi

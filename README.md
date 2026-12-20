@@ -1,114 +1,93 @@
+<h1 align="center">
+  <img src="src-tauri/icons/icon.png" alt="" width="56" valign="middle">&nbsp;ZenDiff
+</h1>
+
 <p align="center">
-  <img src="src-tauri/icons/icon.png" alt="ZenDiff" width="120">
+  <b>Pull request review, without the noise.</b><br>
+  A calm, keyboard-first desktop app for reviewing pull requests. Your inbox, the diff and its comment threads in
+  one quiet window. Azure DevOps today, more Git hosts to follow.
 </p>
 
-<h1 align="center">A calm, keyboard-first desktop reviewer for Azure DevOps pull requests</h1>
 <p align="center">
-  Connect once, filter open pull requests locally, and read diffs with inline comments in Monaco Editor.
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/desktop-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-2be09b">
+  <img alt="Built with Tauri 2" src="https://img.shields.io/badge/shell-Tauri%202-24c8db?logo=tauri&logoColor=white">
+  <img alt="Spring Boot 4" src="https://img.shields.io/badge/backend-Spring%20Boot%204-6db33f?logo=springboot&logoColor=white">
+  <img alt="Angular" src="https://img.shields.io/badge/frontend-Angular-dd0031?logo=angular&logoColor=white">
+</p>
+
+<p align="center">
+  <a href="#install"><b>Install</b></a>
+  ·
+  <a href="#keyboard">Keyboard</a>
+  ·
+  <a href="#build-from-source">Build</a>
+  ·
+  <a href="CHANGELOG.md">Changelog</a>
+  ·
+  <a href="LICENSE">Licence</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/review.png" alt="Reviewing a pull request in ZenDiff: split Monaco diff with the file list">
 </p>
 
 ## Why ZenDiff?
 
-Browser pull request pages spread a review across tabs, toolbars and slow reloads. Full Git clients bring branches, commits and pipelines you do not need when you only want to read a change and leave a note.
+Web pull request pages spread a review across tabs, toolbars and reloads. ZenDiff gives the review its own window.
 
-**ZenDiff keeps the review loop quiet and local-first.**
+- **Zen.** One screen for the inbox, one for the review. No notifications, no clutter, every action on a key.
+- **Private.** Your token stays in the OS keychain, your data in a local file. No telemetry, no ZenDiff server.
+- **Fast.** The window paints in about 190 ms; the rest of the pull request is prefetched, so files open instantly.
 
-- **Keyboard-first.** Walk the inbox, filter files, jump between changes and comment threads, toggle Unified or Split diff, and mark files viewed without leaving the keyboard. Press `?` for the full list.
-- **Fast on screen.** The window paints in about 190 ms and the bundled backend is ready in about 2.5 s. After you open a file, the rest of the pull request is prefetched, so moving between files is instant.
-- **Monaco diffs, offline.** Monaco Editor and its workers are bundled inside the app. Split and Unified views, wrapped lines, `+N −M` counts, and Viewed marks that clear when a push changes a file all work without a browser.
-- **Inline threads and drafts.** Read, create, reply to, resolve and reopen comment threads inline in the diff or in the Overview. Comment bodies render as sanitized Markdown, and drafts are saved locally.
-- **Private by default.** Your personal access token lives only in the OS keychain. Settings, drafts and viewed marks stay in a local SQLite file. The app talks only to your Azure DevOps server over HTTPS (and its own loopback backend). There is no telemetry, no analytics, and no crash reporting; external images in Markdown are not loaded.
-- **Multiple connections.** Switch between Azure DevOps organizations or projects from the inbox top bar. Tokens are checked before saving, and expired or revoked tokens prompt you to reconnect.
+## Features
 
-## Support & maturity
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/inbox.png" alt="The inbox: open pull requests with repo, author, reviewers and age">
+      <p><b>One quiet inbox.</b> Open pull requests for the project with repo, author, branches, reviewers and
+      age. Fuzzy filter with <code>/</code> or <code>Ctrl+K</code>, quick filters for <i>Created by me</i> and
+      <i>Requires my approval</i>, and several connections one click apart.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/overview.png" alt="The review Overview: description and pull request threads">
+      <p><b>Threads where you read.</b> Create, reply to, resolve and reopen comment threads inline in the diff
+      or in the Overview. Bodies render as sanitized Markdown, drafts are kept locally, and you vote without
+      leaving the window.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/inbox-light.png" alt="The same inbox in the light theme">
+      <p><b>Dark and light.</b> Both themes are tuned for long reading, with diff colours that stay legible in
+      either. Your choice is saved locally.</p>
+    </td>
+    <td width="50%" valign="top">
+      <p><b>Keyboard-first.</b> Walk the inbox, jump between files, changes and threads, switch Split or
+      Unified, and mark files viewed without the mouse. Press <code>?</code> for the full list.</p>
+      <p><b>Monaco diffs, offline.</b> Monaco Editor ships inside the app: wrapped lines, <code>+N −M</code>
+      counts, and Viewed marks that clear when a push changes a file.</p>
+    </td>
+  </tr>
+</table>
 
-Version `1.0.0` is not yet released.
+## Install
 
-**What works today**
-- **Provider:** Azure DevOps only (cloud `https://dev.azure.com/...` and on-premises server/collection URLs over HTTPS).
-- **Inbox (`/inbox`):** open pull requests for the active project with repo tag, author, branches, comments, reviewers and age. Client-side fuzzy filter (`/`, `Ctrl+K` / `⌘K`) and quick filters (`All`, `Created by me`, `Requires my approval`).
-- **Review (`/review/<repo>/<id>`):** PR Overview (description and PR-level threads), folder-grouped file list with filter and Viewed marks (`v`), Monaco diff (Split or Unified), inline comment threads with Markdown and local drafts, and review decisions (Approve, Approve with suggestions, Wait for author, Reject, Reset).
-- **Themes:** dark (default) and light, saved locally in SQLite.
+1. Download the installer for your system from [GitHub Releases](https://github.com/dragonsoftworks/zendiff/releases):
+   `.dmg` for macOS, `.msi` for Windows, `.deb` or `.AppImage` for Linux.
+2. The first builds are not signed yet. On macOS, open ZenDiff once, then choose **Open Anyway** in System Settings →
+   Privacy & Security. On Windows, choose **More info → Run anyway** in the SmartScreen prompt.
+3. Choose **Add connection** and enter your server URL (`https://dev.azure.com/your-organization`, or an on-premises
+   collection such as `https://devops.example.com/tfs/DefaultCollection`), the project, and a Personal Access Token
+   with the **Code (Read & Write)** scope.
 
-**Current limits**
-- **End-to-end verification:** tested end to end against a recorded stub of the Azure DevOps API. A round trip against a real organization is still pending.
-- **Packages:** unsigned for now. No downloadable release exists yet; releases will be published after `v1.0.0`.
-- **Single provider:** the internal model is provider-neutral, but Azure DevOps is the only implemented provider.
+ZenDiff checks the token before saving and keeps it in the OS keychain (on Linux: GNOME Keyring or KWallet); it is
+never shown again. Add as many organizations or projects as you like and switch between them from the top bar.
 
-## Platforms
+## Keyboard
 
-| Platform | Status | Notes |
-|---|:---:|---|
-| Linux | ✅ | Builds and runs |
-| macOS (`.dmg`) | ⚠️ | Builds in CI; not yet verified on macOS; unsigned |
-| Windows (`.msi`) | ⚠️ | Builds in CI; not yet verified on Windows; unsigned |
-
-## See it in action
-
-Screenshots below are taken from the app running against a stub Azure DevOps API.
-
-### Inbox (dark)
-
-![ZenDiff inbox in dark theme](docs/screenshots/inbox.png)
-
-### Review with split diff
-
-![ZenDiff review with split Monaco diff](docs/screenshots/review.png)
-
-### Review overview
-
-![ZenDiff review overview](docs/screenshots/overview.png)
-
-### Inbox (light)
-
-![ZenDiff inbox in light theme](docs/screenshots/inbox-light.png)
-
-## Quick start
-
-There is no installer download yet. Release builds will be attached to GitHub Releases after `v1.0.0`.
-
-### Build from source
-
-Requirements:
-- **JDK 25**
-- **Node.js 26** (see [`frontend/.nvmrc`](frontend/.nvmrc))
-- **Rust** and Cargo
-- **`make`**
-
-Install the pinned Tauri CLI once:
-
-```sh
-cargo install tauri-cli --version 2.13.1 --locked
-```
-
-Build the frontend, jlinked Java runtime and AOT cache:
-
-```sh
-make desktop-resources
-```
-
-Then run in development mode or build a desktop package from `src-tauri/`:
-
-```sh
-cd src-tauri
-cargo tauri dev
-# or
-cargo tauri build
-```
-
-### Add a connection
-
-On first launch, select **Add connection** and fill in:
-1. **Provider:** Azure DevOps.
-2. **Server URL:** an HTTPS URL — for example `https://dev.azure.com/your-organization` or an on-premises collection URL such as `https://devops.example.com/tfs/DefaultCollection`.
-3. **Project:** the Azure DevOps project name.
-4. **Personal access token:** create a PAT with the **`Code (Read & Write)`** scope. Read access and identity are checked before saving; if write permission (`vso.code_write`) is missing, the first comment or vote reports it.
-
-Your token is stored only in the OS keychain and is never shown again after saving.
-
-## Keyboard reference
-
-Press `?` anywhere outside a text field to open the same list inside ZenDiff. The footer on each screen also shows its active shortcut hints.
+Press `?` anywhere outside a text field for the full list; each screen's footer shows its own hints.
 
 | Key | Inbox | Review |
 |---|---|---|
@@ -127,16 +106,47 @@ Press `?` anywhere outside a text field to open the same list inside ZenDiff. Th
 | `⌘Enter` / `Ctrl+Enter` | — | Send comment / reply |
 | `?` | Show shortcuts | Show shortcuts |
 
-Shortcuts do not fire while a text field has focus, except `Esc` and `⌘Enter` / `Ctrl+Enter`.
+Shortcuts wait while a text field has focus, except `Esc` and `⌘Enter` / `Ctrl+Enter`.
 
-## Further reading
+# Build from source
 
-- [CHANGELOG.md](CHANGELOG.md): release notes and feature list for `1.0.0`.
-- [docs/desktop.md](docs/desktop.md): desktop architecture, runtime and packaging rules.
-- [CLAUDE.md](CLAUDE.md): contributor notes, checks and local development commands.
+## Layout
 
-## Author & Licence
+| Part | Where | Stack |
+| :-- | :-- | :-- |
+| Shell | `src-tauri/` | Tauri 2 (Rust): window, OS keychain, starts the backend |
+| Backend | `backend/` | Spring Boot 4 on Java 25, SQLite, talks to the Git host |
+| Frontend | `frontend/` | Angular, Angular Material, Monaco Editor |
 
-[Dimitrios Bouzoukas](https://github.com/imbacraft) (Dragon Softworks).
+The shell starts the bundled backend on loopback with a per-launch token; the frontend only ever calls that backend.
 
-Apache-2.0, copyright 2026 Dimitrios Bouzoukas (Dragon Softworks). See [LICENSE](LICENSE).
+## Prerequisites
+
+- JDK 25
+- Node.js 26 (see [`frontend/.nvmrc`](frontend/.nvmrc))
+- Rust with Cargo, and `make`
+- The pinned Tauri CLI: `cargo install tauri-cli --version 2.13.1 --locked`
+
+## Build and run
+
+```sh
+make desktop-resources      # frontend build, jlinked Java runtime, AOT cache
+cd src-tauri
+cargo tauri dev             # run the app
+cargo tauri build           # or build the package for this platform
+```
+
+### Fast loop in the browser
+
+```sh
+# backend/
+APP_LAUNCH_TOKEN=dev APP_DATA_DIR=./.data APP_LOG_DIR=./.data/logs \
+  ./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8080
+
+# frontend/ (the dev proxy adds the launch token)
+npm start
+```
+
+## Licence
+
+Apache-2.0, copyright 2026 [Dimitrios Bouzoukas](https://github.com/imbacraft) (Dragon Softworks). See [LICENSE](LICENSE).

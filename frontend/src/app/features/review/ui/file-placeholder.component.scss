@@ -18,15 +18,15 @@
 }
 
 .state-icon.success {
-  color: var(--app-success);
+  color: var(--dsw-success);
 }
 
 .state-icon.warning {
-  color: var(--app-warning);
+  color: var(--dsw-warning);
 }
 
 .state-icon.danger {
-  color: var(--app-danger);
+  color: var(--dsw-danger);
 }
 
 .title {
@@ -63,7 +63,7 @@
 }
 
 .action-btn:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 2px solid var(--dsw-focus);
   outline-offset: 2px;
 }
 
@@ -73,7 +73,7 @@
   margin-top: 4px;
   text-align: left;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container-low);
 }
 
@@ -85,7 +85,7 @@
 }
 
 .error-details summary:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 2px solid var(--dsw-focus);
   outline-offset: -2px;
 }
 
@@ -110,7 +110,7 @@
 
 .skeleton-line {
   height: 10px;
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container-high);
 }
 

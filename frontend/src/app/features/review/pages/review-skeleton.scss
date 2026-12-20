@@ -19,7 +19,7 @@
 
 .sk-button {
   height: 36px;
-  border-radius: 4px;
+  border-radius: var(--mat-sys-corner-small);
 }
 
 .sk-decision {
@@ -53,5 +53,5 @@
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 8px;
+  border-radius: var(--mat-sys-corner-small);
 }

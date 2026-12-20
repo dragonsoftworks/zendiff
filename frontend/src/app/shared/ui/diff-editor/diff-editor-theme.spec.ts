@@ -9,6 +9,7 @@ const tokens: Record<string, string> = {
   "--app-diff-add-text": "#d6f1df",
   "--app-diff-remove-line": "#feebec",
   "--app-diff-remove-text": "#ffdbdc",
+  "--app-editor-none": TRANSPARENT,
 };
 const token = (name: string): string => tokens[name] ?? "#123456";
 

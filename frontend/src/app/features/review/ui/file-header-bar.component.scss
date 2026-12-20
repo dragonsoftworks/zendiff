@@ -10,7 +10,7 @@
   min-height: 40px;
   padding: 0 12px;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
-  background: var(--app-bar-bg);
+  background: var(--dsw-bar-bg);
   color: var(--mat-sys-on-surface);
   font-size: 13px;
 }
@@ -70,27 +70,27 @@
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   font-size: 11px;
   font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
-  background: var(--app-tag-bg);
-  color: var(--app-tag-fg);
+  background: var(--dsw-tag-bg);
+  color: var(--dsw-tag-fg);
 }
 
 .kind-badge.added {
   background: var(--app-diff-add);
-  color: var(--app-success);
+  color: var(--dsw-success);
 }
 
 .kind-badge.deleted {
   background: var(--app-diff-remove);
-  color: var(--app-danger);
+  color: var(--dsw-danger);
 }
 
 .kind-badge.renamed {
-  background: var(--app-tag-bg);
+  background: var(--dsw-tag-bg);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -109,11 +109,11 @@
 }
 
 .stat-add {
-  color: var(--app-success);
+  color: var(--dsw-success);
 }
 
 .stat-remove {
-  color: var(--app-danger);
+  color: var(--dsw-danger);
 }
 
 .actions {
@@ -153,6 +153,6 @@
 }
 
 .nav-btn:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 2px solid var(--dsw-focus);
   outline-offset: -2px;
 }

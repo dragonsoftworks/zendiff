@@ -92,7 +92,7 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
     }
     .add:focus,
     .add:focus-visible {
-      outline: 2px solid var(--app-focus);
+      outline: 2px solid var(--dsw-focus);
       outline-offset: 2px;
     }
   `,

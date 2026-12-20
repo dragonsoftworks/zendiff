@@ -28,9 +28,9 @@ mat-form-field {
 .banner {
   margin: 0 0 16px;
   padding: 8px 12px;
-  border: 1px solid var(--app-danger);
-  border-radius: 2px;
-  color: var(--app-danger);
+  border: 1px solid var(--dsw-danger);
+  border-radius: var(--mat-sys-corner-small);
+  color: var(--dsw-danger);
   font: var(--mat-sys-body-medium);
 }
 .actions {
@@ -45,6 +45,6 @@ mat-form-field {
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
 .delete {
-  --mat-button-text-label-text-color: var(--app-danger);
+  --mat-button-text-label-text-color: var(--dsw-danger);
   margin-left: -12px;
 }

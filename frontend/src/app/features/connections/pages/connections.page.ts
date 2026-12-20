@@ -125,7 +125,7 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       gap: 8px;
       min-height: 52px;
       padding: 4px 8px 4px 12px;
-      border-radius: 2px;
+      border-radius: var(--mat-sys-corner-small);
     }
     .error {
       display: flex;
@@ -134,8 +134,8 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       gap: 12px;
       margin-bottom: 16px;
       padding: 8px 12px;
-      border: 1px solid var(--app-danger);
-      border-radius: 2px;
+      border: 1px solid var(--dsw-danger);
+      border-radius: var(--mat-sys-corner-small);
     }
     .row:hover,
     .row:focus-within {
@@ -157,7 +157,7 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       cursor: pointer;
     }
     .open:focus-visible {
-      outline: 2px solid var(--app-focus);
+      outline: 2px solid var(--dsw-focus);
     }
     .active {
       flex: none;
@@ -189,7 +189,7 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       opacity: 1;
     }
     .edit:focus-visible {
-      outline: 2px solid var(--app-focus);
+      outline: 2px solid var(--dsw-focus);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,6 @@
 # Gates and desktop resources (spring.md section 7, desktop.md sections 2 and 6).
-# DSW points at the local dsw-guidelines checkout; bin/check is internal: make check runs it, make ci (CI) does not.
-DSW ?= /home/dimitrios/projects/dsw-guidelines
+# DSW points at the dsw-guidelines checkout (a sibling by default; bin/preset installs from it, never committed); bin/check is internal: make check runs it, make ci (CI) does not.
+DSW ?= ../dsw-guidelines
 MAIN := com.dragonsoftworks.zendiff.ZendiffApplication
 UNAME := $(shell uname -s)
 # jscpd for bin/check comes pinned from the frontend's devDependencies.

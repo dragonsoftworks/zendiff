@@ -94,7 +94,7 @@ app-diff-editor .diff-editor-add-glyph::before {
   justify-content: center;
   width: 14px;
   height: 14px;
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   font-size: 12px;
   font-weight: 600;
   line-height: 1;

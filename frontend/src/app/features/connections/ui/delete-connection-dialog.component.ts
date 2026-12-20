@@ -37,7 +37,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
   `,
   styles: `
     .delete {
-      --mat-button-filled-container-color: var(--app-danger);
+      --mat-button-filled-container-color: var(--dsw-danger);
       --mat-button-filled-label-text-color: var(--mat-sys-surface);
     }
   `,

@@ -28,7 +28,7 @@
 .description-body {
   padding: 14px 16px;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container-low);
 }
 
@@ -58,7 +58,7 @@
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container-low);
 }
 
@@ -67,8 +67,8 @@
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border: 1px solid var(--app-danger);
-  border-radius: 2px;
+  border: 1px solid var(--dsw-danger);
+  border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
   font-size: 12px;
@@ -114,7 +114,7 @@
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-small);

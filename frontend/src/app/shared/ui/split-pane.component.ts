@@ -88,7 +88,7 @@ function clamp(value: number, min: number, max: number): number {
       }
 
       &:focus-visible {
-        outline: 2px solid var(--app-focus);
+        outline: 2px solid var(--dsw-focus);
         outline-offset: -1px;
       }
     }

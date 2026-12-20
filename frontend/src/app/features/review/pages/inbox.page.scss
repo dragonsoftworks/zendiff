@@ -40,7 +40,7 @@ kbd {
   margin-right: 8px;
   padding: 0 6px;
   border: 1px solid var(--mat-sys-outline);
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-small);
 }
@@ -82,12 +82,12 @@ kbd {
   user-select: none;
 
   &:hover {
-    background: var(--app-row-hover);
+    background: var(--dsw-row-hover);
   }
 
   &.selected {
-    border-left-color: var(--app-row-edge);
-    background: var(--app-row-selected);
+    border-left-color: var(--dsw-row-edge);
+    background: var(--dsw-row-selected);
   }
 }
 
@@ -103,7 +103,7 @@ kbd {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--mat-sys-corner-small);
   opacity: 0;
   color: var(--mat-sys-on-surface-variant);
 }
@@ -114,7 +114,7 @@ kbd {
 }
 
 .open-link:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 2px solid var(--dsw-focus);
   outline-offset: -2px;
 }
 
@@ -187,15 +187,15 @@ kbd {
 }
 
 .decision-approved {
-  color: var(--app-success);
+  color: var(--dsw-success);
 }
 
 .decision-waiting {
-  color: var(--app-warning);
+  color: var(--dsw-warning);
 }
 
 .decision-rejected {
-  color: var(--app-danger);
+  color: var(--dsw-danger);
 }
 
 .decision-pending {
@@ -214,9 +214,9 @@ kbd {
   gap: 8px;
   margin: 12px 16px 0;
   padding: 8px 12px;
-  border: 1px solid var(--app-danger);
-  border-radius: 2px;
-  color: var(--app-danger);
+  border: 1px solid var(--dsw-danger);
+  border-radius: var(--mat-sys-corner-small);
+  color: var(--dsw-danger);
   font: var(--mat-sys-body-medium);
 
   button {

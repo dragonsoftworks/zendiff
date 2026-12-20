@@ -50,9 +50,9 @@
 .badge.draft {
   flex: none;
   padding: 0 6px;
-  border-radius: 2px;
-  background: var(--app-tag-bg);
-  color: var(--app-tag-fg);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--dsw-tag-bg);
+  color: var(--dsw-tag-fg);
   font: var(--mat-sys-label-small);
   line-height: 18px;
 }
@@ -100,15 +100,15 @@
 }
 
 .tone-success svg {
-  color: var(--app-success);
+  color: var(--dsw-success);
 }
 
 .tone-warning svg {
-  color: var(--app-warning);
+  color: var(--dsw-warning);
 }
 
 .tone-danger svg {
-  color: var(--app-danger);
+  color: var(--dsw-danger);
 }
 
 .tone-neutral svg {
@@ -129,7 +129,7 @@
 .mode-toggle {
   display: inline-flex;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 2px;
+  border-radius: var(--mat-sys-corner-small);
   overflow: hidden;
 }
 
@@ -156,7 +156,7 @@
 }
 
 .mode-btn:hover {
-  background: var(--app-row-hover);
+  background: var(--dsw-row-hover);
   color: var(--mat-sys-on-surface);
 }
 
@@ -166,7 +166,7 @@
 }
 
 .mode-btn:focus-visible {
-  outline: 2px solid var(--app-focus);
+  outline: 2px solid var(--dsw-focus);
   outline-offset: -2px;
   z-index: 1;
 }

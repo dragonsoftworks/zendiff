@@ -2,7 +2,7 @@
 
 All notable changes to ZenDiff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-20
 
 First release: a calm, keyboard-first desktop reviewer for Azure DevOps pull requests.
 

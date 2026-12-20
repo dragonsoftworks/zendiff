@@ -159,15 +159,15 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       align-items: center;
       gap: 16px;
       padding: 4px 16px;
-      background: var(--app-bar-bg);
+      background: var(--dsw-bar-bg);
       font: var(--mat-sys-body-medium);
     }
     .topbar {
-      box-shadow: 0 1px 0 var(--app-bar-top-line);
+      box-shadow: 0 1px 0 var(--dsw-bar-top-line);
     }
     .footer {
       min-height: 24px;
-      border-top: 1px solid var(--app-bar-border);
+      border-top: 1px solid var(--dsw-bar-border);
       font: var(--mat-sys-body-small);
     }
     .status {
@@ -230,26 +230,26 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       align-items: center;
       gap: 6px;
       padding: 2px 6px;
-      border-radius: 2px;
+      border-radius: var(--mat-sys-corner-small);
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-medium);
       text-decoration: none;
       white-space: nowrap;
 
       &:hover {
-        background: var(--app-row-hover);
+        background: var(--dsw-row-hover);
         color: var(--mat-sys-on-surface);
       }
 
       &:focus-visible {
-        outline: 2px solid var(--app-focus);
+        outline: 2px solid var(--dsw-focus);
         outline-offset: 1px;
       }
 
       kbd {
         padding: 0 4px;
         border: 1px solid var(--mat-sys-outline);
-        border-radius: 2px;
+        border-radius: var(--mat-sys-corner-small);
         color: var(--mat-sys-on-surface-variant);
         font: var(--mat-sys-label-small);
       }
@@ -259,7 +259,7 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
     }
     .switch-error {
       padding: 4px 16px;
-      border-bottom: 1px solid var(--app-danger);
+      border-bottom: 1px solid var(--dsw-danger);
       font: var(--mat-sys-body-small);
     }
     main {

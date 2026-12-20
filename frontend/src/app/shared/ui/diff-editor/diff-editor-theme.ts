@@ -1,8 +1,6 @@
 import type { DestroyRef } from "@angular/core";
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
 
-const TRANSPARENT = "#00000000";
-
 /**
  * Monaco colors for the diff view: surfaces and text from the app tokens
  * (`token(name)` reads a `--mat-sys-*` value), diff fills from the `--app-diff-*` tokens in styles.scss.
@@ -14,18 +12,19 @@ export function diffThemeColors(
 ): Record<string, string> {
   const surface = token("--mat-sys-surface");
   const muted = token("--mat-sys-on-surface-variant");
+  const none = token("--app-editor-none");
   return {
     "editor.background": surface,
     "editor.foreground": token("--mat-sys-on-surface"),
     "editorGutter.background": surface,
     "editorLineNumber.foreground": muted,
     "editorLineNumber.activeForeground": muted,
-    "editor.lineHighlightBackground": TRANSPARENT,
-    "editor.lineHighlightBorder": TRANSPARENT,
+    "editor.lineHighlightBackground": none,
+    "editor.lineHighlightBorder": none,
     "editor.selectionBackground": token("--mat-sys-primary-container"),
     "editorWidget.background": token("--mat-sys-surface-container"),
-    "editorOverviewRuler.border": TRANSPARENT,
-    "scrollbar.shadow": TRANSPARENT,
+    "editorOverviewRuler.border": none,
+    "scrollbar.shadow": none,
     "scrollbarSlider.background": withAlpha(token("--mat-sys-outline"), "33"),
     "scrollbarSlider.hoverBackground": withAlpha(
       token("--mat-sys-outline"),
@@ -41,16 +40,16 @@ export function diffThemeColors(
     "diffEditor.removedTextBackground": token("--app-diff-remove-text"),
     "diffEditorGutter.insertedLineBackground": token("--app-diff-add-line"),
     "diffEditorGutter.removedLineBackground": token("--app-diff-remove-line"),
-    "diffEditor.insertedTextBorder": TRANSPARENT,
-    "diffEditor.removedTextBorder": TRANSPARENT,
+    "diffEditor.insertedTextBorder": none,
+    "diffEditor.removedTextBorder": none,
     "diffEditor.border": token("--mat-sys-outline-variant"),
-    "diffEditor.diagonalFill": TRANSPARENT,
+    "diffEditor.diagonalFill": none,
     "diffEditor.unchangedRegionBackground": token(
       "--mat-sys-surface-container-low",
     ),
     "diffEditor.unchangedRegionForeground": muted,
-    "diffEditor.unchangedCodeBackground": TRANSPARENT,
-    "diffEditor.unchangedRegionShadow": TRANSPARENT,
+    "diffEditor.unchangedCodeBackground": none,
+    "diffEditor.unchangedRegionShadow": none,
   };
 }
 

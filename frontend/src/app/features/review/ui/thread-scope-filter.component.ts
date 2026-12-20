@@ -47,7 +47,7 @@ interface ScopeOption {
     .scope-filter {
       display: inline-flex;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 2px;
+      border-radius: var(--mat-sys-corner-small);
       overflow: hidden;
     }
     .scope-btn {
@@ -74,7 +74,7 @@ interface ScopeOption {
       border-right: 0;
     }
     .scope-btn:hover {
-      background: var(--app-row-hover);
+      background: var(--dsw-row-hover);
       color: var(--mat-sys-on-surface);
     }
     .scope-btn.active {
@@ -82,7 +82,7 @@ interface ScopeOption {
       color: var(--mat-sys-on-surface);
     }
     .scope-btn:focus-visible {
-      outline: 2px solid var(--app-focus);
+      outline: 2px solid var(--dsw-focus);
       outline-offset: -2px;
       z-index: 1;
     }
