@@ -151,8 +151,13 @@ jobs:
       - name: SecretStore round trip (Linux)
         if: runner.os == 'Linux'
         working-directory: backend
+        # The bus listens on a path socket (Ubuntu 22.04's dbus-run-session uses an abstract one, which the Java D-Bus transport
+        # cannot reach), and the keyring gets a non-empty password (an empty one creates no login keyring).
         run: |
-          dbus-run-session -- sh -c 'echo -n "" | gnome-keyring-daemon --unlock --components=secrets && ./mvnw -B -ntp test -Dgroups=keychain -DexcludedGroups='
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$RUNNER_TEMP/session-bus"
+          dbus-daemon --session --address="$DBUS_SESSION_BUS_ADDRESS" --fork --nopidfile
+          echo "ci-keyring" | gnome-keyring-daemon --unlock --components=secrets
+          ./mvnw -B -ntp test -Dgroups=keychain -DexcludedGroups=
       - name: SecretStore round trip
         if: runner.os != 'Linux'
         working-directory: backend
