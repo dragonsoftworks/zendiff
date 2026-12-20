@@ -4,6 +4,9 @@ All notable changes to ZenDiff. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Changed
+- Faster typing in the inbox filter and smoother files pane on large pull requests: rows are prepared once, not on every keystroke.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
