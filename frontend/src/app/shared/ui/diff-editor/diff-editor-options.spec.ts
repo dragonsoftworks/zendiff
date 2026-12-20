@@ -27,6 +27,7 @@ describe("diffEditorOptions", () => {
   it("never joins characters into ligatures", () => {
     expect(options.fontLigatures).toBe(false);
     expect(diffEditorOptions({ sideBySide: false }).fontLigatures).toBe(false);
+    expect(options.fontWeight).toBe("600");
   });
 
   it("drops chrome that does not help reading the change", () => {

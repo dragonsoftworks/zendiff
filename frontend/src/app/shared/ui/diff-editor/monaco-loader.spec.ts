@@ -41,8 +41,8 @@ describe("MonacoLoader", () => {
     try {
       const loading = TestBed.inject(MonacoLoader).load();
       await loading;
-      expect(load).toHaveBeenCalledWith('400 12px "JetBrains Mono"');
-      expect(load).toHaveBeenCalledWith('700 12px "JetBrains Mono"');
+      expect(load).toHaveBeenCalledWith('600 12px "JetBrains Mono"');
+      expect(load).toHaveBeenCalledWith('800 12px "JetBrains Mono"');
       expect(remeasureFonts).toHaveBeenCalledTimes(1);
     } finally {
       Reflect.deleteProperty(document, "fonts");

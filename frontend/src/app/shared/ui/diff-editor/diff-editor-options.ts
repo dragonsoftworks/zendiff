@@ -27,6 +27,9 @@ const HIDE_UNCHANGED_REGIONS = {
 export const CODE_FONT_FAMILY =
   '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 
+/** SemiBold: owner's choice, Regular reads too thin; bold tokens get the ExtraBold face (styles.scss). */
+export const CODE_FONT_WEIGHT = "600";
+
 /** The user-facing choices the diff editor is created with. */
 export interface DiffEditorChoices {
   readonly sideBySide: boolean;
@@ -55,6 +58,7 @@ export function diffEditorOptions(
     glyphMargin: true,
     fontFamily: CODE_FONT_FAMILY,
     fontLigatures: false,
+    fontWeight: CODE_FONT_WEIGHT,
     fontSize: 12,
     lineHeight: 18,
     wordWrap: "on",

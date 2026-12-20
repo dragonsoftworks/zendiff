@@ -45,17 +45,17 @@ html.light {
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 600;
   font-display: block;
-  src: url("/assets/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+  src: url("/assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
 }
 
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
-  font-weight: 700;
+  font-weight: 800;
   font-display: block;
-  src: url("/assets/fonts/JetBrainsMono-Bold.woff2") format("woff2");
+  src: url("/assets/fonts/JetBrainsMono-ExtraBold.woff2") format("woff2");
 }
 
 .codicon[class*="codicon-"] {

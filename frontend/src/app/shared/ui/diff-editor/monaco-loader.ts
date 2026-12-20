@@ -48,10 +48,10 @@ function linkMonacoStylesheet(): Promise<void> {
   });
 }
 
-/** Both weights of the code font Monaco draws with (regular and bold tokens). */
+/** Both weights of the code font Monaco draws with (SemiBold text, ExtraBold for bold tokens). */
 const CODE_FONT_FACES = [
-  '400 12px "JetBrains Mono"',
-  '700 12px "JetBrains Mono"',
+  '600 12px "JetBrains Mono"',
+  '800 12px "JetBrains Mono"',
 ];
 
 /**
