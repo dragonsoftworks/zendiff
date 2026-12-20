@@ -326,23 +326,4 @@ describe("DiffEditorComponent theme", () => {
       expect.objectContaining({ base: "vs" }),
     );
   });
-
-  it("normalizes rgb tokens to hex with alpha", async () => {
-    const style = document.documentElement.style;
-    style.setProperty("--mat-sys-outline", "rgb(16, 32, 48)");
-    try {
-      fixture = createDiffFixture("a", "b");
-      await fixture.whenStable();
-      expect(mocks.defineTheme).toHaveBeenLastCalledWith(
-        "zendiff",
-        expect.objectContaining({
-          colors: expect.objectContaining({
-            "scrollbarSlider.background": "#10203033",
-          }),
-        }),
-      );
-    } finally {
-      style.removeProperty("--mat-sys-outline");
-    }
-  });
 });

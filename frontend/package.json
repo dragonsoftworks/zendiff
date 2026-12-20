@@ -8,10 +8,6 @@
   },
   "scripts": {
     "ng": "ng",
-    "postinstall": "node scripts/strip-monaco-font.mjs",
-    "prebuild": "node scripts/strip-monaco-font.mjs",
-    "prestart": "node scripts/strip-monaco-font.mjs",
-    "pretest": "node scripts/strip-monaco-font.mjs",
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
     "test": "ng test --watch=false",

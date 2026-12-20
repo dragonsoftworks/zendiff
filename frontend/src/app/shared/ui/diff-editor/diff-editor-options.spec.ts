@@ -44,7 +44,7 @@ describe("diffEditorOptions", () => {
     });
   });
 
-  it("uses 12px code on 18px lines, wrapped, with narrow gutters and slim scrollbars", () => {
+  it("uses 12px code on 18px lines, wrapped, with narrow gutters and no scrollbars", () => {
     expect(options).toMatchObject({
       fontSize: 12,
       wordWrap: "on",
@@ -52,13 +52,19 @@ describe("diffEditorOptions", () => {
       wrappingIndent: "indent",
       lineHeight: 18,
       lineNumbersMinChars: 3,
-      scrollbar: { verticalScrollbarSize: 10, useShadows: false },
+      scrollbar: {
+        vertical: "hidden",
+        horizontal: "hidden",
+        verticalScrollbarSize: 0,
+        horizontalScrollbarSize: 0,
+        useShadows: false,
+      },
     });
   });
 });
 
 describe("originalSideOptions", () => {
-  it("hides the vertical scrollbar and the overview on the original side", () => {
+  it("hides the scrollbars and the overview on the original side", () => {
     expect(originalSideOptions()).toMatchObject({
       overviewRulerLanes: 0,
       scrollbar: { vertical: "hidden", verticalScrollbarSize: 0 },

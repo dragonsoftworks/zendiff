@@ -24,68 +24,6 @@ app-diff-editor .diff-editor-snapshot {
   pointer-events: none;
 }
 
-// Monaco's private DOM, reached only where it has no option or theme colour for the
-// look; each rule says why. The unified-mode gutter is the one with `original-in-`.
-app-diff-editor .monaco-editor /* third-party-internal: no Monaco option reaches these parts */ {
-  // No change map: the vertical scrollbar has no track, and its slider shows only
-  // while the pointer is over the editor or the view scrolls (Monaco fades the
-  // `.scrollbar` element in and out through `.visible` / `.invisible`).
-  .scrollbar.vertical {
-    background: transparent;
-  }
-
-  .scrollbar.vertical .slider {
-    opacity: 0;
-    transition: opacity 120ms;
-  }
-
-  &:hover .scrollbar.vertical .slider,
-  .scrollbar.vertical.visible .slider,
-  .scrollbar.vertical .slider.active {
-    opacity: 1;
-  }
-
-  // The hidden-lines bar text matches the 12px code (Monaco fixes it at 13px).
-  // Its inset shadow is off through the theme colour `diffEditor.unchangedRegionShadow`.
-  .diff-hidden-lines .center {
-    font-size: 12px;
-  }
-
-  // Monaco paints its code layer after the view zones; zones hold threads and the
-  // composer, so they sit above it to take clicks (they never overlap code lines).
-  .view-zones {
-    z-index: 1;
-  }
-
-  // Line numbers start right after Monaco's 18px glyph margin, under the file path.
-  // No padding: Monaco sizes the column for the longest number, and anything
-  // extra would push it into the +/- column.
-  .margin-view-overlays .line-numbers {
-    text-align: left;
-  }
-
-  // Monaco puts an 11px +/- flush against the line number. A 9px sign centred in
-  // its 13px column clears even a 3-digit number without costing code width.
-  .margin-view-overlays .cldr:is(.insert-sign, .delete-sign) {
-    justify-content: center;
-  }
-
-  .margin-view-overlays .cldr:is(.insert-sign, .delete-sign)::before {
-    font-size: 9px;
-  }
-}
-
-// Inserted words inside changed lines (see diff-editor-word-decorations.ts).
-app-diff-editor .diff-editor-word-insert {
-  background: var(--app-diff-add-text);
-}
-
-// Unified mode: the original-side gutter of an inserted block is only alignment
-// space; Monaco tints it as removed. Keep it blank.
-app-diff-editor .original-in-monaco-diff-editor .margin-view-zones .gutter-delete /* third-party-internal: alignment-zone gutter tint has no option */ {
-  background: transparent;
-}
-
 app-diff-editor .diff-error {
   padding: 16px;
   color: var(--mat-sys-error);
@@ -134,7 +72,10 @@ app-diff-editor .diff-editor-thread-outdated-line {
   background: transparent;
 }
 
+// Monaco absolutely positions the zone node; the z-index lifts it above the line layer
+// so threads and the composer take clicks.
 app-diff-editor .diff-editor-view-zone {
+  z-index: 1;
   width: 100%;
   overflow: visible;
 }

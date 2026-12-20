@@ -34,7 +34,6 @@ import { countLineChanges } from "./diff-editor-line-stats";
 import type { LineStats } from "./diff-editor-line-stats";
 import { diffEditorOptions, originalSideOptions } from "./diff-editor-options";
 import { followTheme } from "./diff-editor-theme";
-import { insertedWordDecorations } from "./diff-editor-word-decorations";
 import { MonacoLoader } from "./monaco-loader";
 import {
   DiffMode,
@@ -135,7 +134,6 @@ export class DiffEditorComponent {
 
   private editor: Monaco.editor.IStandaloneDiffEditor | undefined;
   private zoneManager: DiffViewZoneManager | undefined;
-  private insertedWords: Monaco.editor.IEditorDecorationsCollection | undefined;
   private activeKey: string | undefined;
   private appliedMode: DiffMode | undefined;
   private destroyed = false;
@@ -351,22 +349,7 @@ export class DiffEditorComponent {
       key: this.activeKey ?? "",
       ...countLineChanges(changes),
     });
-    this.markInsertedWords(editor, changes);
     this.revealAfterPaint();
-  }
-
-  private markInsertedWords(
-    editor: Monaco.editor.IStandaloneDiffEditor,
-    changes: readonly Monaco.editor.ILineChange[],
-  ): void {
-    const modified = editor.getModifiedEditor();
-    const model = modified.getModel();
-    if (!model) return;
-    // A fresh collection per diff: the models may have been swapped since the last one.
-    this.insertedWords?.clear();
-    this.insertedWords = modified.createDecorationsCollection(
-      insertedWordDecorations(changes, model),
-    );
   }
 
   private updateEditor(
@@ -442,8 +425,6 @@ export class DiffEditorComponent {
     this.snapshot = undefined;
     this.zoneManager?.dispose();
     this.zoneManager = undefined;
-    this.insertedWords?.clear();
-    this.insertedWords = undefined;
     this.sideDecorations.dispose();
     for (const disposable of this.listeners.splice(0)) {
       disposable.dispose();
