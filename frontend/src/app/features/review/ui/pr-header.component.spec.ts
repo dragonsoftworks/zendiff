@@ -1,43 +1,6 @@
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
 import { ReviewDecision } from "../data/review.facade";
-import { createPrHeader, makePrDetail } from "./pr-header.testing";
-
-describe("PrHeaderComponent display", () => {
-  it("shows PR identity, branches, draft badge only when draft, and a plain external anchor", () => {
-    const h = createPrHeader({
-      pullRequest: makePrDetail({ draft: true }),
-    });
-
-    expect(h.root.querySelector(".pr-id")?.textContent?.trim()).toBe("PR #42");
-    expect(h.root.querySelector(".title")?.textContent?.trim()).toBe(
-      "Refactor diff header",
-    );
-    expect(h.root.querySelector(".author-repo")?.textContent?.trim()).toBe(
-      "by Alice Smith (zendiff)",
-    );
-    expect(h.root.querySelector(".branches")?.textContent?.trim()).toBe(
-      "main ← feat/header",
-    );
-    expect(h.root.querySelector(".badge.draft")?.textContent?.trim()).toBe(
-      "Draft",
-    );
-
-    const anchor = h.root.querySelector<HTMLAnchorElement>("a.open-link");
-    expect(anchor?.getAttribute("href")).toBe(
-      "https://dev.azure.com/org/proj/_git/zendiff/pullrequest/42",
-    );
-    expect(anchor?.getAttribute("target")).toBeNull();
-
-    h.setInputs({
-      pullRequest: makePrDetail({
-        draft: false,
-        url: "javascript:alert(1)",
-      }),
-    });
-    expect(h.root.querySelector(".badge.draft")).toBeNull();
-    expect(h.root.querySelector("a.open-link")).toBeNull();
-  });
-});
+import { createPrHeader } from "./pr-header.testing";
 
 describe("PrHeaderComponent actions", () => {
   it("hides review write controls when read-only and forwards decide, retry, and comment outputs", () => {

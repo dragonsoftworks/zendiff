@@ -1,9 +1,16 @@
 /**
  * Places a comment anchor made on an older revision of a file onto the latest one.
- * Mirrors the backend `shared.anchoring.Anchoring.place`: unchanged lines are matched
+ * Unchanged lines are matched
  * with a line diff; an intact range moves with its lines, anything else is Outdated at
  * the best-known position. Framework-free.
  */
+import { ChangeKind } from "../../../api";
+import type { RevisionResponse } from "../../../api";
+import type { FileChange } from "./changed-files";
+import type { ContentCache, ContentRef, FileView } from "./review-content";
+import { anchorOf } from "./review-page.model";
+import { Side } from "./threads";
+import type { CommentThreadView } from "./threads";
 import { OutdatedReason, PlacementKind } from "./thread-anchoring";
 import type { Anchor, Placement } from "./thread-anchoring";
 
@@ -132,4 +139,43 @@ export function placeOnMissingSide(anchor: Anchor): Placement {
     anchor: { side: anchor.side, startLine: 1, endLine: 1 },
     reason: OutdatedReason.Deleted,
   };
+}
+
+/**
+ * Fetches the file as it was on the thread's revision (base for a left anchor, head for a
+ * right one) and places the anchor on the latest content in `view`.
+ */
+export async function placeOutdatedThread(
+  thread: CommentThreadView,
+  file: FileChange,
+  view: FileView,
+  revisions: readonly RevisionResponse[],
+  cache: ContentCache,
+): Promise<Placement> {
+  const anchor = anchorOf(thread);
+  const left = thread.anchor.side === Side.LEFT;
+  const revision = revisions.find((r) => r.id === thread.revisionId);
+  const missing = left
+    ? file.kind === ChangeKind.ADD
+    : file.kind === ChangeKind.DELETE;
+  if (missing) return placeOnMissingSide(anchor);
+  if (revision === undefined) return { kind: PlacementKind.Placed, anchor };
+  const ref: ContentRef = {
+    path: left ? (file.oldPath ?? file.path) : file.path,
+    commit: left ? revision.baseSha : revision.headSha,
+  };
+  try {
+    const then = await cache.load(ref);
+    return placeAnchor(
+      anchor,
+      then.text ?? "",
+      left ? view.original : view.modified,
+    );
+  } catch {
+    return {
+      kind: PlacementKind.Outdated,
+      anchor,
+      reason: OutdatedReason.Edited,
+    };
+  }
 }

@@ -1,4 +1,5 @@
 import {
+  HttpErrorResponse,
   HttpResponse,
   provideHttpClient,
   withInterceptors,
@@ -11,7 +12,7 @@ import {
   withComponentInputBinding,
 } from "@angular/router";
 import { RouterTestingHarness } from "@angular/router/testing";
-import { filter, firstValueFrom, of } from "rxjs";
+import { filter, firstValueFrom, of, throwError } from "rxjs";
 import { routes } from "./app.routes";
 
 function fakeApi(connections: unknown[]) {
@@ -53,7 +54,9 @@ function fakeApi(connections: unknown[]) {
         if (req.url.endsWith("/api/review/pull-requests")) {
           return of(new HttpResponse({ status: 200, body: [] }));
         }
-        return of(new HttpResponse({ status: 404, body: {} }));
+        return throwError(
+          () => new HttpErrorResponse({ status: 404, url: req.url }),
+        );
       },
     ]),
   );

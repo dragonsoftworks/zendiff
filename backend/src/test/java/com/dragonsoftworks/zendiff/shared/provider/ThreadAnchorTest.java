@@ -3,8 +3,6 @@ package com.dragonsoftworks.zendiff.shared.provider;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.dragonsoftworks.zendiff.shared.anchoring.Side;
-
 import org.junit.jupiter.api.Test;
 
 class ThreadAnchorTest {

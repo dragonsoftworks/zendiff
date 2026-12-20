@@ -1,9 +1,15 @@
+import { ChangeKind } from "../../../api";
 import {
   matchLines,
   placeAnchor,
   placeOnMissingSide,
+  placeOutdatedThread,
   splitLines,
 } from "./anchor-placement";
+import type { ContentCache } from "./review-content";
+import { ContentStatus } from "./review-page.model";
+import { AnchorKind, Side } from "./threads";
+import { makeThread } from "./threads.testing";
 import { AnchorSide, OutdatedReason, PlacementKind } from "./thread-anchoring";
 
 const at = (startLine: number, endLine = startLine) => ({
@@ -88,5 +94,80 @@ describe("placeOnMissingSide", () => {
       anchor: at(1),
       reason: OutdatedReason.Deleted,
     });
+  });
+});
+
+const revisions = [
+  {
+    id: "r1",
+    ordinal: 1,
+    baseSha: "b1",
+    headSha: "h1",
+    createdAt: "2026-12-20T09:00:00.000Z",
+  },
+];
+const file = {
+  path: "a.ts",
+  kind: ChangeKind.MODIFY,
+  oldObjectId: "o",
+  newObjectId: "n",
+};
+const view = {
+  path: "a.ts",
+  status: ContentStatus.Ready,
+  original: "",
+  modified: "zero\none\ntwo",
+  sizeBytes: 0,
+  lineCount: 3,
+};
+const thread = (side: Side) =>
+  makeThread({
+    revisionId: "r1",
+    anchor: {
+      kind: AnchorKind.LINE,
+      path: "a.ts",
+      side,
+      startLine: 1,
+      endLine: 1,
+    },
+  });
+const cache = (load: () => Promise<{ text: string }>) =>
+  ({ load }) as unknown as ContentCache;
+
+describe("placeOutdatedThread", () => {
+  it("moves an intact anchor with its lines", async () => {
+    const placement = await placeOutdatedThread(
+      thread(Side.RIGHT),
+      file,
+      view,
+      revisions,
+      cache(() => Promise.resolve({ text: "one\ntwo" })),
+    );
+    expect(placement.kind).toBe(PlacementKind.Placed);
+    expect(placement.anchor.startLine).toBe(2);
+  });
+
+  it("is Outdated when the old content cannot be fetched", async () => {
+    const placement = await placeOutdatedThread(
+      thread(Side.RIGHT),
+      file,
+      view,
+      revisions,
+      cache(() => Promise.reject(new Error("x"))),
+    );
+    expect(placement.kind).toBe(PlacementKind.Outdated);
+  });
+
+  it("places on the missing side of an added file", async () => {
+    const load = vi.fn();
+    const placement = await placeOutdatedThread(
+      thread(Side.LEFT),
+      { ...file, kind: ChangeKind.ADD },
+      view,
+      revisions,
+      cache(load),
+    );
+    expect(placement.kind).toBe(PlacementKind.Outdated);
+    expect(load).not.toHaveBeenCalled();
   });
 });

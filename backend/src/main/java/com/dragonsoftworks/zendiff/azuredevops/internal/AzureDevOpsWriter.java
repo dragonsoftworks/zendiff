@@ -2,21 +2,21 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ProbeResult;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ValidatedTarget;
-import com.dragonsoftworks.zendiff.shared.anchoring.Side;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadMapper.AdoComment;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadMapper.AdoThread;
 import com.dragonsoftworks.zendiff.shared.provider.AnchorKind;
 import com.dragonsoftworks.zendiff.shared.provider.Comment;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
-import com.dragonsoftworks.zendiff.shared.provider.Identity;
 import com.dragonsoftworks.zendiff.shared.provider.NewThread;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
+import com.dragonsoftworks.zendiff.shared.provider.Side;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadAnchor;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadStatus;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,8 +27,6 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.time.Instant;
-import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -48,10 +46,10 @@ class AzureDevOpsWriter {
     private static final String FIRST_COMMENT_ID = "1";
 
     private static final String TEXT = "text";
-    private static final String SYSTEM = "system";
 
     private final AzureDevOpsHttp http;
     private final JsonMapper json;
+    private final AzureDevOpsThreadMapper mapper = new AzureDevOpsThreadMapperImpl();
 
     CommentThread createThread(
             ConnectionTarget connection, String secret, PullRequestRef ref, NewThread thread) {
@@ -71,8 +69,9 @@ class AzureDevOpsWriter {
                                         target.authHeader(),
                                         AzureDevOpsHttp.MAX_BODY_BYTES,
                                         body));
-        AdoThread created = parse(result.body(), AdoThread.class);
-        CommentThread mapped = created == null ? null : map(created);
+        CommentThread mapped =
+                mapper.toThread(
+                        AzureDevOpsHttp.parse(json, result.body(), AdoThread.class, "response"));
         if (mapped == null) {
             throw new ProviderFailure(Outcome.UNREACHABLE, "invalid created thread JSON");
         }
@@ -110,8 +109,9 @@ class AzureDevOpsWriter {
                                         target.authHeader(),
                                         AzureDevOpsHttp.MAX_BODY_BYTES,
                                         payload));
-        AdoComment created = parse(result.body(), AdoComment.class);
-        Comment mapped = created == null ? null : map(created);
+        AdoComment created =
+                AzureDevOpsHttp.parse(json, result.body(), AdoComment.class, "response");
+        Comment mapped = created.id() == null ? null : mapper.toComment(created);
         if (mapped == null) {
             throw new ProviderFailure(Outcome.UNREACHABLE, "invalid created comment JSON");
         }
@@ -239,9 +239,7 @@ class AzureDevOpsWriter {
     private static ValidatedTarget target(
             ConnectionTarget connection, String secret, PullRequestRef ref) {
         ValidatedTarget target = AzureDevOpsHttp.requireValid(connection, secret);
-        if (!AzureDevOpsHttp.isSafeSegment(ref.repositoryId())) {
-            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid repository id");
-        }
+        AzureDevOpsHttp.requireSafeRepositoryId(ref.repositoryId());
         return target;
     }
 
@@ -270,139 +268,4 @@ class AzureDevOpsWriter {
             throw new ProviderFailure(Outcome.UNREACHABLE, "invalid response JSON", e);
         }
     }
-
-    @Nullable
-    private static CommentThread map(AdoThread thread) {
-        if (thread.id() == null) {
-            return null;
-        }
-        List<Comment> comments =
-                thread.comments() == null
-                        ? List.of()
-                        : thread.comments().stream()
-                                .filter(Objects::nonNull)
-                                .filter(c -> !Boolean.TRUE.equals(c.isDeleted()))
-                                .map(AzureDevOpsWriter::map)
-                                .filter(Objects::nonNull)
-                                .toList();
-        boolean system = comments.stream().anyMatch(Comment::system);
-        Instant updated =
-                thread.lastUpdatedDate() != null ? thread.lastUpdatedDate() : Instant.EPOCH;
-        AdoPullRequestContext pr = thread.pullRequestThreadContext();
-        Integer revision =
-                pr == null || pr.iterationContext() == null
-                        ? null
-                        : pr.iterationContext().secondComparingIteration();
-        return new CommentThread(
-                String.valueOf(thread.id()),
-                anchor(thread.threadContext()),
-                revision == null ? null : String.valueOf(revision),
-                status(thread.status()),
-                !system,
-                comments,
-                updated);
-    }
-
-    @Nullable
-    private static Comment map(AdoComment comment) {
-        if (comment.id() == null) {
-            return null;
-        }
-        AdoAuthor author = comment.author();
-        Identity identity =
-                new Identity(
-                        author == null || author.id() == null ? "" : author.id(),
-                        author == null || author.displayName() == null ? "" : author.displayName(),
-                        false);
-        Instant created = comment.publishedDate() != null ? comment.publishedDate() : Instant.EPOCH;
-        Instant updated = comment.lastUpdatedDate() != null ? comment.lastUpdatedDate() : created;
-        Integer parent = comment.parentCommentId();
-        return new Comment(
-                String.valueOf(comment.id()),
-                parent == null || parent == 0 ? null : String.valueOf(parent),
-                identity,
-                comment.content() == null ? "" : comment.content(),
-                created,
-                updated,
-                SYSTEM.equalsIgnoreCase(comment.commentType()));
-    }
-
-    private static ThreadAnchor anchor(@Nullable AdoThreadContext context) {
-        if (context == null || context.filePath() == null) {
-            return new ThreadAnchor(AnchorKind.PULL_REQUEST, null, null, null, null);
-        }
-        Side side = null;
-        AdoPosition start = null;
-        AdoPosition end = null;
-        if (context.rightFileStart() != null) {
-            side = Side.RIGHT;
-            start = context.rightFileStart();
-            end = context.rightFileEnd();
-        } else if (context.leftFileStart() != null) {
-            side = Side.LEFT;
-            start = context.leftFileStart();
-            end = context.leftFileEnd();
-        }
-        if (side == null || start == null || start.line() == null || start.line() < 1) {
-            return new ThreadAnchor(AnchorKind.FILE, context.filePath(), null, null, null);
-        }
-        int endLine = end == null || end.line() == null ? start.line() : end.line();
-        return new ThreadAnchor(
-                AnchorKind.LINE,
-                context.filePath(),
-                side,
-                start.line(),
-                Math.max(start.line(), endLine));
-    }
-
-    private static ThreadStatus status(@Nullable String wire) {
-        if (wire == null) {
-            return ThreadStatus.OPEN;
-        }
-        return switch (wire) {
-            case "fixed", "closed", "byDesign" -> ThreadStatus.RESOLVED;
-            case "wontFix" -> ThreadStatus.WONT_FIX;
-            default -> ThreadStatus.OPEN;
-        };
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoThread(
-            Integer id,
-            Instant lastUpdatedDate,
-            String status,
-            AdoThreadContext threadContext,
-            AdoPullRequestContext pullRequestThreadContext,
-            List<AdoComment> comments) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoThreadContext(
-            String filePath,
-            AdoPosition rightFileStart,
-            AdoPosition rightFileEnd,
-            AdoPosition leftFileStart,
-            AdoPosition leftFileEnd) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoPosition(Integer line) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoPullRequestContext(AdoIterationContext iterationContext) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoIterationContext(Integer secondComparingIteration) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoComment(
-            Integer id,
-            Integer parentCommentId,
-            AdoAuthor author,
-            String content,
-            String commentType,
-            Boolean isDeleted,
-            Instant publishedDate,
-            Instant lastUpdatedDate) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoAuthor(String id, String displayName) {}
 }

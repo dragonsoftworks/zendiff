@@ -1,4 +1,4 @@
-package com.dragonsoftworks.zendiff.shared.anchoring;
+package com.dragonsoftworks.zendiff.shared.provider;
 
 /** The side of a diff an anchor sits on: the original (left) or modified (right) file. */
 public enum Side {

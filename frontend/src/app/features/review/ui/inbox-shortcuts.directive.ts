@@ -2,6 +2,7 @@ import type { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 import { Directive, inject, input } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
+import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { inOverlay } from "../../../shared/util/overlay";
 import { ReviewFacade } from "../data/review.facade";
 import {
@@ -151,14 +152,6 @@ export class InboxShortcutsDirective {
   }
 
   private openExternal(): boolean {
-    const url = this.facade.selected()?.url;
-    if (url === undefined) {
-      return false;
-    }
-    // A plain anchor: the Tauri navigation handler sends it to the system browser.
-    const link = document.createElement("a");
-    link.href = url;
-    link.click();
-    return true;
+    return openExternalUrl(this.facade.selected()?.url);
   }
 }

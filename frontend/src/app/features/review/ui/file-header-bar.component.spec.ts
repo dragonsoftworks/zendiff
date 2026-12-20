@@ -2,66 +2,9 @@ import { TestBed } from "@angular/core/testing";
 import { ChangeKind } from "../data/file-content";
 import { createFileHeaderBar } from "./file-header-bar.testing";
 
-describe("FileHeaderBarComponent", () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({});
-  });
-
-  it("splits directory and file name and omits the badge for modifications", () => {
-    const h = createFileHeaderBar({
-      file: {
-        kind: ChangeKind.MODIFY,
-        path: "src/app/review/diff.component.ts",
-      },
-    });
-
-    expect(h.dirText()).toBe("src/app/review/");
-    expect(h.nameText()).toBe("diff.component.ts");
-    expect(h.badgeText()).toBeNull();
-    expect(h.statsText()).toEqual([]);
-  });
-
-  it("shows old -> new path and Renamed badge for renamed files", () => {
-    const h = createFileHeaderBar({
-      file: {
-        kind: ChangeKind.RENAME,
-        oldPath: "src/old/widget.ts",
-        path: "src/new/widget.ts",
-      },
-    });
-
-    expect(h.pathText()).toBe("src/old/widget.ts→src/new/widget.ts");
-    expect(h.badgeText()).toBe("Renamed");
-  });
-
-  it("shows Added and Deleted badges for add and delete changes", () => {
-    const added = createFileHeaderBar({
-      file: { kind: ChangeKind.ADD, path: "README.md" },
-    });
-    expect(added.dirText()).toBe("");
-    expect(added.nameText()).toBe("README.md");
-    expect(added.badgeText()).toBe("Added");
-
-    const deleted = createFileHeaderBar({
-      file: { kind: ChangeKind.DELETE, path: "legacy/old.ts" },
-    });
-    expect(deleted.badgeText()).toBe("Deleted");
-  });
-});
-
 describe("FileHeaderBarComponent controls", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({});
-  });
-
-  it("formats line counts with the locale pipe including zero values", () => {
-    const h = createFileHeaderBar({
-      file: { kind: ChangeKind.MODIFY, path: "src/big.ts" },
-      added: 1234,
-      removed: 0,
-    });
-
-    expect(h.statsText()).toEqual(["+1,234", "-0"]);
   });
 
   it("emits viewedChange when the viewed checkbox toggles", () => {

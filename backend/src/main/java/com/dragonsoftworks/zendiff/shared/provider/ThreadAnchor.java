@@ -1,7 +1,5 @@
 package com.dragonsoftworks.zendiff.shared.provider;
 
-import com.dragonsoftworks.zendiff.shared.anchoring.Side;
-
 import org.jspecify.annotations.Nullable;
 
 /**

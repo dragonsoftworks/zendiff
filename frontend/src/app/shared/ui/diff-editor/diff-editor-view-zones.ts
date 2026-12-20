@@ -4,6 +4,11 @@ import type {
   ViewContainerRef,
 } from "@angular/core";
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
+import {
+  applyZoneViewport,
+  bindSideViewport,
+} from "./diff-editor-view-zone-viewport";
+import type { SideViewport } from "./diff-editor-view-zone-viewport";
 
 export enum DiffMode {
   Unified = "unified",
@@ -109,6 +114,8 @@ export function mapLineToOppositeSide(
 export class DiffViewZoneManager {
   private readonly zones = new Map<string, ManagedZone>();
   private readonly observedNodes = new WeakMap<Element, string>();
+  private readonly sideViewport = new Map<DiffSide, SideViewport>();
+  private readonly viewportListeners: Monaco.IDisposable[] = [];
   private readonly resizeObserver: ResizeObserver | undefined;
   private readonly diffEditor: Monaco.editor.IStandaloneDiffEditor;
   private readonly viewContainerRef: ViewContainerRef;
@@ -120,6 +127,8 @@ export class DiffViewZoneManager {
   ) {
     this.diffEditor = diffEditor;
     this.viewContainerRef = viewContainerRef;
+    this.bindViewport(DiffSide.Original);
+    this.bindViewport(DiffSide.Modified);
     if (typeof ResizeObserver !== "undefined") {
       this.resizeObserver = new ResizeObserver((entries) =>
         this.handleResize(entries),
@@ -200,6 +209,21 @@ export class DiffViewZoneManager {
     this.applyLayouts(layouts);
   }
 
+  /** Scrolls the zone into view and focuses its first focusable control. False when unknown. */
+  reveal(id: string): boolean {
+    const record = this.zones.get(id);
+    if (!record) {
+      return false;
+    }
+    const line = Math.max(1, record.primaryZone.afterLineNumber);
+    this.editorFor(record.primaryEditor).revealLineInCenter(line);
+    const target = record.contentNode.querySelector<HTMLElement>(
+      "textarea, input, button, a[href], [tabindex]",
+    );
+    target?.focus({ preventScroll: true });
+    return true;
+  }
+
   dispose(): void {
     const removals: PendingRemoval[] = [];
     for (const record of this.zones.values()) {
@@ -208,7 +232,36 @@ export class DiffViewZoneManager {
     }
     this.zones.clear();
     this.applyRemovals(removals);
+    for (const listener of this.viewportListeners.splice(0)) {
+      listener.dispose();
+    }
     this.resizeObserver?.disconnect();
+  }
+
+  private bindViewport(side: DiffSide): void {
+    const { state, disposables } = bindSideViewport(
+      this.editorFor(side),
+      (next) => this.applySideViewport(side, next),
+    );
+    this.sideViewport.set(side, state);
+    this.viewportListeners.push(...disposables);
+  }
+
+  private applySideViewport(side: DiffSide, next: SideViewport): void {
+    for (const record of this.zones.values()) {
+      if (record.primaryEditor === side) {
+        applyZoneViewport(record.contentNode, next.width, next.scrollLeft);
+      }
+    }
+  }
+
+  private applyRecordViewport(record: ManagedZone): void {
+    const viewport = this.sideViewport.get(record.primaryEditor);
+    applyZoneViewport(
+      record.contentNode,
+      viewport?.width,
+      viewport?.scrollLeft ?? 0,
+    );
   }
 
   private editorFor(side: DiffSide): Monaco.editor.IStandaloneCodeEditor {
@@ -245,6 +298,8 @@ export class DiffViewZoneManager {
 
     const viewRef = this.renderTemplate(contentNode, template, spec);
     const primaryEditor = this.targetPrimaryEditor(spec, mode);
+    const viewport = this.sideViewport.get(primaryEditor);
+    applyZoneViewport(contentNode, viewport?.width, viewport?.scrollLeft ?? 0);
     const primaryLine =
       primaryEditor !== spec.side
         ? mapLineToOppositeSide(spec.afterLine, spec.side, lineChanges)
@@ -305,6 +360,7 @@ export class DiffViewZoneManager {
         record.primaryEditor,
         record.primaryZone,
       );
+      this.applyRecordViewport(record);
     } else {
       let changed = false;
       if (record.primaryZone.afterLineNumber !== primaryLine) {

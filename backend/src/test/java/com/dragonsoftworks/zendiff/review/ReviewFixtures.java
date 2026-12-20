@@ -1,6 +1,5 @@
 package com.dragonsoftworks.zendiff.review;
 
-import com.dragonsoftworks.zendiff.shared.anchoring.Side;
 import com.dragonsoftworks.zendiff.shared.provider.AnchorKind;
 import com.dragonsoftworks.zendiff.shared.provider.ChangeKind;
 import com.dragonsoftworks.zendiff.shared.provider.Comment;
@@ -11,6 +10,7 @@ import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestState;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 import com.dragonsoftworks.zendiff.shared.provider.Revision;
+import com.dragonsoftworks.zendiff.shared.provider.Side;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadAnchor;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadStatus;
 

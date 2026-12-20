@@ -25,6 +25,7 @@ public class ReviewStateService {
 
     private final ViewedMarkRepository viewed;
     private final ReviewDraftRepository drafts;
+    private final ReviewMapper mapper;
 
     /** Path to the lower-case object id it was marked viewed at. */
     public Map<String, String> viewedObjectIds(UUID connectionId, PullRequestRef ref) {
@@ -64,7 +65,7 @@ public class ReviewStateService {
                 .findByConnectionIdAndRepositoryIdAndPullRequestIdOrderByDraftKeyAsc(
                         connectionId, ref.repositoryId(), ref.id())
                 .stream()
-                .map(d -> new DraftResponse(d.getDraftKey(), d.getBody(), d.getUpdatedAt()))
+                .map(mapper::toResponse)
                 .toList();
     }
 

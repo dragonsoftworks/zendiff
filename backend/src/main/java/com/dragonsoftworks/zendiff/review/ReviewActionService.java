@@ -58,7 +58,7 @@ public class ReviewActionService {
                                                 request.body())));
     }
 
-    /** Sets a thread status; 400 when the provider has no thread status. */
+    /** Sets a thread status; 422 when the provider has no thread status. */
     public void setThreadStatus(PullRequestRef ref, String threadId, ThreadStatus status) {
         ProviderSession session = access.session();
         if (!session.provider().capabilities().threadStatus()) {
@@ -75,7 +75,7 @@ public class ReviewActionService {
                                         session.target(), session.secret(), ref, threadId, status));
     }
 
-    /** Sets the current user's decision; 400 when the provider does not offer it. */
+    /** Sets the current user's decision; 422 when the provider does not offer it. */
     public void setDecision(PullRequestRef ref, ReviewDecision decision) {
         ProviderSession session = access.session();
         if (!session.provider().capabilities().decisionOptions().contains(decision)) {

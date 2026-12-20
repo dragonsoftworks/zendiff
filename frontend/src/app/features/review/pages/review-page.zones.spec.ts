@@ -1,4 +1,7 @@
-import { DiffSide } from "../../../shared/ui/diff-editor/diff-editor.component";
+import {
+  DiffDecorationKind,
+  DiffSide,
+} from "../../../shared/ui/diff-editor/diff-editor.component";
 import {
   AnchorSide,
   OutdatedReason,
@@ -10,6 +13,8 @@ import {
   anchorSideOf,
   buildZones,
   diffSideOf,
+  stepThread,
+  threadOrder,
 } from "./review-page.zones";
 
 const entry = (
@@ -71,5 +76,52 @@ describe("buildZones", () => {
   it("maps sides both ways", () => {
     expect(anchorSideOf(diffSideOf(AnchorSide.Left))).toBe(AnchorSide.Left);
     expect(anchorSideOf(DiffSide.Modified)).toBe(AnchorSide.Right);
+  });
+});
+
+describe("threadOrder and stepThread", () => {
+  const zones = [
+    { id: "b", side: DiffSide.Modified, afterLine: 5 },
+    { id: "a", side: DiffSide.Original, afterLine: 5 },
+    { id: COMPOSE_ZONE_ID, side: DiffSide.Modified, afterLine: 1 },
+    { id: "c", side: DiffSide.Modified, afterLine: 2 },
+  ];
+
+  it("orders threads by line then side and leaves the composer out", () => {
+    expect(threadOrder(zones)).toEqual(["c", "a", "b"]);
+  });
+
+  it("steps with wrap-around and starts at the ends when nothing is current", () => {
+    const order = ["c", "a", "b"];
+    expect(stepThread(order, undefined, 1)).toBe("c");
+    expect(stepThread(order, undefined, -1)).toBe("b");
+    expect(stepThread(order, "a", 1)).toBe("b");
+    expect(stepThread(order, "b", 1)).toBe("c");
+    expect(stepThread(order, "c", -1)).toBe("b");
+    expect(stepThread(order, "gone", 1)).toBe("c");
+    expect(stepThread([], "a", 1)).toBeUndefined();
+  });
+
+  it("builds a marker per thread with outdated ones flagged", () => {
+    const { decorations } = buildZones(
+      [entry("t1", AnchorSide.Right, 2), entry("t2", AnchorSide.Left, 1, true)],
+      "a.ts",
+      "x\ny\n",
+      "a\nb\nc\n",
+      undefined,
+    );
+    expect(decorations).toEqual([
+      expect.objectContaining({
+        id: "t2",
+        side: DiffSide.Original,
+        kind: DiffDecorationKind.Outdated,
+      }),
+      expect.objectContaining({
+        id: "t1",
+        side: DiffSide.Modified,
+        startLine: 2,
+        kind: DiffDecorationKind.Thread,
+      }),
+    ]);
   });
 });

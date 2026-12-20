@@ -1,6 +1,4 @@
-package com.dragonsoftworks.zendiff.shared.provider;
-
-import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
+package com.dragonsoftworks.zendiff.core.concurrency;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -11,14 +9,15 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.function.Function;
 
 /**
- * Runs provider calls in parallel on a bounded pool of virtual threads, at most {@code parallelism}
- * at a time (never spawning parked threads for queued items). {@link #join()} returns when every
- * call has finished; the first failure cancels (interrupts) the others and is rethrown at once,
- * without waiting for them to stop. One thread forks, then joins.
+ * Runs calls in parallel on a bounded pool of virtual threads, at most {@code parallelism} at a
+ * time (never spawning parked threads for queued items). {@link #join()} returns when every call
+ * has finished; the first failure cancels (interrupts) the others and is rethrown at once, without
+ * waiting for them to stop. One thread forks, then joins.
  */
-public final class ProviderFanOut {
+public final class BoundedFanOut {
 
     private final int parallelism;
     private final Object lock = new Object();
@@ -28,7 +27,7 @@ public final class ProviderFanOut {
     private int activeWorkers;
     private int peakWorkers;
 
-    public ProviderFanOut(int parallelism) {
+    public BoundedFanOut(int parallelism) {
         if (parallelism < 1) {
             throw new IllegalArgumentException("parallelism must be at least 1");
         }
@@ -65,9 +64,9 @@ public final class ProviderFanOut {
 
     /**
      * Waits for every forked call. A failed call's exception is rethrown as is when unchecked;
-     * interruption becomes an {@link Outcome#UNREACHABLE} {@link ProviderFailure}.
+     * interruption becomes the exception built by {@code onInterrupt}.
      */
-    public void join() {
+    public void join(Function<InterruptedException, ? extends RuntimeException> onInterrupt) {
         try {
             for (Future<?> ignored : forked) {
                 Future<?> next = finished.take();
@@ -79,7 +78,7 @@ public final class ProviderFanOut {
         } catch (InterruptedException e) {
             cancelAll();
             Thread.currentThread().interrupt();
-            throw new ProviderFailure(Outcome.UNREACHABLE, "interrupted", e);
+            throw onInterrupt.apply(e);
         }
     }
 
@@ -107,7 +106,7 @@ public final class ProviderFanOut {
     private static RuntimeException unchecked(Throwable failure) {
         return failure instanceof RuntimeException runtime
                 ? runtime
-                : new IllegalStateException("Provider call failed", failure);
+                : new IllegalStateException("Fan-out call failed", failure);
     }
 
     /** Puts itself on the queue when done, so join sees the first failure first. */

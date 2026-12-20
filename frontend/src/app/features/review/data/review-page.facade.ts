@@ -1,16 +1,24 @@
-import { Injectable, computed, inject, signal } from "@angular/core";
-import { firstValueFrom } from "rxjs";
+import {
+  Injectable,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+} from "@angular/core";
+import { rxResource } from "@angular/core/rxjs-interop";
+import { catchError, firstValueFrom, forkJoin, map, of } from "rxjs";
 import { ReviewService } from "../../../api";
 import type {
-  FileContentResponse,
+  DraftResponse,
   PullRequestDetailResponse,
+  PullRequestReviewResponse,
   ReviewDecision,
   RevisionResponse,
 } from "../../../api";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
-import { CLOCK } from "../../../core/shell/sync-status";
 import { AppError } from "../../../shared/util/app-error";
-import { errorText } from "../../../shared/util/error-text";
 import {
   filterIndexed,
   group,
@@ -21,19 +29,10 @@ import {
   parseFilter,
 } from "./changed-files";
 import type { FileChange } from "./changed-files";
-import {
-  ContentCache,
-  combine,
-  contentRefs,
-  failedView,
-  loadingView,
-} from "./review-content";
-import type { ContentRef, FileView } from "./review-content";
-import { placeOutdatedThread } from "./thread-placement";
+import { ReviewPageContent } from "./review-page-content.facade";
+import { ReviewPageThreads } from "./review-page-threads.facade";
 import { WriteKind } from "./review-writes";
-import type { WriteFailure } from "./review-writes";
 import {
-  ContentStatus,
   EntryKind,
   ViewMode,
   anchorOf,
@@ -43,28 +42,17 @@ import {
   hasOverview,
   isPrLevel,
   lineThreads,
-  mapThread,
   nextAfter,
-  replaceComment,
   activeThreadCounts,
-  pendingComment,
-  pendingThread,
-  replaceThread,
   viewedMarks,
   withDecision,
   withEntry,
-  withFailures,
 } from "./review-page.model";
 import type { NewThreadSpec, SelectedEntry } from "./review-page.model";
-import { Side, ThreadStatus, sortThreads } from "./threads";
-import type {
-  CommentThreadView,
-  CommentView,
-  Identity,
-  ThreadAnchor,
-} from "./threads";
-import { OutdatedReason, PlacementKind } from "./thread-anchoring";
-import type { AnchoredThread, Placement } from "./thread-anchoring";
+import { sortThreads } from "./threads";
+import type { ThreadStatus } from "./threads";
+import { PlacementKind } from "./thread-anchoring";
+import type { AnchoredThread } from "./thread-anchoring";
 
 export { ContentStatus, EntryKind, ViewMode } from "./review-page.model";
 export { WriteKind } from "./review-writes";
@@ -77,7 +65,6 @@ export type {
   RevisionResponse,
   ReviewDecision,
 } from "../../../api";
-
 /** Where the screen's load stands. */
 export enum LoadStatus {
   Idle = "idle",
@@ -86,62 +73,121 @@ export enum LoadStatus {
   Failed = "failed",
 }
 
-const PREFETCH_DELAY_MS = 0;
+/** One request of the review screen; a new object fetches again, also for the same pull request. */
+interface LoadParams {
+  readonly repositoryId: string;
+  readonly id: number;
+}
+
+interface LoadResult {
+  readonly params: LoadParams;
+  readonly review: PullRequestReviewResponse;
+  readonly drafts: readonly DraftResponse[];
+}
+
+interface LoadSnapshot {
+  readonly value: LoadResult | undefined;
+  readonly request: LoadParams | undefined;
+  readonly loading: boolean;
+}
+
+const samePullRequest = (a: LoadParams, b: LoadParams): boolean =>
+  a.repositoryId === b.repositoryId && a.id === b.id;
 
 /** State and actions of one review screen; provided by the page, so each visit starts clean. */
 @Injectable()
 export class ReviewPageFacade {
   private readonly api = inject(ReviewService);
-  private readonly clock = inject(CLOCK);
   private readonly switcher = inject(ConnectionSwitcher);
+  private readonly content = inject(ReviewPageContent);
+  private readonly writes = inject(ReviewPageThreads);
 
-  private repositoryId = "";
-  private pullRequestId = 0;
-  private openSeq = 0;
-  private tempSeq = 0;
-  private failureSeq = 0;
-  private readonly cache = new ContentCache((ref, full) =>
-    this.fetchContent(ref, full),
-  );
+  private readonly request = signal<LoadParams | undefined>(undefined);
+  // A new request cancels the one in flight, so a slow answer for the previous pull request never lands.
+  private readonly resource = rxResource<LoadResult, LoadParams | undefined>({
+    params: () => this.request(),
+    stream: ({ params }) =>
+      forkJoin({
+        review: this.api.reviewGet(params.repositoryId, params.id),
+        // A draft list that fails to load is not a failed review.
+        drafts: this.api
+          .reviewDrafts(params.repositoryId, params.id)
+          .pipe(catchError(() => of<DraftResponse[]>([]))),
+      }).pipe(map(({ review, drafts }) => ({ params, review, drafts }))),
+  });
+  /**
+   * The loaded review of the current request. While the same pull request reloads, the last one stays on
+   * screen; switching to another pull request or a failed load clears it.
+   */
+  private readonly loaded = linkedSignal<LoadSnapshot, LoadResult | undefined>({
+    source: () => ({
+      value: this.resource.hasValue() ? this.resource.value() : undefined,
+      request: this.request(),
+      loading: this.resource.isLoading(),
+    }),
+    computation: ({ value, request, loading }, previous) => {
+      if (value !== undefined) return value;
+      const last = previous?.value;
+      return loading &&
+        last !== undefined &&
+        request !== undefined &&
+        samePullRequest(last.params, request)
+        ? last
+        : undefined;
+    },
+  });
+  private readonly review = computed(() => this.loaded()?.review);
 
-  private readonly statusState = signal(LoadStatus.Idle);
-  private readonly errorState = signal<AppError | undefined>(undefined);
-  private readonly detailState = signal<PullRequestDetailResponse | undefined>(
-    undefined,
-  );
-  private readonly revisionsState = signal<readonly RevisionResponse[]>([]);
-  private readonly latestState = signal<string | undefined>(undefined);
-  private readonly filesState = signal<readonly FileChange[]>([]);
-  private readonly skippedState = signal(0);
-  private readonly threadsState = signal<readonly CommentThreadView[]>([]);
-  private readonly marksState = signal<ReadonlyMap<string, string>>(new Map());
-  private readonly draftsState = signal<ReadonlyMap<string, string>>(new Map());
-  private readonly draftErrorState = signal<AppError | undefined>(undefined);
+  // Keyed on each loaded result, so a reload resets optimistic state even when the answer is unchanged.
+  /** Loaded pull request with my optimistic decision on top. */
+  private readonly detailState = linkedSignal({
+    source: this.loaded,
+    computation: (loaded) => loaded?.review.pullRequest,
+  });
+  /** Loaded viewed marks with optimistic toggles on top. */
+  private readonly marksState = linkedSignal<
+    LoadResult | undefined,
+    ReadonlyMap<string, string>
+  >({
+    source: this.loaded,
+    computation: (loaded) =>
+      loaded === undefined
+        ? new Map()
+        : viewedMarks(loaded.review.files, loaded.review.viewed),
+  });
   private readonly filterState = signal("");
   private readonly modeState = signal(ViewMode.Split);
   private readonly choiceState = signal<SelectedEntry | undefined>(undefined);
-  private readonly viewState = signal<FileView | undefined>(undefined);
-  private readonly placementsState = signal<ReadonlyMap<string, Placement>>(
-    new Map(),
-  );
-  private readonly failuresState = signal<readonly WriteFailure[]>([]);
   private readonly decisionPendingState = signal(false);
 
-  readonly status = this.statusState.asReadonly();
+  readonly status = computed(() => {
+    if (this.request() === undefined) return LoadStatus.Idle;
+    if (this.resource.isLoading()) return LoadStatus.Loading;
+    if (this.resource.error() !== undefined) return LoadStatus.Failed;
+    return LoadStatus.Ready;
+  });
   readonly loading = computed(() => this.status() === LoadStatus.Loading);
   /** The failed load, shown through the shared error message (a missing scope names the scope and token page). */
-  readonly error = this.errorState.asReadonly();
+  readonly error = computed(() => {
+    const error: unknown = this.resource.error();
+    return error === undefined ? undefined : AppError.from(error);
+  });
   readonly pullRequest = this.detailState.asReadonly();
-  readonly revisions = this.revisionsState.asReadonly();
-  /** Id of the latest revision. */
-  readonly latestRevisionId = this.latestState.asReadonly();
-  readonly files = this.filesState.asReadonly();
-  /** Entries the provider listed without a usable path. */
-  readonly skippedFiles = this.skippedState.asReadonly();
-  /** Threads with the reason of a failed reply or status change on `error` (the card shows it with Retry). */
-  readonly threads = computed(() =>
-    withFailures(this.threadsState(), this.failuresState()),
+  readonly revisions = computed<readonly RevisionResponse[]>(
+    () => this.review()?.revisions ?? [],
   );
+  /** Id of the latest revision. */
+  readonly latestRevisionId = computed(() => {
+    const review = this.review();
+    return review?.revisionId ?? review?.revisions.at(-1)?.id ?? undefined;
+  });
+  readonly files = computed<readonly FileChange[]>(
+    () => this.review()?.files ?? [],
+  );
+  /** Entries the provider listed without a usable path. */
+  readonly skippedFiles = computed(() => this.review()?.skippedFiles ?? 0);
+  /** Threads with the reason of a failed reply or status change on `error` (the card shows it with Retry). */
+  readonly threads = this.writes.threads;
   /** True while my decision is being sent. */
   readonly decisionPending = this.decisionPendingState.asReadonly();
   /** What the active connection's provider can do (decision options, thread status). */
@@ -159,11 +205,11 @@ export class ReviewPageFacade {
   readonly threadCounts = computed(() => activeThreadCounts(this.threads()));
   /** Viewed marks: path -> object id the mark was made at. */
   readonly viewed = this.marksState.asReadonly();
-  readonly draftError = this.draftErrorState.asReadonly();
+  readonly draftError = this.writes.draftError;
   readonly filterText = this.filterState.asReadonly();
   readonly mode = this.modeState.asReadonly();
-  readonly fileView = this.viewState.asReadonly();
-  readonly failures = this.failuresState.asReadonly();
+  readonly fileView = this.content.fileView;
+  readonly failures = this.writes.failures;
 
   private readonly index = computed(() => indexFiles(this.files()));
   private readonly filtered = computed(() =>
@@ -207,7 +253,7 @@ export class ReviewPageFacade {
     const path = this.selectedFile()?.path;
     const latest = this.latestRevisionId() ?? "";
     if (path === undefined) return [];
-    const placements = this.placementsState();
+    const placements = this.content.placements();
     return lineThreads(this.threads(), path).map((t) =>
       anchored(
         t,
@@ -219,35 +265,31 @@ export class ReviewPageFacade {
       ),
     );
   });
+  constructor() {
+    this.writes.connect(
+      computed(() => {
+        const loaded = this.loaded();
+        return (
+          loaded && {
+            repositoryId: loaded.params.repositoryId,
+            pullRequestId: loaded.params.id,
+            threads: loaded.review.threads,
+            drafts: loaded.drafts,
+          }
+        );
+      }),
+    );
+    // When a review arrives, open the selected entry (the default one unless the user chose).
+    effect(() => {
+      if (this.loaded() !== undefined)
+        untracked(() => void this.openSelected());
+    });
+  }
 
-  /** Loads the review (one GET) and the drafts, then opens the default entry. */
-  async load(repositoryId: string, id: number): Promise<void> {
-    this.repositoryId = repositoryId;
-    this.pullRequestId = id;
-    this.statusState.set(LoadStatus.Loading);
-    this.errorState.set(undefined);
-    try {
-      const [review, drafts] = await Promise.all([
-        firstValueFrom(this.api.reviewGet(repositoryId, id)),
-        firstValueFrom(this.api.reviewDrafts(repositoryId, id)).catch(() => []),
-      ]);
-      this.detailState.set(review.pullRequest);
-      this.revisionsState.set(review.revisions);
-      this.latestState.set(
-        review.revisionId ?? review.revisions.at(-1)?.id ?? undefined,
-      );
-      this.filesState.set(review.files);
-      this.skippedState.set(review.skippedFiles);
-      this.threadsState.set(review.threads);
-      this.marksState.set(viewedMarks(review.files, review.viewed));
-      this.draftsState.set(new Map(drafts.map((d) => [d.key, d.body])));
-      this.statusState.set(LoadStatus.Ready);
-    } catch (error) {
-      this.errorState.set(AppError.from(error));
-      this.statusState.set(LoadStatus.Failed);
-      return;
-    }
-    await this.openSelected();
+  /** Loads the review (one GET) and the drafts; the default entry opens when they arrive. */
+  load(repositoryId: string, id: number): void {
+    this.content.bind(repositoryId, id);
+    this.request.set({ repositoryId, id });
   }
 
   setFilter(text: string): void {
@@ -297,8 +339,7 @@ export class ReviewPageFacade {
   private async openSelected(): Promise<void> {
     const file = this.selectedFile();
     if (file === undefined) {
-      this.openSeq += 1;
-      this.viewState.set(undefined);
+      this.content.clear();
       return;
     }
     await this.openFile(file, false);
@@ -315,163 +356,34 @@ export class ReviewPageFacade {
   private async openFile(file: FileChange, full: boolean): Promise<void> {
     const revision = this.latestRevision();
     if (revision === undefined) return;
-    this.openSeq += 1;
-    const seq = this.openSeq;
-    this.viewState.set(loadingView(file.path));
-    this.placementsState.set(new Map());
-    const refs = contentRefs(file, revision);
-    try {
-      const [original, modified] = await Promise.all([
-        this.loadSide(refs.original, full),
-        this.loadSide(refs.modified, full),
-      ]);
-      if (seq !== this.openSeq) return;
-      const view = combine(file.path, original, modified);
-      this.viewState.set(view);
-      if (view.status === ContentStatus.Ready) {
-        await this.placeOutdated(file, view, seq);
-        this.prefetchAfter(file.path, seq);
-      }
-    } catch {
-      if (seq === this.openSeq) this.viewState.set(failedView(file.path));
-    }
+    await this.content.open({
+      file,
+      revision,
+      revisions: this.revisions(),
+      latestRevisionId: this.latestRevisionId(),
+      threads: this.threads(),
+      next: nextAfter(this.groups(), file.path),
+      full,
+    });
   }
 
-  private async loadSide(
-    ref: ContentRef | undefined,
-    full: boolean,
-  ): Promise<FileContentResponse | undefined> {
-    return ref === undefined ? undefined : this.cache.load(ref, full);
-  }
-
-  private prefetchAfter(path: string, seq: number): void {
-    const next = nextAfter(this.groups(), path);
-    const revision = this.latestRevision();
-    if (next === undefined || revision === undefined) return;
-    setTimeout(() => {
-      if (seq !== this.openSeq) return;
-      const refs = contentRefs(next, revision);
-      for (const ref of [refs.original, refs.modified]) {
-        if (ref !== undefined && !this.cache.has(ref)) {
-          this.cache.load(ref).catch(() => undefined);
-        }
-      }
-    }, PREFETCH_DELAY_MS);
-  }
-
-  /** Places the file's threads from older revisions using the file's content at their revision. */
-  private async placeOutdated(
-    file: FileChange,
-    view: FileView,
-    seq: number,
-  ): Promise<void> {
-    const latest = this.latestRevisionId();
-    const older = lineThreads(this.threads(), file.path).filter(
-      (t) => t.revisionId !== undefined && t.revisionId !== latest,
-    );
-    const placed = new Map<string, Placement>();
-    for (const thread of older) {
-      placed.set(
-        thread.id,
-        await placeOutdatedThread(
-          thread,
-          file,
-          view,
-          this.revisions(),
-          this.cache,
-        ),
-      );
-    }
-    if (seq === this.openSeq) this.placementsState.set(placed);
-  }
-
-  private fetchContent(
-    ref: ContentRef,
-    full: boolean,
-  ): Promise<FileContentResponse> {
-    return firstValueFrom(
-      this.api.reviewContent(
-        this.repositoryId,
-        this.pullRequestId,
-        ref.path,
-        ref.commit,
-        ref.objectId,
-        full,
-      ),
-    );
-  }
-
-  // ---- drafts -------------------------------------------------------------
+  // ---- drafts and thread writes (kept in ReviewPageThreads) ---------------
 
   /** The saved or loaded draft text for a key; "" when none. */
   draft(key: string): string {
-    return this.draftsState().get(key) ?? "";
+    return this.writes.draft(key);
   }
 
-  /** Keeps the text locally at once and sends it to the drafts API (a blank text deletes the draft). */
-  async saveDraft(key: string, body: string): Promise<void> {
-    this.draftsState.update((m) => withEntry(m, key, body));
-    try {
-      await firstValueFrom(
-        this.api.reviewSaveDraft(this.repositoryId, this.pullRequestId, key, {
-          body,
-        }),
-      );
-      this.draftErrorState.set(undefined);
-    } catch (error) {
-      this.draftErrorState.set(AppError.from(error));
-    }
+  saveDraft(key: string, body: string): Promise<void> {
+    return this.writes.saveDraft(key, body);
   }
-
-  // ---- optimistic writes --------------------------------------------------
 
   /** Posts a new thread: shown at once as pending, confirmed silently, removed with a reason on failure (the draft stays). */
   createThread(spec: NewThreadSpec): Promise<boolean> {
-    const tempId = `pending:${++this.tempSeq}`;
-    const latest = this.latestRevisionId();
     const trackingId = this.files().find(
       (f) => f.path === spec.anchor.path,
     )?.trackingId;
-    return this.optimistic({
-      kind: WriteKind.NewThread,
-      subject: spec.anchor.path ?? "",
-      retry: () => this.createThread(spec),
-      apply: () => {
-        this.threadsState.update((all) => [
-          ...all,
-          pendingThread(tempId, spec, this.clock(), latest),
-        ]);
-        return () =>
-          this.threadsState.update((all) =>
-            replaceThread(all, tempId, undefined),
-          );
-      },
-      send: () =>
-        firstValueFrom(
-          this.api.reviewCreateThread(this.repositoryId, this.pullRequestId, {
-            kind: spec.anchor.kind,
-            body: spec.body,
-            ...(spec.anchor.path !== undefined
-              ? { path: spec.anchor.path }
-              : {}),
-            ...(spec.anchor.side !== undefined
-              ? { side: spec.anchor.side }
-              : {}),
-            ...(spec.anchor.startLine !== undefined
-              ? { startLine: spec.anchor.startLine }
-              : {}),
-            ...(spec.anchor.endLine !== undefined
-              ? { endLine: spec.anchor.endLine }
-              : {}),
-            ...(latest !== undefined ? { revisionId: latest } : {}),
-            ...(trackingId !== undefined ? { trackingId } : {}),
-          }),
-        ),
-      confirm: (thread) => {
-        this.threadsState.update((all) => replaceThread(all, tempId, thread));
-        void this.clearDraft(spec.draftKey);
-      },
-    });
+    return this.writes.createThread(spec, this.latestRevisionId(), trackingId);
   }
 
   /** Replies in a thread; the comment shows at once as pending. */
@@ -481,80 +393,45 @@ export class ReviewPageFacade {
     body: string,
     parentId?: string,
   ): Promise<boolean> {
-    const tempId = `pending:${++this.tempSeq}`;
-    return this.optimistic({
-      kind: WriteKind.Reply,
-      subject: threadId,
-      retry: () => this.reply(threadId, draftKey, body, parentId),
-      apply: () => {
-        const comment = pendingComment(tempId, body, this.clock(), parentId);
-        this.patchThread(threadId, (t) => ({
-          ...t,
-          comments: [...t.comments, comment],
-          pending: true,
-        }));
-        return () =>
-          this.patchThread(threadId, (t) => ({
-            ...replaceComment(t, tempId, undefined),
-            pending: false,
-          }));
-      },
-      send: () =>
-        firstValueFrom(
-          this.api.reviewReply(
-            this.repositoryId,
-            this.pullRequestId,
-            threadId,
-            {
-              body,
-              ...(parentId !== undefined ? { parentId } : {}),
-            },
-          ),
-        ),
-      confirm: (comment) => {
-        this.patchThread(threadId, (t) => ({
-          ...replaceComment(t, tempId, comment),
-          pending: false,
-        }));
-        void this.clearDraft(draftKey);
-      },
-    });
+    return this.writes.reply(threadId, draftKey, body, parentId);
   }
 
   /** Changes a thread's status; shown at once, restored on failure. */
   setThreadStatus(threadId: string, status: ThreadStatus): Promise<boolean> {
-    const before = this.threads().find((t) => t.id === threadId)?.status;
-    return this.optimistic({
-      kind: WriteKind.Status,
-      subject: threadId,
-      retry: () => this.setThreadStatus(threadId, status),
-      apply: () => {
-        this.patchThread(threadId, (t) => ({ ...t, status, pending: true }));
-        return () =>
-          this.patchThread(threadId, (t) => ({
-            ...t,
-            status: before ?? ThreadStatus.OPEN,
-            pending: false,
-          }));
-      },
-      send: () =>
-        firstValueFrom(
-          this.api.reviewSetThreadStatus(
-            this.repositoryId,
-            this.pullRequestId,
-            threadId,
-            { status },
-          ),
-        ),
-      confirm: () =>
-        this.patchThread(threadId, (t) => ({ ...t, pending: false })),
-    });
+    return this.writes.setThreadStatus(threadId, status);
   }
+
+  /** Sends a failed write again (never automatic). */
+  retry(failureId: number): Promise<boolean> {
+    return this.writes.retry(failureId);
+  }
+
+  /** Sends again the failed reply or status change of a thread, or the failed write about `subject`. */
+  retryFor(kind: WriteKind, subject: string): Promise<boolean> {
+    return this.writes.retryFor(kind, subject);
+  }
+
+  /** The text of the failed write of `kind` about `subject`, if any. */
+  failureText(kind: WriteKind, subject: string): string | undefined {
+    return this.writes.failureText(kind, subject);
+  }
+
+  /** The token page of the failed write of `kind` about `subject`, if the problem sent one. */
+  failureTokenUrl(kind: WriteKind, subject: string): string | undefined {
+    return this.writes.failureTokenUrl(kind, subject);
+  }
+
+  dismiss(failureId: number): void {
+    this.writes.dismiss(failureId);
+  }
+
+  // ---- decision and viewed marks ------------------------------------------
 
   /** Sets my decision; shown at once, restored on failure. */
   setDecision(decision: ReviewDecision): Promise<boolean> {
     const before = this.pullRequest()?.myDecision;
-    return this.optimistic({
+    const { repositoryId, id } = this.target();
+    return this.writes.write({
       kind: WriteKind.Decision,
       subject: "",
       retry: () => this.setDecision(decision),
@@ -565,9 +442,7 @@ export class ReviewPageFacade {
       },
       send: () =>
         firstValueFrom(
-          this.api.reviewSetDecision(this.repositoryId, this.pullRequestId, {
-            decision,
-          }),
+          this.api.reviewSetDecision(repositoryId, id, { decision }),
         ),
       confirm: () => undefined,
       settled: () => this.decisionPendingState.set(false),
@@ -583,7 +458,8 @@ export class ReviewPageFacade {
     }
     const viewed = !isViewed(file, this.viewed());
     const before = this.viewed().get(path);
-    return this.optimistic({
+    const { repositoryId, id } = this.target();
+    return this.writes.write({
       kind: WriteKind.Viewed,
       subject: path,
       retry: () => this.toggleViewed(path),
@@ -593,7 +469,7 @@ export class ReviewPageFacade {
       },
       send: () =>
         firstValueFrom(
-          this.api.reviewSetViewed(this.repositoryId, this.pullRequestId, {
+          this.api.reviewSetViewed(repositoryId, id, {
             path,
             objectId,
             viewed,
@@ -603,84 +479,9 @@ export class ReviewPageFacade {
     });
   }
 
-  /** Sends a failed write again (never automatic). */
-  async retry(failureId: number): Promise<boolean> {
-    const failure = this.failures().find((f) => f.id === failureId);
-    if (failure === undefined) return false;
-    this.dismiss(failureId);
-    return failure.retry();
-  }
-
-  /** Sends again the failed reply or status change of a thread, or the failed write about `subject`. */
-  retryFor(kind: WriteKind, subject: string): Promise<boolean> {
-    const failure = this.failures().find(
-      (f) => f.kind === kind && f.subject === subject,
-    );
-    return failure === undefined
-      ? Promise.resolve(false)
-      : this.retry(failure.id);
-  }
-
-  /** The text of the failed write of `kind` about `subject`, if any. */
-  failureText(kind: WriteKind, subject: string): string | undefined {
-    const e = this.failures().find(
-      (f) => f.kind === kind && f.subject === subject,
-    )?.error;
-    return e === undefined
-      ? undefined
-      : errorText(e.code, e.message, e.requiredScopes);
-  }
-
-  /** The token page of the failed write of `kind` about `subject`, if the problem sent one. */
-  failureTokenUrl(kind: WriteKind, subject: string): string | undefined {
-    return this.failures().find((f) => f.kind === kind && f.subject === subject)
-      ?.error.tokenPageUrl;
-  }
-
-  dismiss(failureId: number): void {
-    this.failuresState.update((all) => all.filter((f) => f.id !== failureId));
-  }
-
-  private async optimistic<T>(op: {
-    readonly kind: WriteKind;
-    readonly subject: string;
-    readonly retry: () => Promise<boolean>;
-    readonly apply: () => () => void;
-    readonly send: () => Promise<T>;
-    readonly confirm: (result: T) => void;
-    readonly settled?: () => void;
-  }): Promise<boolean> {
-    const undo = op.apply();
-    try {
-      op.confirm(await op.send());
-      return true;
-    } catch (error) {
-      undo();
-      this.failuresState.update((all) => [
-        ...all,
-        {
-          id: ++this.failureSeq,
-          kind: op.kind,
-          subject: op.subject,
-          error: AppError.from(error),
-          retry: op.retry,
-        },
-      ]);
-      return false;
-    } finally {
-      op.settled?.();
-    }
-  }
-
-  private async clearDraft(key: string): Promise<void> {
-    if (this.draftsState().has(key)) await this.saveDraft(key, "");
-  }
-
-  private patchThread(
-    id: string,
-    update: (thread: CommentThreadView) => CommentThreadView,
-  ): void {
-    this.threadsState.update((all) => mapThread(all, id, update));
+  private target(): { repositoryId: string; id: number } {
+    const request = this.request();
+    return { repositoryId: request?.repositoryId ?? "", id: request?.id ?? 0 };
   }
 
   private setMark(path: string, objectId: string | undefined): void {

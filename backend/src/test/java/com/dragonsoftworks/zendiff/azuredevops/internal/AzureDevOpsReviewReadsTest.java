@@ -13,7 +13,6 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.dragonsoftworks.zendiff.shared.anchoring.Side;
 import com.dragonsoftworks.zendiff.shared.provider.AnchorKind;
 import com.dragonsoftworks.zendiff.shared.provider.ChangeKind;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
@@ -26,6 +25,7 @@ import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.Revision;
 import com.dragonsoftworks.zendiff.shared.provider.RevisionChanges;
+import com.dragonsoftworks.zendiff.shared.provider.Side;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadStatus;
 
 import org.junit.jupiter.api.BeforeEach;

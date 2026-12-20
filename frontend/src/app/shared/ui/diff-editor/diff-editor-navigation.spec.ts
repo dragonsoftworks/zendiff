@@ -1,0 +1,122 @@
+import { TestBed } from "@angular/core/testing";
+import { DiffDecorationKind, DiffSide } from "./diff-editor.component";
+import { ZoneHostComponent, createMonacoHarness } from "./diff-editor.testing";
+import type { MonacoTestHarness } from "./diff-editor.testing";
+
+const ref = vi.hoisted(() => ({
+  current: undefined as unknown as MonacoTestHarness,
+}));
+
+vi.mock("monaco-editor/editor/editor.api.js", () => ({
+  editor: {
+    createModel: (...args: Parameters<MonacoTestHarness["createModel"]>) =>
+      ref.current.createModel(...args),
+    createDiffEditor: (
+      ...args: Parameters<MonacoTestHarness["createDiffEditor"]>
+    ) => ref.current.createDiffEditor(...args),
+    setModelLanguage: (
+      ...args: Parameters<MonacoTestHarness["setModelLanguage"]>
+    ) => ref.current.setModelLanguage(...args),
+    defineTheme: (...args: Parameters<MonacoTestHarness["defineTheme"]>) =>
+      ref.current.defineTheme(...args),
+    setTheme: (...args: Parameters<MonacoTestHarness["setTheme"]>) =>
+      ref.current.setTheme(...args),
+    MouseTargetType: { UNKNOWN: 0, GUTTER_GLYPH_MARGIN: 2, CONTENT_TEXT: 6 },
+  },
+  languages: { getLanguages: () => ref.current.getLanguages() },
+  KeyCode: { Escape: 9 },
+}));
+vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
+
+const mocks = createMonacoHarness();
+ref.current = mocks;
+
+async function setup() {
+  const fixture = TestBed.createComponent(ZoneHostComponent);
+  fixture.componentInstance.zones.set([
+    { id: "t1", side: DiffSide.Modified, afterLine: 2, heightPx: 80 },
+  ]);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  return fixture;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", mocks.FakeResizeObserver);
+  mocks.reset();
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it("jumps to the next and previous change through the diff editor", async () => {
+  const fixture = await setup();
+  const editor = fixture.componentInstance.editor();
+  editor.nextChange();
+  editor.previousChange();
+  expect(mocks.goToDiff.mock.calls).toEqual([["next"], ["previous"]]);
+});
+
+it("marks thread ranges per side and clears them when the list empties", async () => {
+  const fixture = await setup();
+  fixture.componentInstance.decorations.set([
+    {
+      id: "t1",
+      side: DiffSide.Modified,
+      startLine: 2,
+      endLine: 3,
+      kind: DiffDecorationKind.Thread,
+    },
+    {
+      id: "t2",
+      side: DiffSide.Original,
+      startLine: 1,
+      endLine: 1,
+      kind: DiffDecorationKind.Outdated,
+    },
+  ]);
+  fixture.detectChanges();
+  await fixture.whenStable();
+
+  const markers = (side: ReturnType<typeof mocks.getModifiedEditor>) =>
+    side.collections.flatMap((c) => c.items);
+  expect(markers(mocks.getModifiedEditor())).toEqual([
+    expect.objectContaining({
+      range: expect.objectContaining({
+        startLineNumber: 2,
+        endLineNumber: 3,
+      }),
+      options: expect.objectContaining({
+        glyphMarginClassName: "diff-editor-thread-glyph",
+      }),
+    }),
+  ]);
+  expect(markers(mocks.getOriginalEditor())).toEqual([
+    expect.objectContaining({
+      options: expect.objectContaining({
+        glyphMarginClassName: "diff-editor-thread-outdated-glyph",
+      }),
+    }),
+  ]);
+
+  fixture.componentInstance.decorations.set([]);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(markers(mocks.getModifiedEditor())).toEqual([]);
+});
+
+it("reveals a zone, focuses its control, and reports unknown zones", async () => {
+  const fixture = await setup();
+  const editor = fixture.componentInstance.editor();
+  const node = [...mocks.getModifiedEditor().zones.values()].map(
+    (z) => z.domNode,
+  )[0] as HTMLElement;
+  document.body.appendChild(node);
+  const button = node.querySelector("button");
+
+  expect(editor.revealZone("t1")).toBe(true);
+  expect(document.activeElement).toBe(button);
+  node.remove();
+  expect(mocks.getModifiedEditor().revealLineInCenter).toHaveBeenCalledWith(2);
+  expect(editor.revealZone("nope")).toBe(false);
+});

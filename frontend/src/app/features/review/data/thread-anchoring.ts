@@ -1,24 +1,24 @@
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
 
-/** Side of a diff an anchor sits on, matching backend `shared.anchoring.Side`. */
+/** Side of a diff an anchor sits on. */
 export enum AnchorSide {
   Left = "LEFT",
   Right = "RIGHT",
 }
 
-/** Why a placement no longer matches the latest revision (`shared.anchoring.OutdatedReason`). */
+/** Why a placement no longer matches the latest revision. */
 export enum OutdatedReason {
   Edited = "EDITED",
   Deleted = "DELETED",
 }
 
-/** Discriminator mirroring backend sealed interface `shared.anchoring.Placement`. */
+/** Discriminator of a placement result. */
 export enum PlacementKind {
   Placed = "placed",
   Outdated = "outdated",
 }
 
-/** 1-based inclusive line range on one side of a file (`shared.anchoring.Anchor`). */
+/** 1-based inclusive line range on one side of a file. */
 export interface Anchor {
   readonly side: AnchorSide;
   readonly startLine: number;

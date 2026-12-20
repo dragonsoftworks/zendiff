@@ -3,12 +3,13 @@ package com.dragonsoftworks.zendiff.review.internal;
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
 import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
 import com.dragonsoftworks.zendiff.core.AppException;
+import com.dragonsoftworks.zendiff.core.concurrency.BoundedFanOut;
 import com.dragonsoftworks.zendiff.review.ReviewForbidden;
 import com.dragonsoftworks.zendiff.review.ReviewNotFound;
 import com.dragonsoftworks.zendiff.review.ReviewThrottled;
 import com.dragonsoftworks.zendiff.review.ReviewUnavailable;
+import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
-import com.dragonsoftworks.zendiff.shared.provider.ProviderFanOut;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderRejections;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProviders;
@@ -40,7 +41,7 @@ public class ProviderAccess {
         ActiveConnection active =
                 connections.active().orElseThrow(() -> new ReviewNotFound("No active connection"));
         if (active.secret() == null || active.secret().isBlank()) {
-            throw new ReviewForbidden("review.unauthorized", "Missing token for active connection");
+            throw REJECTIONS.unauthorized();
         }
         PullRequestProvider provider =
                 PullRequestProviders.find(providers, active.providerKind())
@@ -70,11 +71,11 @@ public class ProviderAccess {
     }
 
     /** Waits for the fan-out; the first failure becomes the module's exception. */
-    public void join(ProviderSession session, ProviderFanOut fanOut) {
+    public void join(ProviderSession session, BoundedFanOut fanOut) {
         call(
                 session,
                 () -> {
-                    fanOut.join();
+                    fanOut.join(e -> new ProviderFailure(Outcome.UNREACHABLE, "interrupted", e));
                     return Boolean.TRUE;
                 });
     }

@@ -18,6 +18,8 @@ import type {
 } from "../../../api";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { CLOCK } from "../../../core/shell/sync-status";
+import { ReviewPageContent } from "./review-page-content.facade";
+import { ReviewPageThreads } from "./review-page-threads.facade";
 import { ReviewPageFacade } from "./review-page.facade";
 import { AnchorKind, Side } from "./threads";
 import { makeThread } from "./threads.testing";
@@ -140,6 +142,24 @@ export const provideApi = (api: ReturnType<typeof apiStub>) => ({
   useValue: api,
 });
 
+/** Runs effects and resource loads, then lets the content fetches (promises and microtasks) finish. */
+export async function settle(): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    TestBed.tick();
+    await Promise.resolve();
+  }
+}
+
+/** Loads the review and waits until it and the opened entry have settled. */
+export async function loadReview(
+  facade: ReviewPageFacade,
+  repositoryId = REPO,
+  id = PR_ID,
+): Promise<void> {
+  facade.load(repositoryId, id);
+  await settle();
+}
+
 /** A facade over a stubbed API, fake timers on; call `vi.useRealTimers()` after. */
 export function setup(
   review = reviewResponse(),
@@ -150,6 +170,8 @@ export function setup(
   TestBed.configureTestingModule({
     providers: [
       ReviewPageFacade,
+      ReviewPageContent,
+      ReviewPageThreads,
       { provide: ReviewService, useValue: api },
       {
         provide: ConnectionSwitcher,

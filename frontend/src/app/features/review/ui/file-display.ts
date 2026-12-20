@@ -99,3 +99,37 @@ export function toByteSizeDisplay(bytes: number): ByteSizeDisplay {
   }
   return { value: safe / BYTES_PER_MB, unit: ByteUnit.Megabytes };
 }
+
+/** Icon name for a binary file placeholder based on change kind. */
+export function binaryIconName(kind: ChangeKind): IconName {
+  switch (kind) {
+    case ChangeKind.ADD:
+      return "file-plus";
+    case ChangeKind.DELETE:
+      return "file-minus";
+    case ChangeKind.MODIFY:
+    case ChangeKind.RENAME:
+      return "file";
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
+}
+
+/** Localized title for a binary file placeholder based on change kind. */
+export function binaryTitleLabel(kind: ChangeKind): string {
+  switch (kind) {
+    case ChangeKind.ADD:
+      return $localize`:@@review.placeholder.binaryAdded:Binary file added`;
+    case ChangeKind.DELETE:
+      return $localize`:@@review.placeholder.binaryDeleted:Binary file deleted`;
+    case ChangeKind.MODIFY:
+    case ChangeKind.RENAME:
+      return $localize`:@@review.placeholder.binary:Binary file`;
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
+}

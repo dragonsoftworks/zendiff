@@ -14,7 +14,6 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.dragonsoftworks.zendiff.shared.anchoring.Side;
 import com.dragonsoftworks.zendiff.shared.provider.AnchorKind;
 import com.dragonsoftworks.zendiff.shared.provider.Comment;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
@@ -24,6 +23,7 @@ import com.dragonsoftworks.zendiff.shared.provider.NewThread;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
+import com.dragonsoftworks.zendiff.shared.provider.Side;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadAnchor;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadStatus;
 

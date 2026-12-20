@@ -11,7 +11,12 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { delayedLoading } from "../../../shared/util/delayed-loading";
 import { ChangeKind, FileContentKind } from "../data/file-content";
 import type { FileContentResponse } from "../data/file-content";
-import { ByteUnit, toByteSizeDisplay } from "./file-display";
+import {
+  ByteUnit,
+  binaryIconName,
+  binaryTitleLabel,
+  toByteSizeDisplay,
+} from "./file-display";
 
 /** Placeholder panel for non-diffable or pending file states inside the diff pane (PRD FR-9a, UI.md §4). */
 @Component({
@@ -169,37 +174,11 @@ export class FilePlaceholderComponent {
     toByteSizeDisplay(this.content()?.sizeBytes ?? 0),
   );
 
-  protected readonly binaryIcon = computed(() => {
-    const kind = this.changeKind();
-    switch (kind) {
-      case ChangeKind.ADD:
-        return "file-plus";
-      case ChangeKind.DELETE:
-        return "file-minus";
-      case ChangeKind.MODIFY:
-      case ChangeKind.RENAME:
-        return "file";
-      default: {
-        const exhaustive: never = kind;
-        return exhaustive;
-      }
-    }
-  });
+  protected readonly binaryIcon = computed(() =>
+    binaryIconName(this.changeKind()),
+  );
 
-  protected readonly binaryTitle = computed(() => {
-    const kind = this.changeKind();
-    switch (kind) {
-      case ChangeKind.ADD:
-        return $localize`:@@review.placeholder.binaryAdded:Binary file added`;
-      case ChangeKind.DELETE:
-        return $localize`:@@review.placeholder.binaryDeleted:Binary file deleted`;
-      case ChangeKind.MODIFY:
-      case ChangeKind.RENAME:
-        return $localize`:@@review.placeholder.binary:Binary file`;
-      default: {
-        const exhaustive: never = kind;
-        return exhaustive;
-      }
-    }
-  });
+  protected readonly binaryTitle = computed(() =>
+    binaryTitleLabel(this.changeKind()),
+  );
 }

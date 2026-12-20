@@ -6,10 +6,10 @@ import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMa
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapper.AdoRepository;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapper.PullRequestList;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadReader.Activity;
+import com.dragonsoftworks.zendiff.core.concurrency.BoundedFanOut;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
-import com.dragonsoftworks.zendiff.shared.provider.ProviderFanOut;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
@@ -69,7 +69,7 @@ class AzureDevOpsPullRequestReader {
             throw new ProviderFailure(Outcome.UNREACHABLE, "too many pull request thread calls");
         }
         AtomicLong threadBytes = new AtomicLong();
-        ProviderFanOut fanOut = new ProviderFanOut(limits.parallelism());
+        BoundedFanOut fanOut = new BoundedFanOut(limits.parallelism());
         List<Future<Activity>> activity =
                 prs.stream()
                         .map(pr ->
@@ -80,7 +80,7 @@ class AzureDevOpsPullRequestReader {
                                                 threadBytes,
                                                 limits.maxTotalThreadBytes())))
                         .toList();
-        fanOut.join();
+        fanOut.join(e -> new ProviderFailure(Outcome.UNREACHABLE, "interrupted", e));
         return IntStream.range(0, prs.size())
                 .mapToObj(i ->
                         mapper.toSummary(

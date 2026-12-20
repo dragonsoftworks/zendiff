@@ -30,6 +30,26 @@ import {
 import type { DiffViewZone, DiffZoneTemplate } from "./diff-editor-view-zones";
 
 export { DiffMode, DiffSide };
+
+/** What a gutter decoration marks. */
+export enum DiffDecorationKind {
+  Thread = "thread",
+  Outdated = "outdated",
+}
+
+/** A gutter and line marker over `startLine..endLine` (1-based, inclusive) of one side. */
+export interface DiffDecoration {
+  readonly id: string;
+  readonly side: DiffSide;
+  readonly startLine: number;
+  readonly endLine: number;
+  readonly kind: DiffDecorationKind;
+}
+
+const DECORATION_CLASS: Record<DiffDecorationKind, string> = {
+  [DiffDecorationKind.Thread]: "diff-editor-thread",
+  [DiffDecorationKind.Outdated]: "diff-editor-thread-outdated",
+};
 export type { DiffViewZone, DiffZoneTemplate };
 
 export interface DiffLineClick {
@@ -139,12 +159,27 @@ globalThis.MonacoEnvironment = {
       color: var(--mat-sys-on-primary);
       background: var(--mat-sys-primary);
     }
+    app-diff-editor .diff-editor-thread-glyph {
+      border-left: 3px solid var(--mat-sys-primary);
+      margin-left: 2px;
+    }
+    app-diff-editor .diff-editor-thread-outdated-glyph {
+      border-left: 3px dashed var(--mat-sys-outline);
+      margin-left: 2px;
+    }
+    app-diff-editor .diff-editor-thread-line {
+      background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+    }
+    app-diff-editor .diff-editor-thread-outdated-line {
+      background: color-mix(in srgb, var(--mat-sys-outline) 10%, transparent);
+    }
     app-diff-editor .diff-editor-view-zone {
       width: 100%;
       overflow: visible;
     }
     app-diff-editor .diff-editor-view-zone-content {
-      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
       display: flow-root;
     }
     app-diff-editor .diff-editor-view-zone-spacer {
@@ -167,6 +202,8 @@ export class DiffEditorComponent {
   readonly maxCacheEntries = input(DEFAULT_MODEL_CACHE_SIZE);
   readonly zones = input<readonly DiffViewZone[]>([]);
 
+  readonly decorations = input<readonly DiffDecoration[]>([]);
+
   readonly zoneTemplate = contentChild<DiffZoneTemplate>(TemplateRef);
 
   readonly lineClicked = output<DiffLineClick>();
@@ -180,6 +217,10 @@ export class DiffEditorComponent {
   private readonly modelCache = new DiffModelCache();
   private readonly listeners: Monaco.IDisposable[] = [];
   private readonly hoverDecorations = new Map<
+    DiffSide,
+    Monaco.editor.IEditorDecorationsCollection
+  >();
+  private readonly markerDecorations = new Map<
     DiffSide,
     Monaco.editor.IEditorDecorationsCollection
   >();
@@ -221,6 +262,47 @@ export class DiffEditorComponent {
         this.zoneManager.sync(zones, untracked(this.mode), template);
       }
     });
+
+    effect(() => {
+      this.applyDecorations(this.decorations());
+    });
+  }
+
+  /** Jumps to the next change of the diff. */
+  nextChange(): void {
+    this.editor?.goToDiff("next");
+  }
+
+  /** Jumps to the previous change of the diff. */
+  previousChange(): void {
+    this.editor?.goToDiff("previous");
+  }
+
+  /** Scrolls the view zone `id` into view and focuses it. False when it is not shown. */
+  revealZone(id: string): boolean {
+    return this.zoneManager?.reveal(id) ?? false;
+  }
+
+  private applyDecorations(decorations: readonly DiffDecoration[]): void {
+    for (const [side, collection] of this.markerDecorations) {
+      collection.set(
+        decorations
+          .filter((d) => d.side === side)
+          .map((d) => ({
+            range: {
+              startLineNumber: d.startLine,
+              startColumn: 1,
+              endLineNumber: Math.max(d.startLine, d.endLine),
+              endColumn: 1,
+            },
+            options: {
+              isWholeLine: true,
+              glyphMarginClassName: `${DECORATION_CLASS[d.kind]}-glyph`,
+              className: `${DECORATION_CLASS[d.kind]}-line`,
+            },
+          })),
+      );
+    }
   }
 
   private async loadMonaco(): Promise<typeof Monaco> {
@@ -308,6 +390,7 @@ export class DiffEditorComponent {
       request.mode,
       untracked(this.zoneTemplate),
     );
+    this.applyDecorations(untracked(this.decorations));
   }
 
   private updateEditor(
@@ -389,6 +472,10 @@ export class DiffEditorComponent {
     const collection = sideEditor.createDecorationsCollection?.([]);
     if (collection) {
       this.hoverDecorations.set(side, collection);
+    }
+    const markers = sideEditor.createDecorationsCollection?.([]);
+    if (markers) {
+      this.markerDecorations.set(side, markers);
     }
 
     if (typeof sideEditor.onMouseMove === "function") {
@@ -508,6 +595,10 @@ export class DiffEditorComponent {
     this.zoneManager = undefined;
     this.clearHoverGlyphs();
     this.hoverDecorations.clear();
+    for (const collection of this.markerDecorations.values()) {
+      collection.clear();
+    }
+    this.markerDecorations.clear();
     for (const disposable of this.listeners.splice(0)) {
       disposable.dispose();
     }

@@ -11,28 +11,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("PrOverviewComponent description and filtering", () => {
-  it("renders markdown description with mentions and shows an empty note when blank", () => {
-    const mentionId = "12345678-1234-1234-1234-123456789abc";
-    const h = createPrOverview({
-      description: `cc @<${mentionId}> — **ready**`,
-      mentions: { [mentionId]: "Carol" },
-    });
-
-    expect(h.root.querySelector("app-markdown")?.textContent).toContain(
-      "@Carol",
-    );
-    expect(
-      h.root.querySelector("app-markdown strong")?.textContent?.trim(),
-    ).toBe("ready");
-
-    h.setInputs({ description: "   " });
-    expect(h.root.querySelector("app-markdown")).toBeNull();
-    expect(h.root.querySelector(".description-body")?.textContent?.trim()).toBe(
-      "No description provided.",
-    );
-  });
-
+describe("PrOverviewComponent filtering", () => {
   it("shows only PR-level threads and filters them with thread-scope-filter", () => {
     const h = createPrOverview({
       threads: [

@@ -7,6 +7,7 @@ import {
   inject,
   input,
   signal,
+  viewChild,
   untracked,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
@@ -28,6 +29,7 @@ import { ErrorMessageComponent } from "../../../shared/ui/error-message.componen
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
 import { delayedLoading } from "../../../shared/util/delayed-loading";
+import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { inOverlay } from "../../../shared/util/overlay";
 import { isViewed } from "../data/changed-files";
 import type { FileChange } from "../data/changed-files";
@@ -42,6 +44,8 @@ import {
   ViewMode,
   WriteKind,
 } from "../data/review-page.facade";
+import { ReviewPageContent } from "../data/review-page-content.facade";
+import { ReviewPageThreads } from "../data/review-page-threads.facade";
 import {
   PR_DRAFT_KEY,
   fileDraftKey,
@@ -63,7 +67,13 @@ import type {
 import { ReviewShortcutsDirective } from "../ui/review-shortcuts.directive";
 import { ReviewShortcutAction } from "../ui/shortcut-keymap";
 import { ThreadCardComponent } from "../ui/thread-card.component";
-import { COMPOSE_ZONE_ID, anchorSideOf, buildZones } from "./review-page.zones";
+import {
+  COMPOSE_ZONE_ID,
+  anchorSideOf,
+  buildZones,
+  stepThread,
+  threadOrder,
+} from "./review-page.zones";
 import type { ComposeAt } from "./review-page.zones";
 
 const DEFAULT_FILES_WIDTH = 280;
@@ -87,7 +97,7 @@ const DEFAULT_FILES_WIDTH = 280;
     SplitPaneComponent,
     ThreadCardComponent,
   ],
-  providers: [ReviewPageFacade],
+  providers: [ReviewPageFacade, ReviewPageContent, ReviewPageThreads],
   host: { "(document:keydown.escape)": "onEscape($event)" },
   templateUrl: "./review.page.html",
   styleUrl: "./review.page.scss",
@@ -122,6 +132,9 @@ export class ReviewPage {
   protected readonly filesCollapsed = signal(false);
   protected readonly overviewComposerOpen = signal(false);
   protected readonly compose = signal<ComposeAt | undefined>(undefined);
+  private readonly editor = viewChild(DiffEditorComponent);
+  /** The thread last jumped to with `]` / `[`, per file. */
+  private threadCursor: { path: string; id: string } | undefined;
   protected readonly splitterLabel = $localize`:@@review.page.splitterLabel:Resize changed files pane`;
   protected readonly toggleFilesLabel = computed(() =>
     this.filesCollapsed()
@@ -189,7 +202,9 @@ export class ReviewPage {
     effect(() => {
       const repositoryId = this.repositoryId();
       const id = Number(this.id());
-      untracked(() => void this.facade.load(repositoryId, id));
+      untracked(() => {
+        this.facade.load(repositoryId, id);
+      });
     });
     inject(DestroyRef).onDestroy(() => {
       this.topBar.setBack(undefined);
@@ -214,7 +229,7 @@ export class ReviewPage {
   }
 
   protected reload(): void {
-    void this.facade.load(this.repositoryId(), Number(this.id()));
+    this.facade.load(this.repositoryId(), Number(this.id()));
   }
 
   protected selectOverview(): void {
@@ -384,13 +399,23 @@ export class ReviewPage {
       case ReviewShortcutAction.Comment:
         this.commentOnPr();
         break;
+      case ReviewShortcutAction.NextChange:
+        this.editor()?.nextChange();
+        break;
+      case ReviewShortcutAction.PrevChange:
+        this.editor()?.previousChange();
+        break;
+      case ReviewShortcutAction.NextThread:
+        this.jumpToThread(1);
+        break;
+      case ReviewShortcutAction.PrevThread:
+        this.jumpToThread(-1);
+        break;
+      case ReviewShortcutAction.OpenExternal:
+        this.openExternal();
+        break;
       case ReviewShortcutAction.BackOrCancel:
       case ReviewShortcutAction.ExpandThread:
-      case ReviewShortcutAction.NextChange:
-      case ReviewShortcutAction.NextThread:
-      case ReviewShortcutAction.OpenExternal:
-      case ReviewShortcutAction.PrevChange:
-      case ReviewShortcutAction.PrevThread:
       case ReviewShortcutAction.Sheet:
         break;
       default: {
@@ -398,6 +423,22 @@ export class ReviewPage {
         return exhaustive;
       }
     }
+  }
+
+  private jumpToThread(delta: -1 | 1): void {
+    const path = this.facade.selectedFile()?.path;
+    const editor = this.editor();
+    if (path === undefined || editor === undefined) return;
+    const cursor = this.threadCursor;
+    const current = cursor?.path === path ? cursor.id : undefined;
+    const id = stepThread(threadOrder(this.diff().zones), current, delta);
+    if (id !== undefined && editor.revealZone(id)) {
+      this.threadCursor = { path, id };
+    }
+  }
+
+  private openExternal(): void {
+    openExternalUrl(this.facade.pullRequest()?.url);
   }
 
   protected onEscape(event: Event): void {

@@ -2,16 +2,14 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ProbeResult;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ValidatedTarget;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadMapper.AdoThread;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import org.jspecify.annotations.Nullable;
 
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
@@ -25,11 +23,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * comments people wrote and when the last thread changed. The body is capped at {@link
  * AzureDevOpsHttp#MAX_LIST_BODY_BYTES}.
  */
-@Slf4j
 @RequiredArgsConstructor
 class AzureDevOpsThreadReader {
-
-    private static final String SYSTEM_COMMENT = "system";
 
     private final AzureDevOpsHttp http;
     private final JsonMapper json;
@@ -40,9 +35,7 @@ class AzureDevOpsThreadReader {
             long pullRequestId,
             AtomicLong threadBytes,
             long maxTotalThreadBytes) {
-        if (!AzureDevOpsHttp.isSafeSegment(repositoryId)) {
-            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid repository id");
-        }
+        AzureDevOpsHttp.requireSafeRepositoryId(repositoryId);
         ProbeResult result =
                 http.execute(
                         target,
@@ -67,29 +60,16 @@ class AzureDevOpsThreadReader {
         if (threadBytes.addAndGet(result.byteLength()) > maxTotalThreadBytes) {
             throw new ProviderFailure(Outcome.UNREACHABLE, "pull request threads too large");
         }
-        return parse(result.body(), target.host());
+        return parse(result.body());
     }
 
-    private Activity parse(String body, String host) {
-        ThreadList list;
-        try {
-            list = json.readValue(body, ThreadList.class);
-        } catch (JacksonException e) {
-            log.debug("Azure DevOps threads response was not valid JSON on {}", host);
-            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid threads JSON", e);
-        }
-        if (list == null || list.value() == null) {
-            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid threads JSON");
-        }
-        List<AdoThread> threads = list.value().stream().filter(Objects::nonNull).toList();
-        int comments =
-                threads.stream()
-                        .filter(t -> !Boolean.TRUE.equals(t.isDeleted()))
-                        .mapToInt(AzureDevOpsThreadReader::peopleComments)
-                        .sum();
+    private Activity parse(String body) {
+        List<AdoThread> threads = AzureDevOpsThreadMapper.parseThreads(json, body);
+        List<AdoThread> live =
+                threads.stream().filter(t -> !Boolean.TRUE.equals(t.isDeleted())).toList();
+        int comments = live.stream().mapToInt(AzureDevOpsThreadReader::peopleComments).sum();
         Instant last =
-                threads.stream()
-                        .filter(t -> !Boolean.TRUE.equals(t.isDeleted()))
+                live.stream()
                         .map(AdoThread::lastUpdatedDate)
                         .filter(Objects::nonNull)
                         .max(Instant::compareTo)
@@ -102,7 +82,9 @@ class AzureDevOpsThreadReader {
                 Optional.ofNullable(thread.comments()).orElseGet(List::of).stream()
                         .filter(Objects::nonNull)
                         .filter(c -> !Boolean.TRUE.equals(c.isDeleted()))
-                        .filter(c -> !SYSTEM_COMMENT.equalsIgnoreCase(c.commentType()))
+                        .filter(c ->
+                                !AzureDevOpsThreadMapper.SYSTEM_COMMENT.equalsIgnoreCase(
+                                        c.commentType()))
                         .count();
     }
 
@@ -110,14 +92,4 @@ class AzureDevOpsThreadReader {
     record Activity(int commentCount, @Nullable Instant lastUpdated) {
         static final Activity NONE = new Activity(0, null);
     }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record ThreadList(List<AdoThread> value) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoThread(
-            Instant lastUpdatedDate, Boolean isDeleted, List<AdoComment> comments) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoComment(String commentType, Boolean isDeleted) {}
 }

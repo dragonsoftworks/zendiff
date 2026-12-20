@@ -10,11 +10,15 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 /** The user's own state for the active connection: viewed marks and drafts; no provider call. */
 @Service
 @RequiredArgsConstructor
 public class ReviewNotesService {
+
+    private static final Pattern KEY_FORMAT =
+            Pattern.compile("pr|file:.+:(?:LEFT|RIGHT):\\d+|reply:\\S+");
 
     private final ProviderAccess access;
     private final ReviewStateService state;
@@ -43,9 +47,6 @@ public class ReviewNotesService {
     }
 
     private static boolean validKey(String key) {
-        return key.length() <= 4096
-                && ("pr".equals(key)
-                        || key.startsWith("file:") && key.length() > "file:".length()
-                        || key.startsWith("reply:") && key.length() > "reply:".length());
+        return key.length() <= 4096 && KEY_FORMAT.matcher(key).matches();
     }
 }

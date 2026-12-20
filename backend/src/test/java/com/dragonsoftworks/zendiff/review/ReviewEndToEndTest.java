@@ -313,6 +313,20 @@ class ReviewEndToEndTest {
         assertThat(send("GET", PR + "/drafts", null).json()).isEmpty();
     }
 
+    @Test
+    void draftKeysOutsideTheDocumentedFormatsAreRejected() throws Exception {
+        for (String key : List.of("other", "file:a.ts:MIDDLE:3", "file:a.ts:RIGHT:x", "reply:")) {
+            Response response = send("PUT", PR + "/drafts?key=" + key, "{\"body\":\"x\"}");
+            assertThat(response.status()).isEqualTo(422);
+            assertThat(response.json().path("code").asString())
+                    .isEqualTo("review.invalid-draft-key");
+        }
+        assertThat(send("PUT", PR + "/drafts?key=file:a.ts:LEFT:3", "{\"body\":\"x\"}").status())
+                .isEqualTo(204);
+        assertThat(send("PUT", PR + "/drafts?key=reply:12", "{\"body\":\"x\"}").status())
+                .isEqualTo(204);
+    }
+
     private void stubReviewReads() {
         stub(HttpMethod.GET, "/pullRequests/42?", 200, "pull-request-detail.json");
         stub(HttpMethod.GET, "/pullRequests/42/iterations?", 200, "iterations.json");

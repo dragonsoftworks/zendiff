@@ -1,7 +1,8 @@
-import { Component, signal } from "@angular/core";
+import { Component, signal, viewChild } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { DiffEditorComponent, DiffMode } from "./diff-editor.component";
 import type {
+  DiffDecoration,
   DiffLineClick,
   DiffLineSelection,
   DiffViewZone,
@@ -33,6 +34,7 @@ export interface MockSideEditor {
   layoutCalls: string[];
   removedIds: string[];
   decorations: unknown[];
+  collections: { items: unknown[] }[];
   handlers: {
     mouseMove: ((e: unknown) => void)[];
     mouseLeave: ((e: unknown) => void)[];
@@ -43,6 +45,7 @@ export interface MockSideEditor {
   disposables: ReturnType<typeof vi.fn>[];
   getModel: () => MockModel | undefined;
   changeViewZones: ReturnType<typeof vi.fn>;
+  revealLineInCenter: ReturnType<typeof vi.fn>;
   createDecorationsCollection: ReturnType<typeof vi.fn>;
   onMouseMove: ReturnType<typeof vi.fn>;
   onMouseLeave: ReturnType<typeof vi.fn>;
@@ -101,20 +104,29 @@ export function makeSideEditorStub(
     layoutCalls: [],
     removedIds: [],
     decorations: [],
+    collections: [],
     handlers,
     disposables,
     getModel,
     changeViewZones: vi.fn((cb: (a: ReturnType<typeof makeAccessor>) => void) =>
       cb(makeAccessor(side, nextId)),
     ),
-    createDecorationsCollection: vi.fn(() => ({
-      set: vi.fn((items: unknown[]) => {
-        side.decorations = items;
-      }),
-      clear: vi.fn(() => {
-        side.decorations = [];
-      }),
-    })),
+    revealLineInCenter: vi.fn(),
+    createDecorationsCollection: vi.fn(() => {
+      const collection = {
+        items: [] as unknown[],
+        set: vi.fn((items: unknown[]) => {
+          collection.items = items;
+          side.decorations = items;
+        }),
+        clear: vi.fn(() => {
+          collection.items = [];
+          side.decorations = [];
+        }),
+      };
+      side.collections.push(collection);
+      return collection;
+    }),
     onMouseMove: reg(handlers.mouseMove),
     onMouseLeave: reg(handlers.mouseLeave),
     onMouseDown: reg(handlers.mouseDown),
@@ -155,6 +167,7 @@ function makeHarnessState() {
   const models: MockModel[] = [];
   const observedElements = new Set<Element>();
   const resizeObserverDisconnect = vi.fn();
+  const goToDiff = vi.fn();
   const state = {
     zoneSeq: 0,
     resizeCb: undefined as
@@ -172,6 +185,7 @@ function makeHarnessState() {
     models,
     observedElements,
     resizeObserverDisconnect,
+    goToDiff,
     state,
     nextId,
     originalEditor: makeSideEditorStub(
@@ -233,6 +247,7 @@ function buildHarnessFns(h: ReturnType<typeof makeHarnessState>) {
       getOriginalEditor: () => h.originalEditor,
       getModifiedEditor: () => h.modifiedEditor,
       getLineChanges: () => h.state.lineChanges,
+      goToDiff: h.goToDiff,
       onDidUpdateDiff: vi.fn((fn: () => void) => {
         h.state.diffUpdateHandlers.push(fn);
         return { dispose: vi.fn(() => h.calls.push("diffListener")) };
@@ -273,6 +288,7 @@ export function createMonacoHarness() {
     h.state.lineChanges = [];
     h.state.activeOriginal = undefined;
     h.state.activeModified = undefined;
+    h.goToDiff.mockClear();
     Object.values(fns).forEach((fn) => fn.mockClear());
   };
   return {
@@ -280,6 +296,7 @@ export function createMonacoHarness() {
     models: h.models,
     observedElements: h.observedElements,
     resizeObserverDisconnect: h.resizeObserverDisconnect,
+    goToDiff: h.goToDiff,
     ...fns,
     FakeResizeObserver,
     getOriginalEditor: () => h.originalEditor,
@@ -308,11 +325,14 @@ export function createMonacoHarness() {
       [path]="path()"
       [mode]="mode()"
       [zones]="zones()"
+      [decorations]="decorations()"
       (lineClicked)="clicked.push($event)"
       (lineRangeSelected)="selected.push($event)"
     >
       <ng-template let-zone>
-        <div class="thread-card" [attr.data-id]="zone.id">{{ zone.id }}</div>
+        <div class="thread-card" [attr.data-id]="zone.id">
+          <button type="button">{{ zone.id }}</button>
+        </div>
       </ng-template>
     </app-diff-editor>
   `,
@@ -323,6 +343,8 @@ export class ZoneHostComponent {
   readonly path = signal("src/Main.java");
   readonly mode = signal(DiffMode.Split);
   readonly zones = signal<readonly DiffViewZone[]>([]);
+  readonly decorations = signal<readonly DiffDecoration[]>([]);
+  readonly editor = viewChild.required(DiffEditorComponent);
   readonly clicked: DiffLineClick[] = [];
   readonly selected: DiffLineSelection[] = [];
 }

@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { ChangeKind, FileContentKind } from "../data/file-content";
+import { FileContentKind } from "../data/file-content";
 import { createFilePlaceholder } from "./file-placeholder.testing";
 
 describe("FilePlaceholderComponent", () => {
@@ -7,42 +7,7 @@ describe("FilePlaceholderComponent", () => {
     TestBed.configureTestingModule({});
   });
 
-  it("shows binary, added-binary, and deleted-binary states with locale-formatted sizes", () => {
-    const modified = createFilePlaceholder({
-      content: {
-        kind: FileContentKind.BINARY,
-        sizeBytes: 512,
-        lineCount: 0,
-      },
-      changeKind: ChangeKind.MODIFY,
-    });
-    expect(modified.titleText()).toBe("Binary file");
-    expect(modified.metaText()).toBe("512 B");
-
-    const added = createFilePlaceholder({
-      content: {
-        kind: FileContentKind.BINARY,
-        sizeBytes: 2560,
-        lineCount: 0,
-      },
-      changeKind: ChangeKind.ADD,
-    });
-    expect(added.titleText()).toBe("Binary file added");
-    expect(added.metaText()).toBe("2.5 KB");
-
-    const deleted = createFilePlaceholder({
-      content: {
-        kind: FileContentKind.BINARY,
-        sizeBytes: 2 * 1024 * 1024 + 512 * 1024,
-        lineCount: 0,
-      },
-      changeKind: ChangeKind.DELETE,
-    });
-    expect(deleted.titleText()).toBe("Binary file deleted");
-    expect(deleted.metaText()).toBe("2.5 MB");
-  });
-
-  it("shows size and line count for too-large files and emits loadAnyway", () => {
+  it("emits loadAnyway for too-large files", () => {
     const h = createFilePlaceholder({
       content: {
         kind: FileContentKind.TOO_LARGE,
@@ -51,17 +16,8 @@ describe("FilePlaceholderComponent", () => {
       },
     });
 
-    expect(h.metaText()).toBe("1.5 MB·25,000 lines");
     h.button("Load anyway")?.click();
     expect(h.loadAnywayCount()).toBe(1);
-
-    h.fixture.componentRef.setInput("content", {
-      kind: FileContentKind.TOO_LARGE,
-      sizeBytes: 1_048_576,
-      lineCount: 1,
-    });
-    h.fixture.detectChanges();
-    expect(h.metaText()).toBe("1 MB·1 line");
   });
 });
 

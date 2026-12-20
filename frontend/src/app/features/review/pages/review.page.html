@@ -184,6 +184,7 @@
         [modelKey]="view.path + ':' + (file.newObjectId ?? '') + ':' + (file.oldObjectId ?? '')"
         [mode]="editorMode()"
         [zones]="diff().zones"
+        [decorations]="diff().decorations"
         (lineClicked)="onLineClicked($event)"
         (lineRangeSelected)="onRangeSelected($event)"
       >

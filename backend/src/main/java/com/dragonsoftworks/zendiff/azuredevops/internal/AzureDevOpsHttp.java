@@ -66,6 +66,13 @@ class AzureDevOpsHttp {
         return AzureDevOpsUriGuard.isSafeSegment(value);
     }
 
+    /** A repository id goes into the request path: anything unsafe is a failed read. */
+    static void requireSafeRepositoryId(String repositoryId) {
+        if (!isSafeSegment(repositoryId)) {
+            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid repository id");
+        }
+    }
+
     ProbeResult execute(
             ValidatedTarget target,
             String step,
@@ -167,9 +174,7 @@ class AzureDevOpsHttp {
                     bytes.length,
                     null);
         } catch (StatusFailure failure) {
-            if (failure.message() != null) {
-                log.debug("Azure DevOps error message: {}", failure.message());
-            }
+            log.debug("Azure DevOps request failed with status {}", failure.status());
             return new RawResponse(failure.status(), null, "", 0, failure.retryAfter());
         }
     }

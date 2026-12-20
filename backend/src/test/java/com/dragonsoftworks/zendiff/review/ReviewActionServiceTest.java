@@ -10,13 +10,13 @@ import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
 import com.dragonsoftworks.zendiff.connections.FakeProvider;
 import com.dragonsoftworks.zendiff.review.internal.ProviderAccess;
 import com.dragonsoftworks.zendiff.review.internal.ReviewMapperImpl;
-import com.dragonsoftworks.zendiff.shared.anchoring.Side;
 import com.dragonsoftworks.zendiff.shared.provider.AnchorKind;
 import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
+import com.dragonsoftworks.zendiff.shared.provider.Side;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadStatus;
 
 import org.junit.jupiter.api.Test;

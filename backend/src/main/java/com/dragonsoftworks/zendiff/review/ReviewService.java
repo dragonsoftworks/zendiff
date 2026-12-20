@@ -1,5 +1,6 @@
 package com.dragonsoftworks.zendiff.review;
 
+import com.dragonsoftworks.zendiff.core.concurrency.BoundedFanOut;
 import com.dragonsoftworks.zendiff.review.internal.ProviderAccess;
 import com.dragonsoftworks.zendiff.review.internal.ProviderSession;
 import com.dragonsoftworks.zendiff.review.internal.PullRequestMapper;
@@ -8,7 +9,6 @@ import com.dragonsoftworks.zendiff.review.internal.ReviewStateService;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.FileChange;
-import com.dragonsoftworks.zendiff.shared.provider.ProviderFanOut;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
@@ -44,7 +44,7 @@ public class ReviewService {
 
     public List<PullRequestResponse> openPullRequests() {
         ProviderSession session = access.session();
-        ProviderFanOut fanOut = new ProviderFanOut(2);
+        BoundedFanOut fanOut = new BoundedFanOut(2);
         Future<CurrentUser> user =
                 fanOut.fork(
                         () -> session.provider().currentUser(session.target(), session.secret()));
@@ -62,7 +62,7 @@ public class ReviewService {
     public PullRequestReviewResponse review(PullRequestRef ref) {
         ProviderSession session = access.session();
         var provider = session.provider();
-        ProviderFanOut fanOut = new ProviderFanOut(REVIEW_FAN_OUT);
+        BoundedFanOut fanOut = new BoundedFanOut(REVIEW_FAN_OUT);
         Future<PullRequestDetail> detail =
                 fanOut.fork(() -> provider.pullRequest(session.target(), session.secret(), ref));
         Future<List<Revision>> revisions =
@@ -116,20 +116,20 @@ public class ReviewService {
     }
 
     private static boolean isMine(PullRequestSummary pr, String userId) {
+        return sameUser(userId, pr.author().id());
+    }
+
+    private static boolean sameUser(@Nullable String userId, @Nullable String otherId) {
         return userId != null
                 && !userId.isBlank()
-                && pr.author().id() != null
-                && userId.equalsIgnoreCase(pr.author().id());
+                && otherId != null
+                && userId.equalsIgnoreCase(otherId);
     }
 
     /** The current user's decision as a reviewer; {@code RESET} and no entry both mean none. */
     private static @Nullable ReviewDecision myDecision(PullRequestSummary pr, String userId) {
-        if (userId == null || userId.isBlank()) {
-            return null;
-        }
         return pr.reviewers().stream()
-                .filter(r ->
-                        r.identity().id() != null && userId.equalsIgnoreCase(r.identity().id()))
+                .filter(r -> sameUser(userId, r.identity().id()))
                 .map(Reviewer::decision)
                 .filter(d -> d != ReviewDecision.RESET)
                 .findFirst()

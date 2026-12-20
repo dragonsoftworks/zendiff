@@ -1,12 +1,15 @@
 import { AnchorKind, ReviewDecision, ThreadStatus } from "../../../api";
-import { throwError } from "rxjs";
+import type { PullRequestReviewResponse } from "../../../api";
+import { Subject, of, throwError } from "rxjs";
 import { AppError } from "../../../shared/util/app-error";
-import { WriteKind } from "./review-page.facade";
+import { LoadStatus, WriteKind } from "./review-page.facade";
 import {
   PR_ID,
   REPO,
   change,
+  loadReview,
   reviewResponse,
+  settle,
   setup,
 } from "./review-page.testing";
 import { makeComment, makeThread } from "./threads.testing";
@@ -18,10 +21,110 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("ReviewPageFacade load lifecycle", () => {
+  it("is idle before a load, loading while in flight and ready when the review arrives", async () => {
+    const { api, facade } = setup();
+    expect(facade.status()).toBe(LoadStatus.Idle);
+    const pending = new Subject<PullRequestReviewResponse>();
+    api.reviewGet.mockReturnValueOnce(pending);
+    facade.load(REPO, PR_ID);
+    await settle();
+    expect(facade.status()).toBe(LoadStatus.Loading);
+    expect(facade.loading()).toBe(true);
+    expect(facade.pullRequest()).toBeUndefined();
+    pending.next(reviewResponse());
+    pending.complete();
+    await settle();
+    expect(facade.status()).toBe(LoadStatus.Ready);
+    expect(facade.pullRequest()?.title).toBe("Fix it");
+  });
+
+  it("recovers from a failed load on reload, fetching again", async () => {
+    const { api, facade } = setup();
+    api.reviewGet.mockReturnValueOnce(denied());
+    await loadReview(facade);
+    expect(facade.status()).toBe(LoadStatus.Failed);
+    expect(facade.error()?.code).toBe("review.forbidden");
+    await loadReview(facade);
+    expect(api.reviewGet).toHaveBeenCalledTimes(2);
+    expect(facade.status()).toBe(LoadStatus.Ready);
+    expect(facade.error()).toBeUndefined();
+  });
+
+  it("replaces optimistic state with the reloaded review", async () => {
+    const { api, facade } = setup();
+    await loadReview(facade);
+    await facade.setDecision(ReviewDecision.APPROVE);
+    expect(facade.pullRequest()?.myDecision).toBe(ReviewDecision.APPROVE);
+    await loadReview(facade);
+    expect(api.reviewGet).toHaveBeenCalledTimes(2);
+    expect(facade.pullRequest()?.myDecision).toBeUndefined();
+  });
+});
+
+describe("ReviewPageFacade reload and switch", () => {
+  it("keeps the last review on screen while the same pull request reloads, and clears it on a switch", async () => {
+    const { api, facade } = setup(
+      reviewResponse({ threads: [makeThread({ id: "t1" })] }),
+    );
+    await loadReview(facade);
+    const pending = new Subject<PullRequestReviewResponse>();
+    api.reviewGet.mockReturnValueOnce(pending);
+    facade.load(REPO, PR_ID);
+    await settle();
+    expect(facade.status()).toBe(LoadStatus.Loading);
+    expect(facade.pullRequest()?.title).toBe("Fix it");
+    expect(facade.files().map((f) => f.path)).toEqual(["a.ts", "b.ts"]);
+    expect(facade.threads().map((t) => t.id)).toEqual(["t1"]);
+    const fresh = reviewResponse();
+    pending.next({
+      ...fresh,
+      pullRequest: { ...fresh.pullRequest, title: "Fresh" },
+      files: [change("c.ts")],
+      threads: [makeThread({ id: "t2" })],
+    });
+    pending.complete();
+    await settle();
+    expect(facade.status()).toBe(LoadStatus.Ready);
+    expect(facade.pullRequest()?.title).toBe("Fresh");
+    expect(facade.files().map((f) => f.path)).toEqual(["c.ts"]);
+    expect(facade.threads().map((t) => t.id)).toEqual(["t2"]);
+
+    api.reviewGet.mockReturnValueOnce(new Subject());
+    facade.load(REPO, 8);
+    await settle();
+    expect(facade.status()).toBe(LoadStatus.Loading);
+    expect(facade.pullRequest()).toBeUndefined();
+    expect(facade.files()).toEqual([]);
+    expect(facade.threads()).toEqual([]);
+  });
+
+  it("ignores a slow answer for the previous pull request after a fast switch", async () => {
+    const { api, facade } = setup();
+    const slow = new Subject<PullRequestReviewResponse>();
+    const other = reviewResponse();
+    api.reviewGet
+      .mockReturnValueOnce(slow)
+      .mockReturnValueOnce(
+        of({ ...other, pullRequest: { ...other.pullRequest, title: "Other" } }),
+      );
+    facade.load(REPO, PR_ID);
+    await settle();
+    await loadReview(facade, REPO, 8);
+    expect(api.reviewGet).toHaveBeenLastCalledWith(REPO, 8);
+    expect(facade.pullRequest()?.title).toBe("Other");
+    slow.next(reviewResponse());
+    slow.complete();
+    await settle();
+    expect(facade.pullRequest()?.title).toBe("Other");
+    expect(facade.status()).toBe(LoadStatus.Ready);
+  });
+});
+
 describe("ReviewPageFacade capabilities", () => {
   it("reads decision options and thread status support from the active provider", async () => {
     const { facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(facade.decisionOptions()).toEqual([ReviewDecision.APPROVE]);
     expect(facade.canSetThreadStatus()).toBe(true);
   });
@@ -46,7 +149,7 @@ describe("ReviewPageFacade thread state", () => {
         ],
       }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(facade.threadCounts().get("a.ts")).toBe(2);
     expect(facade.threadCounts().get("b.ts")).toBe(1);
   });
@@ -57,7 +160,7 @@ describe("ReviewPageFacade thread state", () => {
         threads: [makeThread({ id: "t1", comments: [makeComment()] })],
       }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     api.reviewReply.mockReturnValueOnce(denied());
     await facade.reply("t1", "reply:t1", "text");
     expect(facade.threads()[0]?.error).toBe(
@@ -76,7 +179,7 @@ describe("ReviewPageFacade thread state", () => {
 
   it("tracks the decision as pending while it is sent", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     let during = false;
     api.reviewSetDecision.mockImplementationOnce(() => {
       during = facade.decisionPending();
@@ -95,7 +198,7 @@ describe("ReviewPageFacade missing-scope failures", () => {
         threads: [makeThread({ id: "t1", comments: [makeComment()] })],
       }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     const url = "https://dev.azure.com/acme/_usersSettings/tokens";
     api.reviewReply.mockReturnValueOnce(
       throwError(

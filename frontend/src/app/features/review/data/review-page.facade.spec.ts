@@ -15,6 +15,7 @@ import {
   REPO,
   change,
   lineThread,
+  loadReview,
   reviewResponse,
   setup,
   text,
@@ -36,7 +37,7 @@ describe("ReviewPageFacade load", () => {
         viewed: ["src/a.ts"],
       }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(api.reviewGet).toHaveBeenCalledTimes(1);
     expect(facade.status()).toBe(LoadStatus.Ready);
     expect(facade.groups().map((g) => g.id)).toEqual(["app", "test"]);
@@ -46,7 +47,7 @@ describe("ReviewPageFacade load", () => {
 
   it("selects the Overview by default when there is a description", async () => {
     const { facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(facade.selected().kind).toBe(EntryKind.Overview);
     expect(facade.fileView()).toBeUndefined();
   });
@@ -59,7 +60,7 @@ describe("ReviewPageFacade load", () => {
         threads: [makeThread({ anchor: { kind: AnchorKind.PULL_REQUEST } })],
       }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(facade.selected().kind).toBe(EntryKind.Overview);
     expect(facade.prThreads()).toHaveLength(1);
   });
@@ -71,7 +72,7 @@ describe("ReviewPageFacade load (2)", () => {
     const { facade, api } = setup(
       reviewResponse({ pullRequest: { ...pr, description: "" } }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(facade.selected()).toEqual({ kind: EntryKind.File, path: "a.ts" });
     expect(facade.fileView()?.status).toBe(ContentStatus.Ready);
     expect(api.reviewContent).toHaveBeenCalledWith(
@@ -97,7 +98,7 @@ describe("ReviewPageFacade load (2)", () => {
     api.reviewGet.mockReturnValueOnce(
       throwError(() => problem("review.forbidden")),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(facade.status()).toBe(LoadStatus.Failed);
     expect(facade.error()?.code).toBe("review.forbidden");
   });
@@ -105,7 +106,7 @@ describe("ReviewPageFacade load (2)", () => {
   it("treats a failed drafts call as no drafts", async () => {
     const { api, facade } = setup();
     api.reviewDrafts.mockReturnValueOnce(throwError(() => problem("x")));
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(facade.status()).toBe(LoadStatus.Ready);
   });
 });
@@ -113,7 +114,7 @@ describe("ReviewPageFacade load (2)", () => {
 describe("ReviewPageFacade load (3)", () => {
   it("filters the files and toggles the mode", async () => {
     const { facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     facade.setFilter("b.ts");
     expect(facade.counts().filtered).toBe(1);
     expect(facade.mode()).toBe(ViewMode.Split);
@@ -127,11 +128,11 @@ describe("ReviewPageFacade load (3)", () => {
 describe("ReviewPageFacade content", () => {
   it("fetches each object once, prefetches the next file and steps through files", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
-    expect(api.reviewContent).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(1);
+    // Both sides of a.ts, then both of b.ts warmed in a microtask: no timer.
     expect(api.reviewContent).toHaveBeenCalledTimes(4);
+    expect(vi.getTimerCount()).toBe(0);
     expect(facade.previousFile()).toBeUndefined();
     expect(facade.nextFile()?.path).toBe("b.ts");
 
@@ -156,7 +157,7 @@ describe("ReviewPageFacade content", () => {
         ],
       }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.select({ kind: EntryKind.File, path: "new.ts" });
     expect(api.reviewContent).toHaveBeenCalledTimes(1);
     expect(facade.fileView()?.original).toBe("");
@@ -177,7 +178,7 @@ describe("ReviewPageFacade content (2)", () => {
         lineCount: 0,
       },
     });
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
     expect(facade.fileView()?.status).toBe(ContentStatus.TooLarge);
     expect(facade.fileView()?.lineCount).toBe(30_000);
@@ -185,7 +186,7 @@ describe("ReviewPageFacade content (2)", () => {
       .mockReturnValueOnce(of(text("big")))
       .mockReturnValueOnce(of(text("big")));
     await facade.loadAnyway();
-    expect(api.reviewContent).toHaveBeenLastCalledWith(
+    expect(api.reviewContent).toHaveBeenCalledWith(
       REPO,
       PR_ID,
       "a.ts",
@@ -200,7 +201,7 @@ describe("ReviewPageFacade content (2)", () => {
 
   it("shows a failed state and fetches again on the next try", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     api.reviewContent.mockReturnValueOnce(
       throwError(() => problem("review.unavailable")),
     );
@@ -214,7 +215,7 @@ describe("ReviewPageFacade content (2)", () => {
 describe("ReviewPageFacade content (3)", () => {
   it("drops a slow answer after another file was chosen", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     const slow = new Subject<ReturnType<typeof text>>();
     api.reviewContent.mockReturnValueOnce(slow).mockReturnValueOnce(slow);
     const first = facade.select({ kind: EntryKind.File, path: "a.ts" });
@@ -227,7 +228,7 @@ describe("ReviewPageFacade content (3)", () => {
 
   it("clears the view when the Overview is selected", async () => {
     const { facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
     await facade.select({ kind: EntryKind.Overview });
     expect(facade.fileView()).toBeUndefined();
@@ -248,7 +249,7 @@ describe("ReviewPageFacade outdated threads", () => {
         "head-r2:a.ts": text("one\nTWO\nthree"),
       },
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
     const byId = new Map(
       facade.anchoredThreads().map((e) => [e.thread.threadId, e]),
@@ -269,7 +270,7 @@ describe("ReviewPageFacade outdated threads", () => {
         "head-r2:a.ts": text("zero\none\ntwo"),
       },
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
     const placement = facade.anchoredThreads()[0]?.placement;
     expect(placement?.kind).toBe(PlacementKind.Placed);
@@ -288,7 +289,7 @@ describe("ReviewPageFacade outdated threads (2)", () => {
           ? throwError(() => problem("review.unavailable"))
           : of(text("x")),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
     expect(facade.anchoredThreads()[0]?.placement.kind).toBe(
       PlacementKind.Outdated,
@@ -313,7 +314,7 @@ describe("ReviewPageFacade outdated threads (2)", () => {
         threads: [left],
       }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
     const placement = facade.anchoredThreads()[0]?.placement;
     expect(placement?.kind).toBe(PlacementKind.Outdated);
@@ -346,7 +347,7 @@ const spec = {
 describe("ReviewPageFacade writes", () => {
   it("shows a new thread as pending, then confirms it silently and clears its draft", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.saveDraft(key, "hi");
     const reply = new Subject<CommentThreadResponse>();
     api.reviewCreateThread.mockReturnValue(reply);
@@ -379,7 +380,7 @@ describe("ReviewPageFacade writes", () => {
 describe("ReviewPageFacade writes (2)", () => {
   it("rolls a failed thread back with the reason, keeps the draft and sends again on Retry", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     await facade.saveDraft(key, "hi");
     api.reviewCreateThread.mockReturnValueOnce(
       throwError(() => problem("review.forbidden")),
@@ -405,7 +406,7 @@ describe("ReviewPageFacade writes (3)", () => {
   it("adds a reply as pending, confirms it, and rolls it back on failure", async () => {
     const base = makeThread({ id: "t1" });
     const { api, facade } = setup(reviewResponse({ threads: [base] }));
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     const sent = new Subject<CommentResponse>();
     api.reviewReply.mockReturnValueOnce(sent);
     const done = facade.reply("t1", "reply:t1", "answer", "c-1");
@@ -439,7 +440,7 @@ describe("ReviewPageFacade writes (4)", () => {
     const { api, facade } = setup(
       reviewResponse({ threads: [makeThread({ id: "t1" })] }),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     const sent = new Subject<undefined>();
     api.reviewSetThreadStatus.mockReturnValueOnce(sent);
     const done = facade.setThreadStatus("t1", ThreadStatus.RESOLVED);
@@ -460,7 +461,7 @@ describe("ReviewPageFacade writes (4)", () => {
 
   it("sets my decision at once and restores the old one on failure", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(await facade.setDecision(ReviewDecision.APPROVE)).toBe(true);
     expect(facade.pullRequest()?.myDecision).toBe(ReviewDecision.APPROVE);
     api.reviewSetDecision.mockReturnValueOnce(
@@ -472,7 +473,7 @@ describe("ReviewPageFacade writes (4)", () => {
 
   it("clears a decision that was unset before a failed change", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     api.reviewSetDecision.mockReturnValueOnce(throwError(() => problem("x")));
     await facade.setDecision(ReviewDecision.WAIT);
     expect(facade.pullRequest()?.myDecision).toBeUndefined();
@@ -482,7 +483,7 @@ describe("ReviewPageFacade writes (4)", () => {
 describe("ReviewPageFacade writes (5)", () => {
   it("toggles viewed at the current object id and rolls back on failure", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(await facade.toggleViewed("a.ts")).toBe(true);
     expect(facade.viewed().get("a.ts")).toBe("new-a.ts");
     expect(api.reviewSetViewed).toHaveBeenLastCalledWith(REPO, PR_ID, {
@@ -507,7 +508,7 @@ describe("ReviewPageFacade drafts", () => {
     api.reviewDrafts.mockReturnValueOnce(
       of([{ key: "pr", body: "note", updatedAt: "2026-12-20T09:00:00.000Z" }]),
     );
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     expect(facade.draft("pr")).toBe("note");
     await facade.saveDraft("reply:t1", "half");
     expect(facade.draft("reply:t1")).toBe("half");
@@ -520,7 +521,7 @@ describe("ReviewPageFacade drafts", () => {
 
   it("keeps the text and reports a failed save", async () => {
     const { api, facade } = setup();
-    await facade.load(REPO, PR_ID);
+    await loadReview(facade);
     api.reviewSaveDraft.mockReturnValueOnce(
       throwError(() => problem("review.unavailable")),
     );

@@ -1,7 +1,7 @@
 package com.dragonsoftworks.zendiff.review;
 
-import com.dragonsoftworks.zendiff.shared.anchoring.Side;
 import com.dragonsoftworks.zendiff.shared.provider.AnchorKind;
+import com.dragonsoftworks.zendiff.shared.provider.Side;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
