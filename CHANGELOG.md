@@ -4,6 +4,8 @@ All notable changes to ZenDiff. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
 ### Added
 - Project picker: once the server URL and token are filled, the Project field offers the projects the token can see, filtered as you type. A single project is prefilled; free text still works, a check confirms a known project, and a quiet hint shows when the list cannot be loaded.
 
