@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
@@ -26,8 +27,6 @@ final class AzureDevOpsTransport {
     static final String GROUP = "azuredevops";
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
-
-    private static final int NON_AUTHORITATIVE = 203;
 
     private AzureDevOpsTransport() {}
 
@@ -52,7 +51,8 @@ final class AzureDevOpsTransport {
     }
 
     private static boolean isFailure(HttpStatusCode status) {
-        return !status.is2xxSuccessful() || status.value() == NON_AUTHORITATIVE;
+        return !status.is2xxSuccessful()
+                || status.value() == HttpStatus.NON_AUTHORITATIVE_INFORMATION.value();
     }
 
     private static ClientHttpRequestInterceptor sizeCap() {

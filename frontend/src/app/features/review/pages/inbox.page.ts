@@ -1,3 +1,4 @@
+import { DecimalPipe } from "@angular/common";
 import {
   CdkVirtualScrollViewport,
   ScrollingModule,
@@ -37,6 +38,7 @@ const ROW_HEIGHT = 44;
 @Component({
   selector: "app-inbox-page",
   imports: [
+    DecimalPipe,
     ErrorMessageComponent,
     InboxShortcutsDirective,
     LucideCircleAlert,
@@ -116,10 +118,11 @@ export class InboxPage {
     this.sync.setSource({
       loadedAt: this.facade.loadedAt,
       stale: this.facade.stale,
+      refreshing: this.facade.refreshing,
       refresh: () => this.facade.refresh(),
     });
     this.hints.setHints(
-      $localize`:@@inbox.hints:↑/↓ Navigate · / Filter · o Open in browser · r Refresh`,
+      $localize`:@@inbox.hints:↑/↓ Navigate · Enter/o Open in browser · / Filter · r Refresh`,
     );
     inject(DestroyRef).onDestroy(() => {
       this.footer.setSource(undefined);

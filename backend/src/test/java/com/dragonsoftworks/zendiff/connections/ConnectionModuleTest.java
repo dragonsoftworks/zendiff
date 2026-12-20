@@ -3,7 +3,6 @@ package com.dragonsoftworks.zendiff.connections;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.dragonsoftworks.zendiff.connections.internal.ConnectionRepository;
 import com.dragonsoftworks.zendiff.core.SecretStore;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 
@@ -15,6 +14,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.ApplicationModuleTest;
 
 import java.util.UUID;
@@ -38,12 +38,12 @@ class ConnectionModuleTest {
 
     @Autowired private ConnectionService service;
     @Autowired private ActiveConnectionService activeConnections;
-    @Autowired private ConnectionRepository repository;
+    @Autowired private JdbcTemplate jdbc;
     @Autowired private SecretStore secrets;
 
     @BeforeEach
     void clean() {
-        repository.deleteAll();
+        jdbc.update("DELETE FROM connection");
     }
 
     private ConnectionResponse add(String token) {
@@ -255,6 +255,42 @@ class ConnectionModuleTest {
         } finally {
             store.broken.set(false);
         }
+        // the secret goes first, so a failed delete leaves the row and the token together
+        assertThat(service.list()).extracting(ConnectionResponse::id).contains(saved.id());
+        assertThat(secrets.get("connection." + saved.id())).contains("a");
+    }
+
+    @Test
+    void deleteRemovesRowAndSecret() {
+        var saved = add("gone");
+
+        service.delete(saved.id());
+
+        assertThat(service.list()).extracting(ConnectionResponse::id).doesNotContain(saved.id());
+        assertThat(secrets.get("connection." + saved.id())).isEmpty();
+    }
+
+    @Test
+    void deleteOfAnUnknownIdIsNotFound() {
+        assertThatThrownBy(() -> service.delete(UUID.randomUUID()))
+                .isInstanceOf(ConnectionNotFound.class);
+    }
+
+    @Test
+    void updateWithANewTokenOverwritesTheStoredOne() {
+        var saved = add("old");
+
+        service.update(
+                saved.id(),
+                new ConnectionUpdateRequest(
+                        ProviderKind.AZURE_DEVOPS,
+                        saved.serverUrl(),
+                        "P",
+                        "new",
+                        null,
+                        saved.version()));
+
+        assertThat(secrets.get("connection." + saved.id())).contains("new");
     }
 
     private static void assertKeychainDown(ThrowingCallable call) {
@@ -269,9 +305,8 @@ class ConnectionModuleTest {
         var first = add("a");
         var second = add("b");
         assertThat(first.active()).isTrue();
-        var row = repository.findById(second.id()).orElseThrow();
-        row.setActive(true);
-        assertThatThrownBy(() -> repository.saveAndFlush(row))
+        assertThatThrownBy(() ->
+                        jdbc.update("UPDATE connection SET active = 1 WHERE id = ?", second.id()))
                 .isInstanceOf(DataAccessException.class);
     }
 }

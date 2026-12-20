@@ -11,8 +11,11 @@ public interface PullRequestProvider {
     /** Name shown in the provider select, for example {@code Azure DevOps}. */
     String displayName();
 
-    /** The ways this provider accepts a credential. */
-    List<CredentialKind> credentialKinds();
+    /** What this provider supports, including the ways it accepts a credential. */
+    Capabilities capabilities();
+
+    /** Example URLs, token page and scope names for the connection form and scope errors. */
+    ProviderGuide guide();
 
     /** Checks the secret against the server and project; never throws for a rejected check. */
     ConnectionCheck check(ConnectionTarget target, String secret);
@@ -20,6 +23,6 @@ public interface PullRequestProvider {
     /** Lists all open pull requests for the target; provider paging stays internal. */
     List<PullRequestSummary> openPullRequests(ConnectionTarget target, String secret);
 
-    /** Returns the authenticated user's stable provider id for the credential. */
-    String currentUserId(ConnectionTarget target, String secret);
+    /** Returns the authenticated user and its group ids for the credential. */
+    CurrentUser currentUser(ConnectionTarget target, String secret);
 }

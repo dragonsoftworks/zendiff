@@ -2,6 +2,7 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
+import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
 import lombok.RequiredArgsConstructor;
@@ -30,12 +31,15 @@ public class AzureDevOpsClient {
         return connectionProbe.check(target, secret);
     }
 
-    /** Returns the authenticated user's id from {@code _apis/connectionData}. */
-    public String currentUserId(ConnectionTarget target, String secret) {
-        return connectionProbe.currentUserId(target, secret);
+    /** Returns the authenticated user from {@code _apis/connectionData}. */
+    public CurrentUser currentUser(ConnectionTarget target, String secret) {
+        return connectionProbe.currentUser(target, secret);
     }
 
-    /** Lists all active pull requests across the project, paging internally until a short page. */
+    /**
+     * Lists all active pull requests across the project, paging internally until a short page, with
+     * each one's comment count and last activity.
+     */
     public List<PullRequestSummary> openPullRequests(ConnectionTarget target, String secret) {
         return pullRequests.openPullRequests(target, secret);
     }

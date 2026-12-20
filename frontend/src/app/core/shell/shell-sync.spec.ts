@@ -26,10 +26,11 @@ describe("ShellComponent sync status", () => {
     });
     const fixture = TestBed.createComponent(ShellComponent);
     const loadedAt = signal<number | undefined>(start);
+    const refreshing = signal(false);
     const refresh = vi.fn();
-    TestBed.inject(SyncStatus).setSource({ loadedAt, refresh });
+    TestBed.inject(SyncStatus).setSource({ loadedAt, refreshing, refresh });
     fixture.detectChanges();
-    return { fixture, refresh };
+    return { fixture, refresh, refreshing };
   }
 
   function text(fixture: { nativeElement: HTMLElement }): string {
@@ -60,8 +61,34 @@ describe("ShellComponent sync status", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("shows Refreshing… while a background refresh is in flight", () => {
+    const { fixture, refreshing } = setup();
+    refreshing.set(true);
+    fixture.detectChanges();
+    expect(text(fixture)).toBe("Refreshing…");
+    refreshing.set(false);
+    fixture.detectChanges();
+    expect(text(fixture)).toBe("Synced just now");
+  });
+});
+
+describe("ShellComponent sync visibility", () => {
   it("hides the sync controls when no page registered a source", () => {
-    const { fixture } = setup();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: {
+            items: () => [],
+            activeName: () => "",
+            error: () => undefined,
+          },
+        },
+        { provide: CLOCK, useValue: () => 1_000_000_000_000 },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
     TestBed.inject(SyncStatus).setSource(undefined);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector(".refresh")).toBeNull();

@@ -59,6 +59,9 @@ export class SyncIndicator {
   private readonly now = signal(this.clock());
 
   protected readonly text = computed(() => {
+    if (this.sync.refreshing()) {
+      return $localize`:@@shell.sync.refreshing:Refreshing…`;
+    }
     const loadedAt = this.sync.loadedAt();
     if (loadedAt === undefined) {
       return $localize`:@@shell.sync.pending:Not synced yet`;

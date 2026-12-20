@@ -6,6 +6,8 @@ import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.Validati
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
+import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
+import com.dragonsoftworks.zendiff.shared.provider.Identity;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.RequiredArgsConstructor;
@@ -14,9 +16,10 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
 import java.util.Optional;
 
-/** Runs Azure DevOps connection check probes and resolves the authenticated user id. */
+/** Runs Azure DevOps connection check probes and resolves the authenticated user. */
 @Slf4j
 @RequiredArgsConstructor
 class AzureDevOpsConnectionProbe {
@@ -41,13 +44,23 @@ class AzureDevOpsConnectionProbe {
         return failure.orElseGet(ConnectionCheck::ok);
     }
 
-    String currentUserId(ConnectionTarget target, String secret) {
+    /**
+     * The authenticated user from {@code _apis/connectionData}. Group ids stay empty: listing
+     * memberships needs the Graph API, on a different host for cloud organizations.
+     */
+    CurrentUser currentUser(ConnectionTarget target, String secret) {
         ValidatedTarget valid = AzureDevOpsHttp.requireValid(target, secret);
         AuthUserResult result = fetchAuthenticatedUser(valid);
         if (result.rejection() != null) {
             throw AzureDevOpsHttp.toFailure(result.rejection());
         }
-        return result.user().id();
+        AuthenticatedUser user = result.user();
+        String name =
+                Optional.ofNullable(user.customDisplayName())
+                        .filter(n -> !n.isBlank())
+                        .or(() -> Optional.ofNullable(user.providerDisplayName()))
+                        .orElse("");
+        return new CurrentUser(new Identity(user.id(), name, false), List.of());
     }
 
     private AuthUserResult fetchAuthenticatedUser(ValidatedTarget target) {
@@ -139,5 +152,6 @@ class AzureDevOpsConnectionProbe {
     private record ConnectionData(AuthenticatedUser authenticatedUser) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AuthenticatedUser(String id, String providerDisplayName) {}
+    private record AuthenticatedUser(
+            String id, String providerDisplayName, String customDisplayName) {}
 }

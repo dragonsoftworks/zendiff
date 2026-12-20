@@ -34,6 +34,7 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AppException.class)
     ProblemDetail handleApp(AppException e) {
         var problem = Problems.of(e.getStatus(), e.getCode(), e.getMessage());
+        e.getProperties().forEach(problem::setProperty);
         if (e.getField() != null) {
             problem.setProperty(
                     Problems.ERRORS,
@@ -63,6 +64,9 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
     /** Whole seconds, rounded up so a positive wait never reads as "retry now". */
     private static long retryAfterSeconds(Throttled e) {
         var wait = e.getRetryAfter();
+        if (wait.isNegative()) {
+            return 0;
+        }
         return wait.toNanosPart() > 0 ? wait.toSeconds() + 1 : wait.toSeconds();
     }
 
@@ -84,7 +88,7 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(PropertyReferenceException.class)
     ProblemDetail handleBadSort(PropertyReferenceException e) {
-        return Problems.of(HttpStatus.BAD_REQUEST, "paging.bad-sort", e.getMessage());
+        return Problems.of(HttpStatus.BAD_REQUEST, "paging.bad-sort", "Invalid sort field");
     }
 
     @Override

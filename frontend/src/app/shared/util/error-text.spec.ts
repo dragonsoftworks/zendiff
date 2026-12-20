@@ -41,6 +41,9 @@ describe("errorText", () => {
     expect(errorText("review.throttled", "x")).toBe(
       "Rate limited by provider.",
     );
+    expect(errorText("review.unauthorized", "x")).toBe(
+      "The token was rejected. It may have expired or been revoked.",
+    );
     expect(errorText("review.unavailable", "x")).toBe(
       "Can't reach the provider right now.",
     );
@@ -57,6 +60,9 @@ describe("errorText connections", () => {
     );
     expect(errorText("connections.token-required", "x")).toBe(
       "Enter the token.",
+    );
+    expect(errorText("connections.token-changed", "x")).toBe(
+      "Enter the token again when you change the server or provider.",
     );
     expect(errorText("connections.unknown-provider", "x")).toBe(
       "Choose a supported provider.",

@@ -42,7 +42,7 @@ jobs:
         working-directory: src-tauri
         run: cargo fmt --check
       - name: Resources for tauri-build
-        run: make desktop-resources
+        run: make desktop-jre desktop-aot
       - name: cargo clippy
         working-directory: src-tauri
         run: cargo clippy -- -D warnings
@@ -73,6 +73,9 @@ jobs:
       - name: Frontend
         working-directory: frontend
         run: npm ci && npx ng build
+      - name: Install make (Windows)
+        if: runner.os == 'Windows'
+        run: choco install make --no-progress -y
       - name: Jar, extract, jlink, natives
         run: make desktop-jre
       # Signing goes here, before training: a changed jar drops the AOT cache (owner decision: certificates).

@@ -62,7 +62,9 @@ class CoreWebTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("<html");
         assertThat(response.headers().firstValue("Content-Security-Policy"))
-                .hasValue("default-src 'self'; style-src 'self' 'unsafe-inline'");
+                .hasValue(
+                        "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; "
+                                + "form-action 'self'; frame-ancestors 'none'");
     }
 
     private HttpResponse<String> get(String path, String token)

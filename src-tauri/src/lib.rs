@@ -31,7 +31,7 @@ pub fn run() {
                 let app = app.handle().clone();
                 let log_dir = app.path().app_log_dir().unwrap_or_default();
                 let reason = format!("the backend could not start ({error})");
-                thread::spawn(move || window::fail(&app, &log_dir, &reason));
+                thread::spawn(move || window::fail(&app, &log_dir, &reason, ""));
             }
             Ok(())
         })

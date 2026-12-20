@@ -1,6 +1,8 @@
+import { formatNumber } from "@angular/common";
 import {
   Injectable,
   InjectionToken,
+  LOCALE_ID,
   computed,
   effect,
   inject,
@@ -29,10 +31,18 @@ export const PULL_REQUEST_SOURCE = new InjectionToken<
     return () =>
       api.reviewList().pipe(
         map((list) =>
-          list.map(({ createdAt, ...pr }) => ({
-            ...pr,
-            comments: 0,
-            updatedAt: createdAt,
+          list.map((pr) => ({
+            id: pr.id,
+            title: pr.title,
+            draft: pr.draft,
+            repo: pr.repo,
+            author: pr.author.displayName,
+            target: pr.target,
+            source: pr.source,
+            comments: pr.commentCount,
+            updatedAt: pr.updatedAt,
+            mine: pr.mine,
+            url: pr.url,
           })),
         ),
       );
@@ -43,47 +53,65 @@ interface LoadParams {
   readonly seq: number;
   readonly now: number;
   readonly refreshed: boolean;
+  readonly connectionId: string | undefined;
 }
 
 interface LoadResult {
   readonly list: PullRequest[];
   readonly now: number;
   readonly refreshed: boolean;
+  readonly connectionId: string | undefined;
 }
 
-/** Pull request loading, last-good caching, error state, and connection-switch reloads. */
+/** Pull request loading, per-connection caching, error state, and connection-switch reloads. */
 @Injectable({ providedIn: "root" })
 export class ReviewSync {
   private readonly source = inject(PULL_REQUEST_SOURCE);
   private readonly switcher = inject(ConnectionSwitcher);
   private readonly clock = inject(CLOCK);
+  private readonly locale = inject(LOCALE_ID);
 
+  private readonly cache = new Map<string, LoadResult>();
   private readonly lastGoodState = signal<LoadResult | undefined>(undefined);
   private readonly loadRequest = signal<LoadParams>({
     seq: 0,
     now: this.clock(),
     refreshed: false,
+    connectionId: this.switcher.activeId(),
   });
 
   private readonly resource = rxResource<LoadResult, LoadParams>({
     params: () => this.loadRequest(),
     stream: ({ params }) =>
       this.source(params.now).pipe(
-        map((list) => ({ list, now: params.now, refreshed: params.refreshed })),
+        map((list) => ({
+          list,
+          now: params.now,
+          refreshed: params.refreshed,
+          connectionId: params.connectionId,
+        })),
       ),
   });
 
-  private readonly result = computed(() =>
-    this.resource.hasValue() ? this.resource.value() : this.lastGoodState(),
-  );
+  private readonly result = computed(() => {
+    if (
+      this.resource.hasValue() &&
+      this.resource.value().connectionId === this.loadRequest().connectionId
+    ) {
+      return this.resource.value();
+    }
+    return this.lastGoodState();
+  });
   private readonly listState = computed(() => this.result()?.list);
 
   /** True while a request is in flight (also on refresh, when old rows stay). */
   readonly loading = this.resource.isLoading;
-  /** True once at least one load has succeeded (or a last-good snapshot is retained). */
+  /** True once at least one load has succeeded (or a cached snapshot is shown). */
   readonly loaded = computed(() => this.listState() !== undefined);
   /** True while no list has arrived yet and no error is shown: the inbox shows skeleton rows. */
   readonly initialLoading = computed(() => this.loading() && !this.loaded());
+  /** True while a background refresh is in flight over already-loaded rows. */
+  readonly refreshing = computed(() => this.loading() && this.loaded());
   /** Epoch ms the list last arrived, or undefined before the first load. */
   readonly loadedAt = computed(() => this.result()?.now);
   /** The last failed load; cleared by the next reload or success. */
@@ -113,15 +141,29 @@ export class ReviewSync {
   readonly statusMessage = computed(() => {
     const res = this.result();
     if (res === undefined) return "";
-    return res.refreshed
-      ? $localize`:@@review.status.refreshed:Refreshed · ${res.list.length}:count: PRs`
-      : $localize`:@@review.status.loaded:Loaded · ${res.list.length}:count: PRs`;
+    const count = res.list.length;
+    const formatted = formatNumber(count, this.locale);
+    if (res.refreshed) {
+      return count === 1
+        ? $localize`:@@review.status.refreshed.one:Refreshed · 1 PR`
+        : $localize`:@@review.status.refreshed:Refreshed · ${formatted}:count: PRs`;
+    }
+    return count === 1
+      ? $localize`:@@review.status.loaded.one:Loaded · 1 PR`
+      : $localize`:@@review.status.loaded:Loaded · ${formatted}:count: PRs`;
   });
 
   constructor() {
     effect(() => {
       if (this.resource.hasValue()) {
-        this.lastGoodState.set(this.resource.value());
+        const value = this.resource.value();
+        if (value.connectionId === this.loadRequest().connectionId) {
+          this.lastGoodState.set(value);
+          const cacheKey = value.connectionId ?? this.switcher.activeId();
+          if (cacheKey !== undefined) {
+            this.cache.set(cacheKey, { ...value, connectionId: cacheKey });
+          }
+        }
       }
     });
     // Reload on connection switch or when switcher.reload() fires (e.g. reconnecting the same active id).
@@ -140,29 +182,53 @@ export class ReviewSync {
       if (id === undefined) {
         return;
       }
-      if (previousId !== undefined && id !== previousId) {
-        untracked(() => this.reload());
+      if (previousId === undefined) {
+        // Cache an initial load that started before activeId resolved.
+        if (
+          this.resource.hasValue() &&
+          this.resource.value().connectionId === undefined
+        ) {
+          this.cache.set(id, { ...this.resource.value(), connectionId: id });
+        }
+      } else if (id !== previousId) {
+        untracked(() => this.switchConnection(id));
       }
       previousId = id;
     });
   }
 
-  /** Loads the list from scratch (another connection or reconnect): skeleton rows until it arrives. */
+  /** Loads the list from scratch (explicit reload or reconnect): clears cache for active connection and shows skeleton rows. */
   reload(): void {
+    const id = this.switcher.activeId();
+    if (id !== undefined) {
+      this.cache.delete(id);
+    }
     this.lastGoodState.set(undefined);
-    this.nextLoad(false);
+    this.nextLoad(false, id);
   }
 
   /** Loads the list again, keeping the rows on screen meanwhile. */
   refresh(): void {
-    this.nextLoad(true);
+    this.nextLoad(true, this.switcher.activeId());
   }
 
-  private nextLoad(refreshed: boolean): void {
+  private switchConnection(id: string): void {
+    const cached = this.cache.get(id);
+    if (cached !== undefined) {
+      this.lastGoodState.set(cached);
+      this.nextLoad(true, id);
+    } else {
+      this.lastGoodState.set(undefined);
+      this.nextLoad(false, id);
+    }
+  }
+
+  private nextLoad(refreshed: boolean, connectionId: string | undefined): void {
     this.loadRequest.update((prev) => ({
       seq: prev.seq + 1,
       now: this.clock(),
       refreshed,
+      connectionId,
     }));
   }
 }

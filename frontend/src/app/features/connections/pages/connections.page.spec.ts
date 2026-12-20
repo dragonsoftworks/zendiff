@@ -19,19 +19,20 @@ function setup(opts?: {
   );
   const loading = signal(opts?.loading ?? false);
   const listError = signal<AppError | undefined>(opts?.listError);
+  const reload = vi.fn();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       {
         provide: ConnectionsFacade,
-        useValue: { rows, loading, listError },
+        useValue: { rows, loading, listError, reload },
       },
     ],
   });
   const fixture = TestBed.createComponent(ConnectionsPage);
   document.body.appendChild(fixture.nativeElement);
   fixture.detectChanges();
-  return { fixture, rows, loading, listError };
+  return { fixture, rows, loading, listError, reload };
 }
 
 describe("ConnectionsPage navigation", () => {
@@ -79,8 +80,11 @@ describe("ConnectionsPage navigation", () => {
 });
 
 describe("ConnectionsPage states", () => {
-  it("shows skeleton rows while loading and an error message on failure", () => {
-    const { fixture, loading, listError } = setup({ rows: [], loading: true });
+  it("shows skeleton rows while loading and an error message with Retry on failure", () => {
+    const { fixture, loading, listError, reload } = setup({
+      rows: [],
+      loading: true,
+    });
     expect(
       (fixture.nativeElement as HTMLElement).querySelector(".skeleton-row"),
     ).not.toBeNull();
@@ -92,14 +96,28 @@ describe("ConnectionsPage states", () => {
         .querySelector("app-error-message")
         ?.textContent?.trim(),
     ).toBe("The local backend is not reachable.");
+    (
+      (fixture.nativeElement as HTMLElement).querySelector(
+        "button.retry",
+      ) as HTMLButtonElement
+    ).click();
+    expect(reload).toHaveBeenCalledTimes(1);
     fixture.nativeElement.remove();
   });
 
-  it("reports the singular and plural connection count in the footer", () => {
+  it("reports the singular, plural and formatted connection count in the footer", () => {
     const { fixture, rows } = setup();
     expect(TestBed.inject(FooterStatus).text()).toBe("2 connections");
     rows.set([{ id: "a", name: "Work", detail: "https://x/acme · Core" }]);
     expect(TestBed.inject(FooterStatus).text()).toBe("1 connection");
+    rows.set(
+      Array.from({ length: 1000 }, (_, i) => ({
+        id: `c${i}`,
+        name: `Conn ${i}`,
+        detail: "https://x · Core",
+      })),
+    );
+    expect(TestBed.inject(FooterStatus).text()).toBe("1,000 connections");
     fixture.nativeElement.remove();
   });
 });

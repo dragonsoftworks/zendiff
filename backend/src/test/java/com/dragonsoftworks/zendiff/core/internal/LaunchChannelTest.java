@@ -15,7 +15,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-@SuppressWarnings("PMD.CloseResource") // the pipe is closed through `out`
 class LaunchChannelTest {
 
     private static final AppProperties NO_ENV_TOKEN = new AppProperties(null);
@@ -23,18 +22,18 @@ class LaunchChannelTest {
     @Test
     void readsTheTokenFromTheFirstStdinLine() throws Exception {
         var in = new PipedInputStream();
-        var out = new PipedOutputStream(in);
         var ended = new CountDownLatch(1);
-        out.write("s3cret\n".getBytes(StandardCharsets.UTF_8));
-        out.flush();
+        try (var out = new PipedOutputStream(in)) {
+            out.write("s3cret\n".getBytes(StandardCharsets.UTF_8));
+            out.flush();
 
-        var channel = new LaunchChannel(NO_ENV_TOKEN, in, ended::countDown);
+            var channel = new LaunchChannel(NO_ENV_TOKEN, in, ended::countDown);
 
-        assertThat(channel.matches("s3cret")).isTrue();
-        assertThat(channel.matches("other")).isFalse();
-        assertThat(channel.matches(null)).isFalse();
-        assertThat(ended.getCount()).isEqualTo(1);
-        out.close();
+            assertThat(channel.matches("s3cret")).isTrue();
+            assertThat(channel.matches("other")).isFalse();
+            assertThat(channel.matches(null)).isFalse();
+            assertThat(ended.getCount()).isEqualTo(1);
+        }
     }
 
     @Test

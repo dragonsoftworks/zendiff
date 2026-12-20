@@ -1,5 +1,7 @@
 package com.dragonsoftworks.zendiff.core.internal;
 
+import com.dragonsoftworks.zendiff.core.Forbidden;
+
 import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import io.swagger.v3.oas.models.media.ArraySchema;
@@ -114,6 +116,8 @@ class OpenApiConfig {
         problem.addProperty("instance", new StringSchema());
         problem.addProperty("code", new StringSchema());
         problem.addProperty("errors", new ArraySchema().items(fieldError));
+        problem.addProperty(Forbidden.REQUIRED_SCOPES, new ArraySchema().items(new StringSchema()));
+        problem.addProperty(Forbidden.TOKEN_PAGE_URL, new StringSchema());
         problem.setRequired(List.of("type", "title", "status", "code", "errors"));
         return problem;
     }

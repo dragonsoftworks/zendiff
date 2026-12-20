@@ -7,6 +7,8 @@ import com.github.javakeyring.PasswordAccessException;
 
 import jakarta.annotation.PreDestroy;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.stereotype.Component;
@@ -19,11 +21,23 @@ import java.util.function.Function;
 /** SecretStore over the OS keychain through java-keyring (desktop.md section 5). */
 @Slf4j
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class KeyringSecretStore implements SecretStore {
 
     static final String SERVICE = "zendiff";
 
+    /** Opens the OS keychain; a seam so tests can inject a fake. */
+    @FunctionalInterface
+    interface KeyringFactory {
+        Keyring create() throws BackendNotSupportedException;
+    }
+
+    private final KeyringFactory factory;
     private Keyring keyring;
+
+    KeyringSecretStore() {
+        this(Keyring::create);
+    }
 
     /**
      * java-keyring has no error type for a missing entry. These are the exact messages its backends
@@ -79,6 +93,9 @@ class KeyringSecretStore implements SecretStore {
             try {
                 keyring.deletePassword(SERVICE, key);
             } catch (PasswordAccessException e) {
+                if (!isNotFound(e)) {
+                    throw new IllegalStateException("Keychain delete failed", e);
+                }
                 log.debug("No secret to delete for {}", key);
             }
             return null;
@@ -89,7 +106,7 @@ class KeyringSecretStore implements SecretStore {
     private synchronized <T> T withKeyring(Function<Keyring, T> call) {
         if (keyring == null) {
             try {
-                keyring = Keyring.create();
+                keyring = factory.create();
             } catch (BackendNotSupportedException e) {
                 throw new IllegalStateException("No OS keychain available", e);
             }

@@ -78,7 +78,7 @@ export class ShortcutSheetDialogComponent {
       label: $localize`:@@review.shortcuts.refresh:Refresh`,
     },
     {
-      keys: "o",
+      keys: "Enter / o",
       label: $localize`:@@review.shortcuts.open:Open in browser`,
     },
     {

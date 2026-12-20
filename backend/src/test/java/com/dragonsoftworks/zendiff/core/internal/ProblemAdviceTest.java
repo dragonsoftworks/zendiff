@@ -1,14 +1,8 @@
 package com.dragonsoftworks.zendiff.core.internal;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import com.dragonsoftworks.zendiff.core.Invalid;
 import com.dragonsoftworks.zendiff.core.Throttled;
 import com.dragonsoftworks.zendiff.core.Unavailable;
 
@@ -18,9 +12,10 @@ import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.data.core.TypeInformation;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,70 +28,138 @@ import java.util.List;
 /** The advice alone (spring.md section 3): every error leaves with a {@code code}. */
 class ProblemAdviceTest {
 
-    private final MockMvc mvc =
-            MockMvcBuilders.standaloneSetup(new Thrower())
-                    .setControllerAdvice(new ProblemAdvice())
-                    .build();
+    private final MockMvcTester mvc =
+            MockMvcTester.of(
+                    List.of(new Thrower()),
+                    b -> b.setControllerAdvice(new ProblemAdvice()).build());
 
     @Test
-    void unknownApiPathIs404WithHttpCode() throws Exception {
-        mvc.perform(get("/api/nothing-here"))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("http.404"));
+    void unknownApiPathIs404WithHttpCode() {
+        assertThat(mvc.get().uri("/api/nothing-here"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("http.404");
     }
 
     @Test
-    void throttledIs503WithRetryAfterAndCode() throws Exception {
-        mvc.perform(get("/throttled"))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(header().string("Retry-After", "30"))
-                .andExpect(jsonPath("$.code").value("demo.throttled"));
+    void throttledIs503WithRetryAfterAndCode() {
+        assertThat(mvc.get().uri("/throttled"))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .hasHeader("Retry-After", "30")
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("demo.throttled");
     }
 
     @Test
-    void unavailableIs502WithCode() throws Exception {
-        mvc.perform(get("/unavailable"))
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.code").value("demo.unavailable"));
+    void negativeRetryAfterIsClampedToZero() {
+        assertThat(mvc.get().uri("/throttled-negative")).hasHeader("Retry-After", "0");
     }
 
     @Test
-    void lostUpdateIs409EditConflict() throws Exception {
-        mvc.perform(get("/lost-update"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("edit.conflict"));
+    void unavailableIs502WithCode() {
+        assertThat(mvc.get().uri("/unavailable"))
+                .hasStatus(HttpStatus.BAD_GATEWAY)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("demo.unavailable");
     }
 
     @Test
-    void blankFieldGetsKebabValidationCode() throws Exception {
-        mvc.perform(post("/validated").contentType("application/json").content("{\"name\":\"\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("validation"))
-                .andExpect(jsonPath("$.errors[0].field").value("name"))
-                .andExpect(jsonPath("$.errors[0].code").value("validation.not-blank"));
+    void appExceptionWithAFieldCarriesAnErrorsEntry() {
+        var body =
+                assertThat(mvc.get().uri("/field-error"))
+                        .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                        .bodyJson();
+        body.extractingPath("$.code").isEqualTo("demo.field");
+        body.extractingPath("$.errors[0].field").isEqualTo("token");
+        body.extractingPath("$.errors[0].code").isEqualTo("demo.field");
+        body.extractingPath("$.errors[0].message").isEqualTo("Bad token");
     }
 
     @Test
-    void uploadTooLargeIs413WithCode() throws Exception {
-        mvc.perform(get("/too-large"))
-                .andExpect(status().isContentTooLarge())
-                .andExpect(jsonPath("$.code").value("upload.too-large"));
+    void lostUpdateIs409EditConflict() {
+        assertThat(mvc.get().uri("/lost-update"))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("edit.conflict");
     }
 
     @Test
-    void badSortIs400WithPagingCode() throws Exception {
-        mvc.perform(get("/bad-sort"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("paging.bad-sort"))
-                .andExpect(jsonPath("$.detail").value(containsString("nope")));
+    void blankFieldGetsKebabValidationCode() {
+        var body =
+                assertThat(
+                                mvc.post()
+                                        .uri("/validated")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"name\":\"\"}"))
+                        .hasStatus(HttpStatus.BAD_REQUEST)
+                        .bodyJson();
+        body.extractingPath("$.code").isEqualTo("validation");
+        body.extractingPath("$.errors[0].field").isEqualTo("name");
+        body.extractingPath("$.errors[0].code").isEqualTo("validation.not-blank");
     }
 
     @Test
-    void unexpectedExceptionIs500WithCodeAndNoLeak() throws Exception {
-        mvc.perform(get("/boom"))
-                .andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.code").value("http.500"))
-                .andExpect(content().string(not(containsString("secret user text"))));
+    void malformedJsonIs400WithHttpCode() {
+        assertThat(
+                        mvc.post()
+                                .uri("/validated")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{not json"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("http.400");
+    }
+
+    @Test
+    void wrongMethodIs405WithHttpCode() {
+        assertThat(mvc.post().uri("/boom"))
+                .hasStatus(HttpStatus.METHOD_NOT_ALLOWED)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("http.405");
+    }
+
+    @Test
+    void wrongMediaTypeIs415WithHttpCode() {
+        assertThat(
+                        mvc.post()
+                                .uri("/validated")
+                                .contentType(MediaType.TEXT_PLAIN)
+                                .content("{\"name\":\"x\"}"))
+                .hasStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("http.415");
+    }
+
+    @Test
+    void uploadTooLargeIs413WithCode() {
+        assertThat(mvc.get().uri("/too-large"))
+                .hasStatus(HttpStatus.CONTENT_TOO_LARGE)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("upload.too-large");
+    }
+
+    @Test
+    void badSortIs400WithFixedDetailThatLeaksNoPropertyName() {
+        var body =
+                assertThat(mvc.get().uri("/bad-sort")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson();
+        body.extractingPath("$.code").isEqualTo("paging.bad-sort");
+        body.extractingPath("$.detail").isEqualTo("Invalid sort field");
+    }
+
+    @Test
+    void unexpectedExceptionIs500WithCodeAndNoLeak() {
+        var response =
+                assertThat(mvc.get().uri("/boom")).hasStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        response.bodyJson().extractingPath("$.code").isEqualTo("http.500");
+        response.bodyText().doesNotContain("secret user text");
     }
 
     record Named(@NotBlank String name) {}
@@ -107,6 +170,16 @@ class ProblemAdviceTest {
         @PostMapping("/validated")
         String validated(@Valid @RequestBody Named body) {
             return body.name();
+        }
+
+        @GetMapping("/throttled-negative")
+        void throttledNegative() {
+            throw new NegativeThrottled();
+        }
+
+        @GetMapping("/field-error")
+        void fieldError() {
+            throw new FieldError();
         }
 
         @GetMapping("/boom")
@@ -154,6 +227,22 @@ class ProblemAdviceTest {
 
         DemoUnavailable() {
             super("demo.unavailable", "Down");
+        }
+    }
+
+    static class FieldError extends Invalid {
+        private static final long serialVersionUID = 1L;
+
+        FieldError() {
+            super("demo.field", "Bad token", "token");
+        }
+    }
+
+    static class NegativeThrottled extends Throttled {
+        private static final long serialVersionUID = 1L;
+
+        NegativeThrottled() {
+            super("demo.throttled", "Slow down", Duration.ofSeconds(-5));
         }
     }
 }

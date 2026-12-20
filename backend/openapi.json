@@ -317,6 +317,12 @@
           "instance" : {
             "type" : "string"
           },
+          "requiredScopes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "status" : {
             "type" : "integer",
             "format" : "int32"
@@ -324,11 +330,53 @@
           "title" : {
             "type" : "string"
           },
+          "tokenPageUrl" : {
+            "type" : "string"
+          },
           "type" : {
             "type" : "string"
           }
         },
         "required" : [ "code", "errors", "status", "title", "type" ]
+      },
+      "Capabilities" : {
+        "type" : "object",
+        "properties" : {
+          "credentialKinds" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CredentialKind"
+            }
+          },
+          "decisionOptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ReviewDecision"
+            }
+          },
+          "markdownFlavor" : {
+            "$ref" : "#/components/schemas/MarkdownFlavor"
+          },
+          "multiLineAnchor" : {
+            "type" : "boolean"
+          },
+          "reactions" : {
+            "type" : "boolean"
+          },
+          "reviewerFilter" : {
+            "type" : "boolean"
+          },
+          "stagedReviews" : {
+            "type" : "boolean"
+          },
+          "suggestions" : {
+            "type" : "boolean"
+          },
+          "threadStatus" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "credentialKinds", "decisionOptions", "markdownFlavor", "multiLineAnchor", "reactions", "reviewerFilter", "stagedReviews", "suggestions", "threadStatus" ]
       },
       "ConnectionCreateRequest" : {
         "type" : "object",
@@ -350,7 +398,7 @@
             "type" : "string",
             "maxLength" : 2048,
             "minLength" : 0,
-            "pattern" : "(?i)https?://\\S+"
+            "pattern" : "(?i)https://\\S+"
           },
           "token" : {
             "type" : "string",
@@ -412,7 +460,7 @@
             "type" : "string",
             "maxLength" : 2048,
             "minLength" : 0,
-            "pattern" : "(?i)https?://\\S+"
+            "pattern" : "(?i)https://\\S+"
           },
           "token" : {
             "type" : "string",
@@ -430,6 +478,46 @@
         "type" : "string",
         "enum" : [ "PERSONAL_ACCESS_TOKEN" ]
       },
+      "Identity" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "isGroup" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "displayName", "id", "isGroup" ]
+      },
+      "MarkdownFlavor" : {
+        "type" : "string",
+        "enum" : [ "COMMONMARK", "GITHUB" ]
+      },
+      "ProviderGuide" : {
+        "type" : "object",
+        "properties" : {
+          "requiredScopes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "serverUrlExamples" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "tokenPageUrlTemplate" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "requiredScopes", "serverUrlExamples", "tokenPageUrlTemplate" ]
+      },
       "ProviderKind" : {
         "type" : "string",
         "enum" : [ "azure-devops" ]
@@ -437,26 +525,30 @@
       "ProviderResponse" : {
         "type" : "object",
         "properties" : {
-          "credentialKinds" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CredentialKind"
-            }
+          "capabilities" : {
+            "$ref" : "#/components/schemas/Capabilities"
           },
           "displayName" : {
             "type" : "string"
+          },
+          "guide" : {
+            "$ref" : "#/components/schemas/ProviderGuide"
           },
           "kind" : {
             "$ref" : "#/components/schemas/ProviderKind"
           }
         },
-        "required" : [ "credentialKinds", "displayName", "kind" ]
+        "required" : [ "capabilities", "displayName", "guide", "kind" ]
       },
       "PullRequestResponse" : {
         "type" : "object",
         "properties" : {
           "author" : {
-            "type" : "string"
+            "$ref" : "#/components/schemas/Identity"
+          },
+          "commentCount" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "createdAt" : {
             "type" : "string",
@@ -475,8 +567,20 @@
           "repo" : {
             "type" : "string"
           },
+          "repositoryId" : {
+            "type" : "string"
+          },
+          "reviewers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Reviewer"
+            }
+          },
           "source" : {
             "type" : "string"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/PullRequestState"
           },
           "target" : {
             "type" : "string"
@@ -484,11 +588,38 @@
           "title" : {
             "type" : "string"
           },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "url" : {
             "type" : "string"
           }
         },
-        "required" : [ "author", "createdAt", "draft", "id", "mine", "repo", "source", "target", "title", "url" ]
+        "required" : [ "author", "commentCount", "createdAt", "draft", "id", "mine", "repo", "repositoryId", "reviewers", "source", "state", "target", "title", "updatedAt", "url" ]
+      },
+      "PullRequestState" : {
+        "type" : "string",
+        "enum" : [ "OPEN", "MERGED", "CLOSED" ]
+      },
+      "ReviewDecision" : {
+        "type" : "string",
+        "enum" : [ "APPROVE", "APPROVE_WITH_SUGGESTIONS", "WAIT", "REJECT", "COMMENT", "RESET" ]
+      },
+      "Reviewer" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "$ref" : "#/components/schemas/ReviewDecision"
+          },
+          "identity" : {
+            "$ref" : "#/components/schemas/Identity"
+          },
+          "isRequired" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "decision", "identity" ]
       }
     }
   }

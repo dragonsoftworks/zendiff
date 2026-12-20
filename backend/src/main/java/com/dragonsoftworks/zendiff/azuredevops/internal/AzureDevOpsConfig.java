@@ -25,6 +25,7 @@ class AzureDevOpsConfig {
         AzureDevOpsHttp http = new AzureDevOpsHttp(api, clock);
         return new AzureDevOpsClient(
                 new AzureDevOpsConnectionProbe(http, json),
-                new AzureDevOpsPullRequestReader(http, json));
+                new AzureDevOpsPullRequestReader(
+                        http, json, new AzureDevOpsThreadReader(http, json)));
     }
 }

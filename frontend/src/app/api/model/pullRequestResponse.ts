@@ -7,18 +7,28 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { PullRequestState } from './pullRequestState';
+import { Identity } from './identity';
+import { Reviewer } from './reviewer';
 
 
 export interface PullRequestResponse { 
-    author: string;
+    author: Identity;
+    commentCount: number;
     createdAt: string;
     draft: boolean;
     id: number;
     mine: boolean;
     repo: string;
+    repositoryId: string;
+    reviewers: Array<Reviewer>;
     source: string;
+    state: PullRequestState;
     target: string;
     title: string;
+    updatedAt: string;
     url: string;
 }
+
+
 

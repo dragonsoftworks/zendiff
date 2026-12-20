@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /** Test and save a new connection; a blank name takes the default {@code {org} / {project}}. */
 public record ConnectionCreateRequest(
         @NotNull ProviderKind providerKind,
-        @NotBlank @Size(max = 2048) @Pattern(regexp = "(?i)https?://\\S+") String serverUrl,
+        @NotBlank @Size(max = 2048) @Pattern(regexp = "(?i)https://\\S+") String serverUrl,
         @NotBlank @Size(max = 256) String project,
         @NotBlank @Size(max = 1024) String token,
         @Nullable @Size(max = 100) String name) {

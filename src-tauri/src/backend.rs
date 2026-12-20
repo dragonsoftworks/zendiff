@@ -1,10 +1,12 @@
 //! Backend JVM lifecycle: spawn, stdin lifeline, readiness wait, crash watch, and stop.
 
-use std::io::{BufRead, BufReader, Read, Write};
+use std::borrow::Cow;
+use std::collections::VecDeque;
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -16,6 +18,8 @@ const MAIN_CLASS: &str = "com.dragonsoftworks.zendiff.ZendiffApplication";
 const READY_PREFIX: &str = "APP_READY port=";
 const READY_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
+const STDERR_TAIL_LIMIT: usize = 2048;
+const STDERR_WAIT_TIMEOUT: Duration = Duration::from_millis(200);
 
 /// The running backend; stdin is its lifeline, dropping it asks Spring to stop.
 #[derive(Default)]
@@ -31,6 +35,70 @@ enum Startup {
     Exited,
 }
 
+#[derive(Default)]
+struct StderrState {
+    bytes: VecDeque<u8>,
+    done: bool,
+}
+
+struct StderrBuffer {
+    state: Mutex<StderrState>,
+    condvar: Condvar,
+}
+
+impl StderrBuffer {
+    fn new() -> Self {
+        Self {
+            state: Mutex::new(StderrState::default()),
+            condvar: Condvar::new(),
+        }
+    }
+
+    fn push(&self, chunk: &[u8]) {
+        if let Ok(mut state) = self.state.lock() {
+            append_tail(&mut state.bytes, chunk, STDERR_TAIL_LIMIT);
+        }
+    }
+
+    fn finish(&self) {
+        if let Ok(mut state) = self.state.lock() {
+            state.done = true;
+            self.condvar.notify_all();
+        }
+    }
+
+    fn snapshot(&self, timeout: Duration) -> String {
+        let Ok(state) = self.state.lock() else {
+            return String::new();
+        };
+        let state = self
+            .condvar
+            .wait_timeout_while(state, timeout, |s| !s.done)
+            .map_or_else(|e| e.into_inner().0, |(s, _)| s);
+        let bytes: Vec<u8> = state.bytes.iter().copied().collect();
+        String::from_utf8_lossy(&bytes).trim().to_string()
+    }
+}
+
+fn append_tail(tail: &mut VecDeque<u8>, chunk: &[u8], limit: usize) {
+    if limit == 0 {
+        return;
+    }
+    if chunk.len() >= limit {
+        tail.clear();
+        tail.extend(&chunk[chunk.len() - limit..]);
+        return;
+    }
+    let overflow = (tail.len() + chunk.len()).saturating_sub(limit);
+    tail.drain(..overflow);
+    tail.extend(chunk);
+}
+
+fn kill_child(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 /// Spawns the backend, writes the launch token, and monitors startup and crashes.
 pub(crate) fn launch(
     app: &AppHandle,
@@ -41,25 +109,49 @@ pub(crate) fn launch(
     token: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let resource_dir = app.path().resource_dir()?;
-    let mut child = spawn_backend(&resource_dir, data_dir, log_dir)?;
-    let mut stdin = child.stdin.take().ok_or("backend stdin missing")?;
-    writeln!(stdin, "{token}")?;
-    stdin.flush()?;
-
-    let (tx, rx) = mpsc::channel();
-    drain_stdout(child.stdout.take().ok_or("backend stdout missing")?, tx);
-    drain(child.stderr.take().ok_or("backend stderr missing")?);
-    let state = app.state::<SharedBackend>();
-    let mut backend = state.lock().map_err(|_| "backend state poisoned")?;
-    backend.child = Some(child);
-    backend.stdin = Some(stdin);
-    drop(backend);
+    let child = spawn_backend(&resource_dir, data_dir, log_dir)?;
+    let (rx, stderr_buf) = attach_backend(app, child, token)?;
 
     let app = app.clone();
     let port = Arc::clone(port);
     let log_dir = log_dir.to_path_buf();
-    thread::spawn(move || watch(&app, &window, &port, &log_dir, &rx));
+    thread::spawn(move || watch(&app, &window, &port, &log_dir, &rx, &stderr_buf));
     Ok(())
+}
+
+fn attach_backend(
+    app: &AppHandle,
+    mut child: Child,
+    token: &str,
+) -> Result<(Receiver<Startup>, Arc<StderrBuffer>), Box<dyn std::error::Error>> {
+    let prep = (|| -> Result<_, Box<dyn std::error::Error>> {
+        let mut stdin = child.stdin.take().ok_or("backend stdin missing")?;
+        writeln!(stdin, "{token}")?;
+        stdin.flush()?;
+        let stdout = child.stdout.take().ok_or("backend stdout missing")?;
+        let stderr = child.stderr.take().ok_or("backend stderr missing")?;
+        Ok((stdin, stdout, stderr))
+    })();
+    let (stdin, stdout, stderr) = match prep {
+        Ok(pipes) => pipes,
+        Err(error) => {
+            kill_child(&mut child);
+            return Err(error);
+        }
+    };
+    let state = app.state::<SharedBackend>();
+    let Ok(mut backend) = state.lock() else {
+        drop(stdin);
+        kill_child(&mut child);
+        return Err("backend state poisoned".into());
+    };
+    let (tx, rx) = mpsc::channel();
+    let stderr_buf = Arc::new(StderrBuffer::new());
+    drain_stdout(stdout, tx);
+    drain_stderr(stderr, Arc::clone(&stderr_buf));
+    backend.child = Some(child);
+    backend.stdin = Some(stdin);
+    Ok((rx, stderr_buf))
 }
 
 fn watch(
@@ -68,6 +160,7 @@ fn watch(
     port: &Arc<OnceLock<u16>>,
     log_dir: &Path,
     rx: &Receiver<Startup>,
+    stderr_buf: &StderrBuffer,
 ) {
     match rx.recv_timeout(READY_TIMEOUT) {
         Ok(Startup::Ready(p)) => {
@@ -75,16 +168,24 @@ fn watch(
             if let Ok(url) = Url::parse(&format!("http://127.0.0.1:{p}/")) {
                 let _ = window.navigate(url);
             } else {
-                window::fail(app, log_dir, "the backend reported an invalid port");
+                window::fail(app, log_dir, "the backend reported an invalid port", "");
                 return;
             }
         }
         Ok(Startup::Exited) | Err(RecvTimeoutError::Disconnected) => {
-            window::fail(app, log_dir, "the backend stopped during start");
+            let stderr = stderr_buf.snapshot(STDERR_WAIT_TIMEOUT);
+            window::fail(app, log_dir, "the backend stopped during start", &stderr);
             return;
         }
         Err(RecvTimeoutError::Timeout) => {
-            window::fail(app, log_dir, "the backend did not start within 30 seconds");
+            stop(app);
+            let stderr = stderr_buf.snapshot(STDERR_WAIT_TIMEOUT);
+            window::fail(
+                app,
+                log_dir,
+                "the backend did not start within 30 seconds",
+                &stderr,
+            );
             return;
         }
     }
@@ -128,8 +229,10 @@ fn spawn_backend(resource_dir: &Path, data_dir: &Path, log_dir: &Path) -> std::i
             "-XX:ErrorFile={}",
             log_dir.join("hs_err_%p.log").display()
         ))
-        .arg("-Djava.net.useSystemProxies=true")
-        .arg(trust_store_arg());
+        .arg("-Djava.net.useSystemProxies=true");
+    if let Some(arg) = trust_store_arg() {
+        command.arg(arg);
+    }
     if cfg!(target_os = "macos") {
         command.args([
             "-Djna.boot.library.path=natives",
@@ -157,11 +260,13 @@ fn java_path(resource_dir: &Path) -> PathBuf {
     }
 }
 
-fn trust_store_arg() -> &'static str {
+fn trust_store_arg() -> Option<&'static str> {
     if cfg!(windows) {
-        "-Djavax.net.ssl.trustStoreType=Windows-ROOT"
+        Some("-Djavax.net.ssl.trustStoreType=Windows-ROOT")
+    } else if cfg!(target_os = "macos") {
+        Some("-Djavax.net.ssl.trustStoreType=KeychainStore-ROOT")
     } else {
-        "-Djavax.net.ssl.trustStoreType=KeychainStore-ROOT"
+        None
     }
 }
 
@@ -175,23 +280,56 @@ fn hide_console(command: &mut Command) {
 #[cfg(not(windows))]
 fn hide_console(_command: &mut Command) {}
 
+/// Decodes one stdout line lossily so non-UTF-8 bytes never abort draining.
+fn decode_stdout_line(bytes: &[u8]) -> Cow<'_, str> {
+    String::from_utf8_lossy(bytes)
+}
+
+/// Parses a non-zero backend port from a decoded `APP_READY` line.
+fn parse_ready_port(line: &str) -> Option<u16> {
+    line.strip_prefix(READY_PREFIX)?
+        .trim()
+        .parse::<u16>()
+        .ok()
+        .filter(|&port| port > 0)
+}
+
 /// Reads stdout to the end (an undrained pipe blocks the JVM) and reports the ready line.
 fn drain_stdout(stdout: impl Read + Send + 'static, tx: Sender<Startup>) {
     thread::spawn(move || {
-        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-            if let Some(port) = line.strip_prefix(READY_PREFIX) {
-                if let Ok(port) = port.trim().parse() {
-                    let _ = tx.send(Startup::Ready(port));
+        let mut reader = BufReader::new(stdout);
+        let mut buf = Vec::new();
+        loop {
+            buf.clear();
+            match reader.read_until(b'\n', &mut buf) {
+                Ok(0) => break,
+                Ok(_) => {
+                    let line = decode_stdout_line(&buf);
+                    if let Some(port) = parse_ready_port(&line) {
+                        let _ = tx.send(Startup::Ready(port));
+                    }
                 }
+                Err(err) if err.kind() == ErrorKind::Interrupted => {}
+                Err(_) => break,
             }
         }
         let _ = tx.send(Startup::Exited);
     });
 }
 
-fn drain(stream: impl Read + Send + 'static) {
+fn drain_stderr(stderr: impl Read + Send + 'static, buffer: Arc<StderrBuffer>) {
     thread::spawn(move || {
-        let _ = std::io::copy(&mut BufReader::new(stream), &mut std::io::sink());
+        let mut reader = BufReader::new(stderr);
+        let mut chunk = [0u8; 1024];
+        loop {
+            match reader.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(n) => buffer.push(&chunk[..n]),
+                Err(err) if err.kind() == ErrorKind::Interrupted => {}
+                Err(_) => break,
+            }
+        }
+        buffer.finish();
     });
 }
 
@@ -225,5 +363,53 @@ mod tests {
         assert!(is_crash(&Startup::Exited, true));
         assert!(!is_crash(&Startup::Exited, false));
         assert!(!is_crash(&Startup::Ready(1), true));
+    }
+
+    #[test]
+    fn decode_stdout_line_replaces_invalid_utf8() {
+        assert_eq!(decode_stdout_line(b"hello\n"), "hello\n");
+        let decoded = decode_stdout_line(b"bad \xff\xfe bytes\n");
+        assert!(decoded.starts_with("bad "));
+        assert!(decoded.ends_with(" bytes\n"));
+        assert!(decoded.contains('\u{FFFD}'));
+    }
+
+    #[test]
+    fn parse_ready_port_accepts_only_nonzero_ports() {
+        assert_eq!(parse_ready_port("APP_READY port=8080\n"), Some(8080));
+        assert_eq!(parse_ready_port("APP_READY port=1\r\n"), Some(1));
+        assert_eq!(parse_ready_port("APP_READY port=65535"), Some(65535));
+        assert_eq!(parse_ready_port("APP_READY port=0\n"), None);
+        assert_eq!(parse_ready_port("APP_READY port=65536\n"), None);
+        assert_eq!(parse_ready_port("APP_READY port=-1\n"), None);
+        assert_eq!(parse_ready_port("APP_READY port=\n"), None);
+        assert_eq!(parse_ready_port("APP_READY port=abc\n"), None);
+        assert_eq!(parse_ready_port("APP_READY port=80\u{FFFD}0\n"), None);
+        assert_eq!(parse_ready_port("OTHER port=8080\n"), None);
+    }
+
+    #[test]
+    fn drain_stdout_survives_invalid_utf8_before_ready_line() {
+        let (tx, rx) = mpsc::channel();
+        let data = b"noise \xff\xfe line\nAPP_READY port=0\nAPP_READY port=4321\r\n";
+        drain_stdout(std::io::Cursor::new(data.to_vec()), tx);
+        assert!(matches!(
+            rx.recv_timeout(Duration::from_secs(2)),
+            Ok(Startup::Ready(4321))
+        ));
+        assert!(matches!(
+            rx.recv_timeout(Duration::from_secs(2)),
+            Ok(Startup::Exited)
+        ));
+    }
+
+    #[test]
+    fn append_tail_keeps_only_last_limit_bytes() {
+        let mut tail = VecDeque::new();
+        append_tail(&mut tail, b"abcd", 6);
+        append_tail(&mut tail, b"efgh", 6);
+        assert_eq!(tail.iter().copied().collect::<Vec<_>>(), b"cdefgh");
+        append_tail(&mut tail, b"0123456789", 6);
+        assert_eq!(tail.iter().copied().collect::<Vec<_>>(), b"456789");
     }
 }

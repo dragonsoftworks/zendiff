@@ -14,6 +14,10 @@ import com.dragonsoftworks.zendiff.review.ReviewNotFound;
 import com.dragonsoftworks.zendiff.review.ReviewService;
 import com.dragonsoftworks.zendiff.review.ReviewThrottled;
 import com.dragonsoftworks.zendiff.review.ReviewUnavailable;
+import com.dragonsoftworks.zendiff.shared.provider.Identity;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestState;
+import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
+import com.dragonsoftworks.zendiff.shared.provider.Reviewer;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,7 +42,7 @@ class PullRequestWebTest {
     @MockitoBean private ReviewService review;
 
     @Test
-    void returnsOpenPullRequestsWithoutSecretOrAuthorId() {
+    void returnsOpenPullRequestsWithoutSecret() {
         when(review.openPullRequests())
                 .thenReturn(
                         List.of(
@@ -46,11 +50,20 @@ class PullRequestWebTest {
                                         7L,
                                         "Add PR inbox",
                                         true,
+                                        PullRequestState.OPEN,
+                                        "repo-1",
                                         "web",
-                                        "Alex",
+                                        new Identity("u-1", "Alex", false),
+                                        List.of(
+                                                new Reviewer(
+                                                        new Identity("t-1", "Web Team", true),
+                                                        null,
+                                                        ReviewDecision.APPROVE_WITH_SUGGESTIONS)),
                                         "feat/inbox",
                                         "main",
                                         Instant.parse("2026-12-10T09:15:30Z"),
+                                        Instant.parse("2026-12-11T08:00:00Z"),
+                                        4,
                                         true,
                                         "https://dev.azure.com/acme/Web/_git/web/pullrequest/7")));
 
@@ -61,13 +74,20 @@ class PullRequestWebTest {
                 .contains("\"title\":\"Add PR inbox\"")
                 .contains("\"draft\":true")
                 .contains("\"repo\":\"web\"")
-                .contains("\"author\":\"Alex\"")
+                .contains("\"state\":\"OPEN\"")
+                .contains("\"repositoryId\":\"repo-1\"")
+                .contains("\"author\":{\"id\":\"u-1\",\"displayName\":\"Alex\",\"isGroup\":false}")
+                .contains(
+                        "\"reviewers\":[{\"identity\":{\"id\":\"t-1\",\"displayName\":"
+                                + "\"Web Team\",\"isGroup\":true},"
+                                + "\"decision\":\"APPROVE_WITH_SUGGESTIONS\"}]")
+                .contains("\"updatedAt\":\"2026-12-11T08:00:00Z\"")
+                .contains("\"commentCount\":4")
                 .contains("\"source\":\"feat/inbox\"")
                 .contains("\"target\":\"main\"")
                 .contains("\"createdAt\":\"2026-12-10T09:15:30Z\"")
                 .contains("\"mine\":true")
                 .contains("\"url\":\"https://dev.azure.com/acme/Web/_git/web/pullrequest/7\"")
-                .doesNotContain("authorId")
                 .doesNotContain("pat-123");
     }
 
@@ -95,12 +115,19 @@ class PullRequestWebTest {
     @Test
     void forbiddenReturns403ReviewForbidden() {
         when(review.openPullRequests())
-                .thenThrow(new ReviewForbidden("review.forbidden", "The token lacks a scope"));
+                .thenThrow(
+                        new ReviewForbidden(
+                                "review.forbidden",
+                                "The token lacks a scope",
+                                List.of("Code (Read & Write)"),
+                                "https://dev.azure.com/acme/_usersSettings/tokens"));
 
         assertThat(withToken(mvc.get().uri(PATH)))
                 .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyText()
-                .contains("\"code\":\"review.forbidden\"");
+                .contains("\"code\":\"review.forbidden\"")
+                .contains("\"requiredScopes\":[\"Code (Read & Write)\"]")
+                .contains("\"tokenPageUrl\":\"https://dev.azure.com/acme/_usersSettings/tokens\"");
     }
 
     @Test

@@ -1,7 +1,9 @@
+import { formatNumber } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  LOCALE_ID,
   inject,
   computed,
 } from "@angular/core";
@@ -24,6 +26,15 @@ import { ConnectionsFacade } from "../data/connections.facade";
       @if (listError(); as error) {
         <div class="error">
           <app-error-message [error]="error" />
+          <button
+            mat-stroked-button
+            type="button"
+            class="retry"
+            (click)="retry()"
+            i18n="@@connections.list.retry"
+          >
+            Retry
+          </button>
         </div>
       } @else if (loading() && rows().length === 0) {
         <div class="rows skeleton" aria-busy="true">
@@ -89,6 +100,10 @@ import { ConnectionsFacade } from "../data/connections.facade";
       border-radius: 2px;
     }
     .error {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       margin-bottom: 16px;
       padding: 8px 12px;
       border: 1px solid var(--app-danger);
@@ -152,6 +167,7 @@ import { ConnectionsFacade } from "../data/connections.facade";
 export class ConnectionsPage {
   private readonly router = inject(Router);
   private readonly facade = inject(ConnectionsFacade);
+  private readonly locale = inject(LOCALE_ID);
   protected readonly rows = this.facade.rows;
   protected readonly loading = this.facade.loading;
   protected readonly listError = this.facade.listError;
@@ -166,13 +182,17 @@ export class ConnectionsPage {
         const count = this.rows().length;
         return count === 1
           ? $localize`:@@connections.list.count.one:1 connection`
-          : $localize`:@@connections.list.count:${count}:count: connections`;
+          : $localize`:@@connections.list.count:${formatNumber(count, this.locale)}:count: connections`;
       }),
     );
     inject(DestroyRef).onDestroy(() => {
       hints.setHints(undefined);
       footer.setSource(undefined);
     });
+  }
+
+  protected retry(): void {
+    this.facade.reload();
   }
 
   protected editLabel(name: string): string {

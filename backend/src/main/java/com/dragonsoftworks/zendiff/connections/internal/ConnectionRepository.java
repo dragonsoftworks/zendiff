@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ConnectionRepository extends JpaRepository<SavedConnection, UUID> {
+interface ConnectionRepository extends JpaRepository<SavedConnection, UUID> {
 
     List<SavedConnection> findAllByOrderByCreatedAtAscIdAsc();
 

@@ -3,6 +3,10 @@
   <h1 i18n="@@connections.form.title.edit">Edit connection</h1>
   } @else {
   <h1 i18n="@@connections.form.title.add">Add connection</h1>
+  } @if (providersError(); as error) {
+  <div class="banner providers-error">
+    <app-error-message [error]="error" />
+  </div>
   }
 
   <div class="field">

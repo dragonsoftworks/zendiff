@@ -18,7 +18,9 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.DefaultUriBuilderFactory;
 import org.springframework.web.util.UriBuilderFactory;
 
+import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -61,6 +63,9 @@ class AzureDevOpsHttp {
         }
         if (target.project() == null || target.project().isBlank()) {
             return ValidationResult.fail(Outcome.PROJECT_NOT_FOUND, "missing project");
+        }
+        if (!isSafeSegment(target.project())) {
+            return ValidationResult.fail(Outcome.PROJECT_NOT_FOUND, "invalid project name");
         }
         if (secret == null || secret.isBlank()) {
             return ValidationResult.fail(Outcome.UNAUTHORIZED, "missing token");
@@ -209,17 +214,58 @@ class AzureDevOpsHttp {
         return lower.startsWith("<!doctype html") || lower.startsWith("<html");
     }
 
+    /** A project name is one path segment: no {@code .}, {@code ..} or separators. */
+    private static boolean isSafeSegment(String project) {
+        return !".".equals(project)
+                && !"..".equals(project)
+                && project.indexOf('/') < 0
+                && project.indexOf('\\') < 0;
+    }
+
+    /**
+     * An https URL with a host and nothing that would leak or corrupt paths (user info, query,
+     * fragment), and not a loopback, unspecified or link-local (cloud metadata) address.
+     */
     private static Optional<URI> parseBaseUri(String base) {
         try {
             URI uri = URI.create(base);
-            String scheme = uri.getScheme();
             String host = uri.getHost();
-            boolean validScheme = "https".equalsIgnoreCase(scheme);
-            return validScheme && host != null && !host.isBlank()
-                    ? Optional.of(uri)
-                    : Optional.empty();
+            boolean valid =
+                    "https".equalsIgnoreCase(uri.getScheme())
+                            && host != null
+                            && !host.isBlank()
+                            && uri.getRawUserInfo() == null
+                            && uri.getRawQuery() == null
+                            && uri.getRawFragment() == null
+                            && !isLocalHost(host);
+            return valid ? Optional.of(uri) : Optional.empty();
         } catch (IllegalArgumentException e) {
             return Optional.empty();
+        }
+    }
+
+    /**
+     * Literal addresses and {@code localhost} names only: resolving names here would not stop DNS
+     * rebinding and would put a lookup in every validation.
+     */
+    private static boolean isLocalHost(String host) {
+        String lower = host.toLowerCase(Locale.ROOT);
+        if ("localhost".equals(lower) || lower.endsWith(".localhost")) {
+            return true;
+        }
+        boolean literal =
+                lower.startsWith("[")
+                        || lower.chars().allMatch(c -> c == '.' || Character.isDigit(c));
+        if (!literal) {
+            return false;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(lower);
+            return address.isLoopbackAddress()
+                    || address.isAnyLocalAddress()
+                    || address.isLinkLocalAddress();
+        } catch (UnknownHostException e) {
+            return true;
         }
     }
 
@@ -230,6 +276,13 @@ class AzureDevOpsHttp {
     }
 
     record ValidatedTarget(String base, String project, String host, String authHeader) {
+
+        /** Never prints the Basic credentials. */
+        @Override
+        public String toString() {
+            return "ValidatedTarget[base=" + base + ", project=" + project + ", authHeader=***]";
+        }
+
         /** Base URL for the declarative client; path templates are appended and encoded. */
         UriBuilderFactory uriFactory() {
             DefaultUriBuilderFactory factory = new DefaultUriBuilderFactory(base);

@@ -12,6 +12,8 @@ export interface SyncSource {
   loadedAt: Signal<number | undefined>;
   /** True while the last load failed and the page shows the rows of an earlier one. */
   stale?: Signal<boolean>;
+  /** True while a background refresh is in flight over already-loaded rows. */
+  refreshing?: Signal<boolean>;
   refresh: () => void;
 }
 
@@ -22,6 +24,9 @@ export class SyncStatus {
 
   readonly loadedAt = computed(() => this.sourceState()?.loadedAt());
   readonly stale = computed(() => this.sourceState()?.stale?.() ?? false);
+  readonly refreshing = computed(
+    () => this.sourceState()?.refreshing?.() ?? false,
+  );
   readonly available = computed(() => this.sourceState() !== undefined);
 
   setSource(source: SyncSource | undefined): void {

@@ -52,7 +52,7 @@
 
   <div class="list-header">
     <h1 class="caption" i18n="@@review.list.title">
-      Open pull requests ({{ rows().length }})
+      Open pull requests ({{ rows().length | number }})
     </h1>
     <mat-button-toggle-group
       hideSingleSelectionIndicator
@@ -63,7 +63,7 @@
     >
       @for (qf of quickFilters(); track qf.id) {
       <mat-button-toggle [value]="qf.id"
-        >{{ qf.label }} ({{ qf.count }})</mat-button-toggle
+        >{{ qf.label }} ({{ qf.count | number }})</mat-button-toggle
       >
       }
     </mat-button-toggle-group>
@@ -134,8 +134,8 @@
           @if (pr.comments > 0) {
           <span class="sep" aria-hidden="true">·</span>
           <span i18n="@@review.comments"
-            >{pr.comments, plural, =1 {1 comment} other {{{ pr.comments }}
-            comments}}</span
+            >{pr.comments, plural, =1 {1 comment} other {{{ pr.comments | number
+            }} comments}}</span
           >
           }
         </div>

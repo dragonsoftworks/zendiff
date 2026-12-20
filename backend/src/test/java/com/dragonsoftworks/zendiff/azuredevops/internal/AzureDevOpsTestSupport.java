@@ -26,6 +26,26 @@ final class AzureDevOpsTestSupport {
 
     private AzureDevOpsTestSupport() {}
 
+    static String pullRequestsUrl(int top, int skip) {
+        return CLOUD_URL
+                + "/Sample%20Project/_apis/git/pullrequests?searchCriteria.status=active&$top="
+                + top
+                + "&$skip="
+                + skip
+                + "&api-version="
+                + AzureDevOpsClient.API_VERSION;
+    }
+
+    static String threadsUrl(String repositoryId, long pullRequestId) {
+        return CLOUD_URL
+                + "/Sample%20Project/_apis/git/repositories/"
+                + repositoryId
+                + "/pullRequests/"
+                + pullRequestId
+                + "/threads?api-version="
+                + AzureDevOpsClient.API_VERSION;
+    }
+
     static AzureDevOpsApi api(RestClient.Builder builder) {
         return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(builder.build()))
                 .build()

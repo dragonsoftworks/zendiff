@@ -10,13 +10,16 @@ export PATH := $(CURDIR)/frontend/node_modules/.bin:$(PATH)
 JVM_FLAGS := -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms128m -Xmx1g -XX:+ExitOnOutOfMemoryError \
 	-XX:-UsePerfData -Djava.net.useSystemProxies=true
 ifeq ($(UNAME),Darwin)
-JVM_FLAGS += -Djna.boot.library.path=natives -Dorg.sqlite.lib.path=natives
+JVM_FLAGS += -Djavax.net.ssl.trustStoreType=KeychainStore-ROOT \
+	-Djna.boot.library.path=natives -Dorg.sqlite.lib.path=natives
+else ifneq (,$(filter MINGW% MSYS% CYGWIN%,$(UNAME)))
+JVM_FLAGS += -Djavax.net.ssl.trustStoreType=Windows-ROOT
 endif
 # jdk.crypto.mscapi (Windows-ROOT) exists only in Windows JDKs: add it when the build JDK has it.
 comma := ,
 JLINK_EXTRA := $(if $(shell java --list-modules 2>/dev/null | grep '^jdk.crypto.mscapi@'),$(comma)jdk.crypto.mscapi)
 
-.PHONY: check hooks frontend backend dsw coverage desktop-resources desktop-jre desktop-aot
+.PHONY: check hooks frontend backend dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot
 
 check: hooks frontend backend dsw
 
@@ -49,15 +52,44 @@ coverage:
 	@echo "frontend coverage: frontend/coverage/zendiff/index.html"
 
 # Tauri bundle resources (desktop.md section 1): backend/target/{jre,app,app.aot} and, on macOS, natives.
-desktop-resources: desktop-jre desktop-aot
+desktop-resources: desktop-frontend desktop-jre desktop-aot
+
+# Frontend build used by desktop-resources (CI runs it once in its own step before desktop-jre).
+desktop-frontend:
+	cd frontend && npm ci && npm run build
 
 # Jar, extract, jlink, natives. CI signs between this and desktop-aot (a changed jar drops the cache).
+# Strip module-info.class into a temp copy so jdeps scans all app/lib jars (including ServiceLoader ones)
+# without aborting on optional requires (e.g. jakarta.transaction -> jakarta.cdi).
 desktop-jre:
-	cd frontend && npm ci && npm run build
 	cd backend && ./mvnw -B -ntp package -DskipTests
-	cd backend/target && rm -rf app jre natives app.aot && java -Djarmode=tools -jar app.jar extract --destination app
-	cd backend/target && jlink --strip-debug --no-man-pages --no-header-files --output jre --add-modules \
-		"$$(jdeps --ignore-missing-deps --print-module-deps --multi-release 25 --class-path 'app/lib/*' app/app.jar),jdk.localedata,jdk.charsets$(JLINK_EXTRA)"
+	cd backend/target && rm -rf app jre natives app.aot .jdeps-tmp && java -Djarmode=tools -jar app.jar extract --destination app
+	cd backend/target && ( \
+		trap 'rm -rf .jdeps-tmp' EXIT; mkdir -p .jdeps-tmp/lib; \
+		printf '%s\n' \
+			'import java.nio.file.*; import java.util.zip.*;' \
+			'void main(String[] a) throws Exception {' \
+			'  try (var s = Files.list(Path.of(a[0]))) {' \
+			'    for (Path p : s.filter(x -> x.toString().endsWith(".jar")).toList()) {' \
+			'      Path d = Path.of(a[1]).resolve(p.getFileName());' \
+			'      try (var z = new ZipFile(p.toFile())) {' \
+			'        if (z.stream().noneMatch(e -> e.getName().endsWith("module-info.class"))) { Files.copy(p, d); continue; }' \
+			'        try (var o = new ZipOutputStream(Files.newOutputStream(d))) {' \
+			'          o.setLevel(Deflater.NO_COMPRESSION);' \
+			'          for (var it = z.entries().asIterator(); it.hasNext(); ) {' \
+			'            var e = it.next(); if (e.getName().endsWith("module-info.class")) continue;' \
+			'            var ne = new ZipEntry(e.getName()); if (e.getTime() >= 0) ne.setTime(e.getTime());' \
+			'            o.putNextEntry(ne); try (var in = z.getInputStream(e)) { in.transferTo(o); } o.closeEntry();' \
+			'          }' \
+			'        }' \
+			'      }' \
+			'    }' \
+			'  }' \
+			'}' > .jdeps-tmp/Strip.java && \
+		java .jdeps-tmp/Strip.java app/lib .jdeps-tmp/lib && \
+		mods="$$(jdeps --ignore-missing-deps --print-module-deps --multi-release 25 --recursive --class-path '.jdeps-tmp/lib/*' app/app.jar .jdeps-tmp/lib/*.jar)" && \
+		jlink --strip-debug --no-man-pages --no-header-files --output jre --add-modules "$$mods,jdk.localedata,jdk.charsets$(JLINK_EXTRA)" \
+	)
 	chmod -R u+w backend/target/jre  # jlink writes read-only files; tauri copies them on every build
 ifeq ($(UNAME),Darwin)
 	cd backend/target && mkdir -p natives && arch="$$(uname -m)" && \
@@ -72,6 +104,8 @@ endif
 # AOT training run (desktop.md section 2 step 10): the jlinked JRE, the launch classpath, a throwaway data dir.
 desktop-aot:
 	cd backend/target && tmp="$$(mktemp -d)" && \
-		APP_LAUNCH_TOKEN=train APP_DATA_DIR="$$tmp" APP_LOG_DIR="$$tmp" \
-		jre/bin/java -XX:AOTCacheOutput=app.aot $(JVM_FLAGS) -Dspring.context.exit=onRefresh \
-		-cp app/app.jar $(MAIN) --server.port=0; rc=$$?; rm -rf "$$tmp"; exit $$rc
+		ptmp="$$tmp" && \
+		if command -v cygpath >/dev/null 2>&1; then ptmp="$$(cygpath -m "$$tmp")"; fi && \
+		APP_LAUNCH_TOKEN=train APP_DATA_DIR="$$ptmp" APP_LOG_DIR="$$ptmp" \
+		jre/bin/java -XX:AOTCacheOutput=app.aot $(JVM_FLAGS) -XX:ErrorFile="$$ptmp/hs_err_%p.log" \
+		-Dspring.context.exit=onRefresh -cp app/app.jar $(MAIN) --server.port=0; rc=$$?; rm -rf "$$tmp"; exit $$rc

@@ -19,9 +19,12 @@ class SecretStoreRoundTripIT {
     @Test
     void roundTrip() {
         String key = "round-trip-" + UUID.randomUUID();
-        secrets.put(key, "value-1");
-        assertThat(secrets.get(key)).hasValue("value-1");
-        secrets.delete(key);
+        try {
+            secrets.put(key, "value-1");
+            assertThat(secrets.get(key)).hasValue("value-1");
+        } finally {
+            secrets.delete(key);
+        }
         assertThat(secrets.isSet(key)).isFalse();
     }
 }

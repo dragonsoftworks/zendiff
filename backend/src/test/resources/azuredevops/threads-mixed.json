@@ -1,0 +1,126 @@
+{
+  "value": [
+    {
+      "pullRequestThreadContext": null,
+      "id": 101,
+      "publishedDate": "2026-12-10T10:00:00.123Z",
+      "lastUpdatedDate": "2026-12-11T16:45:10.5Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test"
+          },
+          "content": "Should this debounce the filter?",
+          "publishedDate": "2026-12-10T10:00:00.123Z",
+          "lastUpdatedDate": "2026-12-10T10:00:00.123Z",
+          "lastContentUpdatedDate": "2026-12-10T10:00:00.123Z",
+          "commentType": "text",
+          "usersLiked": []
+        },
+        {
+          "id": 2,
+          "parentCommentId": 1,
+          "author": {
+            "displayName": "Alex Reviewer",
+            "id": "11111111-2222-3333-4444-555555555555",
+            "uniqueName": "reviewer@example.test"
+          },
+          "content": "Not needed below 1,000 rows.",
+          "publishedDate": "2026-12-11T16:45:10.5Z",
+          "lastUpdatedDate": "2026-12-11T16:45:10.5Z",
+          "lastContentUpdatedDate": "2026-12-11T16:45:10.5Z",
+          "commentType": "text",
+          "usersLiked": []
+        },
+        {
+          "id": 3,
+          "parentCommentId": 1,
+          "author": {
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test"
+          },
+          "content": "",
+          "publishedDate": "2026-12-11T09:00:00Z",
+          "lastUpdatedDate": "2026-12-11T09:05:00Z",
+          "lastContentUpdatedDate": "2026-12-11T09:00:00Z",
+          "isDeleted": true,
+          "commentType": "text",
+          "usersLiked": []
+        }
+      ],
+      "status": "active",
+      "threadContext": {
+        "filePath": "/src/app/inbox/filter.ts",
+        "rightFileStart": { "line": 12, "offset": 1 },
+        "rightFileEnd": { "line": 12, "offset": 40 }
+      },
+      "properties": {},
+      "identities": null,
+      "isDeleted": false,
+      "_links": {}
+    },
+    {
+      "pullRequestThreadContext": null,
+      "id": 102,
+      "publishedDate": "2026-12-12T08:00:00Z",
+      "lastUpdatedDate": "2026-12-12T08:00:00Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Alex Reviewer",
+            "id": "11111111-2222-3333-4444-555555555555",
+            "uniqueName": "reviewer@example.test"
+          },
+          "content": "Alex Reviewer updated the pull request status to Active",
+          "publishedDate": "2026-12-12T08:00:00Z",
+          "lastUpdatedDate": "2026-12-12T08:00:00Z",
+          "lastContentUpdatedDate": "2026-12-12T08:00:00Z",
+          "commentType": "system",
+          "usersLiked": []
+        }
+      ],
+      "properties": {
+        "CodeReviewThreadType": { "$type": "System.String", "$value": "StatusUpdate" }
+      },
+      "identities": null,
+      "isDeleted": false,
+      "_links": {}
+    },
+    {
+      "pullRequestThreadContext": null,
+      "id": 103,
+      "publishedDate": "2026-12-10T11:00:00Z",
+      "lastUpdatedDate": "2026-12-10T11:30:00Z",
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test"
+          },
+          "content": "Removed thread",
+          "publishedDate": "2026-12-10T11:00:00Z",
+          "lastUpdatedDate": "2026-12-10T11:00:00Z",
+          "lastContentUpdatedDate": "2026-12-10T11:00:00Z",
+          "commentType": "text",
+          "usersLiked": []
+        }
+      ],
+      "status": "closed",
+      "properties": {},
+      "identities": null,
+      "isDeleted": true,
+      "_links": {}
+    }
+  ],
+  "count": 3
+}

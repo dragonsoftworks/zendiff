@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import type { Route } from "@angular/router";
-import { Router } from "@angular/router";
+import { Router, UrlSegment } from "@angular/router";
 import { of, throwError } from "rxjs";
 import { ConnectionsService } from "../../api";
 import {
@@ -20,9 +20,9 @@ function setup(list: () => unknown) {
     ],
   });
 }
-const home = () =>
+const home = (segments: UrlSegment[] = []) =>
   TestBed.runInInjectionContext(() =>
-    firstRunConnectionGuard({} as Route, [], undefined as never),
+    firstRunConnectionGuard({} as Route, segments, undefined as never),
   );
 const welcome = () =>
   TestBed.runInInjectionContext(() =>
@@ -33,6 +33,24 @@ describe("connections guards", () => {
   it("home opens welcome when there is no connection", async () => {
     setup(() => of([]));
     expect(await home()).toBe("/welcome");
+  });
+
+  it("home allows connections/new when there is no connection", async () => {
+    const list = vi.fn(() => of([]));
+    setup(list);
+    expect(
+      await home([
+        new UrlSegment("connections", {}),
+        new UrlSegment("new", {}),
+      ]),
+    ).toBe(true);
+    expect(
+      await home([
+        new UrlSegment("connections", {}),
+        new UrlSegment("new", {}),
+        new UrlSegment("extra", {}),
+      ]),
+    ).toBe("/welcome");
   });
 
   it("home stays when a connection exists", async () => {

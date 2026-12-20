@@ -36,7 +36,9 @@ public class ConnectionService {
 
     public List<ProviderResponse> providers() {
         return providers.stream()
-                .map(p -> new ProviderResponse(p.kind(), p.displayName(), p.credentialKinds()))
+                .map(p ->
+                        new ProviderResponse(
+                                p.kind(), p.displayName(), p.capabilities(), p.guide()))
                 .toList();
     }
 
@@ -71,7 +73,7 @@ public class ConnectionService {
             compensate(connection.id(), e);
             throw e;
         }
-        return toResponse(connection);
+        return mapper.toResponse(connection, true);
     }
 
     /**
@@ -89,12 +91,13 @@ public class ConnectionService {
         String token = keepsToken ? storedTokenFor(current, request, target) : request.token();
         verify(request.providerKind(), target, token);
         if (keepsToken) {
-            return toResponse(store.update(id, request));
+            // storedTokenFor just read the secret, so it is set
+            return mapper.toResponse(store.update(id, request), true);
         }
         String previous = readSecret(id).orElse(null);
         storeSecret(id, token);
         try {
-            return toResponse(store.update(id, request));
+            return mapper.toResponse(store.update(id, request), true);
         } catch (ConnectionConflict | ConnectionNotFound | DataAccessException e) {
             restoreSecret(id, previous, e);
             throw e;
@@ -105,10 +108,11 @@ public class ConnectionService {
         return toResponse(store.setActive(id));
     }
 
-    /** Removes the row, then its secret. */
+    /** Removes the secret, then the row: a keychain failure leaves the row, never an orphan PAT. */
     public void delete(UUID id) {
-        store.delete(id);
+        store.get(id);
         keychainRun(() -> secrets.delete(secretKey(id)));
+        store.delete(id);
     }
 
     private String storedTokenFor(
@@ -134,13 +138,14 @@ public class ConnectionService {
                                         "connections.unknown-provider",
                                         "Unknown provider " + kind.id(),
                                         "providerKind"));
-        rejection(provider.check(target, token))
+        rejection(provider.check(target, token), provider, target)
                 .ifPresent(e -> {
                     throw e;
                 });
     }
 
-    private static Optional<AppException> rejection(ConnectionCheck check) {
+    private static Optional<AppException> rejection(
+            ConnectionCheck check, PullRequestProvider provider, ConnectionTarget target) {
         return switch (check.outcome()) {
             case OK -> Optional.empty();
             case UNAUTHORIZED ->
@@ -150,7 +155,10 @@ public class ConnectionService {
             case MISSING_SCOPE ->
                     Optional.of(
                             new ConnectionForbidden(
-                                    "connections.forbidden", "The token lacks a scope"));
+                                    "connections.forbidden",
+                                    "The token lacks a scope",
+                                    provider.guide().requiredScopes(),
+                                    provider.guide().tokenPageUrl(target)));
             case PROJECT_NOT_FOUND -> Optional.of(new ConnectionNotFound("Project not found"));
             case THROTTLED ->
                     Optional.of(

@@ -17,9 +17,14 @@ public record ConnectionTarget(@Nullable String serverUrl, @Nullable String proj
         project = Optional.ofNullable(project).map(String::trim).orElse(null);
     }
 
-    /** {@code {org} / {project}}: the org is the last path segment of the URL, else its host. */
+    /**
+     * {@code {org} / {project}}, or only {@code {org}} without a project: the org is the last path
+     * segment of the URL, else its host.
+     */
     public String defaultName() {
-        return organization() + " / " + project;
+        return project == null || project.isEmpty()
+                ? organization()
+                : organization() + " / " + project;
     }
 
     private String organization() {

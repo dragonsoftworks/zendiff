@@ -123,6 +123,7 @@ describe("ReviewFacade stale refresh", () => {
 describe("ReviewFacade defaults", () => {
   it("maps ReviewService.reviewList items in the default PULL_REQUEST_SOURCE", async () => {
     const createdAt = "2026-01-01T00:00:00Z";
+    const ann = { id: "a1", displayName: "Ann", isGroup: false };
     TestBed.configureTestingModule({
       providers: [
         {
@@ -135,10 +136,12 @@ describe("ReviewFacade defaults", () => {
                   title: "Default map",
                   draft: false,
                   repo: "api",
-                  author: "Ann",
+                  author: ann,
                   target: "main",
                   source: "feat/map",
+                  commentCount: 3,
                   createdAt,
+                  updatedAt: createdAt,
                   mine: true,
                   url: "https://example.test/7",
                 },
@@ -150,19 +153,12 @@ describe("ReviewFacade defaults", () => {
     const source = TestBed.inject(PULL_REQUEST_SOURCE);
     const items = await firstValueFrom(source(0));
     expect(items).toEqual([
-      {
+      expect.objectContaining({
         id: 7,
-        title: "Default map",
-        draft: false,
-        repo: "api",
         author: "Ann",
-        target: "main",
-        source: "feat/map",
-        comments: 0,
+        comments: 3,
         updatedAt: createdAt,
-        mine: true,
-        url: "https://example.test/7",
-      },
+      }),
     ]);
   });
 

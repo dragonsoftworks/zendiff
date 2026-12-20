@@ -11,6 +11,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -22,6 +23,8 @@ import java.sql.SQLException;
 @Slf4j
 @Component
 class BackupBeforeMigrate implements FlywayMigrationStrategy {
+
+    private static final String JDBC_PREFIX = "jdbc:sqlite:";
 
     @Override
     public void migrate(Flyway flyway) {
@@ -41,6 +44,7 @@ class BackupBeforeMigrate implements FlywayMigrationStrategy {
             Files.deleteIfExists(temp);
             s.setString(1, temp.toString());
             s.execute();
+            ownerOnly(temp);
             Files.move(
                     temp,
                     target,
@@ -53,6 +57,13 @@ class BackupBeforeMigrate implements FlywayMigrationStrategy {
             throw new UncheckedIOException("Cannot replace the old backup", e);
         } finally {
             deleteQuietly(temp);
+        }
+    }
+
+    /** The backup holds every saved connection: owner read/write only where POSIX modes exist. */
+    static void ownerOnly(Path file) throws IOException {
+        if (file.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
         }
     }
 
@@ -69,7 +80,10 @@ class BackupBeforeMigrate implements FlywayMigrationStrategy {
 
     /** {@code jdbc:sqlite:<file>?<params>} gives {@code <file>.bak}. */
     static Path backupPath(String url) {
-        String file = url.substring("jdbc:sqlite:".length());
+        if (!url.startsWith(JDBC_PREFIX)) {
+            throw new IllegalArgumentException("Not a SQLite JDBC url: " + url);
+        }
+        String file = url.substring(JDBC_PREFIX.length());
         int query = file.indexOf('?');
         return Path.of((query < 0 ? file : file.substring(0, query)) + ".bak");
     }

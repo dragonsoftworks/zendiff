@@ -15,8 +15,8 @@ class AzureDevOpsModuleTest {
     @Autowired private PullRequestProvider provider;
 
     @Test
-    void registersAzureDevOpsProvider() {
-        assertThat(provider).isInstanceOf(AzureDevOpsProvider.class);
+    void registersAzureDevOpsService() {
+        assertThat(provider).isInstanceOf(AzureDevOpsService.class);
         assertThat(provider.kind()).isEqualTo(ProviderKind.AZURE_DEVOPS);
         assertThat(provider.displayName()).isEqualTo("Azure DevOps");
     }

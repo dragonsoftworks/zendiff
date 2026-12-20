@@ -7,6 +7,7 @@ import { ShortcutSheetDialogComponent } from "./shortcut-sheet-dialog.component"
 const OVERLAY_SEL = "[role='menu'], [role='dialog'], .cdk-overlay-pane";
 const NAV_IGNORE_SEL =
   "mat-button-toggle-group, [role='radiogroup'], [role='tablist']";
+const ENTER_IGNORE_SEL = `button, a, [role='button'], ${NAV_IGNORE_SEL}`;
 
 /** Document-level keyboard shortcuts and list navigation for the review inbox. */
 @Directive({
@@ -31,7 +32,10 @@ export class InboxShortcutsDirective {
       target instanceof Element && target.closest(OVERLAY_SEL) !== null;
     const typing = target === input || isEditable(target);
     if (event.key === "Escape") {
-      if (!inOverlay && (typing || this.facade.text().trim() !== "")) {
+      if (
+        !inOverlay &&
+        (target === input || (!typing && this.facade.text().trim() !== ""))
+      ) {
         this.facade.setText("");
         if (target === input) input?.blur();
       }
@@ -41,7 +45,10 @@ export class InboxShortcutsDirective {
       return;
     }
     if (
-      event.key === "/" ||
+      (event.key === "/" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey) ||
       (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey))
     ) {
       event.preventDefault();
@@ -51,31 +58,49 @@ export class InboxShortcutsDirective {
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return;
     }
-    if (this.handleActionKey(event) || this.handleNavKey(event, target)) {
+    if (
+      this.handleActionKey(event, target) ||
+      this.handleNavKey(event, target)
+    ) {
       event.preventDefault();
     }
   }
 
-  private handleActionKey(event: KeyboardEvent): boolean {
+  private handleActionKey(
+    event: KeyboardEvent,
+    target: EventTarget | null,
+  ): boolean {
     if (event.key === "r") {
       this.facade.refresh();
       return true;
     }
     if (event.key === "o") {
-      const url = this.facade.selected()?.url;
-      if (url !== undefined) {
-        // A plain anchor: the Tauri navigation handler sends it to the system browser.
-        const link = document.createElement("a");
-        link.href = url;
-        link.click();
-      }
+      this.openSelected();
       return true;
+    }
+    if (
+      event.key === "Enter" &&
+      !(target instanceof Element && target.closest(ENTER_IGNORE_SEL) !== null)
+    ) {
+      return this.openSelected();
     }
     if (event.key === "?" && this.dialog.openDialogs.length === 0) {
       this.dialog.open(ShortcutSheetDialogComponent);
       return true;
     }
     return false;
+  }
+
+  private openSelected(): boolean {
+    const url = this.facade.selected()?.url;
+    if (url === undefined) {
+      return false;
+    }
+    // A plain anchor: the Tauri navigation handler sends it to the system browser.
+    const link = document.createElement("a");
+    link.href = url;
+    link.click();
+    return true;
   }
 
   private handleNavKey(

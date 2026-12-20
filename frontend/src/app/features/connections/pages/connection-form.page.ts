@@ -35,7 +35,6 @@ import {
   FormField,
   defaultName,
   fieldMessage,
-  parseServerUrl,
   patchFromConnection,
   placeFailure,
   setServerErrors,
@@ -44,11 +43,7 @@ import {
   tokenPageUrl,
 } from "../data/connection-form.model";
 import type { ConnectionResponse } from "../data/connections.facade";
-import {
-  ConnectionsFacade,
-  CredentialKind,
-  ProviderKind,
-} from "../data/connections.facade";
+import { ConnectionsFacade, CredentialKind } from "../data/connections.facade";
 import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
 
 /** Add (`connections/new`) or edit (`connections/:id`) a connection; Test and save checks the credential before saving. */
@@ -85,6 +80,7 @@ export class ConnectionFormPage {
 
   protected readonly Field = FormField;
   protected readonly providers = this.facade.providers;
+  protected readonly providersError = this.facade.providersError;
   protected readonly isEdit = computed(() => this.id() !== undefined);
   protected readonly testing = signal(false);
   protected readonly showToken = signal(false);
@@ -103,8 +99,9 @@ export class ConnectionFormPage {
     return (
       this.providers()
         .find((p) => p.kind === kind)
-        ?.credentialKinds.includes(CredentialKind.PERSONAL_ACCESS_TOKEN) ??
-      false
+        ?.capabilities.credentialKinds.includes(
+          CredentialKind.PERSONAL_ACCESS_TOKEN,
+        ) ?? false
     );
   });
   protected readonly tokenUrl = computed(() =>
@@ -250,6 +247,7 @@ export class ConnectionFormPage {
     this.saved.set(undefined);
     this.form.reset({ providerKind: this.form.controls.providerKind.value });
     // Add: no switcher until the list says there are connections (no flash on first launch).
+    const previousBare = this.topBar.bare();
     if (id === undefined) this.topBar.setBare(true);
     try {
       const connections = await this.facade.list();
@@ -257,7 +255,9 @@ export class ConnectionFormPage {
       this.topBar.setBare(connections.length === 0);
       this.topBar.setConnection(connections.find((c) => c.active)?.name);
     } catch {
-      // The top bar keeps its state: a failed list does not mean zero connections.
+      if (request === this.loadRequest) {
+        this.topBar.setBare(previousBare);
+      }
     }
     if (id === undefined) return;
     try {

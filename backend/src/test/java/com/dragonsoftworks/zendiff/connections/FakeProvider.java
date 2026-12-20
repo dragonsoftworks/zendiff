@@ -1,13 +1,19 @@
 package com.dragonsoftworks.zendiff.connections;
 
+import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
+import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
+import com.dragonsoftworks.zendiff.shared.provider.Identity;
+import com.dragonsoftworks.zendiff.shared.provider.MarkdownFlavor;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderGuide;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
+import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
 
 import java.time.Duration;
 import java.util.List;
@@ -29,9 +35,32 @@ class FakeProvider implements PullRequestProvider {
         return ProviderKind.AZURE_DEVOPS;
     }
 
+    static final Capabilities CAPABILITIES =
+            new Capabilities(
+                    true,
+                    false,
+                    false,
+                    true,
+                    List.of(ReviewDecision.APPROVE),
+                    false,
+                    false,
+                    MarkdownFlavor.COMMONMARK,
+                    List.of(CredentialKind.PERSONAL_ACCESS_TOKEN));
+
+    static final ProviderGuide GUIDE =
+            new ProviderGuide(
+                    List.of("https://fake.example/org"),
+                    ProviderGuide.SERVER_URL + "/tokens",
+                    List.of("Code (Read)"));
+
     @Override
-    public List<CredentialKind> credentialKinds() {
-        return List.of(CredentialKind.PERSONAL_ACCESS_TOKEN);
+    public Capabilities capabilities() {
+        return CAPABILITIES;
+    }
+
+    @Override
+    public ProviderGuide guide() {
+        return GUIDE;
     }
 
     @Override
@@ -58,13 +87,13 @@ class FakeProvider implements PullRequestProvider {
     }
 
     @Override
-    public String currentUserId(ConnectionTarget target, String secret) {
+    public CurrentUser currentUser(ConnectionTarget target, String secret) {
         calls.incrementAndGet();
         lastSecret.set(secret);
         Outcome current = outcome.get();
         if (current != Outcome.OK) {
             throw new ProviderFailure(current, "fake", retryAfter.get());
         }
-        return currentUserId.get();
+        return new CurrentUser(new Identity(currentUserId.get(), "Fake User", false), List.of());
     }
 }

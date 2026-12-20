@@ -15,8 +15,10 @@ export interface ApiProblem {
     detail?: string;
     errors: Array<ApiProblemErrorsInner>;
     instance?: string;
+    requiredScopes?: Array<string>;
     status: number;
     title: string;
+    tokenPageUrl?: string;
     type: string;
 }
 

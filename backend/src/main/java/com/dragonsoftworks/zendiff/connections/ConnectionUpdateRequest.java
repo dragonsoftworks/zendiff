@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /** Test and save changes; an empty token keeps the stored one. */
 public record ConnectionUpdateRequest(
         @NotNull ProviderKind providerKind,
-        @NotBlank @Size(max = 2048) @Pattern(regexp = "(?i)https?://\\S+") String serverUrl,
+        @NotBlank @Size(max = 2048) @Pattern(regexp = "(?i)https://\\S+") String serverUrl,
         @NotBlank @Size(max = 256) String project,
         @Nullable @Size(max = 1024) String token,
         @Nullable @Size(max = 100) String name,

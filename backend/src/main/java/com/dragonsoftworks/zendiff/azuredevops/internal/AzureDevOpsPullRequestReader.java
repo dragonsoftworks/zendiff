@@ -2,60 +2,105 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ProbeResult;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ValidatedTarget;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapping.AdoPullRequest;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapping.AdoRepository;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsPullRequestMapping.PullRequestList;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsThreadReader.Activity;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderFanOut;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import org.springframework.web.util.UriComponentsBuilder;
-
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-import java.time.Instant;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Future;
+import java.util.stream.IntStream;
 
-/** Pages and maps active Azure DevOps pull requests into {@link PullRequestSummary} records. */
+/**
+ * Pages active Azure DevOps pull requests, then reads each one's threads in parallel (bounded) for
+ * the comment count and last activity, and maps them into {@link PullRequestSummary} records.
+ */
 @Slf4j
 @RequiredArgsConstructor
 class AzureDevOpsPullRequestReader {
 
-    static final int PAGE_SIZE = 100;
-    static final int MAX_PAGES = 100;
-
-    private static final String HEADS_PREFIX = "refs/heads/";
+    static final Limits LIMITS = new Limits(100, 100, 32L * 1024 * 1024, 8);
 
     private final AzureDevOpsHttp http;
     private final JsonMapper json;
+    private final AzureDevOpsThreadReader threads;
+
+    /**
+     * Paging and fan-out bounds: page size, page count, total characters across all pages, and
+     * thread calls in flight at once.
+     */
+    record Limits(int pageSize, int maxPages, long maxTotalChars, int parallelism) {}
 
     List<PullRequestSummary> openPullRequests(ConnectionTarget target, String secret) {
-        return openPullRequests(target, secret, PAGE_SIZE, MAX_PAGES);
+        return openPullRequests(target, secret, LIMITS);
     }
 
     List<PullRequestSummary> openPullRequests(
-            ConnectionTarget target, String secret, int pageSize, int maxPages) {
+            ConnectionTarget target, String secret, Limits limits) {
         ValidatedTarget valid = AzureDevOpsHttp.requireValid(target, secret);
-        List<PullRequestSummary> all = new ArrayList<>();
+        List<AdoPullRequest> prs = activePullRequests(valid, limits);
+        ProviderFanOut fanOut = new ProviderFanOut(limits.parallelism());
+        List<Future<Activity>> activity =
+                prs.stream().map(pr -> fanOut.fork(() -> activityOf(valid, pr))).toList();
+        fanOut.join();
+        return IntStream.range(0, prs.size())
+                .mapToObj(i ->
+                        AzureDevOpsPullRequestMapping.toSummary(
+                                prs.get(i),
+                                activity.get(i).resultNow(),
+                                valid.base(),
+                                valid.project()))
+                .toList();
+    }
+
+    private Activity activityOf(ValidatedTarget target, AdoPullRequest pr) {
+        return Optional.ofNullable(pr.repository())
+                .map(AdoRepository::id)
+                .filter(id -> !id.isBlank())
+                .map(id -> threads.activity(target, id, pr.pullRequestId()))
+                .orElse(Activity.NONE);
+    }
+
+    /** All pages, deduplicated by id (a page shifts when a pull request opens meanwhile). */
+    private List<AdoPullRequest> activePullRequests(ValidatedTarget target, Limits limits) {
+        Map<Long, AdoPullRequest> all = new LinkedHashMap<>();
+        long chars = 0;
         int skip = 0;
-        for (int page = 0; page < maxPages; page++) {
-            List<PullRequestSummary> items = fetchPullRequestPage(valid, pageSize, skip);
-            all.addAll(items);
-            if (items.size() < pageSize) {
-                return List.copyOf(all);
+        for (int page = 0; page < limits.maxPages(); page++) {
+            String body = fetchPage(target, limits.pageSize(), skip);
+            chars += body.length();
+            if (chars > limits.maxTotalChars()) {
+                throw new ProviderFailure(Outcome.UNREACHABLE, "pull request list too large");
+            }
+            List<AdoPullRequest> items = parse(body, target.host());
+            int before = all.size();
+            items.forEach(pr -> all.putIfAbsent(pr.pullRequestId(), pr));
+            if (items.size() < limits.pageSize()) {
+                return List.copyOf(all.values());
+            }
+            if (all.size() == before) {
+                throw new ProviderFailure(Outcome.UNREACHABLE, "pull request page repeated");
             }
             skip += items.size();
         }
         throw new ProviderFailure(Outcome.UNREACHABLE, "too many pull request pages");
     }
 
-    private List<PullRequestSummary> fetchPullRequestPage(
-            ValidatedTarget target, int pageSize, int skip) {
+    private String fetchPage(ValidatedTarget target, int pageSize, int skip) {
         ProbeResult result =
                 http.execute(
                         target,
@@ -73,11 +118,10 @@ class AzureDevOpsPullRequestReader {
         if (result.rejection() != null) {
             throw AzureDevOpsHttp.toFailure(result.rejection());
         }
-        return parsePullRequests(result.body(), target.base(), target.project(), target.host());
+        return result.body();
     }
 
-    private List<PullRequestSummary> parsePullRequests(
-            String body, String base, String project, String host) {
+    private List<AdoPullRequest> parse(String body, String host) {
         PullRequestList list;
         try {
             list = json.readValue(body, PullRequestList.class);
@@ -88,63 +132,14 @@ class AzureDevOpsPullRequestReader {
         if (list == null || list.value() == null) {
             throw new ProviderFailure(Outcome.UNREACHABLE, "invalid pull requests JSON");
         }
-        return list.value().stream().map(pr -> toSummary(pr, base, project)).toList();
+        list.value()
+                .forEach(pr -> {
+                    if (pr == null || pr.creationDate() == null || pr.pullRequestId() == null) {
+                        throw new ProviderFailure(
+                                Outcome.UNREACHABLE,
+                                "missing id or creationDate in pull request response");
+                    }
+                });
+        return list.value();
     }
-
-    private static PullRequestSummary toSummary(AdoPullRequest pr, String base, String project) {
-        if (pr.creationDate() == null || pr.pullRequestId() == null) {
-            throw new ProviderFailure(
-                    Outcome.UNREACHABLE, "missing id or creationDate in pull request response");
-        }
-        String repo = Optional.ofNullable(pr.repository()).map(AdoRepository::name).orElse("");
-        String author =
-                Optional.ofNullable(pr.createdBy()).map(AdoIdentity::displayName).orElse("");
-        String authorId = Optional.ofNullable(pr.createdBy()).map(AdoIdentity::id).orElse("");
-        return new PullRequestSummary(
-                pr.pullRequestId(),
-                Optional.ofNullable(pr.title()).orElse(""),
-                Boolean.TRUE.equals(pr.isDraft()),
-                repo,
-                author,
-                authorId,
-                stripBranchPrefix(pr.sourceRefName()),
-                stripBranchPrefix(pr.targetRefName()),
-                pr.creationDate(),
-                webUrl(base, project, repo, pr.pullRequestId()));
-    }
-
-    private static String stripBranchPrefix(String ref) {
-        if (ref == null) {
-            return "";
-        }
-        return ref.startsWith(HEADS_PREFIX) ? ref.substring(HEADS_PREFIX.length()) : ref;
-    }
-
-    private static String webUrl(String base, String project, String repo, long id) {
-        UriComponentsBuilder url = UriComponentsBuilder.fromUriString(base).pathSegment(project);
-        if (!repo.isBlank()) {
-            url.pathSegment("_git", repo);
-        }
-        return url.pathSegment("pullrequest", String.valueOf(id)).build().encode().toUriString();
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record PullRequestList(List<AdoPullRequest> value) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoPullRequest(
-            Long pullRequestId,
-            String title,
-            Boolean isDraft,
-            AdoRepository repository,
-            AdoIdentity createdBy,
-            String sourceRefName,
-            String targetRefName,
-            Instant creationDate) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoRepository(String name) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    private record AdoIdentity(String id, String displayName) {}
 }

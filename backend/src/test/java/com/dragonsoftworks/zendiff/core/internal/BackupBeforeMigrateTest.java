@@ -10,6 +10,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
 
 class BackupBeforeMigrateTest {
 
@@ -119,5 +120,28 @@ class BackupBeforeMigrateTest {
         assertThat(bak).isNotEmptyFile();
         assertThat(Files.readAllBytes(bak)).isNotEqualTo("old backup".getBytes());
         assertThat(tmp.resolve("swap.db.bak.tmp")).doesNotExist();
+    }
+
+    @Test
+    void backupPathRejectsANonSqliteUrl() {
+        assertThatThrownBy(() -> BackupBeforeMigrate.backupPath("jdbc:h2:mem:x"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void backupIsOwnerReadWriteOnly() throws Exception {
+        Path db = tmp.resolve("perm.db");
+        Flyway flyway =
+                Flyway.configure()
+                        .dataSource("jdbc:sqlite:" + db, null, null)
+                        .locations("classpath:db/migration")
+                        .load();
+        flyway.migrate();
+
+        BackupBeforeMigrate.backup(flyway);
+
+        assertThat(Files.getPosixFilePermissions(tmp.resolve("perm.db.bak")))
+                .containsExactlyInAnyOrder(
+                        PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
     }
 }

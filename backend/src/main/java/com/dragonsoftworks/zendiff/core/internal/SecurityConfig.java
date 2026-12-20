@@ -15,7 +15,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration
 class SecurityConfig {
 
-    private static final String CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'";
+    static final String CSP =
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; "
+                    + "form-action 'self'; frame-ancestors 'none'";
 
     @Bean
     SecurityFilterChain securityFilterChain(

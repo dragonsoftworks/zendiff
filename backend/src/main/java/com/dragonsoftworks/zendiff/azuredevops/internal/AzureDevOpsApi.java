@@ -58,4 +58,16 @@ interface AzureDevOpsApi {
             @PathVariable String apiVersion,
             @RequestHeader("Authorization") String authorization,
             @RequestAttribute(MAX_BODY_BYTES) int maxBodyBytes);
+
+    @GetExchange(
+            "/{project}/_apis/git/repositories/{repositoryId}/pullRequests/{pullRequestId}/threads"
+                    + "?api-version={apiVersion}")
+    ResponseEntity<byte[]> threads(
+            UriBuilderFactory base,
+            @PathVariable String project,
+            @PathVariable String repositoryId,
+            @PathVariable long pullRequestId,
+            @PathVariable String apiVersion,
+            @RequestHeader("Authorization") String authorization,
+            @RequestAttribute(MAX_BODY_BYTES) int maxBodyBytes);
 }

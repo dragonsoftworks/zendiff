@@ -5,6 +5,8 @@ import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.withT
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -12,6 +14,7 @@ import static org.mockito.Mockito.when;
 import com.dragonsoftworks.zendiff.connections.ConnectionConflict;
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
 import com.dragonsoftworks.zendiff.connections.ConnectionForbidden;
+import com.dragonsoftworks.zendiff.connections.ConnectionInvalid;
 import com.dragonsoftworks.zendiff.connections.ConnectionNotFound;
 import com.dragonsoftworks.zendiff.connections.ConnectionResponse;
 import com.dragonsoftworks.zendiff.connections.ConnectionService;
@@ -20,10 +23,16 @@ import com.dragonsoftworks.zendiff.connections.ConnectionUnavailable;
 import com.dragonsoftworks.zendiff.connections.ConnectionUpdateRequest;
 import com.dragonsoftworks.zendiff.connections.ProviderResponse;
 import com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig;
+import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
 import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
+import com.dragonsoftworks.zendiff.shared.provider.MarkdownFlavor;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderGuide;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
+import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -71,13 +80,29 @@ class ConnectionWebTest {
                                 new ProviderResponse(
                                         ProviderKind.AZURE_DEVOPS,
                                         "Fake",
-                                        List.of(CredentialKind.PERSONAL_ACCESS_TOKEN))));
+                                        new Capabilities(
+                                                true,
+                                                false,
+                                                false,
+                                                true,
+                                                List.of(ReviewDecision.APPROVE),
+                                                false,
+                                                false,
+                                                MarkdownFlavor.COMMONMARK,
+                                                List.of(CredentialKind.PERSONAL_ACCESS_TOKEN)),
+                                        new ProviderGuide(
+                                                List.of("https://fake.example/org"),
+                                                "{serverUrl}/tokens",
+                                                List.of("Code (Read)")))));
 
         assertThat(withToken(mvc.get().uri("/api/connections/providers")))
                 .hasStatusOk()
                 .bodyText()
                 .contains("\"kind\":\"azure-devops\"")
-                .contains("\"displayName\":\"Fake\"");
+                .contains("\"displayName\":\"Fake\"")
+                .contains("\"credentialKinds\":[\"PERSONAL_ACCESS_TOKEN\"]")
+                .contains("\"tokenPageUrlTemplate\":\"{serverUrl}/tokens\"")
+                .contains("\"requiredScopes\":[\"Code (Read)\"]");
     }
 
     @Test
@@ -123,7 +148,10 @@ class ConnectionWebTest {
         when(connections.create(any(ConnectionCreateRequest.class)))
                 .thenThrow(
                         new ConnectionForbidden(
-                                "connections.forbidden", "The token lacks a scope"));
+                                "connections.forbidden",
+                                "The token lacks a scope",
+                                List.of("Code (Read & Write)"),
+                                "https://dev.azure.com/acme/_usersSettings/tokens"));
 
         assertThat(
                         withToken(mvc.post().uri("/api/connections"))
@@ -131,7 +159,9 @@ class ConnectionWebTest {
                                 .content(createBody("Web")))
                 .hasStatus(HttpStatus.FORBIDDEN)
                 .bodyText()
-                .contains("\"code\":\"connections.forbidden\"");
+                .contains("\"code\":\"connections.forbidden\"")
+                .contains("\"requiredScopes\":[\"Code (Read & Write)\"]")
+                .contains("\"tokenPageUrl\":\"https://dev.azure.com/acme/_usersSettings/tokens\"");
     }
 
     @Test
@@ -224,8 +254,7 @@ class ConnectionWebTest {
     @Test
     void updateReturns200() {
         UUID id = UUID.randomUUID();
-        when(connections.update(
-                        org.mockito.ArgumentMatchers.eq(id), any(ConnectionUpdateRequest.class)))
+        when(connections.update(eq(id), any(ConnectionUpdateRequest.class)))
                 .thenReturn(response(id, "acme / Web", true));
 
         assertThat(
@@ -263,8 +292,7 @@ class ConnectionWebTest {
     @Test
     void updateStaleVersionIs409() {
         UUID id = UUID.randomUUID();
-        when(connections.update(
-                        org.mockito.ArgumentMatchers.eq(id), any(ConnectionUpdateRequest.class)))
+        when(connections.update(eq(id), any(ConnectionUpdateRequest.class)))
                 .thenThrow(new ConnectionConflict());
 
         assertThat(
@@ -277,8 +305,7 @@ class ConnectionWebTest {
     @Test
     void updateUnknownIdIs404() {
         UUID id = UUID.randomUUID();
-        when(connections.update(
-                        org.mockito.ArgumentMatchers.eq(id), any(ConnectionUpdateRequest.class)))
+        when(connections.update(eq(id), any(ConnectionUpdateRequest.class)))
                 .thenThrow(new ConnectionNotFound());
 
         assertThat(
@@ -315,5 +342,60 @@ class ConnectionWebTest {
                 .bodyText()
                 .contains("\"code\":\"auth.unauthenticated\"");
         verifyNoInteractions(connections);
+    }
+
+    @Test
+    void getReturns200WithTheConnection() {
+        UUID id = UUID.randomUUID();
+        when(connections.get(id)).thenReturn(response(id, "acme / Web", true));
+
+        assertThat(withToken(mvc.get().uri("/api/connections/{id}", id)))
+                .hasStatusOk()
+                .bodyText()
+                .contains("\"name\":\"acme / Web\"");
+    }
+
+    @Test
+    void deleteUnknownIdIs404() {
+        UUID id = UUID.randomUUID();
+        doThrow(new ConnectionNotFound()).when(connections).delete(id);
+
+        assertThat(withToken(mvc.delete().uri("/api/connections/{id}", id)))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyText()
+                .contains("\"code\":\"connections.not-found\"");
+    }
+
+    @Test
+    void plainHttpServerUrlIs400WithFieldError() {
+        assertThat(
+                        withToken(mvc.post().uri("/api/connections"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"providerKind\":\"azure-devops\",\"serverUrl\":\"http://dev.azure.com/acme\",\"project\":\"P\",\"token\":\"t\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyText()
+                .contains("\"field\":\"serverUrl\"");
+        verifyNoInteractions(connections);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "connections.token-required,Enter the token",
+        "connections.token-changed,Enter the token again",
+        "connections.unknown-provider,Unknown provider"
+    })
+    void updateRejectionsAre422WithTheirCode(String code, String message) {
+        UUID id = UUID.randomUUID();
+        when(connections.update(eq(id), any(ConnectionUpdateRequest.class)))
+                .thenThrow(new ConnectionInvalid(code, message, "token"));
+
+        assertThat(
+                        withToken(mvc.put().uri("/api/connections/{id}", id))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(UPDATE_BODY))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .bodyText()
+                .contains("\"code\":\"" + code + "\"");
     }
 }

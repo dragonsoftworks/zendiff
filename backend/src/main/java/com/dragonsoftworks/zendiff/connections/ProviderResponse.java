@@ -1,10 +1,12 @@
 package com.dragonsoftworks.zendiff.connections;
 
-import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
+import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderGuide;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 
-import java.util.List;
-
-/** A provider the app ships and the credentials it accepts. */
+/**
+ * A provider the app ships: what it supports (including its credential kinds) and the help the
+ * connection form shows in place of provider terms.
+ */
 public record ProviderResponse(
-        ProviderKind kind, String displayName, List<CredentialKind> credentialKinds) {}
+        ProviderKind kind, String displayName, Capabilities capabilities, ProviderGuide guide) {}

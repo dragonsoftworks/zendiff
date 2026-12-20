@@ -143,6 +143,72 @@ describe("InboxPage", () => {
   });
 });
 
+function withStubbedScrollTo(run: () => Promise<void>): Promise<void> {
+  const original = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "scrollTo",
+  );
+  Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  return run().finally(() => {
+    if (original) {
+      Object.defineProperty(HTMLElement.prototype, "scrollTo", original);
+    } else {
+      delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+    }
+  });
+}
+
+describe("InboxPage formatting", () => {
+  it("formats counts with DecimalPipe in the inbox header and comment count", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PULL_REQUEST_SOURCE,
+          useValue: (now: number) =>
+            of(
+              Array.from({ length: 1000 }, (_, i) => ({
+                ...pr(i + 1, true, now),
+                comments: i === 0 ? 1234 : 0,
+              })),
+            ),
+        },
+        {
+          provide: ConnectionSwitcher,
+          useValue: {
+            activeId: signal("c1"),
+            activeName: signal("Acme"),
+            activeConnection: signal(undefined),
+            revision: signal(0),
+          },
+        },
+      ],
+    });
+    await withStubbedScrollTo(async () => {
+      const fixture = TestBed.createComponent(InboxPage);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const viewport = fixture.debugElement.query(
+        By.directive(CdkVirtualScrollViewport),
+      ).componentInstance as CdkVirtualScrollViewport;
+      viewport.checkViewportSize();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector("h1")?.textContent).toContain(
+        "Open pull requests (1,000)",
+      );
+      expect(
+        fixture.nativeElement.querySelector("mat-button-toggle")?.textContent,
+      ).toContain("(1,000)");
+      expect(fixture.nativeElement.textContent).toContain("1,234 comments");
+    });
+  });
+});
+
 describe("InboxPage keys", () => {
   it("moves selection from document keys even when viewport is unfocused", async () => {
     const { fixture, facade } = await setup();
@@ -176,7 +242,9 @@ describe("InboxPage keys", () => {
     key(document.body, { key: "PageUp" });
     expect(facade.selectedId()).toBe(1);
   });
+});
 
+describe("InboxPage filter keys", () => {
   it("clears a non-empty filter on Escape even when input is unfocused", async () => {
     const { fixture, facade } = await setup();
     const input = fixture.nativeElement.querySelector(
@@ -189,7 +257,18 @@ describe("InboxPage keys", () => {
     key(document.body, { key: "k", ctrlKey: true });
     expect(document.activeElement).toBe(input);
     input.blur();
+    key(document.body, { key: "/", ctrlKey: true });
+    key(document.body, { key: "/", metaKey: true });
+    key(document.body, { key: "/", altKey: true });
+    expect(document.activeElement).not.toBe(input);
+
+    const otherInput = document.createElement("input");
+    document.body.appendChild(otherInput);
     facade.setText("login");
+    key(otherInput, { key: "Escape" });
+    expect(facade.text()).toBe("login");
+    otherInput.remove();
+
     key(document.body, { key: "Escape" });
     expect(facade.text()).toBe("");
     facade.setText("login");
@@ -209,7 +288,7 @@ describe("InboxPage shortcuts and footer", () => {
     key(document.body, { key: "ArrowDown" });
     expect(footer.text()).toBe("https://example.test/2");
     expect(hints.hints()).toBe(
-      "↑/↓ Navigate · / Filter · o Open in browser · r Refresh",
+      "↑/↓ Navigate · Enter/o Open in browser · / Filter · r Refresh",
     );
     expect(sync.available()).toBe(true);
     const reload = vi.spyOn(facade, "refresh");
@@ -220,8 +299,10 @@ describe("InboxPage shortcuts and footer", () => {
     expect(hints.hints()).toBe("");
     expect(sync.available()).toBe(false);
   });
+});
 
-  it("opens the selected PR URL on o and ignores shortcuts in overlays or other inputs", async () => {
+describe("InboxPage open and ignore shortcuts", () => {
+  it("opens the selected PR URL on o and Enter and ignores shortcuts in overlays or other inputs", async () => {
     const { fixture, facade } = await setup();
     const refreshSpy = vi.spyOn(facade, "refresh");
     const clicks: string[] = [];
@@ -248,7 +329,15 @@ describe("InboxPage shortcuts and footer", () => {
 
       key(document.body, { key: "ArrowDown" });
       key(document.body, { key: "o" });
-      expect(clicks).toEqual(["https://example.test/2"]);
+      key(document.body, { key: "Enter" });
+      const toggle = fixture.nativeElement.querySelector(
+        "mat-button-toggle button",
+      ) as HTMLButtonElement;
+      key(toggle, { key: "Enter" });
+      expect(clicks).toEqual([
+        "https://example.test/2",
+        "https://example.test/2",
+      ]);
     } finally {
       menu.remove();
       otherInput.remove();
@@ -270,6 +359,7 @@ describe("InboxPage shortcut sheet", () => {
     key(document.body, { key: "?" });
     fixture.detectChanges();
     expect(dialog.openDialogs).toHaveLength(1);
+    expect(document.body.textContent).toContain("Enter / o");
     dialog.closeAll();
   });
 });

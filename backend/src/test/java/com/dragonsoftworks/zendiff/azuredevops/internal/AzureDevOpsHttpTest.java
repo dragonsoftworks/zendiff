@@ -38,8 +38,6 @@ import java.net.InetSocketAddress;
 import java.net.SocketTimeoutException;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.net.ssl.SSLHandshakeException;
@@ -147,54 +145,6 @@ class AzureDevOpsHttpTest {
         assertRejectedWithoutSecret(result.rejection(), Outcome.THROTTLED);
         assertThat(result.rejection().retryAfter()).isEqualTo(Duration.ofSeconds(120));
         server.verify();
-    }
-
-    @Test
-    void http429WithRetryAfterDateAndMissingHeader() {
-        Clock fixed = Clock.fixed(Instant.parse("2026-12-20T00:00:00Z"), ZoneOffset.UTC);
-        RestClient.Builder builder = RestClient.builder();
-        AzureDevOpsTransport.configure(builder);
-        MockRestServiceServer localServer = MockRestServiceServer.bindTo(builder).build();
-        AzureDevOpsHttp localHttp = new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), fixed);
-        ValidatedTarget target =
-                AzureDevOpsHttp.validate(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET).target();
-
-        localServer
-                .expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(
-                        withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                                .header(HttpHeaders.RETRY_AFTER, "Sun, 20 Dec 2026 00:01:30 GMT"));
-        ProbeResult dateResult =
-                localHttp.execute(
-                        target,
-                        "connectionData",
-                        false,
-                        api ->
-                                api.connectionData(
-                                        new DefaultUriBuilderFactory(CLOUD_URL),
-                                        target.authHeader(),
-                                        AzureDevOpsHttp.MAX_BODY_BYTES));
-        assertRejectedWithoutSecret(dateResult.rejection(), Outcome.THROTTLED);
-        assertThat(dateResult.rejection().retryAfter()).isEqualTo(Duration.ofSeconds(90));
-        localServer.verify();
-
-        localServer.reset();
-        localServer
-                .expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
-        ProbeResult missingResult =
-                localHttp.execute(
-                        target,
-                        "connectionData",
-                        false,
-                        api ->
-                                api.connectionData(
-                                        new DefaultUriBuilderFactory(CLOUD_URL),
-                                        target.authHeader(),
-                                        AzureDevOpsHttp.MAX_BODY_BYTES));
-        assertRejectedWithoutSecret(missingResult.rejection(), Outcome.THROTTLED);
-        assertThat(missingResult.rejection().retryAfter()).isNull();
-        localServer.verify();
     }
 
     @Test

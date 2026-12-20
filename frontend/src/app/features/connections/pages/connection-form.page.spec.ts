@@ -40,14 +40,20 @@ const problem = (code: string, field?: string, status = 422, retry?: number) =>
 interface Setup {
   fixture: ComponentFixture<ConnectionFormPage>;
   el: HTMLElement;
-  facade: { providers: unknown; list: Mock; get: Mock; create: Mock };
+  facade: {
+    providers: unknown;
+    providersError: ReturnType<typeof signal<AppError | undefined>>;
+    list: Mock;
+    get: Mock;
+    create: Mock;
+  };
   switcher: { reload: Mock };
   router: { navigate: ReturnType<typeof vi.fn> };
 }
 
 async function settle(s: Setup): Promise<void> {
+  TestBed.tick();
   await s.fixture.whenStable();
-  for (let i = 0; i < 10; i += 1) await Promise.resolve();
   s.fixture.detectChanges();
   await s.fixture.whenStable();
 }
@@ -58,6 +64,8 @@ async function setup(
     focus?: string;
     others?: ConnectionResponse[];
     list?: () => Promise<ConnectionResponse[]>;
+    providersError?: AppError | undefined;
+    initialBare?: boolean;
   } = {},
 ): Promise<Setup> {
   const facade = {
@@ -65,9 +73,12 @@ async function setup(
       {
         kind: ProviderKind.azure_devops,
         displayName: "Azure DevOps",
-        credentialKinds: [CredentialKind.PERSONAL_ACCESS_TOKEN],
+        capabilities: {
+          credentialKinds: [CredentialKind.PERSONAL_ACCESS_TOKEN],
+        },
       },
     ]),
+    providersError: signal<AppError | undefined>(opts.providersError),
     list: vi.fn(opts.list ?? (() => Promise.resolve(opts.others ?? [saved]))),
     get: vi.fn(() => Promise.resolve(saved)),
     create: vi.fn(() => Promise.resolve(saved)),
@@ -89,6 +100,9 @@ async function setup(
       },
     ],
   });
+  if (opts.initialBare !== undefined) {
+    TestBed.inject(TopBar).setBare(opts.initialBare);
+  }
   const fixture = TestBed.createComponent(ConnectionFormPage);
   if (opts.id) fixture.componentRef.setInput("id", opts.id);
   if (opts.focus) fixture.componentRef.setInput("focus", opts.focus);
@@ -116,7 +130,12 @@ const fill = (el: HTMLElement) => {
   typeIn(el, "#cf-token", "secret");
 };
 const submit = async (s: Setup) => {
+  const before = s.facade.create.mock.results.length;
   (s.el.querySelector("button.save") as HTMLButtonElement).click();
+  const created = s.facade.create.mock.results[before]?.value as
+    | Promise<unknown>
+    | undefined;
+  await created?.catch(() => undefined);
   await settle(s);
 };
 const errorOf = (el: HTMLElement, id: string) =>
@@ -142,6 +161,17 @@ describe("ConnectionFormPage", () => {
     expect(s.el.querySelector("#cf-provider")?.textContent).toContain(
       "Azure DevOps",
     );
+  });
+
+  it("shows providersError through app-error-message", async () => {
+    const s = await setup({
+      providersError: new AppError(500, "network.unreachable", "down"),
+    });
+    expect(
+      s.el
+        .querySelector(".providers-error app-error-message")
+        ?.textContent?.trim(),
+    ).toBe("The local backend is not reachable.");
   });
 
   it("asks for the server URL, and rejects a malformed one, without calling the server", async () => {
@@ -215,8 +245,17 @@ describe("ConnectionFormPage validation and top bar", () => {
     const bar = TestBed.inject(TopBar);
     expect(bar.bare()).toBe(true);
     answer([saved]);
+    await pending;
     await settle(s);
     expect(bar.bare()).toBe(false);
+  });
+
+  it("restores the top bar bare state when list fails on Add", async () => {
+    const failed = Promise.reject(new Error("x"));
+    await setup({ list: () => failed, initialBare: false });
+    await failed.catch(() => undefined);
+    TestBed.tick();
+    expect(TestBed.inject(TopBar).bare()).toBe(false);
   });
 
   it("keeps the top bar when the list fails", async () => {

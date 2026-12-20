@@ -1,16 +1,29 @@
 package com.dragonsoftworks.zendiff.review;
 
-import java.time.Instant;
+import com.dragonsoftworks.zendiff.shared.provider.Identity;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestState;
+import com.dragonsoftworks.zendiff.shared.provider.Reviewer;
 
-/** One open pull request shown in the inbox. */
+import java.time.Instant;
+import java.util.List;
+
+/**
+ * One pull request shown in the inbox; {@code updatedAt} is its last activity and {@code mine}
+ * whether the current user created it.
+ */
 public record PullRequestResponse(
         long id,
         String title,
         boolean draft,
+        PullRequestState state,
+        String repositoryId,
         String repo,
-        String author,
+        Identity author,
+        List<Reviewer> reviewers,
         String source,
         String target,
         Instant createdAt,
+        Instant updatedAt,
+        int commentCount,
         boolean mine,
         String url) {}

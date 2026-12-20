@@ -186,7 +186,7 @@ describe("InboxPage failures and refresh", () => {
   it("refreshes on r and reports it in the footer", () => {
     const { fixture, facade } = setup([of([pr(1)]), of([pr(1), pr(2)])]);
     const footer = TestBed.inject(FooterStatus);
-    expect(facade.statusMessage()).toBe("Loaded · 1 PRs");
+    expect(facade.statusMessage()).toBe("Loaded · 1 PR");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "r" }));
     fixture.detectChanges();
     expect(facade.rows()).toHaveLength(2);

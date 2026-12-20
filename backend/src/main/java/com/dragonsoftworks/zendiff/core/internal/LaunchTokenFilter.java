@@ -38,6 +38,7 @@ class LaunchTokenFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/");
+        // the filter only reads a header, so run it for every request; authorization decides
+        return false;
     }
 }

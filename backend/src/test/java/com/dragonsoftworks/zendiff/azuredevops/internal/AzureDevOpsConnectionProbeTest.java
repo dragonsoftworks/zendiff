@@ -8,7 +8,6 @@ import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSu
 import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSupport.fixture;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -18,10 +17,11 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
-import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -205,29 +205,37 @@ class AzureDevOpsConnectionProbeTest {
         server.verify();
     }
 
-    @Test
-    void currentUserIdReturnsAuthenticatedUserId() {
+    @ParameterizedTest
+    @CsvSource({"403, MISSING_SCOPE", "500, UNREACHABLE", "401, UNAUTHORIZED"})
+    void projectErrorsOtherThan404MapByStatus(int status, Outcome expected) {
         expectConnectionDataOk(CLOUD_URL);
+        server.expect(
+                        requestTo(
+                                CLOUD_URL
+                                        + "/_apis/projects/Sample%20Project?api-version="
+                                        + AzureDevOpsClient.API_VERSION))
+                .andRespond(withStatus(HttpStatus.valueOf(status)));
 
-        String id = probe.currentUserId(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET);
+        ConnectionCheck result = probe.check(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET);
 
-        assertThat(id).isEqualTo("11111111-2222-3333-4444-555555555555");
+        assertRejectedWithoutSecret(result, expected);
         server.verify();
     }
 
     @Test
-    void currentUserIdRejectsAnonymousAndUnauthorized() {
-        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
-                .andRespond(
-                        withSuccess(
-                                fixture("connection-data-anonymous.json"),
-                                MediaType.APPLICATION_JSON));
+    void http404OnCodeProbeIsProjectNotFound() {
+        expectConnectionDataOk(CLOUD_URL);
+        expectProjectOk(CLOUD_URL, "Sample%20Project");
+        server.expect(
+                        requestTo(
+                                CLOUD_URL
+                                        + "/Sample%20Project/_apis/git/repositories?$top=1&api-version="
+                                        + AzureDevOpsClient.API_VERSION))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
-        assertThatThrownBy(
-                        () -> probe.currentUserId(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET))
-                .isInstanceOfSatisfying(
-                        ProviderFailure.class,
-                        e -> assertThat(e.getOutcome()).isEqualTo(Outcome.UNAUTHORIZED));
+        ConnectionCheck result = probe.check(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET);
+
+        assertRejectedWithoutSecret(result, Outcome.PROJECT_NOT_FOUND);
         server.verify();
     }
 

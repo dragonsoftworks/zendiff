@@ -59,11 +59,24 @@ fn navigation_guard(app: AppHandle, port: Arc<OnceLock<u16>>) -> impl Fn(&Url) -
     }
 }
 
-/// Shows a fatal startup error dialog and exits the application.
-pub(crate) fn fail(app: &AppHandle, log_dir: &Path, reason: &str) {
+/// Formats the fatal startup dialog body, including a stderr tail when available.
+fn failure_message(reason: &str, log_dir: &Path, stderr_tail: &str) -> String {
     let log = log_dir.join("app.log");
+    let trimmed = reason.trim_end_matches('.');
+    if stderr_tail.is_empty() {
+        format!("{trimmed}.\n\nDetails are in {}", log.display())
+    } else {
+        format!(
+            "{trimmed}.\n\nBackend stderr:\n{stderr_tail}\n\nDetails are in {}",
+            log.display()
+        )
+    }
+}
+
+/// Shows a fatal startup error dialog and exits the application.
+pub(crate) fn fail(app: &AppHandle, log_dir: &Path, reason: &str, stderr_tail: &str) {
     app.dialog()
-        .message(format!("{reason}.\n\nDetails are in {}", log.display()))
+        .message(failure_message(reason, log_dir, stderr_tail))
         .title("The app could not start")
         .kind(MessageDialogKind::Error)
         .blocking_show();
@@ -116,5 +129,19 @@ mod tests {
             let url = Url::parse(blocked).expect("valid URL");
             assert!(!opens_in_browser(&url), "expected {blocked} to be blocked");
         }
+    }
+
+    #[test]
+    fn failure_message_includes_stderr_only_when_non_empty() {
+        let log_dir = Path::new("/tmp/logs");
+        let without = failure_message("backend stopped", log_dir, "");
+        assert!(!without.contains("Backend stderr:"));
+        assert!(without.contains("backend stopped."));
+        assert!(without.contains("/tmp/logs/app.log"));
+
+        let with = failure_message("backend stopped.", log_dir, "boom");
+        assert!(with.contains("backend stopped."));
+        assert!(with.contains("Backend stderr:\nboom"));
+        assert!(with.contains("/tmp/logs/app.log"));
     }
 }

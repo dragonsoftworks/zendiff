@@ -39,8 +39,8 @@ interface EditSetup {
 }
 
 async function settle(s: EditSetup): Promise<void> {
+  TestBed.tick();
   await s.fixture.whenStable();
-  for (let i = 0; i < 10; i += 1) await Promise.resolve();
   s.fixture.detectChanges();
   await s.fixture.whenStable();
 }
@@ -58,9 +58,12 @@ async function setup(
       {
         kind: ProviderKind.azure_devops,
         displayName: "Azure DevOps",
-        credentialKinds: [CredentialKind.PERSONAL_ACCESS_TOKEN],
+        capabilities: {
+          credentialKinds: [CredentialKind.PERSONAL_ACCESS_TOKEN],
+        },
       },
     ]),
+    providersError: signal<AppError | undefined>(undefined),
     list: vi.fn(() => Promise.resolve(opts.others ?? [saved])),
     get: vi.fn(() => Promise.resolve(saved)),
     update: vi.fn(() => Promise.resolve(saved)),
@@ -107,7 +110,28 @@ const typeIn = (el: HTMLElement, sel: string, val: string) => {
   input.dispatchEvent(new Event("input"));
 };
 const submit = async (s: EditSetup) => {
+  const before = s.facade.update.mock.results.length;
   (s.el.querySelector("button.save") as HTMLButtonElement).click();
+  const updated = s.facade.update.mock.results[before]?.value as
+    | Promise<unknown>
+    | undefined;
+  await updated?.catch(() => undefined);
+  await settle(s);
+};
+
+const clickDelete = async (s: EditSetup) => {
+  const beforeRemove = s.facade.remove.mock.results.length;
+  const beforeList = s.facade.list.mock.results.length;
+  (s.el.querySelector("button.delete") as HTMLButtonElement).click();
+  const removed = s.facade.remove.mock.results[beforeRemove]?.value as
+    | Promise<unknown>
+    | undefined;
+  await removed?.catch(() => undefined);
+  await settle(s);
+  const listed = s.facade.list.mock.results[beforeList]?.value as
+    | Promise<unknown>
+    | undefined;
+  await listed?.catch(() => undefined);
   await settle(s);
 };
 
@@ -154,8 +178,7 @@ describe("ConnectionFormPage edit", () => {
 describe("ConnectionFormPage delete", () => {
   it("keeps the connection when Cancel is chosen", async () => {
     const s = await setup({ id: "c1", confirm: false });
-    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
-    await settle(s);
+    await clickDelete(s);
     expect(s.dialog.open).toHaveBeenCalled();
     expect(s.facade.remove).not.toHaveBeenCalled();
   });
@@ -163,8 +186,7 @@ describe("ConnectionFormPage delete", () => {
   it("removes it and goes to the inbox while others remain", async () => {
     const s = await setup({ id: "c1" });
     s.facade.list.mockResolvedValue([{ ...saved, id: "c2" }]);
-    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
-    await settle(s);
+    await clickDelete(s);
     expect(s.facade.remove).toHaveBeenCalledWith("c1");
     expect(s.switcher.reload).toHaveBeenCalledTimes(1);
     expect(s.router.navigate).toHaveBeenCalledWith(["/review"]);
@@ -173,8 +195,7 @@ describe("ConnectionFormPage delete", () => {
   it("goes to welcome when removing the last connection", async () => {
     const s = await setup({ id: "c1" });
     s.facade.list.mockResolvedValue([]);
-    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
-    await settle(s);
+    await clickDelete(s);
     expect(s.router.navigate).toHaveBeenCalledWith(["/welcome"]);
   });
 
@@ -183,8 +204,7 @@ describe("ConnectionFormPage delete", () => {
     s.facade.remove.mockRejectedValue(
       new AppError(409, "edit.conflict", "raw conflict"),
     );
-    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
-    await settle(s);
+    await clickDelete(s);
     expect(s.switcher.reload).not.toHaveBeenCalled();
     expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
       "Changed by someone else, reload.",
@@ -193,7 +213,19 @@ describe("ConnectionFormPage delete", () => {
     s.facade.get.mockRejectedValue(
       new AppError(500, "network.unreachable", "raw unreachable"),
     );
+    const beforeList = s.facade.list.mock.results.length;
+    const beforeGet = s.facade.get.mock.results.length;
     s.fixture.componentRef.setInput("id", "c2");
+    await settle(s);
+    const listed = s.facade.list.mock.results[beforeList]?.value as
+      | Promise<unknown>
+      | undefined;
+    await listed?.catch(() => undefined);
+    await settle(s);
+    const fetched = s.facade.get.mock.results[beforeGet]?.value as
+      | Promise<unknown>
+      | undefined;
+    await fetched?.catch(() => undefined);
     await settle(s);
     expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
       "The local backend is not reachable.",

@@ -1,5 +1,5 @@
 import { Injectable, LOCALE_ID, computed, inject, signal } from "@angular/core";
-import { ReviewSync } from "./review-sync";
+import { ReviewSync } from "./review-sync.facade";
 import {
   QUICK_FILTERS,
   QuickFilter,
@@ -8,7 +8,7 @@ import {
 } from "./review.model";
 import type { PullRequestRow } from "./review.model";
 
-export { PULL_REQUEST_SOURCE, TOKEN_REJECTED } from "./review-sync";
+export { PULL_REQUEST_SOURCE, TOKEN_REJECTED } from "./review-sync.facade";
 export { QUICK_FILTERS, QuickFilter } from "./review.model";
 export type {
   PullRequest,
@@ -26,6 +26,8 @@ export class ReviewFacade {
   readonly loading = this.sync.loading;
   /** True while no list has arrived yet and no error is shown: the inbox shows skeleton rows. */
   readonly initialLoading = this.sync.initialLoading;
+  /** True while a background refresh is in flight over already-loaded rows. */
+  readonly refreshing = this.sync.refreshing;
   /** Epoch ms the list last arrived, or undefined before the first load. */
   readonly loadedAt = this.sync.loadedAt;
   /** The last failed load; cleared by the next reload or success. */

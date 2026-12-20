@@ -1,0 +1,27 @@
+{
+  "value": [
+    {
+      "pullRequestId": 77,
+      "status": "completed",
+      "creationDate": "2026-11-30T12:00:00Z",
+      "sourceRefName": "refs/pull/12/merge",
+      "reviewers": [
+        { "id": "a", "displayName": "Five", "vote": 5 },
+        { "id": "b", "displayName": "Zero", "vote": 0 },
+        { "id": "c", "displayName": "Reject", "vote": -10, "isRequired": false },
+        { "id": "d", "displayName": "Odd", "vote": 3 }
+      ]
+    },
+    {
+      "pullRequestId": 78,
+      "title": "Abandoned",
+      "status": "abandoned",
+      "creationDate": "2026-11-29T12:00:00Z",
+      "repository": { "id": "", "name": "blank-id" },
+      "createdBy": { "id": "e", "displayName": "Eve" },
+      "sourceRefName": "refs/heads/x",
+      "targetRefName": "refs/tags/v1"
+    }
+  ],
+  "count": 2
+}

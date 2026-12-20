@@ -23,7 +23,32 @@
           "name": "Sample Project"
         }
       },
-      "reviewers": [],
+      "reviewers": [
+        {
+          "reviewerUrl": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/42/reviewers/22222222-3333-4444-5555-666666666666",
+          "vote": 10,
+          "hasDeclined": false,
+          "isRequired": true,
+          "isFlagged": false,
+          "displayName": "Dana Developer",
+          "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666",
+          "id": "22222222-3333-4444-5555-666666666666",
+          "uniqueName": "dana@example.test",
+          "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666"
+        },
+        {
+          "reviewerUrl": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/42/reviewers/77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+          "vote": -5,
+          "hasDeclined": false,
+          "isFlagged": false,
+          "displayName": "[Sample Project]\\Sample Project Team",
+          "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+          "id": "77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+          "uniqueName": "vstfs:///Classification/TeamProject/99999999-aaaa-bbbb-cccc-dddddddddddd\\Sample Project Team",
+          "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+          "isContainer": true
+        }
+      ],
       "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/42"
     },
     {

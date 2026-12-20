@@ -13,7 +13,6 @@ import com.dragonsoftworks.zendiff.connections.internal.ConnectionRow;
 import com.dragonsoftworks.zendiff.connections.internal.ConnectionRowService;
 import com.dragonsoftworks.zendiff.core.AppException;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
-import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 
 import org.junit.jupiter.api.Test;
@@ -46,13 +45,27 @@ class ConnectionServiceTest {
     }
 
     @Test
-    void listsProvidersWithTheirCredentialKinds() {
+    void listsProvidersWithTheirCapabilitiesAndGuide() {
         assertThat(service.providers())
                 .containsExactly(
                         new ProviderResponse(
                                 ProviderKind.AZURE_DEVOPS,
                                 "Fake",
-                                List.of(CredentialKind.PERSONAL_ACCESS_TOKEN)));
+                                FakeProvider.CAPABILITIES,
+                                FakeProvider.GUIDE));
+    }
+
+    @Test
+    void missingScopeNamesTheScopesAndTheTokenPageOfTheServer() {
+        provider.outcome.set(Outcome.MISSING_SCOPE);
+
+        assertThatThrownBy(() -> service.create(create()))
+                .isInstanceOfSatisfying(
+                        ConnectionForbidden.class,
+                        e ->
+                                assertThat(e.getProperties())
+                                        .containsEntry("requiredScopes", List.of("Code (Read)"))
+                                        .containsEntry("tokenPageUrl", URL + "/tokens"));
     }
 
     @Test
@@ -65,6 +78,57 @@ class ConnectionServiceTest {
         assertThat(provider.lastSecret.get()).isEqualTo("pat");
         assertThat(response.secretSet()).isTrue();
         assertThat(secrets.data).containsEntry("connection." + id, "pat");
+    }
+
+    @Test
+    void createAndUpdateDoNotReadTheSecretBackToReportIt() {
+        var spy = new CountingSecretStore();
+        var svc = new ConnectionService(List.of(provider), rows, spy, new ConnectionMapperImpl());
+        UUID id = UUID.randomUUID();
+        when(rows.create(any())).thenReturn(saved(id, URL));
+        when(rows.get(id)).thenReturn(saved(id, URL));
+        when(rows.update(any(), any())).thenReturn(saved(id, URL));
+
+        assertThat(svc.create(create()).secretSet()).isTrue();
+        assertThat(svc.update(id, update("new", URL, 0)).secretSet()).isTrue();
+        assertThat(svc.update(id, update("", URL, 0)).secretSet()).isTrue();
+
+        assertThat(spy.isSetCalls).isZero();
+    }
+
+    private static final class CountingSecretStore extends MemorySecretStore {
+        int isSetCalls;
+
+        @Override
+        public boolean isSet(String key) {
+            isSetCalls++;
+            return super.isSet(key);
+        }
+    }
+
+    @Test
+    void deleteRemovesTheSecretBeforeTheRow() {
+        UUID id = UUID.randomUUID();
+        when(rows.get(id)).thenReturn(saved(id, URL));
+        secrets.data.put("connection." + id, "pat");
+
+        service.delete(id);
+
+        assertThat(secrets.data).doesNotContainKey("connection." + id);
+        verify(rows).delete(id);
+    }
+
+    @Test
+    void failedKeychainDeleteKeepsTheRowSoNoTokenIsOrphaned() {
+        UUID id = UUID.randomUUID();
+        when(rows.get(id)).thenReturn(saved(id, URL));
+        secrets.data.put("connection." + id, "pat");
+        secrets.broken.set(true);
+
+        assertThatThrownBy(() -> service.delete(id)).isInstanceOf(ConnectionUnavailable.class);
+
+        verify(rows, never()).delete(id);
+        assertThat(secrets.data).containsKey("connection." + id);
     }
 
     @Test

@@ -9,6 +9,8 @@ export function errorText(code: string, message: string): string {
       return $localize`:@@error.connections.not-found:The connection or project was not found.`;
     case "connections.throttled":
       return $localize`:@@error.connections.throttled:Rate limited by provider.`;
+    case "connections.token-changed":
+      return $localize`:@@error.connections.token-changed:Enter the token again when you change the server or provider.`;
     case "connections.token-required":
       return $localize`:@@error.connections.token-required:Enter the token.`;
     case "connections.unauthorized":
@@ -27,6 +29,8 @@ export function errorText(code: string, message: string): string {
       return $localize`:@@error.review.not-found:No active connection or project was found.`;
     case "review.throttled":
       return $localize`:@@error.review.throttled:Rate limited by provider.`;
+    case "review.unauthorized":
+      return $localize`:@@error.review.unauthorized:The token was rejected. It may have expired or been revoked.`;
     case "review.unavailable":
       return $localize`:@@error.review.unavailable:Can't reach the provider right now.`;
     case "validation.not-blank":
