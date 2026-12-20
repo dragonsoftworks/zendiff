@@ -1,7 +1,7 @@
 # desktop.md section 6: the gates on Linux for every push and pull request; packaging (macOS, Windows and Linux
 # runners, billed at 10x, 2x and 1x) only on a release tag (v*) or a manual run.
-# The preset files are gitignored: every job checks out dsw-guidelines (token secret DSW_GUIDELINES_TOKEN; actions/checkout keeps it inside
-# the workspace, so not a sibling) and runs bin/preset first.
+# The guardrail files are gitignored: the gates job checks out dsw-guidelines (token secret DSW_GUIDELINES_TOKEN; actions/checkout keeps it inside
+# the workspace, so not a sibling) and runs bin/preset first. Build assets are committed, so the package job needs neither the checkout nor a secret.
 # CI runs `make ci` (the frontend and backend gates); bin/check is internal and runs only locally (hook, make check).
 name: desktop
 
@@ -79,7 +79,8 @@ jobs:
 
   package:
     needs: gates
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    # Gates skip without DSW_GUIDELINES_TOKEN (forks, apps without the secret); a skipped gate must not block packaging, a failed one does.
+    if: ${{ !failure() && !cancelled() && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
     strategy:
       fail-fast: false
       matrix:
@@ -91,15 +92,6 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
-      - name: dsw-guidelines
-        uses: actions/checkout@v5
-        with:
-          repository: dragonsoftworks/dsw-guidelines
-          token: ${{ secrets.DSW_GUIDELINES_TOKEN }}
-          path: dsw-guidelines
-          persist-credentials: false
-      - name: Install the preset files (gitignored, never committed)
-        run: dsw-guidelines/bin/preset desktop .
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -129,10 +121,10 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install make --no-progress -y
       - name: Jar, extract, jlink, natives
-        run: make desktop-jre DSW="$GITHUB_WORKSPACE/dsw-guidelines"
+        run: make desktop-jre
       # Signing goes here, before training: a changed jar drops the AOT cache (owner decision: certificates).
       - name: AOT training run
-        run: make desktop-aot DSW="$GITHUB_WORKSPACE/dsw-guidelines"
+        run: make desktop-aot
       # Clippy per target: tauri-build needs the resources above, and each OS compiles its own cfg branches.
       - name: cargo clippy
         working-directory: src-tauri

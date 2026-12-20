@@ -1,0 +1,54 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-139-g57f9fe1; do not edit, rerun bin/preset.
+// Calm load states (blueprints/angular.md section 9, "Load states"). Tokens only; the app sizes the shapes.
+// The container appears after 120 ms, so a fast load never flashes it, and fades in over 150 ms.
+@keyframes dsw-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes dsw-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.dsw-skeleton {
+  animation: dsw-fade 150ms ease-out 120ms both;
+}
+
+.dsw-bar,
+.dsw-block {
+  background: var(--mat-sys-surface-container-highest);
+  border-radius: 2px;
+  animation: dsw-pulse 1.4s ease-in-out infinite;
+}
+
+.dsw-bar {
+  height: 10px;
+}
+
+// Content that replaces a skeleton.
+.dsw-fade-in {
+  animation: dsw-fade 150ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsw-skeleton,
+  .dsw-bar,
+  .dsw-block,
+  .dsw-fade-in {
+    animation: none;
+  }
+
+  .dsw-skeleton {
+    opacity: 1;
+  }
+}

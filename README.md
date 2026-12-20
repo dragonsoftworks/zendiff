@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Pull request review, without the noise.</b><br>
-  A calm, keyboard-first desktop app for reviewing pull requests. Your inbox, the diff and its comment threads in
+  A calm, private, keyboard-first desktop app for reviewing pull requests. Your inbox, the diff and its comment threads in
   one quiet window. Azure DevOps today, more Git hosts to follow.
 </p>
 

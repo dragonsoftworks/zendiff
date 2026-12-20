@@ -31,11 +31,7 @@ frontend/dsw.desktop.eslint.js
 frontend/dsw.eslint.js
 frontend/dsw.guardrails.js
 frontend/dsw.i18n-check.mjs
-frontend/dsw.prettier.js
-frontend/dsw.skeleton.scss
 frontend/dsw.spec-exists.mjs
-frontend/dsw.theme.scss
-frontend/tsconfig.dsw.json
 src-tauri/rustfmt.toml
 CLAUDE.md
 CLAUDE.local.md
