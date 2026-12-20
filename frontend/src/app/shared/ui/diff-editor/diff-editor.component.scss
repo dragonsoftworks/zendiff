@@ -24,55 +24,66 @@ app-diff-editor .diff-editor-snapshot {
   pointer-events: none;
 }
 
-app-diff-editor .monaco-editor {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+// Monaco's private DOM, reached only where it has no option or theme colour for the
+// look; each rule says why. The unified-mode gutter is the one with `original-in-`.
+app-diff-editor .monaco-editor /* third-party-internal: no Monaco option reaches these parts */ {
+  // No change map: the vertical scrollbar has no track, and its slider shows only
+  // while the pointer is over the editor or the view scrolls (Monaco fades the
+  // `.scrollbar` element in and out through `.visible` / `.invisible`).
+  .scrollbar.vertical {
+    background: transparent;
+  }
+
+  .scrollbar.vertical .slider {
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+
+  &:hover .scrollbar.vertical .slider,
+  .scrollbar.vertical.visible .slider,
+  .scrollbar.vertical .slider.active {
+    opacity: 1;
+  }
+
+  // The hidden-lines bar text matches the 12px code (Monaco fixes it at 13px).
+  // Its inset shadow is off through the theme colour `diffEditor.unchangedRegionShadow`.
+  .diff-hidden-lines .center {
+    font-size: 12px;
+  }
+
+  // Monaco paints its code layer after the view zones; zones hold threads and the
+  // composer, so they sit above it to take clicks (they never overlap code lines).
+  .view-zones {
+    z-index: 1;
+  }
+
+  // Line numbers start right after Monaco's 18px glyph margin, under the file path.
+  // No padding: Monaco sizes the column for the longest number, and anything
+  // extra would push it into the +/- column.
+  .margin-view-overlays .line-numbers {
+    text-align: left;
+  }
+
+  // Monaco puts an 11px +/- flush against the line number. A 9px sign centred in
+  // its 13px column clears even a 3-digit number without costing code width.
+  .margin-view-overlays .cldr:is(.insert-sign, .delete-sign) {
+    justify-content: center;
+  }
+
+  .margin-view-overlays .cldr:is(.insert-sign, .delete-sign)::before {
+    font-size: 9px;
+  }
 }
 
-// No change map: the vertical scrollbar has no track, and its slider shows only
-// while the pointer is over the editor or the view scrolls (Monaco fades the
-// `.scrollbar` element in and out through `.visible` / `.invisible`).
-app-diff-editor .monaco-editor .scrollbar.vertical {
-  background: transparent;
-}
-
-app-diff-editor .monaco-editor .scrollbar.vertical .slider {
-  opacity: 0;
-  transition: opacity 120ms;
-}
-
-app-diff-editor .monaco-editor:hover .scrollbar.vertical .slider,
-app-diff-editor .monaco-editor .scrollbar.vertical.visible .slider,
-app-diff-editor .monaco-editor .scrollbar.vertical .slider.active {
-  opacity: 1;
-}
-
-// Monaco paints a word highlight over lines that are inserted or removed as a
-// whole, which turns every new block into a solid slab. Those lines keep only the
-// pale line fill; word highlights stay for lines that changed in part. A piece
-// that starts at column 1 and runs to the line end covers the whole line: Monaco
-// renders it with exactly this inline style ("left:0" for whole-line
-// decorations, "left:0px" for a multi-line word range).
-app-diff-editor .monaco-editor .cdr.char-insert[style^="left:0;width:100%"],
-app-diff-editor .monaco-editor .cdr.char-delete[style^="left:0;width:100%"],
-app-diff-editor .monaco-editor .cdr.char-insert[style^="left:0px;width:100%"],
-app-diff-editor .monaco-editor .cdr.char-delete[style^="left:0px;width:100%"] {
-  background: transparent;
+// Inserted words inside changed lines (see diff-editor-word-decorations.ts).
+app-diff-editor .diff-editor-word-insert {
+  background: var(--app-diff-add-text);
 }
 
 // Unified mode: the original-side gutter of an inserted block is only alignment
 // space; Monaco tints it as removed. Keep it blank.
-app-diff-editor
-  .original-in-monaco-diff-editor
-  .margin-view-zones
-  .gutter-delete {
+app-diff-editor .original-in-monaco-diff-editor .margin-view-zones .gutter-delete /* third-party-internal: alignment-zone gutter tint has no option */ {
   background: transparent;
-}
-
-// The hidden-lines bar text matches the 12px code (Monaco fixes it at 13px; no option reaches it).
-// Its inset shadow is off through the theme colour `diffEditor.unchangedRegionShadow`.
-app-diff-editor .monaco-editor .diff-hidden-lines .center {
-  font-size: 12px;
 }
 
 app-diff-editor .diff-error {
@@ -123,12 +134,6 @@ app-diff-editor .diff-editor-thread-outdated-line {
   background: transparent;
 }
 
-// Monaco paints its code layer after the view zones; zones hold threads and the
-// composer, so they sit above it to take clicks (they never overlap code lines).
-app-diff-editor .monaco-editor .view-zones {
-  z-index: 1;
-}
-
 app-diff-editor .diff-editor-view-zone {
   width: 100%;
   overflow: visible;
@@ -144,27 +149,4 @@ app-diff-editor .diff-editor-view-zone-content {
 // around a composer already shows its focus.
 app-diff-editor .diff-editor-view-zone-content :is(textarea, input):focus {
   outline: none;
-}
-
-// Line numbers start right after Monaco's 18px glyph margin, under the file path.
-// No padding: Monaco sizes the column for the longest number, and anything
-// extra would push it into the +/- column.
-app-diff-editor .monaco-editor .margin-view-overlays .line-numbers {
-  text-align: left;
-}
-
-// Monaco puts an 11px +/- flush against the line number. A 9px sign centred in
-// its 13px column clears even a 3-digit number without costing code width.
-app-diff-editor
-  .monaco-editor
-  .margin-view-overlays
-  .cldr:is(.insert-sign, .delete-sign) {
-  justify-content: center;
-}
-
-app-diff-editor
-  .monaco-editor
-  .margin-view-overlays
-  .cldr:is(.insert-sign, .delete-sign)::before {
-  font-size: 9px;
 }

@@ -69,9 +69,21 @@ html.light {
   -webkit-font-smoothing: antialiased;
 }
 
+// WebKit gives form controls their own system font and size; Chromium inherits.
+// One rule for every control, so no component needs its own `font: inherit`.
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
 }

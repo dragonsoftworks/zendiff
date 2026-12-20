@@ -36,7 +36,8 @@ export function diffThemeColors(
     ),
     "diffEditor.insertedLineBackground": token("--app-diff-add-line"),
     "diffEditor.removedLineBackground": token("--app-diff-remove-line"),
-    "diffEditor.insertedTextBackground": token("--app-diff-add-text"),
+    // Inserted words are drawn by `insertedWordDecorations`, which skips whole-line pieces.
+    "diffEditor.insertedTextBackground": none,
     "diffEditor.removedTextBackground": token("--app-diff-remove-text"),
     "diffEditorGutter.insertedLineBackground": token("--app-diff-add-line"),
     "diffEditorGutter.removedLineBackground": token("--app-diff-remove-line"),

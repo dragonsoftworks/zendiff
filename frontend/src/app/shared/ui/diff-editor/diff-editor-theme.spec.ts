@@ -48,7 +48,7 @@ describe("diffThemeColors", () => {
     expect(diffThemeColors(token)).toMatchObject({
       "diffEditor.insertedLineBackground": "#e6f6eb",
       "diffEditor.removedLineBackground": "#feebec",
-      "diffEditor.insertedTextBackground": "#d6f1df",
+      "diffEditor.insertedTextBackground": "#00000000",
       "diffEditor.removedTextBackground": "#ffdbdc",
     });
   });
