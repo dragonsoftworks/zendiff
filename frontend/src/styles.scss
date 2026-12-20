@@ -1,6 +1,12 @@
 @use "@angular/material" as mat;
 
-// Graphite + emerald, hand-picked. Dark by default; add the class "light" to html for light.
+// Light scheme: Radix Colors (MIT), accent jade, greys sage; dark is our own graphite + emerald. Step -> role:
+//   (light only) sage1 white; sage2 bars and containers; sage3 row hover, tags;
+//   sage4 raised surfaces; sage6 hairlines and subtle borders; sage7 interactive borders;
+//   sage11 meta text; sage12 body text; jade3 selected row, primary container; jade9 edge and
+//   primary (dark); jade11 primary text (light, for contrast); jade8 focus; green3/red3 diff
+//   add/remove; red11 danger/error text.
+// Dark by default; add the class "light" to html for light.
 // System fonts only: the desktop CSP blocks remote fonts and the app works offline.
 html {
   color-scheme: dark;
@@ -91,52 +97,78 @@ html.light {
   color-scheme: light;
   --mat-sys-surface: #ffffff;
   --mat-sys-background: #ffffff;
-  --mat-sys-surface-dim: #e2e6ea;
+  --mat-sys-surface-dim: #dfe2e0;
   --mat-sys-surface-bright: #ffffff;
   --mat-sys-surface-container-lowest: #ffffff;
-  --mat-sys-surface-container-low: #f6f7f9;
-  --mat-sys-surface-container: #f0f2f4;
-  --mat-sys-surface-container-high: #e9ecef;
-  --mat-sys-surface-container-highest: #e2e6ea;
-  --mat-sys-surface-variant: #e2e6ea;
-  --mat-sys-surface-tint: #047857;
-  --mat-sys-on-surface: #111418;
-  --mat-sys-on-background: #111418;
-  --mat-sys-on-surface-variant: #5b6470;
-  --mat-sys-outline-variant: #e3e6ea;
-  --mat-sys-outline: #c4cad1;
-  --mat-sys-primary: #047857;
+  --mat-sys-surface-container-low: #fbfdfc;
+  --mat-sys-surface-container: #f7f9f8;
+  --mat-sys-surface-container-high: #eef1f0;
+  --mat-sys-surface-container-highest: #e6e9e8;
+  --mat-sys-surface-variant: #e6e9e8;
+  --mat-sys-surface-tint: #208368;
+  --mat-sys-on-surface: #1a211e;
+  --mat-sys-on-background: #1a211e;
+  --mat-sys-on-surface-variant: #5f6563;
+  --mat-sys-outline-variant: #d7dad9;
+  --mat-sys-outline: #cbcfcd;
+  --mat-sys-primary: #208368;
   --mat-sys-on-primary: #ffffff;
-  --mat-sys-primary-container: #d1fae5;
-  --mat-sys-on-primary-container: #064e3b;
-  --mat-sys-secondary: #4b5563;
+  --mat-sys-primary-container: #e6f7ed;
+  --mat-sys-on-primary-container: #1d3b31;
+  --mat-sys-secondary: #5f6563;
   --mat-sys-on-secondary: #ffffff;
-  --mat-sys-secondary-container: #e9ecef;
-  --mat-sys-on-secondary-container: #111418;
-  --mat-sys-tertiary: #5b6470;
+  --mat-sys-secondary-container: #eef1f0;
+  --mat-sys-on-secondary-container: #1a211e;
+  --mat-sys-tertiary: #5f6563;
   --mat-sys-on-tertiary: #ffffff;
-  --mat-sys-tertiary-container: #e2e6ea;
-  --mat-sys-on-tertiary-container: #111418;
-  --mat-sys-error: #ba1a1a;
+  --mat-sys-tertiary-container: #e6e9e8;
+  --mat-sys-on-tertiary-container: #1a211e;
+  --mat-sys-error: #ce2c31;
   --mat-sys-on-error: #ffffff;
-  --mat-sys-error-container: #fbdcd9;
-  --mat-sys-on-error-container: #410002;
-  --mat-sys-inverse-surface: #111418;
-  --mat-sys-inverse-on-surface: #e6e8eb;
-  --mat-sys-inverse-primary: #34d399;
-  --app-diff-add: #d4f2d9;
-  --app-diff-remove: #fbdcd9;
+  --mat-sys-error-container: #feebec;
+  --mat-sys-on-error-container: #641723;
+  --mat-sys-inverse-surface: #1a211e;
+  --mat-sys-inverse-on-surface: #f7f9f8;
+  --mat-sys-inverse-primary: #27b08b;
+  --mat-sys-scrim: #000000;
+  --mat-sys-shadow: #000000;
+  --app-diff-add: #e6f6eb;
+  --app-diff-remove: #feebec;
+  --app-bar-bg: #ffffff;
+  --app-bar-border: #d7dad9;
+  --app-bar-top-line: #d7dad9;
+  --app-tag-bg: #eef1f0;
+  --app-tag-border: transparent;
+  --app-tag-fg: #5f6563;
+  --app-row-hover: #eef1f0;
+  --app-row-selected: #e6f7ed;
+  --app-row-edge: #29a383;
+  --app-focus: #56ba9f;
 }
 
 // Custom roles beyond M3 (UI.md section 6). AA contrast on surface in both schemes.
 // --app-diff-add/remove are plain per-scheme values, not light-dark(): the diff
 // editor reads them with getComputedStyle, which returns light-dark() unresolved.
 html {
-  --app-success: light-dark(#1b6e2d, #7fd68f);
+  --app-success: light-dark(#218358, #7fd68f);
   --app-warning: light-dark(#8a5100, #ffb95c);
-  --app-danger: light-dark(#ba1a1a, #ffb4ab);
+  --app-danger: light-dark(#ce2c31, #ffb4ab);
   --app-diff-add: #12341b;
   --app-diff-remove: #4a1a17;
+  --app-bar-bg: var(--mat-sys-surface-container);
+  --app-bar-border: var(--mat-sys-outline-variant);
+  --app-bar-top-line: transparent;
+  --app-tag-bg: var(--mat-sys-surface-container-highest);
+  --app-tag-border: transparent;
+  --app-tag-fg: var(--mat-sys-on-surface-variant);
+  --app-row-hover: var(--mat-sys-surface-container-low);
+  --app-row-selected: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 6%,
+    transparent
+  );
+  --app-row-edge: var(--mat-sys-primary);
+  --app-focus: var(--mat-sys-primary);
 }
 
 // Plain, compact search field of the review inbox: outlined, small radius, primary accent on focus.
@@ -146,9 +178,10 @@ html {
       outlined-container-shape: 2px,
       outlined-outline-color: var(--mat-sys-outline-variant),
       outlined-hover-outline-color: var(--mat-sys-outline),
-      outlined-focus-outline-color: var(--mat-sys-primary),
+      outlined-focus-outline-color: var(--app-focus),
       outlined-input-text-placeholder-color: var(--mat-sys-on-surface-variant),
       container-height: 36px,
+      container-vertical-padding: 8px,
     )
   );
   @include mat.button-toggle-overrides(
@@ -166,6 +199,19 @@ html {
       label-text-line-height: 16px,
     )
   );
+}
+
+html.light {
+  @include mat.button-toggle-overrides(
+    (
+      selected-state-background-color: var(--mat-sys-surface),
+      selected-state-text-color: var(--mat-sys-on-surface),
+    )
+  );
+
+  .mat-button-toggle-checked {
+    box-shadow: inset 0 0 0 1px var(--mat-sys-outline);
+  }
 }
 
 .mat-button-toggle-group {

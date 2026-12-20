@@ -91,4 +91,20 @@ describe("ReviewFacade", () => {
     f.setText("zzzz");
     expect(f.selectedId()).toBeUndefined();
   });
+
+  it("loads the list again on reload and moves loadedAt", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-01-01T10:00:00Z"));
+      const f = await facade();
+      const first = f.loadedAt();
+      expect(first).toBe(Date.parse("2026-01-01T10:00:00Z"));
+      vi.setSystemTime(new Date("2026-01-01T10:05:00Z"));
+      f.reload();
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(f.loadedAt()).toBe(Date.parse("2026-01-01T10:05:00Z"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -7,6 +7,8 @@ import type { ComponentFixture } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { of } from "rxjs";
 import { FooterStatus } from "../../../core/shell/footer-status";
+import { ShortcutHints } from "../../../core/shell/shortcut-hints";
+import { SyncStatus } from "../../../core/shell/sync-status";
 import { PULL_REQUEST_SOURCE, ReviewFacade } from "../data/review.facade";
 import type { PullRequest } from "../data/review.facade";
 import { InboxPage } from "./inbox.page";
@@ -98,6 +100,23 @@ describe("InboxPage", () => {
     toggles[0]?.click();
     expect(facade.rows()).toHaveLength(10);
   });
+
+  it("selects a clicked row and leaves its focus to the browser (no focus ring)", async () => {
+    const { fixture, facade, list } = await setup();
+    const focus = vi.spyOn(list, "focus");
+    const row = fixture.nativeElement.querySelectorAll(
+      ".row",
+    )[2] as HTMLElement;
+    const press = new MouseEvent("mousedown", {
+      bubbles: true,
+      cancelable: true,
+    });
+    row.dispatchEvent(press);
+    row.click();
+    expect(press.defaultPrevented).toBe(false);
+    expect(focus).not.toHaveBeenCalled();
+    expect(facade.selectedId()).toBe(3);
+  });
 });
 
 describe("InboxPage keys", () => {
@@ -172,5 +191,20 @@ describe("InboxPage shortcuts", () => {
     expect(footer.text()).toBe(facade.statusMessage());
     fixture.destroy();
     expect(footer.text()).toBe("");
+  });
+
+  it("sets the shortcut hints and sync source, and clears them on destroy", async () => {
+    const { fixture, facade } = await setup();
+    const hints = TestBed.inject(ShortcutHints);
+    const sync = TestBed.inject(SyncStatus);
+    expect(hints.hints()).toContain("Enter open");
+    expect(sync.available()).toBe(true);
+    expect(sync.loadedAt()).toBe(facade.loadedAt());
+    const reload = vi.spyOn(facade, "reload");
+    sync.refresh();
+    expect(reload).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+    expect(hints.hints()).toBe("");
+    expect(sync.available()).toBe(false);
   });
 });

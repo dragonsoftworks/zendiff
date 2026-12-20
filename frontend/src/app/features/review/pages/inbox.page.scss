@@ -25,13 +25,9 @@
 }
 
 .search-icon {
-  display: inline-block;
-  width: 20px;
-  height: 20px;
   margin: 0 8px 0 12px;
   vertical-align: middle;
-  background: currentcolor;
-  mask: url("/assets/icons/search.svg") center / contain no-repeat;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .search:focus-within .search-icon,
@@ -66,27 +62,28 @@ kbd {
 .list {
   flex: 1;
 
-  &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: -2px;
+  // The selected row (emerald edge) is the focus indicator: aria-activedescendant listbox.
+  &:focus {
+    outline: none;
   }
 }
 
 .row {
   box-sizing: border-box;
-  height: 40px;
+  height: 44px;
   padding: 4px 16px 4px 14px;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   border-left: 2px solid transparent;
   cursor: pointer;
+  user-select: none;
 
   &:hover {
-    background: var(--mat-sys-surface-container-low);
+    background: var(--app-row-hover);
   }
 
   &.selected {
-    border-left-color: var(--mat-sys-primary);
-    background: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
+    border-left-color: var(--app-row-edge);
+    background: var(--app-row-selected);
   }
 }
 
@@ -97,6 +94,10 @@ kbd {
   gap: 8px;
   min-width: 0;
   white-space: nowrap;
+}
+
+.line2 {
+  margin-top: 2px;
 }
 
 .line1 .title {
@@ -131,11 +132,20 @@ kbd {
   font: var(--mat-sys-label-medium);
 }
 
-.badge,
+.badge {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-small);
+  font-style: italic;
+}
+
 .tag {
   padding: 0 6px;
   border-radius: 2px;
-  background: var(--mat-sys-surface-container-highest);
-  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-small);
+}
+
+.tag {
+  background: var(--app-tag-bg);
+  box-shadow: inset 0 0 0 1px var(--app-tag-border);
+  color: var(--app-tag-fg);
 }

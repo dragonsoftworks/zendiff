@@ -5,7 +5,7 @@
       [appearance]="'outline'"
       [subscriptSizing]="'dynamic'"
     >
-      <span matPrefix class="search-icon" aria-hidden="true"></span>
+      <svg matPrefix class="search-icon" lucideSearch [size]="16"></svg>
       <input
         #filterInput
         matInput
@@ -58,7 +58,6 @@
       [id]="rowId(pr.id)"
       [class.selected]="pr.id === selectedId()"
       (click)="onSelect(pr.id)"
-      (mousedown)="onRowMouseDown($event)"
       role="option"
       [attr.aria-selected]="pr.id === selectedId()"
     >

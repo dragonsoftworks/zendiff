@@ -39,6 +39,10 @@ export class ReviewFacade {
     },
   });
   readonly loading = this.loaded.isLoading;
+  /** Epoch ms the list last arrived, or undefined before the first load. */
+  readonly loadedAt = computed(() =>
+    this.loaded.hasValue() ? this.loaded.value().now : undefined,
+  );
   readonly error = this.loaded.error;
   private readonly all = computed(() =>
     this.loaded.hasValue() ? this.loaded.value().list : [],
@@ -98,6 +102,11 @@ export class ReviewFacade {
   readonly selectedIndex = computed(() =>
     this.rows().findIndex((pr) => pr.id === this.selectedId()),
   );
+
+  /** Loads the list again. */
+  reload(): void {
+    this.loaded.reload();
+  }
 
   setText(text: string): void {
     this.textState.set(text);

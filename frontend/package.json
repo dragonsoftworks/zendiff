@@ -11,6 +11,7 @@
     "start": "ng serve --proxy-config proxy.conf.json",
     "build": "ng build",
     "test": "ng test --watch=false",
+    "test:coverage": "ng test --watch=false --coverage",
     "i18n": "ng extract-i18n --format json --output-path .angular/i18n && node dsw.i18n-check.mjs",
     "lint": "eslint . && prettier --check . && node dsw.spec-exists.mjs",
     "api": "openapi-generator-cli generate -i ../backend/openapi.json -g typescript-angular -o src/app/api --additional-properties=ngVersion=22.0.0,providedIn=root,enumPropertyNaming=original,stringEnums=true,supportsES6=true"
@@ -25,6 +26,7 @@
     "@angular/material": "22.3.4",
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
+    "@lucide/angular": "1.94.0",
     "monaco-editor": "0.58.0",
     "rxjs": "7.8.2",
     "tslib": "2.9.1"
@@ -35,6 +37,7 @@
     "@angular/compiler-cli": "22.3.4",
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@openapitools/openapi-generator-cli": "2.44.1",
+    "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
     "angular-eslint": "22.8.0",
     "eslint": "10.17.0",

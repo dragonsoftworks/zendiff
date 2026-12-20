@@ -11,12 +11,12 @@ JVM_FLAGS := -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms128m -Xmx1g -XX:+
 	-XX:-UsePerfData -Djava.net.useSystemProxies=true
 ifeq ($(UNAME),Darwin)
 JVM_FLAGS += -Djna.boot.library.path=natives -Dorg.sqlite.lib.path=natives
-JLINK_EXTRA :=
-else
-JLINK_EXTRA := ,jdk.crypto.mscapi
 endif
+# jdk.crypto.mscapi (Windows-ROOT) exists only in Windows JDKs: add it when the build JDK has it.
+comma := ,
+JLINK_EXTRA := $(if $(shell java --list-modules 2>/dev/null | grep '^jdk.crypto.mscapi@'),$(comma)jdk.crypto.mscapi)
 
-.PHONY: check hooks frontend backend dsw desktop-resources desktop-jre desktop-aot
+.PHONY: check hooks frontend backend dsw coverage desktop-resources desktop-jre desktop-aot
 
 check: hooks frontend backend dsw
 
@@ -40,6 +40,13 @@ backend:
 # 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks.
 dsw:
 	"$(DSW)/bin/check" .
+
+# Coverage reports (report only, no threshold gate; not part of make check).
+coverage:
+	cd backend && ./mvnw -B -ntp test
+	cd frontend && npm run test:coverage
+	@echo "backend coverage:  backend/target/site/jacoco/index.html"
+	@echo "frontend coverage: frontend/coverage/zendiff/index.html"
 
 # Tauri bundle resources (desktop.md section 1): backend/target/{jre,app,app.aot} and, on macOS, natives.
 desktop-resources: desktop-jre desktop-aot

@@ -1,0 +1,31 @@
+import { Injectable, InjectionToken, computed, signal } from "@angular/core";
+import type { Signal } from "@angular/core";
+
+/** Current time in epoch ms; specs replace it with a fake clock. */
+export const CLOCK = new InjectionToken<() => number>("CLOCK", {
+  providedIn: "root",
+  factory: () => () => Date.now(),
+});
+
+/** What the page behind the shell offers the top bar: when its data loaded and how to reload it. */
+export interface SyncSource {
+  loadedAt: Signal<number | undefined>;
+  refresh: () => void;
+}
+
+/** The top bar's sync slot: a page registers its source and clears it (`undefined`) when destroyed. */
+@Injectable({ providedIn: "root" })
+export class SyncStatus {
+  private readonly sourceState = signal<SyncSource | undefined>(undefined);
+
+  readonly loadedAt = computed(() => this.sourceState()?.loadedAt());
+  readonly available = computed(() => this.sourceState() !== undefined);
+
+  setSource(source: SyncSource | undefined): void {
+    this.sourceState.set(source);
+  }
+
+  refresh(): void {
+    this.sourceState()?.refresh();
+  }
+}

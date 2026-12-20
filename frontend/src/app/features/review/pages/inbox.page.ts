@@ -17,15 +17,19 @@ import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { FooterStatus } from "../../../core/shell/footer-status";
+import { ShortcutHints } from "../../../core/shell/shortcut-hints";
+import { SyncStatus } from "../../../core/shell/sync-status";
+import { LucideSearch } from "@lucide/angular";
 import { QuickFilter, ReviewFacade } from "../data/review.facade";
 import { isApplePlatform } from "../../../shared/util/platform";
 
 /** Height in px of one list row; the viewport and the row style must agree. */
-const ROW_HEIGHT = 40;
+const ROW_HEIGHT = 44;
 
 @Component({
   selector: "app-inbox-page",
   imports: [
+    LucideSearch,
     ScrollingModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -40,6 +44,8 @@ const ROW_HEIGHT = 40;
 export class InboxPage {
   private readonly facade = inject(ReviewFacade);
   private readonly footer = inject(FooterStatus);
+  private readonly hints = inject(ShortcutHints);
+  private readonly sync = inject(SyncStatus);
   private readonly filterInput =
     viewChild<ElementRef<HTMLInputElement>>("filterInput");
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
@@ -63,7 +69,18 @@ export class InboxPage {
       () => this.facade.selected()?.url ?? this.facade.statusMessage(),
     );
     this.footer.setSource(status);
-    inject(DestroyRef).onDestroy(() => this.footer.setSource(undefined));
+    this.sync.setSource({
+      loadedAt: this.facade.loadedAt,
+      refresh: () => this.facade.reload(),
+    });
+    this.hints.setHints(
+      $localize`:@@inbox.hints:↑↓ select · Enter open · / filter`,
+    );
+    inject(DestroyRef).onDestroy(() => {
+      this.footer.setSource(undefined);
+      this.sync.setSource(undefined);
+      this.hints.setHints(undefined);
+    });
     afterRenderEffect(() => {
       this.facade.selectedId();
       this.scrollToSelected();
@@ -105,12 +122,6 @@ export class InboxPage {
       event.preventDefault();
       input?.focus();
     }
-  }
-
-  /** Mouse presses keep the focus on the list instead of moving it to a row. */
-  protected onRowMouseDown(event: MouseEvent): void {
-    event.preventDefault();
-    this.viewport()?.elementRef.nativeElement.focus();
   }
 
   /** Arrow, Home, End and Page keys move the selection; Enter keeps it. */
