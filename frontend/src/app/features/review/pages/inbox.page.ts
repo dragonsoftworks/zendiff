@@ -123,10 +123,9 @@ export class InboxPage {
       ? $localize`:@@inbox.empty.filtered:No matches for "${query}:query:".`
       : $localize`:@@inbox.empty.quick:No pull requests match the selected filter.`;
   });
-  protected readonly activeRowId = computed(() => {
-    const id = this.selectedId();
-    return id === undefined ? null : this.rowId(id);
-  });
+  protected readonly activeRowId = computed(
+    () => this.facade.selected()?.rowId ?? null,
+  );
 
   constructor() {
     this.footer.setSource(
@@ -166,14 +165,6 @@ export class InboxPage {
       }
       this.scrollToSelected();
     });
-  }
-
-  protected rowId(id: number): string {
-    return `pr-row-${id}`;
-  }
-
-  protected openLabel(id: number): string {
-    return $localize`:@@review.open.label:Open pull request #${id}:id: in browser`;
   }
 
   /** Sends the link to the system browser without selecting the row. */

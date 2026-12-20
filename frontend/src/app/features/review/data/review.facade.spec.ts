@@ -41,6 +41,25 @@ async function facade(clock?: () => number): Promise<ReviewFacade> {
   return f;
 }
 
+describe("ReviewFacade row identity", () => {
+  it("keeps row objects and unchanged lists across keystrokes", async () => {
+    const f = await facade();
+    const all = f.rows();
+    const counts = f.quickFilters();
+    f.setText("cache");
+    const cache = f.rows()[0];
+    expect(cache).toBe(all[2]);
+    expect(cache?.rowId).toBe("pr-row-10");
+    expect(cache?.openLabel).toBe("Open pull request #10 in browser");
+    const narrowed = f.rows();
+    f.setText("cach");
+    expect(f.rows()).toBe(narrowed);
+    f.setText("");
+    expect(f.rows()).toBe(all);
+    expect(f.quickFilters()).toBe(counts);
+  });
+});
+
 describe("ReviewFacade", () => {
   it("lists all pull requests with compact age, updated label, reviewer summary and quick filter counts", async () => {
     const f = await facade();

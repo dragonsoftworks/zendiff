@@ -1,16 +1,13 @@
 import { Injectable, LOCALE_ID, computed, inject, signal } from "@angular/core";
-import { myDecisionIcon } from "./my-decision";
 import { ReviewSync } from "./review-sync.facade";
 import {
   QUICK_FILTERS,
   QuickFilter,
-  ageLabel,
   filterPullRequests,
-  myDecisionLabel,
-  summarizeReviewers,
-  updatedLabel,
+  sameItems,
+  toPullRequestRow,
 } from "./review.model";
-import type { PullRequestRow } from "./review.model";
+import type { PullRequestRow, QuickFilterCount } from "./review.model";
 
 export { PULL_REQUEST_SOURCE, TOKEN_REJECTED } from "./review-sync.facade";
 export {
@@ -23,6 +20,7 @@ export type {
   PullRequest,
   PullRequestDetailResponse,
   PullRequestRow,
+  QuickFilterCount,
   QuickFilterDef,
   Reviewer,
   ReviewerSummary,
@@ -84,32 +82,35 @@ export class ReviewFacade {
   readonly quick = this.quickState.asReadonly();
   readonly scrollOffset = this.scrollOffsetState.asReadonly();
 
-  private readonly textMatches = computed(() =>
-    filterPullRequests(this.sync.list(), this.text()),
-  );
-  readonly quickFilters = computed(() =>
-    QUICK_FILTERS.map((f) => ({
-      id: f.id,
-      label: f.label(),
-      count: this.textMatches().filter(f.predicate).length,
-    })),
-  );
-  readonly rows = computed<PullRequestRow[]>(() => {
-    const def =
-      QUICK_FILTERS.find((f) => f.id === this.quick()) ?? QUICK_FILTERS[0];
-    const matches = def
-      ? this.textMatches().filter(def.predicate)
-      : this.textMatches();
+  /** Every loaded row, formatted once per load (ages are relative to `loadedAt`). */
+  private readonly allRows = computed<readonly PullRequestRow[]>(() => {
     const now = this.loadedAt() ?? 0;
-    return matches.map((pr) => ({
-      ...pr,
-      age: ageLabel(pr.updatedAt, now, this.locale),
-      updatedLabel: updatedLabel(pr.updatedAt, now, this.locale),
-      reviewerSummary: summarizeReviewers(pr.reviewers),
-      myDecisionLabel: myDecisionLabel(pr.myDecision),
-      myDecisionIcon: myDecisionIcon(pr.myDecision),
-    }));
+    return this.sync.list().map((pr) => toPullRequestRow(pr, now, this.locale));
   });
+  private readonly textMatches = computed(
+    () => filterPullRequests(this.allRows(), this.text()),
+    { equal: sameItems },
+  );
+  readonly quickFilters = computed<readonly QuickFilterCount[]>(
+    () =>
+      QUICK_FILTERS.map((f) => ({
+        id: f.id,
+        label: f.label(),
+        count: this.textMatches().filter(f.predicate).length,
+      })),
+    { equal: sameCounts },
+  );
+  /** The rows the filters keep; the same row objects across keystrokes. */
+  readonly rows = computed<readonly PullRequestRow[]>(
+    () => {
+      const def = QUICK_FILTERS.find((f) => f.id === this.quick());
+      const matches = this.textMatches();
+      return def === undefined || def.id === QuickFilter.All
+        ? matches
+        : matches.filter(def.predicate);
+    },
+    { equal: sameItems },
+  );
   /** The chosen row; when it is not in the list (or none is chosen) the first row. */
   readonly selectedId = computed(() => {
     const rows = this.rows();
@@ -159,4 +160,17 @@ export class ReviewFacade {
     );
     this.selectedIdState.set(rows[next]?.id);
   }
+}
+
+function sameCounts(
+  a: readonly QuickFilterCount[],
+  b: readonly QuickFilterCount[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      (f, i) =>
+        f.id === b[i]?.id && f.count === b[i]?.count && f.label === b[i]?.label,
+    )
+  );
 }

@@ -114,7 +114,7 @@
     <div
       *cdkVirtualFor="let pr of rows(); trackBy: trackId"
       class="row"
-      [id]="rowId(pr.id)"
+      [id]="pr.rowId"
       [class.selected]="pr.id === selectedId()"
       (click)="onOpen(pr.id)"
       role="option"
@@ -206,7 +206,7 @@
         class="open-link"
         [href]="url"
         (click)="onOpenLink($event, url)"
-        [attr.aria-label]="openLabel(pr.id)"
+        [attr.aria-label]="pr.openLabel"
       >
         <svg appIcon name="external-link" [size]="14"></svg>
       </a>
