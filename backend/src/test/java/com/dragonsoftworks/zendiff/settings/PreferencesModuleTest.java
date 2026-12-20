@@ -1,11 +1,16 @@
 package com.dragonsoftworks.zendiff.settings;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+
+import com.dragonsoftworks.zendiff.core.LaunchLines;
+import com.dragonsoftworks.zendiff.core.WindowTheme;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 /** Preferences against the real SQLite schema built by Flyway. */
 @ApplicationModuleTest
@@ -13,6 +18,7 @@ class PreferencesModuleTest {
 
     @Autowired private PreferencesService preferences;
     @Autowired private JdbcTemplate jdbc;
+    @MockitoBean private LaunchLines launchLines;
 
     @Test
     void defaultsToDarkThenKeepsOneRowWithTheLastWrite() {
@@ -26,5 +32,11 @@ class PreferencesModuleTest {
         assertThat(preferences.get().theme()).isEqualTo(ThemeChoice.LIGHT);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM preferences", Integer.class))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void saveAnnouncesTheThemeToTauri() {
+        preferences.save(new PreferencesRequest(ThemeChoice.LIGHT));
+        verify(launchLines).theme(WindowTheme.LIGHT);
     }
 }
