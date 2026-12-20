@@ -5,7 +5,14 @@ All notable changes to ZenDiff. The format follows [Keep a Changelog](https://ke
 ## [Unreleased]
 
 ### Added
-- Project picker: once the server URL and token are filled, the Project field offers the projects the token can see, filtered as you type. A single project is prefilled; free text still works, and a quiet hint shows when the list cannot be loaded.
+- Project picker: once the server URL and token are filled, the Project field offers the projects the token can see, filtered as you type. A single project is prefilled; free text still works, a check confirms a known project, and a quiet hint shows when the list cannot be loaded.
+
+### Changed
+- Code is drawn in JetBrains Mono SemiBold (bundled, OFL), without ligatures.
+- The welcome page shows the ZenDiff mark.
+
+### Fixed
+- The packaged app's diff showed no line numbers, change colours or +/- marks, and its hidden-lines bars overlapped code: Monaco's stylesheet is now linked by an absolute URL (the production build left it unlinked).
 
 ## [1.0.0] - 2026-12-20
 

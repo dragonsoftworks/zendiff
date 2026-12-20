@@ -162,3 +162,5 @@ npm start
 ## Licence
 
 Apache-2.0, copyright 2026 [Dimitrios Bouzoukas](https://github.com/imbacraft) (Dragon Softworks). See [LICENSE](LICENSE).
+
+Bundled font: [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 2.304 (SIL Open Font License 1.1, `frontend/public/assets/fonts/OFL.txt`).

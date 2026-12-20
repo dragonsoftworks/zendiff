@@ -1,4 +1,8 @@
-import { diffEditorOptions, originalSideOptions } from "./diff-editor-options";
+import {
+  CODE_FONT_FAMILY,
+  diffEditorOptions,
+  originalSideOptions,
+} from "./diff-editor-options";
 
 describe("diffEditorOptions", () => {
   const options = diffEditorOptions({ sideBySide: true });
@@ -12,6 +16,17 @@ describe("diffEditorOptions", () => {
       glyphMargin: true,
       hideUnchangedRegions: { enabled: true },
     });
+  });
+
+  it("draws code in the bundled font, with the system stack as fallback", () => {
+    expect(options.fontFamily).toBe(CODE_FONT_FAMILY);
+    expect(CODE_FONT_FAMILY.startsWith('"JetBrains Mono", ')).toBe(true);
+    expect(CODE_FONT_FAMILY).toContain("monospace");
+  });
+
+  it("never joins characters into ligatures", () => {
+    expect(options.fontLigatures).toBe(false);
+    expect(diffEditorOptions({ sideBySide: false }).fontLigatures).toBe(false);
   });
 
   it("drops chrome that does not help reading the change", () => {

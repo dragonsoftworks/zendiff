@@ -23,6 +23,10 @@ const HIDE_UNCHANGED_REGIONS = {
   revealLineCount: 20,
 } as const;
 
+/** The bundled code font first (see styles.scss), the system monospace stack as fallback. */
+export const CODE_FONT_FAMILY =
+  '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
 /** The user-facing choices the diff editor is created with. */
 export interface DiffEditorChoices {
   readonly sideBySide: boolean;
@@ -32,7 +36,7 @@ export interface DiffEditorChoices {
  * Options for the read-only review diff: nothing on screen that does not help
  * reading the change. No minimap, folding, rulers, whitespace marks, current-line
  * highlight, revert arrows or bracket/occurrence highlights; 12px code on an 18px
- * line, long lines wrapped (no horizontal scrolling); narrow gutters. No change
+ * line, long lines wrapped (no horizontal scrolling); no font ligatures; narrow gutters. No change
  * map: the diff-level overview and the overview ruler lanes are off.
  */
 export function diffEditorOptions(
@@ -49,7 +53,8 @@ export function diffEditorOptions(
     renderMarginRevertIcon: false,
     renderGutterMenu: false,
     glyphMargin: true,
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    fontFamily: CODE_FONT_FAMILY,
+    fontLigatures: false,
     fontSize: 12,
     lineHeight: 18,
     wordWrap: "on",

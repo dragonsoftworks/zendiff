@@ -9,6 +9,7 @@ const ref = vi.hoisted(() => ({
 
 vi.mock("monaco-editor/editor/editor.api.js", () => ({
   editor: {
+    remeasureFonts: () => undefined,
     createModel: (...args: Parameters<MonacoTestHarness["createModel"]>) =>
       ref.current.createModel(...args),
     createDiffEditor: (

@@ -69,9 +69,9 @@ app-diff-editor
   background: transparent;
 }
 
-// The hidden-lines bar: flat, quiet text, no inset shadow.
+// The hidden-lines bar text matches the 12px code (Monaco fixes it at 13px; no option reaches it).
+// Its inset shadow is off through the theme colour `diffEditor.unchangedRegionShadow`.
 app-diff-editor .monaco-editor .diff-hidden-lines .center {
-  box-shadow: none;
   font-size: 12px;
 }
 

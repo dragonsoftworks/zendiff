@@ -11,6 +11,8 @@ html {
 html {
   // Monaco's own chrome (line highlight, borders, shadows) switched off; Monaco takes hex only, so not `transparent`.
   --app-editor-none: #00000000;
+  --app-font-code:
+    "JetBrains Mono", ui-monospace, sfmono-regular, menlo, consolas, monospace;
   --app-diff-add: #12341b;
   --app-diff-remove: #4a1a17;
   --app-diff-add-line: #121b17;
@@ -36,6 +38,24 @@ html.light {
   font-family: codicon;
   font-display: block;
   src: url("/assets/fonts/codicon.ttf") format("truetype");
+}
+
+// The code font (Monaco, markdown code, file paths), bundled as same-origin assets; no ligatures, see
+// shared/ui/_code-font.scss. Monaco measures it after `document.fonts.load` (MonacoLoader).
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/assets/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("/assets/fonts/JetBrainsMono-Bold.woff2") format("woff2");
 }
 
 .codicon[class*="codicon-"] {
