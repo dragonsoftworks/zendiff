@@ -73,6 +73,7 @@ class AzureDevOpsReviewReadsTest {
         client =
                 new AzureDevOpsClient(
                         null,
+                        null,
                         AzureDevOpsPullRequestReaderTest.reader(builder),
                         new AzureDevOpsWriter(http, json, new AzureDevOpsThreadMapperImpl()),
                         new AzureDevOpsRevisionReader(

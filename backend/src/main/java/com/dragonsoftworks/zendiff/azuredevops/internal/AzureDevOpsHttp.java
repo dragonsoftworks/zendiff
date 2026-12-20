@@ -59,6 +59,14 @@ class AzureDevOpsHttp {
         return validation.target();
     }
 
+    static ValidatedTarget requireValidServer(ConnectionTarget target, String secret) {
+        ValidationResult validation = AzureDevOpsUriGuard.validateServer(target, secret);
+        if (validation.rejection() != null) {
+            throw toFailure(validation.rejection());
+        }
+        return validation.target();
+    }
+
     static ValidationResult validate(ConnectionTarget target, String secret) {
         return AzureDevOpsUriGuard.validate(target, secret);
     }

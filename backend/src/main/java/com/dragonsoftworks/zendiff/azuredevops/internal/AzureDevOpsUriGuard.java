@@ -33,6 +33,14 @@ final class AzureDevOpsUriGuard {
             return AzureDevOpsHttp.ValidationResult.fail(
                     Outcome.PROJECT_NOT_FOUND, "invalid project name");
         }
+        return validateServer(target, secret);
+    }
+
+    /** The server URL and secret only: listing projects has no project yet. */
+    static AzureDevOpsHttp.ValidationResult validateServer(ConnectionTarget target, String secret) {
+        if (target == null || target.serverUrl() == null || target.serverUrl().isBlank()) {
+            return AzureDevOpsHttp.ValidationResult.fail(Outcome.UNREACHABLE, "missing server URL");
+        }
         if (secret == null || secret.isBlank()) {
             return AzureDevOpsHttp.ValidationResult.fail(Outcome.UNAUTHORIZED, "missing token");
         }
@@ -44,7 +52,7 @@ final class AzureDevOpsUriGuard {
         return new AzureDevOpsHttp.ValidationResult(
                 new AzureDevOpsHttp.ValidatedTarget(
                         base,
-                        target.project(),
+                        target.project() == null ? "" : target.project(),
                         parsedBase.get().getHost(),
                         basicAuthHeader(secret)),
                 null);

@@ -7,6 +7,7 @@ import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ContentKey;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.NewThread;
+import com.dragonsoftworks.zendiff.shared.provider.ProjectSummary;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
@@ -36,6 +37,7 @@ public class AzureDevOpsClient {
     public static final String API_VERSION = "7.1";
 
     private final AzureDevOpsConnectionProbe connectionProbe;
+    private final AzureDevOpsProjectReader projects;
     private final AzureDevOpsPullRequestReader pullRequests;
     private final AzureDevOpsWriter writer;
     private final AzureDevOpsRevisionReader revisions;
@@ -45,6 +47,11 @@ public class AzureDevOpsClient {
     /** Verifies token, project existence, and read access to Code (Git repositories). */
     public ConnectionCheck check(ConnectionTarget target, String secret) {
         return connectionProbe.check(target, secret);
+    }
+
+    /** The projects the token can see, all pages, sorted by name. */
+    public List<ProjectSummary> projects(ConnectionTarget target, String secret) {
+        return projects.projects(target, secret);
     }
 
     /** Returns the authenticated user from {@code _apis/connectionData}. */

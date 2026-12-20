@@ -4,6 +4,8 @@ import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
 import com.dragonsoftworks.zendiff.connections.ConnectionResponse;
 import com.dragonsoftworks.zendiff.connections.ConnectionService;
 import com.dragonsoftworks.zendiff.connections.ConnectionUpdateRequest;
+import com.dragonsoftworks.zendiff.connections.ProjectListRequest;
+import com.dragonsoftworks.zendiff.connections.ProjectResponse;
 import com.dragonsoftworks.zendiff.connections.ProviderResponse;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -53,6 +55,12 @@ class ConnectionController {
     @ResponseStatus(HttpStatus.CREATED)
     ConnectionResponse create(@Valid @RequestBody ConnectionCreateRequest request) {
         return connections.create(request);
+    }
+
+    /** A POST so the token travels in the body, never in a URL or a log line. */
+    @PostMapping("/connections/projects")
+    List<ProjectResponse> projects(@Valid @RequestBody ProjectListRequest request) {
+        return connections.projects(request);
     }
 
     @PutMapping("/connections/{id}")

@@ -8,6 +8,7 @@ import com.dragonsoftworks.zendiff.core.SecretStore;
 import com.dragonsoftworks.zendiff.core.SecretStoreException;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderRejections;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
@@ -181,6 +182,33 @@ public class ConnectionService {
         }
     }
 
+    /**
+     * The projects the token can see. Nothing is stored. A blank token reads the stored one of
+     * {@code connectionId}, never for another server or provider.
+     */
+    public List<ProjectResponse> projects(ProjectListRequest request) {
+        var target = new ConnectionTarget(request.serverUrl(), null);
+        boolean blank = request.token() == null || request.token().isBlank();
+        String token = blank ? storedTokenFor(request, target) : request.token().strip();
+        PullRequestProvider provider = provider(request.providerKind());
+        try {
+            return provider.projects(target, token).stream()
+                    .map(p -> new ProjectResponse(p.id(), p.name()))
+                    .toList();
+        } catch (ProviderFailure e) {
+            throw REJECTIONS
+                    .of(e.getOutcome(), e.getRetryAfter(), e, provider, target)
+                    .orElseGet(() -> REJECTIONS.unreachable(e));
+        }
+    }
+
+    private String storedTokenFor(ProjectListRequest request, ConnectionTarget target) {
+        if (request.connectionId() == null) {
+            throw new ConnectionInvalid("connections.token-required", "Enter the token", "token");
+        }
+        return storedToken(store.get(request.connectionId()), request.providerKind(), target);
+    }
+
     public ConnectionResponse setActive(UUID id) {
         return toResponse(store.setActive(id));
     }
@@ -194,8 +222,11 @@ public class ConnectionService {
 
     private String storedTokenFor(
             ConnectionRow current, ConnectionUpdateRequest request, ConnectionTarget target) {
-        if (!current.serverUrl().equals(target.serverUrl())
-                || current.providerKind() != request.providerKind()) {
+        return storedToken(current, request.providerKind(), target);
+    }
+
+    private String storedToken(ConnectionRow current, ProviderKind kind, ConnectionTarget target) {
+        if (!current.serverUrl().equals(target.serverUrl()) || current.providerKind() != kind) {
             throw new ConnectionInvalid(
                     "connections.token-changed",
                     "Enter the token again when the server or provider changes",
@@ -207,14 +238,17 @@ public class ConnectionService {
                                 "connections.token-required", "Enter the token", "token"));
     }
 
+    private PullRequestProvider provider(ProviderKind kind) {
+        return PullRequestProviders.find(providers, kind)
+                .orElseThrow(() ->
+                        new ConnectionInvalid(
+                                "connections.unknown-provider",
+                                "Unknown provider " + kind.id(),
+                                "providerKind"));
+    }
+
     private void verify(ProviderKind kind, ConnectionTarget target, String token) {
-        PullRequestProvider provider =
-                PullRequestProviders.find(providers, kind)
-                        .orElseThrow(() ->
-                                new ConnectionInvalid(
-                                        "connections.unknown-provider",
-                                        "Unknown provider " + kind.id(),
-                                        "providerKind"));
+        PullRequestProvider provider = provider(kind);
         ConnectionCheck check = provider.check(target, token);
         REJECTIONS
                 .of(check.outcome(), check.retryAfter(), null, provider, target)
