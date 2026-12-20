@@ -171,7 +171,7 @@ jobs:
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/msi/*.msi
 
-  # A v* tag ends in a draft GitHub Release: every installer, SHA256SUMS and the version's CHANGELOG section. The owner publishes it.
+  # A v* tag publishes the GitHub Release: every installer, SHA256SUMS, the version's CHANGELOG section and GitHub's generated notes (merged PRs).
   release:
     needs: package
     if: ${{ !failure() && !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
@@ -191,4 +191,4 @@ jobs:
         run: |
           (cd dist && sha256sum * > SHA256SUMS)
           awk -v v="${TAG#v}" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
-          gh release create "$TAG" dist/* --draft --verify-tag --title "$TAG" --notes-file notes.md
+          gh release create "$TAG" dist/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
