@@ -1,21 +1,9 @@
 /** Pure model of the changed-files list (UI.md section 4). Framework-free. */
+import { ChangeKind } from "../../../api";
+import type { FileChangeResponse } from "../../../api";
 
-export enum FileChangeKind {
-  Add = "ADD",
-  Modify = "MODIFY",
-  Delete = "DELETE",
-  Rename = "RENAME",
-}
-
-/** Matches the backend FileChange contract; swap for the generated type later. */
-export interface FileChangeView {
-  readonly path: string;
-  readonly oldPath: string | null;
-  readonly kind: FileChangeKind;
-  readonly oldObjectId: string | null;
-  readonly newObjectId: string | null;
-  readonly trackingId: string | null;
-}
+export { ChangeKind };
+export type FileChange = FileChangeResponse;
 
 export enum FileClass {
   App = "app",
@@ -23,7 +11,7 @@ export enum FileClass {
   Other = "other",
 }
 
-export interface FileGroup<T extends FileChangeView = FileChangeView> {
+export interface FileGroup<T extends FileChange = FileChange> {
   readonly id: FileClass;
   readonly files: readonly T[];
 }
@@ -103,7 +91,7 @@ export function isGenerated(path: string): boolean {
   );
 }
 
-const compareByPath = (a: FileChangeView, b: FileChangeView): number =>
+const compareByPath = (a: FileChange, b: FileChange): number =>
   a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
 
 const GROUP_ORDER: readonly FileClass[] = [
@@ -113,7 +101,7 @@ const GROUP_ORDER: readonly FileClass[] = [
 ];
 
 /** Ordered groups (app, test, other); empty groups omitted; by path inside. */
-export function group<T extends FileChangeView>(
+export function group<T extends FileChange>(
   files: readonly T[],
 ): FileGroup<T>[] {
   const buckets: Record<FileClass, T[]> = {
@@ -148,30 +136,32 @@ export function parseFilter(text: string): FilterTerms {
 }
 
 /** One-off check; for lists use indexFiles so haystacks are folded once. */
-export function matches(file: FileChangeView, filter: FilterTerms): boolean {
+export function matches(file: FileChange, filter: FilterTerms): boolean {
   return matchesHaystack(haystackOf(file), filter);
 }
 
-const haystackOf = (file: FileChangeView): string =>
-  foldText(file.oldPath === null ? file.path : `${file.path}\n${file.oldPath}`);
+const haystackOf = (file: FileChange): string =>
+  foldText(
+    file.oldPath === undefined ? file.path : `${file.path}\n${file.oldPath}`,
+  );
 
 const matchesHaystack = (haystack: string, filter: FilterTerms): boolean =>
   filter.include.every((t) => haystack.includes(t)) &&
   !filter.exclude.some((t) => haystack.includes(t));
 
-export interface IndexedFiles<T extends FileChangeView = FileChangeView> {
+export interface IndexedFiles<T extends FileChange = FileChange> {
   readonly files: readonly T[];
   readonly haystacks: readonly string[];
 }
 
 /** Fold every path once per list; filter passes then do no normalization. */
-export function indexFiles<T extends FileChangeView>(
+export function indexFiles<T extends FileChange>(
   files: readonly T[],
 ): IndexedFiles<T> {
   return { files, haystacks: files.map(haystackOf) };
 }
 
-export function filterIndexed<T extends FileChangeView>(
+export function filterIndexed<T extends FileChange>(
   index: IndexedFiles<T>,
   filter: FilterTerms,
 ): T[] {
@@ -184,15 +174,13 @@ export function filterIndexed<T extends FileChangeView>(
 }
 
 /** The object id a viewed mark is keyed to: new id, or old id for deletes. */
-export function currentObjectId(file: FileChangeView): string | null {
-  return file.kind === FileChangeKind.Delete
-    ? file.oldObjectId
-    : file.newObjectId;
+export function currentObjectId(file: FileChange): string | undefined {
+  return file.kind === ChangeKind.DELETE ? file.oldObjectId : file.newObjectId;
 }
 
-export function isViewed(file: FileChangeView, viewed: ViewedMarks): boolean {
+export function isViewed(file: FileChange, viewed: ViewedMarks): boolean {
   const id = currentObjectId(file);
-  if (id === null) return false;
+  if (id === undefined) return false;
   const mark =
     viewed instanceof Map
       ? viewed.get(file.path)
@@ -201,8 +189,8 @@ export function isViewed(file: FileChangeView, viewed: ViewedMarks): boolean {
 }
 
 export function headerCounts(
-  all: readonly FileChangeView[],
-  filtered: readonly FileChangeView[],
+  all: readonly FileChange[],
+  filtered: readonly FileChange[],
   viewed: ViewedMarks,
 ): HeaderCounts {
   return {

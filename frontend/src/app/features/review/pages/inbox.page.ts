@@ -121,15 +121,29 @@ export class InboxPage {
       refresh: () => this.facade.refresh(),
     });
     this.hints.setHints(
-      $localize`:@@inbox.hints:↑/↓ Navigate · Enter/o Open in browser · / Filter · r Refresh`,
+      $localize`:@@inbox.hints:↑/↓ Navigate · Enter Open · / Filter · o Open in browser · r Refresh`,
     );
     inject(DestroyRef).onDestroy(() => {
+      const offset = this.viewport()?.measureScrollOffset();
+      if (offset !== undefined) {
+        this.facade.setScrollOffset(offset);
+      }
       this.footer.setSource(undefined);
       this.sync.setSource(undefined);
       this.hints.setHints(undefined);
     });
+    let restoredScroll = false;
     afterRenderEffect(() => {
       this.facade.selectedId();
+      const viewport = this.viewport();
+      if (viewport && !restoredScroll) {
+        restoredScroll = true;
+        const saved = this.facade.scrollOffset();
+        if (saved > 0) {
+          viewport.scrollToOffset(saved);
+          return;
+        }
+      }
       this.scrollToSelected();
     });
   }

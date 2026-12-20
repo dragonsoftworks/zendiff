@@ -13,6 +13,8 @@ public record ConnectionCheck(Outcome outcome, String detail, @Nullable Duration
         UNAUTHORIZED,
         MISSING_SCOPE,
         PROJECT_NOT_FOUND,
+        /** A pull request, thread or file the provider no longer has. */
+        NOT_FOUND,
         THROTTLED,
         UNREACHABLE
     }

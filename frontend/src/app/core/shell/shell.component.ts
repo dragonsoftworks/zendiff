@@ -47,6 +47,13 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
   ],
   template: `
     <header class="topbar">
+      @if (topBar.back(); as back) {
+        <a class="back-link" [routerLink]="back.route">
+          <svg appIcon name="arrow-left" [size]="14"></svg>
+          <span>{{ back.label }}</span>
+          <kbd>{{ back.shortcut }}</kbd>
+        </a>
+      }
       <strong class="logo" i18n="@@shell.logo">ZenDiff</strong>
       @if (!topBar.bare()) {
         @if (topBar.connection(); as name) {
@@ -176,6 +183,35 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
     }
     .logo {
       color: var(--mat-sys-primary);
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 6px;
+      border-radius: 2px;
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-medium);
+      text-decoration: none;
+      white-space: nowrap;
+
+      &:hover {
+        background: var(--app-row-hover);
+        color: var(--mat-sys-on-surface);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--app-focus);
+        outline-offset: 1px;
+      }
+
+      kbd {
+        padding: 0 4px;
+        border: 1px solid var(--mat-sys-outline);
+        border-radius: 2px;
+        color: var(--mat-sys-on-surface-variant);
+        font: var(--mat-sys-label-small);
+      }
     }
     .spacer {
       flex: 1;

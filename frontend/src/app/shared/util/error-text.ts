@@ -37,6 +37,8 @@ export function errorText(
       return scopes !== undefined
         ? $localize`:@@error.review.forbidden.scopes:The token lacks ${scopes}:scopes:.`
         : $localize`:@@error.review.forbidden:The token lacks permission to read pull requests.`;
+    case "review.item-not-found":
+      return $localize`:@@error.review.item-not-found:This pull request, thread or file no longer exists.`;
     case "review.not-found":
       return $localize`:@@error.review.not-found:No active connection or project was found.`;
     case "review.throttled":

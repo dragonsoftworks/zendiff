@@ -68,7 +68,7 @@ class AzureDevOpsConnectionProbe {
                 http.execute(
                         target,
                         "connectionData",
-                        false,
+                        Outcome.UNREACHABLE,
                         api ->
                                 api.connectionData(
                                         target.uriFactory(),
@@ -84,7 +84,7 @@ class AzureDevOpsConnectionProbe {
         return http.execute(
                         target,
                         "project",
-                        true,
+                        Outcome.PROJECT_NOT_FOUND,
                         api ->
                                 api.project(
                                         target.uriFactory(),
@@ -99,7 +99,7 @@ class AzureDevOpsConnectionProbe {
         return http.execute(
                         target,
                         "code probe",
-                        true,
+                        Outcome.PROJECT_NOT_FOUND,
                         api ->
                                 api.repositories(
                                         target.uriFactory(),

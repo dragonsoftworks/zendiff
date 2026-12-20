@@ -18,6 +18,9 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.DefaultUriBuilderFactory;
 import org.springframework.web.util.UriBuilderFactory;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -25,6 +28,7 @@ import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
@@ -65,12 +69,11 @@ class AzureDevOpsHttp {
     ProbeResult execute(
             ValidatedTarget target,
             String step,
-            boolean projectMissingIs404,
+            Outcome notFound,
             Function<AzureDevOpsApi, ResponseEntity<byte[]>> call) {
         try {
             RawResponse response = fetch(call);
-            Optional<ConnectionCheck> failure =
-                    classify(response, step, projectMissingIs404, clock);
+            Optional<ConnectionCheck> failure = classify(response, step, notFound, clock);
             failure.ifPresent(check ->
                     log.debug(
                             "Azure DevOps call failed at {} on {}: {} ({})",
@@ -96,6 +99,63 @@ class AzureDevOpsHttp {
         }
     }
 
+    /** Runs a JSON call and returns its body; a rejection becomes a {@link ProviderFailure}. */
+    String text(
+            ValidatedTarget target,
+            String step,
+            Function<AzureDevOpsApi, ResponseEntity<byte[]>> call) {
+        ProbeResult result = execute(target, step, Outcome.NOT_FOUND, call);
+        if (result.rejection() != null) {
+            throw toFailure(result.rejection());
+        }
+        return result.body();
+    }
+
+    /**
+     * Runs a call for raw bytes (file content); the body is never decoded as text, only its start
+     * is sniffed for a sign-in page.
+     */
+    byte[] bytes(
+            ValidatedTarget target,
+            String step,
+            Function<AzureDevOpsApi, ResponseEntity<byte[]>> call) {
+        byte[][] content = new byte[1][];
+        ProbeResult result =
+                execute(
+                        target,
+                        step,
+                        Outcome.NOT_FOUND,
+                        api -> {
+                            ResponseEntity<byte[]> entity = call.apply(api);
+                            byte[] body = entity.getBody() == null ? new byte[0] : entity.getBody();
+                            content[0] = body;
+                            byte[] head =
+                                    Arrays.copyOf(
+                                            body, Math.min(body.length, 4 * HTML_SNIFF_CHARS));
+                            return ResponseEntity.status(entity.getStatusCode())
+                                    .headers(entity.getHeaders())
+                                    .body(head);
+                        });
+        if (result.rejection() != null) {
+            throw toFailure(result.rejection());
+        }
+        return content[0];
+    }
+
+    /** Parses a JSON body; anything unreadable is a failed read, never a partial result. */
+    static <T> T parse(JsonMapper json, String body, Class<T> type, String what) {
+        T value;
+        try {
+            value = json.readValue(body, type);
+        } catch (JacksonException e) {
+            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid " + what + " JSON", e);
+        }
+        if (value == null) {
+            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid " + what + " JSON");
+        }
+        return value;
+    }
+
     private RawResponse fetch(Function<AzureDevOpsApi, ResponseEntity<byte[]>> call) {
         try {
             ResponseEntity<byte[]> entity = call.apply(api);
@@ -107,6 +167,9 @@ class AzureDevOpsHttp {
                     bytes.length,
                     null);
         } catch (StatusFailure failure) {
+            if (failure.message() != null) {
+                log.debug("Azure DevOps error message: {}", failure.message());
+            }
             return new RawResponse(failure.status(), null, "", 0, failure.retryAfter());
         }
     }
@@ -116,7 +179,7 @@ class AzureDevOpsHttp {
     }
 
     static Optional<ConnectionCheck> classify(
-            RawResponse response, String step, boolean projectMissingIs404, Clock clock) {
+            RawResponse response, String step, Outcome notFound, Clock clock) {
         int status = response.status();
         HttpStatusCode code = HttpStatusCode.valueOf(status);
         if (status == HttpStatus.UNAUTHORIZED.value()
@@ -129,8 +192,7 @@ class AzureDevOpsHttp {
             return Optional.of(new ConnectionCheck(Outcome.MISSING_SCOPE, "http 403 on " + step));
         }
         if (status == HttpStatus.NOT_FOUND.value()) {
-            Outcome outcome = projectMissingIs404 ? Outcome.PROJECT_NOT_FOUND : Outcome.UNREACHABLE;
-            return Optional.of(new ConnectionCheck(outcome, "http 404 on " + step));
+            return Optional.of(new ConnectionCheck(notFound, "http 404 on " + step));
         }
         if (status == HttpStatus.TOO_MANY_REQUESTS.value()) {
             return Optional.of(

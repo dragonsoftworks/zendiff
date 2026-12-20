@@ -1,0 +1,133 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px 6px 8px;
+  border-left: 2px solid transparent;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  color: var(--mat-sys-on-surface);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease;
+}
+
+:host(:hover) {
+  background: var(--app-row-hover);
+}
+
+:host(.selected) {
+  border-left-color: var(--app-row-edge);
+  background: var(--app-row-selected);
+}
+
+:host(:focus-visible) {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
+.main-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kind-icon {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.kind-icon.added {
+  color: var(--app-success);
+}
+
+.kind-icon.deleted {
+  color: var(--app-danger);
+}
+
+.kind-icon.renamed {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.file-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.name {
+  flex: none;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface);
+}
+
+.dir {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+:host(.viewed) .name,
+:host(.generated) .name {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+:host(.generated) .name {
+  font-style: italic;
+}
+
+.indicators {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.thread-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+  border-radius: 2px;
+  background: var(--app-tag-bg);
+  color: var(--app-tag-fg);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+
+.viewed-mark {
+  flex: none;
+  color: var(--app-success);
+}
+
+.rename-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding-left: 20px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.old-path,
+.new-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rename-arrow {
+  flex: none;
+}

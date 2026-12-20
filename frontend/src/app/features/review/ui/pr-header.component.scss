@@ -1,0 +1,147 @@
+:host {
+  display: block;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.pr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+.info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.line1,
+.line2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.pr-id {
+  flex: none;
+  color: var(--mat-sys-primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mat-sys-on-surface);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.sep {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+  opacity: 0.6;
+}
+
+.badge.draft {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--app-tag-bg);
+  color: var(--app-tag-fg);
+  font: var(--mat-sys-label-small);
+  line-height: 18px;
+}
+
+.line2 {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.author-repo {
+  flex: none;
+}
+
+.branches {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.comment-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.comment-btn svg {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.open-link {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.mode-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.mode-btn:last-child {
+  border-right: 0;
+}
+
+.mode-btn:hover {
+  background: var(--app-row-hover);
+  color: var(--mat-sys-on-surface);
+}
+
+.mode-btn.active {
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+}
+
+.mode-btn:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+  z-index: 1;
+}

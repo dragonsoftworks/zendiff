@@ -47,7 +47,7 @@ class AzureDevOpsThreadReader {
                 http.execute(
                         target,
                         "threads",
-                        true,
+                        Outcome.NOT_FOUND,
                         api ->
                                 api.threads(
                                         target.uriFactory(),
@@ -59,7 +59,7 @@ class AzureDevOpsThreadReader {
                                         AzureDevOpsHttp.MAX_LIST_BODY_BYTES));
         if (result.rejection() != null) {
             // The list call just found this pull request; a 404 now means it went away since.
-            if (result.rejection().outcome() == Outcome.PROJECT_NOT_FOUND) {
+            if (result.rejection().outcome() == Outcome.NOT_FOUND) {
                 return Activity.NONE;
             }
             throw AzureDevOpsHttp.toFailure(result.rejection());

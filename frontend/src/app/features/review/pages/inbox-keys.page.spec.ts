@@ -1,7 +1,11 @@
-import { CdkFixedSizeVirtualScroll } from "@angular/cdk/scrolling";
+import {
+  CdkFixedSizeVirtualScroll,
+  CdkVirtualScrollViewport,
+} from "@angular/cdk/scrolling";
 import { TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { By } from "@angular/platform-browser";
+import { Router } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import {} from "./inbox.page";
@@ -96,7 +100,7 @@ describe("InboxPage shortcuts and footer", () => {
     key(document.body, { key: "ArrowDown" });
     expect(footer.text()).toBe("https://example.test/2");
     expect(hints.hints()).toBe(
-      "↑/↓ Navigate · Enter/o Open in browser · / Filter · r Refresh",
+      "↑/↓ Navigate · Enter Open · / Filter · o Open in browser · r Refresh",
     );
     expect(sync.available()).toBe(true);
     const reload = vi.spyOn(facade, "refresh");
@@ -110,9 +114,12 @@ describe("InboxPage shortcuts and footer", () => {
 });
 
 describe("InboxPage open and ignore shortcuts", () => {
-  it("opens the selected PR URL on o and Enter and ignores shortcuts in overlays or other inputs", async () => {
+  it("opens the review route on Enter, opens browser on o, and ignores shortcuts in overlays or other inputs", async () => {
     const { fixture, facade } = await setup();
     const refreshSpy = vi.spyOn(facade, "refresh");
+    const navigateSpy = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
     const clicks: string[] = [];
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
@@ -134,6 +141,7 @@ describe("InboxPage open and ignore shortcuts", () => {
       key(document.body, { key: "o", metaKey: true });
       expect(refreshSpy).not.toHaveBeenCalled();
       expect(clicks).toEqual([]);
+      expect(navigateSpy).not.toHaveBeenCalled();
 
       key(document.body, { key: "ArrowDown" });
       key(document.body, { key: "o" });
@@ -142,10 +150,9 @@ describe("InboxPage open and ignore shortcuts", () => {
         "mat-button-toggle button",
       ) as HTMLButtonElement;
       key(toggle, { key: "Enter" });
-      expect(clicks).toEqual([
-        "https://example.test/2",
-        "https://example.test/2",
-      ]);
+      expect(clicks).toEqual(["https://example.test/2"]);
+      expect(navigateSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).toHaveBeenCalledWith(["/review", "r1", 2]);
     } finally {
       menu.remove();
       otherInput.remove();
@@ -155,12 +162,39 @@ describe("InboxPage open and ignore shortcuts", () => {
   });
 });
 
-describe("InboxPage o with nothing selected", () => {
-  it("does not prevent default on o when no row is selected", async () => {
+describe("InboxPage o and Enter with nothing selected", () => {
+  it("does not prevent default on o or Enter when no row is selected", async () => {
     const { facade } = await setup();
     facade.setText("no-such-row");
     expect(facade.selected()).toBeUndefined();
     expect(key(document.body, { key: "o" }).defaultPrevented).toBe(false);
+    expect(key(document.body, { key: "Enter" }).defaultPrevented).toBe(false);
+  });
+});
+
+describe("InboxPage scroll preservation", () => {
+  it("saves the viewport scroll offset and selection on destroy and restores them when recreated", async () => {
+    const { fixture, facade, viewport } = await setup();
+    key(document.body, { key: "ArrowDown" });
+    expect(facade.selectedId()).toBe(2);
+    vi.spyOn(viewport, "measureScrollOffset").mockReturnValue(176);
+    fixture.destroy();
+    expect(facade.scrollOffset()).toBe(176);
+
+    const scrollToOffset = vi
+      .spyOn(CdkVirtualScrollViewport.prototype, "scrollToOffset")
+      .mockImplementation(() => undefined);
+    try {
+      const { InboxPage } = await import("./inbox.page");
+      const restored = TestBed.createComponent(InboxPage);
+      restored.detectChanges();
+      await restored.whenStable();
+      expect(facade.selectedId()).toBe(2);
+      expect(scrollToOffset).toHaveBeenCalledWith(176);
+      restored.destroy();
+    } finally {
+      scrollToOffset.mockRestore();
+    }
   });
 });
 
@@ -176,7 +210,8 @@ describe("InboxPage shortcut sheet", () => {
     key(document.body, { key: "?" });
     fixture.detectChanges();
     expect(dialog.openDialogs).toHaveLength(1);
-    expect(document.body.textContent).toContain("Enter / o");
+    expect(document.body.textContent).toContain("Open pull request");
+    expect(document.body.textContent).toContain("Open in browser");
     dialog.closeAll();
   });
 });

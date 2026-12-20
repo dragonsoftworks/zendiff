@@ -20,6 +20,8 @@ public interface ProviderRejections<E extends RuntimeException> {
 
     E projectNotFound();
 
+    E notFound();
+
     E throttled(Duration retryAfter);
 
     E unreachable(@Nullable Throwable cause);
@@ -43,6 +45,7 @@ public interface ProviderRejections<E extends RuntimeException> {
                                     provider.guide().requiredScopes(),
                                     provider.guide().tokenPageUrl(target)));
             case PROJECT_NOT_FOUND -> Optional.of(projectNotFound());
+            case NOT_FOUND -> Optional.of(notFound());
             case THROTTLED ->
                     Optional.of(
                             throttled(

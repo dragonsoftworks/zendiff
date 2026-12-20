@@ -21,6 +21,7 @@ export {
 } from "./review.model";
 export type {
   PullRequest,
+  PullRequestDetailResponse,
   PullRequestRow,
   QuickFilterDef,
   Reviewer,
@@ -77,9 +78,11 @@ export class ReviewFacade {
   private readonly textState = signal("");
   private readonly quickState = signal<QuickFilter>(QuickFilter.All);
   private readonly selectedIdState = signal<number | undefined>(undefined);
+  private readonly scrollOffsetState = signal(0);
 
   readonly text = this.textState.asReadonly();
   readonly quick = this.quickState.asReadonly();
+  readonly scrollOffset = this.scrollOffsetState.asReadonly();
 
   private readonly textMatches = computed(() =>
     filterPullRequests(this.sync.list(), this.text()),
@@ -141,6 +144,10 @@ export class ReviewFacade {
 
   select(id: number | undefined): void {
     this.selectedIdState.set(id);
+  }
+
+  setScrollOffset(offset: number): void {
+    this.scrollOffsetState.set(Math.max(0, offset));
   }
 
   /** Moves the selection by `delta` rows, staying inside the list. */

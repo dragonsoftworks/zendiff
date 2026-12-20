@@ -10,7 +10,10 @@ import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFanOut;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -88,6 +91,43 @@ class AzureDevOpsPullRequestReader {
                 .toList();
     }
 
+    /**
+     * The single-pull-request read: the full markdown description (list rows are cut at 400
+     * characters). Comment count and activity stay empty; threads come from their own read.
+     */
+    PullRequestDetail detail(ConnectionTarget target, String secret, PullRequestRef ref) {
+        ValidatedTarget valid = AzureDevOpsHttp.requireValid(target, secret);
+        if (!AzureDevOpsHttp.isSafeSegment(ref.repositoryId())) {
+            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid repository id");
+        }
+        String body =
+                http.text(
+                        valid,
+                        "pull request",
+                        api ->
+                                api.pullRequest(
+                                        valid.uriFactory(),
+                                        valid.project(),
+                                        ref.repositoryId(),
+                                        ref.id(),
+                                        AzureDevOpsClient.API_VERSION,
+                                        valid.authHeader(),
+                                        AzureDevOpsHttp.MAX_LIST_BODY_BYTES));
+        AdoPullRequest pr = AzureDevOpsHttp.parse(json, body, AdoPullRequest.class, "pull request");
+        if (pr.creationDate() == null || pr.pullRequestId() == null) {
+            throw new ProviderFailure(
+                    Outcome.UNREACHABLE, "missing id or creationDate in pull request response");
+        }
+        String description =
+                AzureDevOpsHttp.parse(json, body, Description.class, "pull request").description();
+        return new PullRequestDetail(
+                mapper.toSummary(pr, Activity.NONE, valid.base(), valid.project()),
+                description == null ? "" : description);
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record Description(String description) {}
+
     private Activity activityOf(
             ValidatedTarget target,
             AdoPullRequest pr,
@@ -137,7 +177,7 @@ class AzureDevOpsPullRequestReader {
                 http.execute(
                         target,
                         "pull requests",
-                        true,
+                        Outcome.PROJECT_NOT_FOUND,
                         api ->
                                 api.pullRequests(
                                         target.uriFactory(),

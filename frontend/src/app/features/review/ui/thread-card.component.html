@@ -1,0 +1,229 @@
+@if (isSystem()) {
+  <article class="thread system" data-system="true">
+    <svg appIcon name="clock" [size]="12" class="system-icon"></svg>
+    @if (rootComment(); as entry) {
+      <app-markdown
+        class="system-body"
+        [source]="entry.body"
+        [mentions]="mentions()"
+      />
+      <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+        relativeTime(entry.createdAt)
+      }}</span>
+    }
+  </article>
+} @else if (isCollapsed()) {
+  <article class="thread collapsed" [attr.data-status]="thread().status">
+    <button
+      type="button"
+      class="summary-toggle"
+      [attr.aria-expanded]="false"
+      (click)="toggleExpanded()"
+    >
+      @if (thread().status === ThreadStatus.WONT_FIX) {
+        <svg appIcon name="circle-x" [size]="14" class="status-icon"></svg>
+      } @else {
+        <svg
+          appIcon
+          name="circle-check"
+          [size]="14"
+          class="status-icon resolved"
+        ></svg>
+      }
+      <span class="summary-status">{{ statusLabel(thread().status) }}</span>
+      @if (rootComment(); as entry) {
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="author">{{ entry.author.displayName }}</span>
+        @if (replyCount() > 0) {
+          <span class="sep" aria-hidden="true">·</span>
+          <span
+            class="summary-replies"
+            i18n="@@review.threads.replies"
+            >{replyCount(), plural,
+              =1 {1 reply}
+              other {{{ replyCount() }} replies}
+            }</span
+          >
+        }
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+          relativeTime(entry.createdAt)
+        }}</span>
+      }
+      @if (outdated()) {
+        <span class="badge outdated">{{ outdatedLabel }}</span>
+      }
+      @if (isPending()) {
+        <span class="badge pending" role="status">{{ sendingLabel }}</span>
+      }
+      <span class="spacer"></span>
+      <svg appIcon name="chevron-down" [size]="14" class="chevron"></svg>
+    </button>
+    @if (errorText(); as err) {
+      <div class="error-bar" role="alert">
+        <svg appIcon name="circle-alert" [size]="14"></svg>
+        <span class="error-msg">{{ err }}</span>
+        @if (thread().errorTokenUrl; as url) {
+          <a
+            class="token-link"
+            [href]="url"
+            i18n="@@review.threads.createToken.collapsed"
+            >Create token</a
+          >
+        }
+        <button
+          mat-stroked-button
+          type="button"
+          class="retry-btn"
+          (click)="onRetry()"
+        >
+          {{ retryLabel }}
+        </button>
+      </div>
+    }
+  </article>
+} @else {
+  <article
+    class="thread"
+    [class.pending]="isPending()"
+    [attr.data-status]="thread().status"
+  >
+    <header class="header">
+      <span class="avatar" aria-hidden="true">{{ rootInitials() }}</span>
+      @if (rootComment(); as entry) {
+        <span class="author">{{ entry.author.displayName }}</span>
+        @if (entry.role; as role) {
+          <span class="badge role">{{ role }}</span>
+        }
+        <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+          relativeTime(entry.createdAt)
+        }}</span>
+      }
+      @if (outdated()) {
+        <span class="badge outdated">{{ outdatedLabel }}</span>
+      }
+      @if (isPending()) {
+        <span class="badge pending" role="status">{{ sendingLabel }}</span>
+      }
+      <span class="spacer"></span>
+      @if (collapsible()) {
+        <button
+          mat-button
+          type="button"
+          class="collapse-btn"
+          [attr.aria-expanded]="true"
+          (click)="toggleExpanded()"
+          i18n="@@review.threads.collapse"
+        >
+          Collapse thread
+        </button>
+      }
+      @if (showStatusControl()) {
+        <button
+          mat-stroked-button
+          type="button"
+          class="status-trigger"
+          [disabled]="isPending()"
+          [matMenuTriggerFor]="statusMenu"
+          i18n-aria-label="@@review.threads.status.label"
+          aria-label="Thread status"
+        >
+          <span>{{ statusLabel(thread().status) }}</span>
+          <svg appIcon name="chevron-down" [size]="12"></svg>
+        </button>
+        <mat-menu #statusMenu="matMenu">
+          @for (option of statusOptions(); track option) {
+            <button
+              mat-menu-item
+              type="button"
+              (click)="onSelectStatus(option)"
+            >
+              <span class="menu-option">
+                <span>{{ statusLabel(option) }}</span>
+                @if (option === thread().status) {
+                  <svg appIcon name="check" [size]="14"></svg>
+                }
+              </span>
+            </button>
+          }
+        </mat-menu>
+      }
+    </header>
+
+    <div class="comments">
+      @for (
+        item of orderedComments();
+        track item.comment.id;
+        let idx = $index
+      ) {
+        <div
+          class="comment"
+          [class.reply]="item.isReply"
+          [attr.data-comment-id]="item.comment.id"
+          [attr.data-depth]="item.depth"
+        >
+          @if (idx > 0) {
+            <div class="comment-meta">
+              <span class="author">{{ item.comment.author.displayName }}</span>
+              @if (item.comment.role; as role) {
+                <span class="badge role">{{ role }}</span>
+              }
+              <span
+                class="time"
+                [title]="item.comment.createdAt | date: 'medium'"
+                >{{ relativeTime(item.comment.createdAt) }}</span
+              >
+            </div>
+          }
+          <app-markdown [source]="item.comment.body" [mentions]="mentions()" />
+        </div>
+      }
+    </div>
+
+    @if (errorText(); as err) {
+      <div class="error-bar" role="alert">
+        <svg appIcon name="circle-alert" [size]="14"></svg>
+        <span class="error-msg">{{ err }}</span>
+        @if (thread().errorTokenUrl; as url) {
+          <a class="token-link" [href]="url" i18n="@@review.threads.createToken"
+            >Create token</a
+          >
+        }
+        <button
+          mat-stroked-button
+          type="button"
+          class="retry-btn"
+          (click)="onRetry()"
+        >
+          {{ retryLabel }}
+        </button>
+      </div>
+    }
+
+    @if (canReply()) {
+      <footer class="footer">
+        @if (replyOpen()) {
+          <app-comment-composer
+            [draft]="replyDraft()"
+            [offline]="offline()"
+            [sending]="isPending()"
+            [autoFocus]="true"
+            (draftChange)="replyDraftChange.emit($event)"
+            (submitted)="onReplySubmit($event)"
+            (cancelled)="onReplyCancel()"
+          />
+        } @else {
+          <button
+            mat-button
+            type="button"
+            class="reply-trigger"
+            (click)="openReply()"
+            i18n="@@review.threads.reply"
+          >
+            Reply
+          </button>
+        }
+      </footer>
+    }
+  </article>
+}

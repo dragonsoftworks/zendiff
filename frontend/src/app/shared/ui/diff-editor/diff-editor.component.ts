@@ -145,6 +145,7 @@ globalThis.MonacoEnvironment = {
     }
     app-diff-editor .diff-editor-view-zone-content {
       width: 100%;
+      display: flow-root;
     }
     app-diff-editor .diff-editor-view-zone-spacer {
       width: 100%;

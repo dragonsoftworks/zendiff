@@ -30,6 +30,10 @@ class AzureDevOpsConfig {
         return new AzureDevOpsClient(
                 new AzureDevOpsConnectionProbe(http, json),
                 new AzureDevOpsPullRequestReader(
-                        http, json, new AzureDevOpsThreadReader(http, json), pullRequestMapper));
+                        http, json, new AzureDevOpsThreadReader(http, json), pullRequestMapper),
+                new AzureDevOpsWriter(http, json),
+                new AzureDevOpsRevisionReader(http, json),
+                new AzureDevOpsReviewThreadReader(http, json),
+                new AzureDevOpsContentReader(http));
     }
 }

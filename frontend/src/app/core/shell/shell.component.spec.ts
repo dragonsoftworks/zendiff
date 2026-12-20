@@ -368,3 +368,35 @@ describe("ShellComponent list error on the connections page", () => {
     expect(fixture.nativeElement.querySelector("app-error-message")).toBeNull();
   });
 });
+
+describe("ShellComponent back link slot", () => {
+  it("shows the back link registered in TopBar and clears it", () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: shellSwitcherStub(),
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    const topBar = TestBed.inject(TopBar);
+    topBar.setBack({
+      label: "Back to Inbox",
+      shortcut: "Esc",
+      route: "/review",
+    });
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector(
+      "a.back-link",
+    ) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("/review");
+    expect(link.textContent).toContain("Back to Inbox");
+    expect(link.textContent).toContain("Esc");
+
+    topBar.setBack(undefined);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("a.back-link")).toBeNull();
+  });
+});

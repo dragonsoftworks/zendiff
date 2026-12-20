@@ -145,3 +145,36 @@ describe("app routes first-run onboarding", () => {
     );
   });
 });
+
+describe("app routes review detail", () => {
+  it("resolves /review/:repositoryId/:id to ReviewPage under the connection guard", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        fakeApi([sampleConnection]),
+      ],
+    });
+    const router = TestBed.inject(Router);
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl("/review/repo-1/42");
+    expect(router.url).toBe("/review/repo-1/42");
+    expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe(
+      "app-review-page",
+    );
+  });
+
+  it("redirects /review/:repositoryId/:id to /welcome with zero connections", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        fakeApi([]),
+      ],
+    });
+    const router = TestBed.inject(Router);
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl("/review/repo-1/42");
+    expect(router.url).toBe("/welcome");
+  });
+});

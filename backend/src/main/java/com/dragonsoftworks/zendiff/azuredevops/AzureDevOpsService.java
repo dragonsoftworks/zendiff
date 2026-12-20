@@ -5,14 +5,12 @@ import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
 import com.dragonsoftworks.zendiff.shared.provider.Comment;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
-import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ContentKey;
 import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.MarkdownFlavor;
 import com.dragonsoftworks.zendiff.shared.provider.NewThread;
-import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderGuide;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
@@ -108,35 +106,35 @@ public class AzureDevOpsService implements PullRequestProvider {
     @Override
     public PullRequestDetail pullRequest(
             ConnectionTarget target, String secret, PullRequestRef ref) {
-        throw pending();
+        return client.pullRequest(target, secret, ref);
     }
 
     @Override
     public List<Revision> revisions(ConnectionTarget target, String secret, PullRequestRef ref) {
-        throw pending();
+        return client.revisions(target, secret, ref);
     }
 
     @Override
     public RevisionChanges changes(
             ConnectionTarget target, String secret, PullRequestRef ref, String revisionId) {
-        throw pending();
+        return client.changes(target, secret, ref, revisionId);
     }
 
     @Override
     public List<CommentThread> threads(ConnectionTarget target, String secret, PullRequestRef ref) {
-        throw pending();
+        return client.threads(target, secret, ref);
     }
 
     @Override
     public byte[] content(
             ConnectionTarget target, String secret, PullRequestRef ref, ContentKey key) {
-        throw pending();
+        return client.content(target, secret, ref, key);
     }
 
     @Override
     public CommentThread createThread(
             ConnectionTarget target, String secret, PullRequestRef ref, NewThread thread) {
-        throw pending();
+        return client.createThread(target, secret, ref, thread);
     }
 
     @Override
@@ -147,7 +145,7 @@ public class AzureDevOpsService implements PullRequestProvider {
             String threadId,
             @Nullable String parentId,
             String body) {
-        throw pending();
+        return client.reply(target, secret, ref, threadId, parentId, body);
     }
 
     @Override
@@ -157,7 +155,7 @@ public class AzureDevOpsService implements PullRequestProvider {
             PullRequestRef ref,
             String threadId,
             ThreadStatus status) {
-        throw pending();
+        client.setThreadStatus(target, secret, ref, threadId, status);
     }
 
     @Override
@@ -167,10 +165,6 @@ public class AzureDevOpsService implements PullRequestProvider {
             PullRequestRef ref,
             String reviewerId,
             ReviewDecision decision) {
-        throw pending();
-    }
-
-    private static ProviderFailure pending() {
-        return new ProviderFailure(Outcome.UNREACHABLE, "review operation not available yet");
+        client.setDecision(target, secret, ref, reviewerId, decision);
     }
 }

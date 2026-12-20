@@ -1,0 +1,148 @@
+:host {
+  display: block;
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.state-icon {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.state-icon.success {
+  color: var(--app-success);
+}
+
+.state-icon.warning {
+  color: var(--app-warning);
+}
+
+.state-icon.danger {
+  color: var(--app-danger);
+}
+
+.title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.sep {
+  opacity: 0.6;
+}
+
+.detail {
+  max-width: 420px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.action-btn {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.action-btn:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+.error-details {
+  max-width: 480px;
+  width: 100%;
+  margin-top: 4px;
+  text-align: left;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 2px;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.error-details summary {
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error-details summary:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -2px;
+}
+
+.detail-body {
+  margin: 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, 100%);
+  margin-bottom: 8px;
+}
+
+.skeleton-line {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--mat-sys-surface-container-high);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.skeleton-line.wide {
+  width: 100%;
+}
+
+.skeleton-line.medium {
+  width: 78%;
+}
+
+.skeleton-line.narrow {
+  width: 54%;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-line {
+    animation: none;
+  }
+}

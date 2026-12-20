@@ -12,6 +12,10 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -27,6 +31,11 @@ final class AzureDevOpsTransport {
     static final String GROUP = "azuredevops";
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
+
+    static final int MAX_MESSAGE_CHARS = 300;
+
+    private static final int MAX_ERROR_BODY_BYTES = 8 * 1024;
+    private static final JsonMapper ERROR_JSON = JsonMapper.builder().build();
 
     private AzureDevOpsTransport() {}
 
@@ -46,8 +55,26 @@ final class AzureDevOpsTransport {
                         (request, response) -> {
                             throw new StatusFailure(
                                     response.getStatusCode().value(),
-                                    response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER));
+                                    response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER),
+                                    errorMessage(response));
                         });
+    }
+
+    /**
+     * The {@code message} of an Azure DevOps error body, capped; null when absent or unreadable.
+     */
+    private static @Nullable String errorMessage(ClientHttpResponse response) {
+        try (InputStream in = response.getBody()) {
+            byte[] head = in.readNBytes(MAX_ERROR_BODY_BYTES);
+            JsonNode message = ERROR_JSON.readTree(head).path("message");
+            return message.isString() ? cap(message.asString()) : null;
+        } catch (IOException | JacksonException e) {
+            return null;
+        }
+    }
+
+    private static String cap(String value) {
+        return value.length() <= MAX_MESSAGE_CHARS ? value : value.substring(0, MAX_MESSAGE_CHARS);
     }
 
     private static boolean isFailure(HttpStatusCode status) {
@@ -76,11 +103,22 @@ final class AzureDevOpsTransport {
 
         private final int status;
         private final @Nullable String retryAfter;
+        private final @Nullable String message;
 
         StatusFailure(int status, @Nullable String retryAfter) {
+            this(status, retryAfter, null);
+        }
+
+        StatusFailure(int status, @Nullable String retryAfter, @Nullable String message) {
             super("http " + status);
             this.status = status;
             this.retryAfter = retryAfter;
+            this.message = message;
+        }
+
+        /** The Azure DevOps error message, at most 300 characters; for logs only. */
+        @Nullable String message() {
+            return message;
         }
 
         int status() {

@@ -503,7 +503,11 @@ export class DiffViewZoneManager {
       if (!record) {
         continue;
       }
-      const height = Math.ceil(entry.contentRect.height);
+      const target = entry.target as HTMLElement;
+      // scrollHeight also counts content that overflows the box (margins, open composers).
+      const height = Math.ceil(
+        Math.max(entry.contentRect.height, target.scrollHeight ?? 0),
+      );
       if (height <= 0 || record.primaryZone.heightInPx === height) {
         continue;
       }

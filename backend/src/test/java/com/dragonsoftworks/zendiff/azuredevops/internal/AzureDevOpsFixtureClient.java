@@ -58,7 +58,14 @@ public final class AzureDevOpsFixtureClient {
                         json,
                         new AzureDevOpsThreadReader(http, json),
                         new AzureDevOpsPullRequestMapperImpl());
-        this.client = new AzureDevOpsClient(probe, pullRequests);
+        this.client =
+                new AzureDevOpsClient(
+                        probe,
+                        pullRequests,
+                        new AzureDevOpsWriter(http, json),
+                        new AzureDevOpsRevisionReader(http, json),
+                        new AzureDevOpsReviewThreadReader(http, json),
+                        new AzureDevOpsContentReader(http));
     }
 
     public ConnectionCheck check(ConnectionTarget target, String secret) {
@@ -83,7 +90,8 @@ public final class AzureDevOpsFixtureClient {
         public ResponseEntity<byte[]> connectionData(
                 UriBuilderFactory base, String authorization, int maxBodyBytes) {
             return switch (outcome.get()) {
-                case OK, PROJECT_NOT_FOUND -> json(HttpStatus.OK, "connection-data-ok.json");
+                case OK, PROJECT_NOT_FOUND, NOT_FOUND ->
+                        json(HttpStatus.OK, "connection-data-ok.json");
                 case UNAUTHORIZED -> json(HttpStatus.UNAUTHORIZED, "unauthorized.json");
                 case MISSING_SCOPE -> json(HttpStatus.FORBIDDEN, "code-probe-forbidden.json");
                 case THROTTLED -> throw throttled();
@@ -146,12 +154,133 @@ public final class AzureDevOpsFixtureClient {
             return respondOrFail(name);
         }
 
+        @Override
+        public ResponseEntity<byte[]> pullRequest(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                long pullRequestId,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes) {
+            return respondOrFail("pull-request-detail.json");
+        }
+
+        @Override
+        public ResponseEntity<byte[]> iterations(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                long pullRequestId,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes) {
+            return respondOrFail("iterations.json");
+        }
+
+        @Override
+        public ResponseEntity<byte[]> iterationChanges(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                long pullRequestId,
+                String iterationId,
+                int top,
+                int skip,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes) {
+            return respondOrFail(
+                    skip == 0 ? "iteration-changes-page-1.json" : "iteration-changes-page-2.json");
+        }
+
+        @Override
+        public ResponseEntity<byte[]> blob(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                String objectId,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes) {
+            return respondOrFail("blob-text.bin");
+        }
+
+        @Override
+        public ResponseEntity<byte[]> item(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                String path,
+                String commitId,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes) {
+            return respondOrFail("blob-text.bin");
+        }
+
+        @Override
+        public ResponseEntity<byte[]> createThread(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                long pullRequestId,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes,
+                String body) {
+            throw new UnsupportedOperationException("writes are covered by AzureDevOpsWriterTest");
+        }
+
+        @Override
+        public ResponseEntity<byte[]> createComment(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                long pullRequestId,
+                long threadId,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes,
+                String body) {
+            throw new UnsupportedOperationException("writes are covered by AzureDevOpsWriterTest");
+        }
+
+        @Override
+        public ResponseEntity<byte[]> updateThread(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                long pullRequestId,
+                long threadId,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes,
+                String body) {
+            throw new UnsupportedOperationException("writes are covered by AzureDevOpsWriterTest");
+        }
+
+        @Override
+        public ResponseEntity<byte[]> vote(
+                UriBuilderFactory base,
+                String project,
+                String repositoryId,
+                long pullRequestId,
+                String reviewerId,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes,
+                String body) {
+            throw new UnsupportedOperationException("writes are covered by AzureDevOpsWriterTest");
+        }
+
         private ResponseEntity<byte[]> respondOrFail(String okFixture) {
             return switch (outcome.get()) {
                 case OK -> json(HttpStatus.OK, okFixture);
                 case UNAUTHORIZED -> json(HttpStatus.UNAUTHORIZED, "unauthorized.json");
                 case MISSING_SCOPE -> json(HttpStatus.FORBIDDEN, "code-probe-forbidden.json");
-                case PROJECT_NOT_FOUND -> json(HttpStatus.NOT_FOUND, "project-not-found.json");
+                case PROJECT_NOT_FOUND, NOT_FOUND ->
+                        json(HttpStatus.NOT_FOUND, "project-not-found.json");
                 case THROTTLED -> throw throttled();
                 case UNREACHABLE -> json(HttpStatus.SERVICE_UNAVAILABLE, "server-error.json");
             };

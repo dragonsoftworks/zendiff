@@ -129,3 +129,32 @@ describe("DiffEditorComponent unified view zones", () => {
     fixture.destroy();
   });
 });
+
+describe("DiffEditorComponent view zone height", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", mocks.FakeResizeObserver);
+    mocks.reset();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("grows the zone to content that overflows the observed box", async () => {
+    const fixture = TestBed.createComponent(ZoneHostComponent);
+    fixture.componentInstance.zones.set([
+      { id: "t1", side: DiffSide.Modified, afterLine: 5, heightPx: 80 },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const modZone = [...mocks.getModifiedEditor().zones.values()][0];
+    const content = modZone?.domNode.querySelector(
+      ".diff-editor-view-zone-content",
+    );
+    if (!content) throw new Error("no zone content");
+    Object.defineProperty(content, "scrollHeight", { value: 210.4 });
+    mocks.triggerResize(content, 200);
+    expect(modZone?.heightInPx).toBe(211);
+    fixture.destroy();
+  });
+});

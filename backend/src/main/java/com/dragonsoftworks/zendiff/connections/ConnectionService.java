@@ -53,6 +53,11 @@ public class ConnectionService {
         }
 
         @Override
+        public AppException notFound() {
+            return new ConnectionNotFound("Not found");
+        }
+
+        @Override
         public AppException throttled(Duration retryAfter) {
             return new ConnectionThrottled(retryAfter);
         }

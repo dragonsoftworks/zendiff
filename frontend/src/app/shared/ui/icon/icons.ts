@@ -15,8 +15,13 @@ export interface IconElement {
 }
 
 export const ICONS = {
+  "arrow-left": [
+    { tag: "path", attrs: { d: "m12 19-7-7 7-7" } },
+    { tag: "path", attrs: { d: "M19 12H5" } },
+  ],
   check: [{ tag: "path", attrs: { d: "M20 6 9 17l-5-5" } }],
   "chevron-down": [{ tag: "path", attrs: { d: "m6 9 6 6 6-6" } }],
+  "chevron-up": [{ tag: "path", attrs: { d: "m18 15-6-6-6 6" } }],
   "circle-alert": [
     { tag: "circle", attrs: { cx: "12", cy: "12", r: "10" } },
     { tag: "line", attrs: {} },
@@ -68,6 +73,57 @@ export const ICONS = {
     },
     { tag: "circle", attrs: { cx: "12", cy: "12", r: "3" } },
   ],
+  "file-diff": [
+    {
+      tag: "path",
+      attrs: {
+        d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+      },
+    },
+    { tag: "path", attrs: { d: "M9 10h6" } },
+    { tag: "path", attrs: { d: "M12 13V7" } },
+    { tag: "path", attrs: { d: "M9 17h6" } },
+  ],
+  "file-minus": [
+    {
+      tag: "path",
+      attrs: {
+        d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+      },
+    },
+    { tag: "path", attrs: { d: "M14 2v4a2 2 0 0 0 2 2h4" } },
+    { tag: "path", attrs: { d: "M9 15h6" } },
+  ],
+  "file-plus": [
+    {
+      tag: "path",
+      attrs: {
+        d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+      },
+    },
+    { tag: "path", attrs: { d: "M14 2v4a2 2 0 0 0 2 2h4" } },
+    { tag: "path", attrs: { d: "M9 15h6" } },
+    { tag: "path", attrs: { d: "M12 18v-6" } },
+  ],
+  "file-symlink": [
+    { tag: "path", attrs: { d: "m10 18 3-3-3-3" } },
+    { tag: "path", attrs: { d: "M14 2v4a2 2 0 0 0 2 2h4" } },
+    {
+      tag: "path",
+      attrs: {
+        d: "M4 11V4a2 2 0 0 1 2-2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h7",
+      },
+    },
+  ],
+  file: [
+    {
+      tag: "path",
+      attrs: {
+        d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+      },
+    },
+    { tag: "path", attrs: { d: "M14 2v4a2 2 0 0 0 2 2h4" } },
+  ],
   "git-compare": [
     { tag: "circle", attrs: { cx: "18", cy: "18", r: "3" } },
     { tag: "circle", attrs: { cx: "6", cy: "6", r: "3" } },
@@ -89,6 +145,22 @@ export const ICONS = {
         d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
       },
     },
+  ],
+  "panel-left-close": [
+    {
+      tag: "rect",
+      attrs: { width: "18", height: "18", x: "3", y: "3", rx: "2" },
+    },
+    { tag: "path", attrs: { d: "M9 3v18" } },
+    { tag: "path", attrs: { d: "m16 15-3-3 3-3" } },
+  ],
+  "panel-left-open": [
+    {
+      tag: "rect",
+      attrs: { width: "18", height: "18", x: "3", y: "3", rx: "2" },
+    },
+    { tag: "path", attrs: { d: "M9 3v18" } },
+    { tag: "path", attrs: { d: "m14 9 3 3-3 3" } },
   ],
   pencil: [
     {
@@ -136,6 +208,16 @@ export const ICONS = {
     { tag: "path", attrs: { d: "M20 12h2" } },
     { tag: "path", attrs: { d: "m6.34 17.66-1.41 1.41" } },
     { tag: "path", attrs: { d: "m19.07 4.93-1.41 1.41" } },
+  ],
+  "triangle-alert": [
+    {
+      tag: "path",
+      attrs: {
+        d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+      },
+    },
+    { tag: "path", attrs: { d: "M12 9v4" } },
+    { tag: "path", attrs: { d: "M12 17h.01" } },
   ],
   users: [
     { tag: "path", attrs: { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" } },

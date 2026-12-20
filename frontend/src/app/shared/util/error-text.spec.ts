@@ -41,6 +41,9 @@ describe("errorText", () => {
     expect(errorText("review.forbidden", "x")).toBe(
       "The token lacks permission to read pull requests.",
     );
+    expect(errorText("review.item-not-found", "x")).toBe(
+      "This pull request, thread or file no longer exists.",
+    );
     expect(errorText("review.not-found", "x")).toBe(
       "No active connection or project was found.",
     );

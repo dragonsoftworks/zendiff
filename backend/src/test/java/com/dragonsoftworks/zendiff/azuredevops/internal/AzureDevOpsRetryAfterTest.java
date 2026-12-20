@@ -52,7 +52,8 @@ class AzureDevOpsRetryAfterTest {
     @Test
     void missingHeaderIsThrottledWithoutAWait() {
         Optional<ConnectionCheck> check =
-                AzureDevOpsHttp.classify(new RawResponse(429, null, "", null), "s", false, CLOCK);
+                AzureDevOpsHttp.classify(
+                        new RawResponse(429, null, "", null), "s", Outcome.UNREACHABLE, CLOCK);
 
         assertThat(check)
                 .hasValueSatisfying(c -> {
@@ -65,7 +66,10 @@ class AzureDevOpsRetryAfterTest {
     void serviceUnavailableWithRetryAfterIsThrottled() {
         assertThat(
                         AzureDevOpsHttp.classify(
-                                new RawResponse(503, null, "", "30"), "s", false, CLOCK))
+                                new RawResponse(503, null, "", "30"),
+                                "s",
+                                Outcome.UNREACHABLE,
+                                CLOCK))
                 .hasValueSatisfying(c -> {
                     assertThat(c.outcome()).isEqualTo(Outcome.THROTTLED);
                     assertThat(c.retryAfter()).isEqualTo(Duration.ofSeconds(30));
@@ -76,7 +80,10 @@ class AzureDevOpsRetryAfterTest {
     void serviceUnavailableWithoutRetryAfterIsUnreachable() {
         assertThat(
                         AzureDevOpsHttp.classify(
-                                new RawResponse(503, null, "", null), "s", false, CLOCK))
+                                new RawResponse(503, null, "", null),
+                                "s",
+                                Outcome.UNREACHABLE,
+                                CLOCK))
                 .hasValueSatisfying(c -> assertThat(c.outcome()).isEqualTo(Outcome.UNREACHABLE));
     }
 
@@ -86,7 +93,7 @@ class AzureDevOpsRetryAfterTest {
                         AzureDevOpsHttp.classify(
                                 new RawResponse(200, MediaType.APPLICATION_XHTML_XML, "{}", null),
                                 "s",
-                                false,
+                                Outcome.UNREACHABLE,
                                 CLOCK))
                 .hasValueSatisfying(c -> assertThat(c.outcome()).isEqualTo(Outcome.UNAUTHORIZED));
     }
@@ -104,7 +111,7 @@ class AzureDevOpsRetryAfterTest {
                         AzureDevOpsHttp.classify(
                                 new RawResponse(200, MediaType.APPLICATION_JSON, body, null),
                                 "s",
-                                false,
+                                Outcome.UNREACHABLE,
                                 CLOCK))
                 .hasValueSatisfying(c -> assertThat(c.outcome()).isEqualTo(Outcome.UNAUTHORIZED));
     }

@@ -104,6 +104,11 @@ public class ProviderAccess {
         }
 
         @Override
+        public AppException notFound() {
+            return ReviewNotFound.gone();
+        }
+
+        @Override
         public AppException throttled(Duration retryAfter) {
             return new ReviewThrottled(retryAfter);
         }

@@ -1,7 +1,7 @@
 import {
-  FileChangeKind,
+  ChangeKind,
   FileClass,
-  type FileChangeView,
+  type FileChange,
   classify,
   currentObjectId,
   filterIndexed,
@@ -14,16 +14,11 @@ import {
   parseFilter,
 } from "./changed-files";
 
-const file = (
-  path: string,
-  over: Partial<FileChangeView> = {},
-): FileChangeView => ({
+const file = (path: string, over: Partial<FileChange> = {}): FileChange => ({
   path,
-  oldPath: null,
-  kind: FileChangeKind.Modify,
+  kind: ChangeKind.MODIFY,
   oldObjectId: "o1",
   newObjectId: "n1",
-  trackingId: null,
   ...over,
 });
 
@@ -138,7 +133,7 @@ describe("filter", () => {
 
   it("matches the old path of a rename, and excludes by it", () => {
     const f = file("new/B.ts", {
-      kind: FileChangeKind.Rename,
+      kind: ChangeKind.RENAME,
       oldPath: "old/A.ts",
     });
     expect(matches(f, parseFilter("old/a"))).toBe(true);
@@ -153,11 +148,11 @@ describe("filter", () => {
 
 describe("viewed and header", () => {
   it("uses newObjectId, oldObjectId for deletes", () => {
-    const del = file("d.ts", {
-      kind: FileChangeKind.Delete,
+    const del: FileChange = {
+      path: "d.ts",
+      kind: ChangeKind.DELETE,
       oldObjectId: "OLD",
-      newObjectId: null,
-    });
+    };
     expect(currentObjectId(del)).toBe("OLD");
     expect(isViewed(del, new Map([["d.ts", "old"]]))).toBe(true);
     const mod = file("m.ts");

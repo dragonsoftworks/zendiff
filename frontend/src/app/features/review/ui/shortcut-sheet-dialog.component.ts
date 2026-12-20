@@ -2,27 +2,38 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialogModule } from "@angular/material/dialog";
 import { isApplePlatform } from "../../../shared/util/platform";
+import { SHORTCUT_SECTIONS } from "./shortcut-keymap";
 
-interface ShortcutEntry {
-  readonly keys: string;
-  readonly label: string;
+interface SheetSection {
+  readonly id: string;
+  readonly title: string;
+  readonly entries: readonly {
+    readonly id: string;
+    readonly keys: string;
+    readonly label: string;
+  }[];
 }
 
-/** Modal reference of the Inbox keyboard shortcuts (opened with `?`). */
+/** Modal reference of the Inbox and Review keyboard shortcuts (opened with `?`). */
 @Component({
   selector: "app-shortcut-sheet-dialog",
   imports: [MatButtonModule, MatDialogModule],
   template: `
     <h2 mat-dialog-title i18n="@@review.shortcuts.title">Keyboard shortcuts</h2>
     <mat-dialog-content>
-      <dl class="grid">
-        @for (item of shortcuts; track item.keys) {
-          <dt>
-            <kbd>{{ item.keys }}</kbd>
-          </dt>
-          <dd>{{ item.label }}</dd>
-        }
-      </dl>
+      @for (section of sections; track section.id) {
+        <section class="group">
+          <h3 class="group-title">{{ section.title }}</h3>
+          <dl class="grid">
+            @for (item of section.entries; track item.id) {
+              <dt>
+                <kbd>{{ item.keys }}</kbd>
+              </dt>
+              <dd>{{ item.label }}</dd>
+            }
+          </dl>
+        </section>
+      }
     </mat-dialog-content>
     <mat-dialog-actions [align]="'end'">
       <button
@@ -36,6 +47,14 @@ interface ShortcutEntry {
     </mat-dialog-actions>
   `,
   styles: `
+    .group + .group {
+      margin-top: 16px;
+    }
+    .group-title {
+      margin: 0 0 8px;
+      font: var(--mat-sys-title-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
     .grid {
       display: grid;
       grid-template-columns: auto 1fr;
@@ -58,40 +77,17 @@ interface ShortcutEntry {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShortcutSheetDialogComponent {
-  private readonly filterKey = isApplePlatform() ? "/  ⌘K" : "/  Ctrl+K";
+  private readonly apple = isApplePlatform();
 
-  protected readonly shortcuts: readonly ShortcutEntry[] = [
-    {
-      keys: this.filterKey,
-      label: $localize`:@@review.shortcuts.filter:Focus filter`,
-    },
-    {
-      keys: "↑ / ↓",
-      label: $localize`:@@review.shortcuts.navigate:Move selection`,
-    },
-    {
-      keys: "PgUp / PgDn",
-      label: $localize`:@@review.shortcuts.page:Move selection by a page`,
-    },
-    {
-      keys: "Home / End",
-      label: $localize`:@@review.shortcuts.ends:Jump to first or last`,
-    },
-    {
-      keys: "Esc",
-      label: $localize`:@@review.shortcuts.clear:Clear filter`,
-    },
-    {
-      keys: "r",
-      label: $localize`:@@review.shortcuts.refresh:Refresh`,
-    },
-    {
-      keys: "Enter / o",
-      label: $localize`:@@review.shortcuts.open:Open in browser`,
-    },
-    {
-      keys: "?",
-      label: $localize`:@@review.shortcuts.sheet:Show shortcuts`,
-    },
-  ];
+  protected readonly sections: readonly SheetSection[] = SHORTCUT_SECTIONS.map(
+    (section) => ({
+      id: section.id,
+      title: section.title(),
+      entries: section.entries.map((entry) => ({
+        id: entry.id,
+        keys: entry.keys(this.apple),
+        label: entry.label(),
+      })),
+    }),
+  );
 }

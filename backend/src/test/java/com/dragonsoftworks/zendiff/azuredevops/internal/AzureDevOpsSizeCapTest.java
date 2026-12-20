@@ -176,7 +176,7 @@ class AzureDevOpsSizeCapTest {
         return http.execute(
                 target,
                 "connectionData",
-                false,
+                Outcome.UNREACHABLE,
                 api ->
                         api.connectionData(
                                 new DefaultUriBuilderFactory(CLOUD_URL),

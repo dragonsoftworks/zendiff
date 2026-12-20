@@ -54,7 +54,7 @@ class AzureDevOpsHttpTransportTest {
                 http.execute(
                         target,
                         "connectionData",
-                        false,
+                        Outcome.UNREACHABLE,
                         api -> {
                             throw new IllegalArgumentException("bad uri");
                         });
@@ -129,7 +129,7 @@ class AzureDevOpsHttpTransportTest {
                     real.execute(
                             target,
                             "connectionData",
-                            false,
+                            Outcome.UNREACHABLE,
                             api ->
                                     api.connectionData(
                                             new DefaultUriBuilderFactory(localBase),
@@ -149,7 +149,7 @@ class AzureDevOpsHttpTransportTest {
         return http.execute(
                 target,
                 "connectionData",
-                false,
+                Outcome.UNREACHABLE,
                 api ->
                         api.connectionData(
                                 new DefaultUriBuilderFactory(CLOUD_URL),

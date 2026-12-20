@@ -1,13 +1,19 @@
-import { inOverlay } from "../../../shared/util/overlay";
 import type { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 import { Directive, inject, input } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
+import { Router } from "@angular/router";
+import { inOverlay } from "../../../shared/util/overlay";
 import { ReviewFacade } from "../data/review.facade";
+import {
+  ENTER_IGNORE_SEL,
+  INBOX_SHORTCUTS,
+  InboxShortcutAction,
+  NAV_IGNORE_SEL,
+  findDirectiveShortcut,
+  isEditable,
+  isInteractiveTarget,
+} from "./shortcut-keymap";
 import { ShortcutSheetDialogComponent } from "./shortcut-sheet-dialog.component";
-
-const NAV_IGNORE_SEL =
-  "mat-button-toggle-group, [role='radiogroup'], [role='tablist']";
-const ENTER_IGNORE_SEL = `button, a, [role='button'], ${NAV_IGNORE_SEL}`;
 
 /** Document-level keyboard shortcuts and list navigation for the review inbox. */
 @Directive({
@@ -17,81 +23,134 @@ const ENTER_IGNORE_SEL = `button, a, [role='button'], ${NAV_IGNORE_SEL}`;
 export class InboxShortcutsDirective {
   private readonly facade = inject(ReviewFacade);
   private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   readonly filterInput = input<HTMLInputElement | undefined>(undefined);
   readonly viewport = input<CdkVirtualScrollViewport | undefined>(undefined);
   readonly rowHeight = input.required<number>();
 
   protected onKey(event: KeyboardEvent): void {
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || inOverlay(event.target)) {
+      return;
+    }
+    const match = findDirectiveShortcut(event, INBOX_SHORTCUTS);
+    if (match === undefined) {
       return;
     }
     const target = event.target;
     const input = this.filterInput();
-    const overlayOpen = inOverlay(target);
     const typing = target === input || isEditable(target);
-    if (event.key === "Escape") {
-      if (
-        !overlayOpen &&
-        (target === input || (!typing && this.facade.text().trim() !== ""))
-      ) {
-        this.facade.setText("");
-        if (target === input) input?.blur();
-      }
+    if (match.action === InboxShortcutAction.Clear) {
+      this.handleClear(target, input, typing);
       return;
     }
-    if (typing || overlayOpen) {
+    if (typing) {
       return;
     }
-    if (
-      (event.key === "/" &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey) ||
-      (event.key.toLowerCase() === "k" &&
-        !event.altKey &&
-        (event.metaKey || event.ctrlKey))
-    ) {
-      event.preventDefault();
-      input?.focus();
-      return;
-    }
-    if (event.metaKey || event.ctrlKey || event.altKey) {
-      return;
-    }
-    if (
-      this.handleActionKey(event, target) ||
-      this.handleNavKey(event, target)
-    ) {
+    if (this.dispatchAction(match.action, target, input)) {
       event.preventDefault();
     }
   }
 
-  private handleActionKey(
-    event: KeyboardEvent,
+  private handleClear(
+    target: EventTarget | null,
+    input: HTMLInputElement | undefined,
+    typing: boolean,
+  ): void {
+    if (target === input || (!typing && this.facade.text().trim() !== "")) {
+      this.facade.setText("");
+      if (target === input) {
+        input?.blur();
+      }
+    }
+  }
+
+  private dispatchAction(
+    action: InboxShortcutAction,
+    target: EventTarget | null,
+    input: HTMLInputElement | undefined,
+  ): boolean {
+    switch (action) {
+      case InboxShortcutAction.Filter:
+        input?.focus();
+        return true;
+      case InboxShortcutAction.Clear:
+        return false;
+      case InboxShortcutAction.Refresh:
+        this.facade.refresh();
+        return true;
+      case InboxShortcutAction.OpenExternal:
+        return this.openExternal();
+      case InboxShortcutAction.OpenReview:
+        return (
+          !isInteractiveTarget(target, ENTER_IGNORE_SEL) && this.openReview()
+        );
+      case InboxShortcutAction.Sheet:
+        if (this.dialog.openDialogs.length !== 0) {
+          return false;
+        }
+        this.dialog.open(ShortcutSheetDialogComponent);
+        return true;
+      case InboxShortcutAction.NavigateNext:
+      case InboxShortcutAction.NavigatePrev:
+      case InboxShortcutAction.PageNext:
+      case InboxShortcutAction.PagePrev:
+      case InboxShortcutAction.JumpStart:
+      case InboxShortcutAction.JumpEnd:
+        return this.handleNavAction(action, target);
+    }
+  }
+
+  private handleNavAction(
+    action:
+      | InboxShortcutAction.NavigateNext
+      | InboxShortcutAction.NavigatePrev
+      | InboxShortcutAction.PageNext
+      | InboxShortcutAction.PagePrev
+      | InboxShortcutAction.JumpStart
+      | InboxShortcutAction.JumpEnd,
     target: EventTarget | null,
   ): boolean {
-    if (event.key === "r") {
-      this.facade.refresh();
-      return true;
+    if (isInteractiveTarget(target, NAV_IGNORE_SEL)) {
+      return false;
     }
-    if (event.key === "o") {
-      return this.openSelected();
+    const page = Math.max(
+      1,
+      Math.floor((this.viewport()?.getViewportSize() ?? 0) / this.rowHeight()) -
+        1,
+    );
+    switch (action) {
+      case InboxShortcutAction.NavigateNext:
+        this.facade.move(1);
+        return true;
+      case InboxShortcutAction.NavigatePrev:
+        this.facade.move(-1);
+        return true;
+      case InboxShortcutAction.PageNext:
+        this.facade.move(page);
+        return true;
+      case InboxShortcutAction.PagePrev:
+        this.facade.move(-page);
+        return true;
+      case InboxShortcutAction.JumpStart:
+        this.facade.move(-Infinity);
+        return true;
+      case InboxShortcutAction.JumpEnd:
+        this.facade.move(Infinity);
+        return true;
     }
-    if (
-      event.key === "Enter" &&
-      !(target instanceof Element && target.closest(ENTER_IGNORE_SEL) !== null)
-    ) {
-      return this.openSelected();
-    }
-    if (event.key === "?" && this.dialog.openDialogs.length === 0) {
-      this.dialog.open(ShortcutSheetDialogComponent);
-      return true;
-    }
-    return false;
   }
 
-  private openSelected(): boolean {
+  private openReview(): boolean {
+    const pr = this.facade.selected();
+    if (pr === undefined) {
+      return false;
+    }
+    void this.router.navigate(["/review", pr.repositoryId, pr.id]);
+    return true;
+  }
+
+  private openExternal(): boolean {
     const url = this.facade.selected()?.url;
     if (url === undefined) {
       return false;
@@ -102,38 +161,4 @@ export class InboxShortcutsDirective {
     link.click();
     return true;
   }
-
-  private handleNavKey(
-    event: KeyboardEvent,
-    target: EventTarget | null,
-  ): boolean {
-    if (target instanceof Element && target.closest(NAV_IGNORE_SEL) !== null) {
-      return false;
-    }
-    const page = Math.max(
-      1,
-      Math.floor((this.viewport()?.getViewportSize() ?? 0) / this.rowHeight()) -
-        1,
-    );
-    const deltas: Partial<Record<string, number>> = {
-      ArrowDown: 1,
-      ArrowUp: -1,
-      PageDown: page,
-      PageUp: -page,
-      Home: -Infinity,
-      End: Infinity,
-    };
-    const delta = deltas[event.key];
-    if (delta === undefined) return false;
-    this.facade.move(delta);
-    return true;
-  }
-}
-
-function isEditable(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    (target.matches("input, textarea, select") ||
-      (target instanceof HTMLElement && target.isContentEditable))
-  );
 }

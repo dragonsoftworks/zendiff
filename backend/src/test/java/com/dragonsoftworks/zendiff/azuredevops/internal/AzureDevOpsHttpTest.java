@@ -193,7 +193,7 @@ class AzureDevOpsHttpTest {
         return http.execute(
                 target,
                 "connectionData",
-                projectMissingIs404,
+                projectMissingIs404 ? Outcome.PROJECT_NOT_FOUND : Outcome.UNREACHABLE,
                 api ->
                         api.connectionData(
                                 new DefaultUriBuilderFactory(CLOUD_URL),

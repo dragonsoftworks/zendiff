@@ -1,6 +1,6 @@
 import uFuzzy from "@leeoniya/ufuzzy";
 import { PullRequestState, ReviewDecision } from "../../../api";
-import type { Reviewer } from "../../../api";
+import type { PullRequestDetailResponse, Reviewer } from "../../../api";
 import type { MyDecisionIcon } from "./my-decision";
 import {
   formatCompactAge,
@@ -8,7 +8,7 @@ import {
 } from "../../../shared/util/relative-time";
 
 export { PullRequestState, ReviewDecision };
-export type { Reviewer };
+export type { PullRequestDetailResponse, Reviewer };
 
 /** Quick filter of the inbox list. */
 export enum QuickFilter {

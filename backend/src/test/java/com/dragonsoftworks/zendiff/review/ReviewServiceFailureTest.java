@@ -65,6 +65,12 @@ class ReviewServiceFailureTest {
                             HttpStatus.NOT_FOUND,
                             "review.not-found"),
                     new Case(
+                            Outcome.NOT_FOUND,
+                            null,
+                            ReviewNotFound.class,
+                            HttpStatus.NOT_FOUND,
+                            "review.item-not-found"),
+                    new Case(
                             Outcome.THROTTLED,
                             Duration.ofSeconds(30),
                             ReviewThrottled.class,
