@@ -283,12 +283,13 @@ describe("ConnectionFormPage keys and top bar", () => {
     expect(s.router.navigate).toHaveBeenCalledWith(["/"]);
   });
 
-  it("shows the active connection in the top bar and clears it on destroy", async () => {
+  it("keeps the connection switcher menu, not a fixed label, and restores the bar on destroy", async () => {
     const s = await setup();
-    expect(TestBed.inject(TopBar).connection()).toBe("Contoso / Platform");
-    expect(TestBed.inject(TopBar).bare()).toBe(false);
-    s.fixture.destroy();
     expect(TestBed.inject(TopBar).connection()).toBeUndefined();
+    expect(TestBed.inject(TopBar).bare()).toBe(false);
+    TestBed.inject(TopBar).setBare(true);
+    s.fixture.destroy();
+    expect(TestBed.inject(TopBar).bare()).toBe(false);
   });
 
   it("switches the top bar to bare when there are no connections", async () => {

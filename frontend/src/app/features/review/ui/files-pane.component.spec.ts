@@ -121,4 +121,25 @@ describe("FilesPaneComponent file names", () => {
     );
     expect(dirs).toEqual(["src/", "lib/", ""]);
   });
+
+  it("swaps the counts and list for a skeleton while loading, and back after", () => {
+    const h = setup({ loading: true });
+    expect(h.root.querySelector(".files-skeleton")).not.toBeNull();
+    expect(h.root.querySelector(".files-counts")).toBeNull();
+    expect(h.root.querySelector(".files-filter")).not.toBeNull();
+    h.fixture.componentRef.setInput("loading", false);
+    h.fixture.detectChanges();
+    expect(h.root.querySelector(".files-skeleton")).toBeNull();
+    expect(h.root.querySelector(".files-counts")).not.toBeNull();
+  });
+
+  it.each([
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "⌘K"],
+    ["Mozilla/5.0 (X11; Linux x86_64)", "Ctrl+K"],
+  ])("shows the filter shortcut for %s as %s", (userAgent, tip) => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+    const h = setup();
+    expect(h.root.querySelector(".filter-shortcut")?.textContent).toBe(tip);
+    vi.restoreAllMocks();
+  });
 });

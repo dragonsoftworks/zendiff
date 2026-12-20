@@ -308,16 +308,14 @@ export function activeThreadCounts(
 
 function pullRequestStatusLabel(
   pullRequest: Pick<PullRequestDetailResponse, "state" | "draft">,
-): string {
+): string | undefined {
   switch (pullRequest.state) {
     case PullRequestState.MERGED:
       return $localize`:@@review.footer.status.merged:Merged`;
     case PullRequestState.CLOSED:
       return $localize`:@@review.footer.status.closed:Closed`;
     case PullRequestState.OPEN:
-      return pullRequest.draft
-        ? $localize`:@@review.draft:Draft`
-        : $localize`:@@review.footer.status.open:Open`;
+      return pullRequest.draft ? $localize`:@@review.draft:Draft` : undefined;
     default: {
       const exhaustive: never = pullRequest.state;
       return exhaustive;
@@ -325,7 +323,10 @@ function pullRequestStatusLabel(
   }
 }
 
-/** Formats the review screen footer summary (e.g. `Draft · 3 open threads · 1 resolved`). */
+/**
+ * Formats the review screen footer summary (e.g. `Draft · 3 open threads · 1 resolved`).
+ * A plain open pull request has no status part; Draft, Merged and Closed do.
+ */
 export function reviewFooterSummary(
   pullRequest: Pick<PullRequestDetailResponse, "state" | "draft"> | undefined,
   counts: { readonly active: number; readonly resolved: number },
@@ -333,7 +334,9 @@ export function reviewFooterSummary(
 ): string {
   if (pullRequest === undefined) return "";
   const format = new Intl.NumberFormat(locale);
-  const parts = [pullRequestStatusLabel(pullRequest)];
+  const parts: string[] = [];
+  const status = pullRequestStatusLabel(pullRequest);
+  if (status !== undefined) parts.push(status);
   if (counts.active > 0) {
     const count = format.format(counts.active);
     parts.push(

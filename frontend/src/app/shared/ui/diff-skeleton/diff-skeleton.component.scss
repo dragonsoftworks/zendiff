@@ -5,7 +5,6 @@
   overflow: hidden;
   background: var(--mat-sys-surface);
   pointer-events: none;
-  animation: fade-in 150ms ease-out both;
 }
 
 .column {
@@ -24,41 +23,16 @@
   height: 18px;
 }
 
+// Colour, radius and pulse come from .dsw-block.
 .gutter {
   flex: none;
   width: 40px;
   height: 8px;
   margin: 0 12px 0 0;
-  border-radius: 2px;
-  background: var(--mat-sys-surface-container-highest);
   opacity: 0.4;
   clip-path: inset(0 0 0 50%);
-  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .bar {
   flex: none;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--mat-sys-surface-container-highest);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar,
-  .gutter {
-    animation: none;
-  }
 }

@@ -3,26 +3,29 @@ import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { ConnectionsFacade } from "../data/connections.facade";
 import { ConnectionsPage } from "./connections.page";
 
 function setup(opts?: {
   loading?: boolean;
   listError?: AppError | undefined;
-  rows?: { id: string; name: string; detail: string }[];
+  rows?: { id: string; name: string; detail: string; active: boolean }[];
 }) {
   const rows = signal(
     opts?.rows ?? [
-      { id: "a", name: "Work", detail: "https://x/acme · Core" },
-      { id: "b", name: "Home", detail: "https://x/me · Pets" },
+      { id: "a", name: "Work", detail: "https://x/acme · Core", active: true },
+      { id: "b", name: "Home", detail: "https://x/me · Pets", active: false },
     ],
   );
   const loading = signal(opts?.loading ?? false);
   const listError = signal<AppError | undefined>(opts?.listError);
   const reload = vi.fn();
+  const activate = vi.fn(() => Promise.resolve());
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      { provide: ConnectionSwitcher, useValue: { activate } },
       {
         provide: ConnectionsFacade,
         useValue: { rows, loading, listError, reload },
@@ -32,14 +35,14 @@ function setup(opts?: {
   const fixture = TestBed.createComponent(ConnectionsPage);
   document.body.appendChild(fixture.nativeElement);
   fixture.detectChanges();
-  return { fixture, rows, loading, listError, reload };
+  return { fixture, rows, loading, listError, reload, activate };
 }
 
 describe("ConnectionsPage navigation", () => {
   it("moves focus between rows with the arrow keys", () => {
     const { fixture } = setup();
     const el = fixture.nativeElement as HTMLElement;
-    const edits = el.querySelectorAll<HTMLElement>("a.edit");
+    const edits = el.querySelectorAll<HTMLElement>("button.open");
     edits[0]?.focus();
     el.querySelector("ul")?.dispatchEvent(
       new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
@@ -79,6 +82,59 @@ describe("ConnectionsPage navigation", () => {
   });
 });
 
+describe("ConnectionsPage open", () => {
+  const rowButtons = (el: HTMLElement) =>
+    el.querySelectorAll<HTMLButtonElement>("button.open");
+
+  it("activates an inactive row and opens the inbox", async () => {
+    const { fixture, activate } = setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+    rowButtons(fixture.nativeElement)[1]?.click();
+    await fixture.whenStable();
+    expect(activate).toHaveBeenCalledWith("b");
+    expect(navigate).toHaveBeenCalledWith(["/review"]);
+    fixture.nativeElement.remove();
+  });
+
+  it("only navigates for the active row, and marks it", async () => {
+    const { fixture, activate } = setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+    const buttons = rowButtons(fixture.nativeElement);
+    expect(buttons[0]?.querySelector("svg")).not.toBeNull();
+    expect(buttons[1]?.querySelector("svg")).toBeNull();
+    buttons[0]?.click();
+    await fixture.whenStable();
+    expect(activate).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(["/review"]);
+    fixture.nativeElement.remove();
+  });
+
+  it("shows the error and stays when activation fails", async () => {
+    const { fixture, activate } = setup();
+    const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
+    activate.mockRejectedValueOnce(
+      new AppError(500, "network.unreachable", "down"),
+    );
+    rowButtons(fixture.nativeElement)[1]?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        ".open-error app-error-message",
+      ),
+    ).not.toBeNull();
+    fixture.nativeElement.remove();
+  });
+
+  it("keeps the pencil opening the edit form", () => {
+    const { fixture } = setup();
+    const edit = (fixture.nativeElement as HTMLElement).querySelector("a.edit");
+    expect(edit?.getAttribute("href")).toBe("/connections/a");
+    fixture.nativeElement.remove();
+  });
+});
+
 describe("ConnectionsPage states", () => {
   it("shows skeleton rows while loading and an error message with Retry on failure", () => {
     const { fixture, loading, listError, reload } = setup({
@@ -108,13 +164,16 @@ describe("ConnectionsPage states", () => {
   it("reports the singular, plural and formatted connection count in the footer", () => {
     const { fixture, rows } = setup();
     expect(TestBed.inject(FooterStatus).text()).toBe("2 connections");
-    rows.set([{ id: "a", name: "Work", detail: "https://x/acme · Core" }]);
+    rows.set([
+      { id: "a", name: "Work", detail: "https://x/acme · Core", active: true },
+    ]);
     expect(TestBed.inject(FooterStatus).text()).toBe("1 connection");
     rows.set(
       Array.from({ length: 1000 }, (_, i) => ({
         id: `c${i}`,
         name: `Conn ${i}`,
         detail: "https://x · Core",
+        active: false,
       })),
     );
     expect(TestBed.inject(FooterStatus).text()).toBe("1,000 connections");

@@ -31,7 +31,8 @@ export enum InboxShortcutAction {
 export enum ReviewShortcutAction {
   BackOrCancel = "backOrCancel",
   Refresh = "refresh",
-  OpenExternal = "openExternal",
+  Filter = "filter",
+  ToggleViewed = "toggleViewed",
   NextFile = "nextFile",
   PrevFile = "prevFile",
   NextChange = "nextChange",
@@ -93,8 +94,6 @@ export const ENTER_IGNORE_SEL = `button, a, [role='button'], ${NAV_IGNORE_SEL}`;
 
 const refreshLabel = (): string =>
   $localize`:@@review.shortcuts.refresh:Refresh`;
-const openExternalLabel = (): string =>
-  $localize`:@@review.shortcuts.open:Open in browser`;
 const sheetLabel = (): string =>
   $localize`:@@review.shortcuts.sheet:Show shortcuts`;
 
@@ -122,8 +121,10 @@ export const INBOX_SHORTCUTS: readonly DirectiveShortcutEntry<InboxShortcutActio
       bindings: [
         { key: "ArrowUp", action: InboxShortcutAction.NavigatePrev },
         { key: "ArrowDown", action: InboxShortcutAction.NavigateNext },
+        { key: "k", action: InboxShortcutAction.NavigatePrev },
+        { key: "j", action: InboxShortcutAction.NavigateNext },
       ],
-      keys: () => "↑ / ↓",
+      keys: () => "↑ / ↓  j / k",
       label: () => $localize`:@@review.shortcuts.navigate:Move selection`,
     },
     {
@@ -202,11 +203,27 @@ export const REVIEW_SHORTCUTS: readonly ShortcutEntry<
     label: refreshLabel,
   },
   {
-    id: "open",
+    id: "filter",
     handledBy: ShortcutHandler.Directive,
-    bindings: [{ key: "o", action: ReviewShortcutAction.OpenExternal }],
-    keys: () => "o",
-    label: openExternalLabel,
+    bindings: [
+      { key: "/", action: ReviewShortcutAction.Filter },
+      {
+        key: "k",
+        mod: KeyMod.Primary,
+        caseInsensitive: true,
+        action: ReviewShortcutAction.Filter,
+      },
+    ],
+    keys: (apple) => (apple ? "/  ⌘K" : "/  Ctrl+K"),
+    label: () => $localize`:@@review.shortcuts.filter:Focus filter`,
+  },
+  {
+    id: "viewed",
+    handledBy: ShortcutHandler.Directive,
+    bindings: [{ key: "v", action: ReviewShortcutAction.ToggleViewed }],
+    keys: () => "v",
+    label: () =>
+      $localize`:@@review.shortcuts.viewed:Mark file viewed / not viewed`,
   },
   {
     id: "file",
@@ -214,8 +231,10 @@ export const REVIEW_SHORTCUTS: readonly ShortcutEntry<
     bindings: [
       { key: "j", action: ReviewShortcutAction.NextFile },
       { key: "k", action: ReviewShortcutAction.PrevFile },
+      { key: "ArrowDown", action: ReviewShortcutAction.NextFile },
+      { key: "ArrowUp", action: ReviewShortcutAction.PrevFile },
     ],
-    keys: () => "j / k",
+    keys: () => "↑ / ↓  j / k",
     label: () => $localize`:@@review.shortcuts.file:Next / previous file`,
   },
   {

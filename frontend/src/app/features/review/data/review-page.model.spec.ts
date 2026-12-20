@@ -445,19 +445,24 @@ describe("reviewFooterSummary", () => {
       "Draft · 3 open threads · 1 resolved",
     );
     expect(fmt(PullRequestState.OPEN, false, 1, 2)).toBe(
-      "Open · 1 open thread · 2 resolved",
+      "1 open thread · 2 resolved",
     );
   });
 
+  it("omits the status of a plain open pull request", () => {
+    expect(fmt(PullRequestState.OPEN, false, 2, 0)).not.toContain("Open ·");
+    expect(fmt(PullRequestState.OPEN, false, 0, 0)).toBe("");
+  });
+
   it("omits zero counts and formats merged, closed, and grouped counts", () => {
-    expect(fmt(PullRequestState.OPEN, false, 0, 0)).toBe("Open");
+    expect(fmt(PullRequestState.OPEN, false, 0, 0)).toBe("");
     expect(fmt(PullRequestState.OPEN, true, 0, 2)).toBe("Draft · 2 resolved");
     expect(fmt(PullRequestState.MERGED, false, 0, 0)).toBe("Merged");
     expect(fmt(PullRequestState.CLOSED, true, 1, 0)).toBe(
       "Closed · 1 open thread",
     );
     expect(fmt(PullRequestState.OPEN, false, 1234, 0)).toBe(
-      "Open · 1,234 open threads",
+      "1,234 open threads",
     );
   });
 });

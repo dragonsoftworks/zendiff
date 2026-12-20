@@ -126,6 +126,34 @@ it("reveals a zone, focuses its control, and reports unknown zones", async () =>
   expect(editor.revealZone("nope")).toBe(false);
 });
 
+describe("first render", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("hides a new editor until its first diff is painted", async () => {
+    vi.useFakeTimers({
+      toFake: ["requestAnimationFrame"],
+    });
+    const fixture = await setup();
+    const host = fixture.nativeElement.querySelector(
+      ".diff-editor",
+    ) as HTMLElement;
+    expect(host.classList.contains("diff-editor--awaiting-diff")).toBe(true);
+    mocks.emitDiffUpdated();
+    await vi.advanceTimersByTimeAsync(40);
+    expect(host.classList.contains("diff-editor--awaiting-diff")).toBe(false);
+  });
+
+  it("is not painted until the computed diff is painted", async () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame"] });
+    const fixture = await setup();
+    const editor = fixture.componentInstance.editor();
+    expect(editor.painted()).toBe(false);
+    mocks.emitDiffUpdated();
+    await vi.advanceTimersByTimeAsync(40);
+    expect(editor.painted()).toBe(true);
+  });
+});
+
 describe("model swap", () => {
   const swap = async () => {
     const fixture = await setup();
@@ -160,10 +188,11 @@ describe("model swap", () => {
     expect(hidden(host)).toBe(false);
   });
 
-  it("shows the editor again after the fallback delay", async () => {
+  it("does not reveal before the 10s safety fallback", async () => {
     const host = await swap();
+    await vi.advanceTimersByTimeAsync(9_000);
     expect(hidden(host)).toBe(true);
-    await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(1_500);
     expect(hidden(host)).toBe(false);
   });
 

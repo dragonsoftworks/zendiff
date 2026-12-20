@@ -58,6 +58,13 @@ export const text = (body: string): FileContentResponse => ({
   lineCount: body.split("\n").length,
 });
 
+export const binary = (): FileContentResponse => ({
+  kind: FileContentKind.BINARY,
+  text: "",
+  sizeBytes: 3,
+  lineCount: 0,
+});
+
 /** A review response: description and no threads unless overridden; two revisions, latest `r2`. */
 export function reviewResponse(
   overrides: Partial<PullRequestReviewResponse> = {},

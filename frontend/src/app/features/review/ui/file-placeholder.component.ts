@@ -50,10 +50,10 @@ import {
         [attr.aria-live]="'polite'"
       >
         <div class="skeleton" aria-hidden="true">
-          <div class="skeleton-line wide"></div>
-          <div class="skeleton-line medium"></div>
-          <div class="skeleton-line narrow"></div>
-          <div class="skeleton-line wide"></div>
+          <div class="skeleton-line dsw-block wide"></div>
+          <div class="skeleton-line dsw-block medium"></div>
+          <div class="skeleton-line dsw-block narrow"></div>
+          <div class="skeleton-line dsw-block wide"></div>
         </div>
         <p class="title" i18n="@@review.placeholder.loading">Loading file…</p>
         @if (loadingState.slow()) {

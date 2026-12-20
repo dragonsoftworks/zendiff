@@ -22,7 +22,7 @@ interface ModeOption {
 
 /**
  * Presentational review header showing PR identity, branches, draft state,
- * decision split button, PR-level Comment action, Open in Browser link, and Unified/Split toggle.
+ * decision split button, Open in Browser link, and Unified/Split toggle.
  */
 @Component({
   selector: "app-pr-header",
@@ -43,12 +43,9 @@ interface ModeOption {
           }
         </div>
         <div class="line2">
-          <span class="author-repo" i18n="@@review.header.meta"
-            >by {{ pullRequest().author.displayName }} (<span class="repo">{{
-              pullRequest().repo
-            }}</span
-            >)</span
-          >
+          <span class="tag">{{ pullRequest().repo }}</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span class="author">{{ pullRequest().author.displayName }}</span>
           <span class="sep" aria-hidden="true">·</span>
           <span class="branches"
             >{{ pullRequest().target }} ← {{ pullRequest().source }}</span
@@ -67,18 +64,6 @@ interface ModeOption {
             (decide)="decide.emit($event)"
             (retry)="decisionRetry.emit()"
           />
-        }
-
-        @if (canComment()) {
-          <button
-            mat-stroked-button
-            type="button"
-            class="comment-btn"
-            (click)="comment.emit()"
-          >
-            <svg appIcon name="message-square" [size]="14"></svg>
-            <span i18n="@@review.header.comment">Comment</span>
-          </button>
         }
 
         @if (safeUrl(); as url) {
@@ -125,12 +110,10 @@ export class PrHeaderComponent {
   readonly decisionError = input<string | undefined>(undefined);
   readonly decisionTokenUrl = input<string | undefined>(undefined);
   readonly canDecide = input(true);
-  readonly canComment = input(true);
   readonly mode = input<DiffMode>(DiffMode.Split);
 
   readonly decide = output<ReviewDecision>();
   readonly decisionRetry = output<void>();
-  readonly comment = output<void>();
   readonly modeChange = output<DiffMode>();
 
   protected readonly modeOptions: readonly ModeOption[] = [

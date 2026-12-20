@@ -42,7 +42,6 @@ export interface PrHeaderOptions {
   decisionPending?: boolean;
   decisionError?: string | undefined;
   canDecide?: boolean;
-  canComment?: boolean;
   mode?: DiffMode;
 }
 
@@ -51,7 +50,6 @@ export interface PrHeaderHarness {
   readonly root: HTMLElement;
   readonly decisions: ReviewDecision[];
   readonly retries: number[];
-  readonly comments: number[];
   readonly modes: DiffMode[];
   modeButtons(): HTMLButtonElement[];
   setInputs(updates: Partial<PrHeaderOptions>): void;
@@ -80,9 +78,6 @@ function applyHeaderInputs(
   if (options.canDecide !== undefined) {
     ref.setInput("canDecide", options.canDecide);
   }
-  if (options.canComment !== undefined) {
-    ref.setInput("canComment", options.canComment);
-  }
   if (options.mode !== undefined) {
     ref.setInput("mode", options.mode);
   }
@@ -100,11 +95,9 @@ export function createPrHeader(options: PrHeaderOptions = {}): PrHeaderHarness {
 
   const decisions: ReviewDecision[] = [];
   const retries: number[] = [];
-  const comments: number[] = [];
   const modes: DiffMode[] = [];
   fixture.componentInstance.decide.subscribe((d) => decisions.push(d));
   fixture.componentInstance.decisionRetry.subscribe(() => retries.push(1));
-  fixture.componentInstance.comment.subscribe(() => comments.push(1));
   fixture.componentInstance.modeChange.subscribe((m) => modes.push(m));
   fixture.detectChanges();
 
@@ -114,7 +107,6 @@ export function createPrHeader(options: PrHeaderOptions = {}): PrHeaderHarness {
     root,
     decisions,
     retries,
-    comments,
     modes,
     modeButtons: () =>
       Array.from(root.querySelectorAll<HTMLButtonElement>(".mode-btn")),

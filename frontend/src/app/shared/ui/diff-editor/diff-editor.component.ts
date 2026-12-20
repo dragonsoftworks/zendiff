@@ -73,8 +73,8 @@ const DEFAULT_MODEL_CACHE_SIZE = 12;
 const AWAITING_DIFF_CLASS = "diff-editor--awaiting-diff";
 const SNAPSHOT_CLASS = "diff-editor-snapshot";
 
-/** Longest the host stays hidden after a model swap. */
-const REVEAL_FALLBACK_MS = 500;
+/** Safety net only: guards a stuck diff worker. The normal reveal waits for the painted diff. */
+const REVEAL_FALLBACK_MS = 10_000;
 
 /**
  * Monaco reads `globalThis.MonacoEnvironment` when its module first loads, so the
@@ -154,6 +154,10 @@ export class DiffEditorComponent {
   /** True when the Monaco import failed; the template shows an error instead of the editor. */
   protected readonly failed = signal(false);
 
+  private readonly paintedState = signal(false);
+  /** False from a model swap until its computed diff is painted. */
+  readonly painted = this.paintedState.asReadonly();
+
   constructor() {
     this.monacoPromise = inject(MonacoLoader)
       .load()
@@ -210,6 +214,7 @@ export class DiffEditorComponent {
 
   /** Hides the host until the diff of the swapped models arrives; a timer guarantees it comes back. */
   private hideUntilDiff(): void {
+    this.paintedState.set(false);
     this.host().nativeElement.classList.add(AWAITING_DIFF_CLASS);
     clearTimeout(this.revealTimer);
     this.revealTimer = setTimeout(() => this.reveal(), REVEAL_FALLBACK_MS);
@@ -239,6 +244,7 @@ export class DiffEditorComponent {
   private reveal(): void {
     clearTimeout(this.revealTimer);
     this.revealTimer = undefined;
+    this.paintedState.set(true);
     this.host().nativeElement.classList.remove(AWAITING_DIFF_CLASS);
     this.snapshot?.remove();
     this.snapshot = undefined;
@@ -251,6 +257,7 @@ export class DiffEditorComponent {
     } catch {
       if (!this.destroyed) {
         this.failed.set(true);
+        this.paintedState.set(true);
       }
       return;
     }
@@ -295,6 +302,8 @@ export class DiffEditorComponent {
     );
     editor.getOriginalEditor().updateOptions(originalSideOptions());
     editor.setModel({ original: entry.original, modified: entry.modified });
+    // The first diff arrives a moment after the text: show both together.
+    this.hideUntilDiff();
     this.editor = editor;
     this.activeKey = key;
     this.appliedOptions = {

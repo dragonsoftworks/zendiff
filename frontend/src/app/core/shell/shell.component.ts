@@ -47,13 +47,6 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
   ],
   template: `
     <header class="topbar">
-      @if (topBar.back(); as back) {
-        <a class="back-link" [routerLink]="back.route">
-          <svg appIcon name="arrow-left" [size]="14"></svg>
-          <span>{{ back.label }}</span>
-          <kbd>{{ back.shortcut }}</kbd>
-        </a>
-      }
       <strong class="logo" i18n="@@shell.logo">ZenDiff</strong>
       @if (!topBar.bare()) {
         @if (topBar.connection(); as name) {
@@ -69,9 +62,16 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
             [matMenuTriggerFor]="connectionMenu"
             [attr.aria-label]="switcher.activeName() || connectionLabel"
           >
-            <svg appIcon name="plug" [size]="16"></svg>
-            <span class="name">{{ switcher.activeName() }}</span>
-            <svg appIcon name="chevron-down" [size]="14"></svg>
+            <span class="connection-content">
+              <svg appIcon name="plug" [size]="16"></svg>
+              <span class="name">{{ switcher.activeName() }}</span>
+              <svg
+                appIcon
+                name="chevron-down"
+                class="chevron"
+                [size]="16"
+              ></svg>
+            </span>
           </button>
           <mat-menu #connectionMenu="matMenu">
             @for (item of switcher.items(); track item.id) {
@@ -100,6 +100,14 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
             </a>
           </mat-menu>
         }
+      }
+      <!-- After the logo and connection, so neither moves when a page adds it. -->
+      @if (topBar.back(); as back) {
+        <a class="back-link dsw-fade-in" [routerLink]="back.route">
+          <svg appIcon name="arrow-left" [size]="14"></svg>
+          <span>{{ back.label }}</span>
+          <kbd>{{ back.shortcut }}</kbd>
+        </a>
       }
       <span class="spacer"></span>
       @if (!topBar.bare() && sync.available()) {
@@ -163,11 +171,38 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .hints,
-    .connection {
+    .hints {
       gap: 6px;
       --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
       white-space: nowrap;
+    }
+    // The Inbox's connection button reads like the review's plain label.
+    .connection {
+      gap: 6px;
+      white-space: nowrap;
+      --mat-button-text-label-text-color: var(--mat-sys-on-surface);
+      --mat-button-text-label-text-weight: 400;
+      --mat-button-text-label-text-tracking: normal;
+    }
+    // Material wraps button content in its own label, so the row is laid out here:
+    // icons centred on the text, the chevron a clear step after the name.
+    .connection-content,
+    .connection.label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .connection-content {
+      vertical-align: middle;
+    }
+    .chevron {
+      flex: none;
+      margin-left: 2px;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    // The plain label starts its icon where the Inbox's connection button does.
+    .connection.label {
+      padding-left: 12px;
     }
     .check {
       display: inline-block;
@@ -236,8 +271,9 @@ export class ShellComponent {
   protected readonly theme = inject(Theme);
   protected readonly topBar = inject(TopBar);
   protected readonly switcher = inject(ConnectionSwitcher);
+  private readonly router = inject(Router);
   private readonly navigation = toSignal(
-    inject(Router).events.pipe(filter((e) => e instanceof NavigationEnd)),
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)),
   );
   // The connections page shows the list error itself, with a retry.
   protected readonly listError = computed(() =>
@@ -263,12 +299,12 @@ export class ShellComponent {
   }
 
   protected async pick(item: SwitcherItem): Promise<void> {
-    if (item.active) {
-      return;
-    }
     this.switchError.set(undefined);
     try {
-      await this.switcher.activate(item.id);
+      if (!item.active) {
+        await this.switcher.activate(item.id);
+      }
+      await this.router.navigate(["/review"]);
     } catch (error) {
       this.switchError.set(AppError.from(error));
     }

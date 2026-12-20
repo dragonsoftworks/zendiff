@@ -17,6 +17,7 @@ import { ReviewPage } from "./review.page";
 import { MonacoLoader } from "../../../shared/ui/diff-editor/monaco-loader";
 
 async function setup() {
+  const api = apiStub(reviewResponse());
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -25,7 +26,7 @@ async function setup() {
         provide: MonacoLoader,
         useValue: { load: () => new Promise(() => undefined) },
       },
-      provideApi(apiStub(reviewResponse())),
+      provideApi(api),
       {
         provide: ConnectionSwitcher,
         useValue: { ...switcherStub(), providers: signal([]) },
@@ -41,7 +42,7 @@ async function setup() {
     await Promise.resolve();
   }
   await fixture.whenStable();
-  return fixture;
+  return Object.assign(fixture, { api });
 }
 
 function press(key: string): KeyboardEvent {
@@ -54,22 +55,26 @@ function press(key: string): KeyboardEvent {
   return event;
 }
 
-describe("ReviewPage open in browser", () => {
-  it("opens the pull request web page through a plain anchor click on o", async () => {
-    await setup();
-    const hrefs: string[] = [];
-    const click = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(function (this: HTMLAnchorElement) {
-        hrefs.push(this.href);
-      });
-    try {
-      const event = press("o");
-      expect(event.defaultPrevented).toBe(true);
-      expect(hrefs).toEqual(["https://example.test/7"]);
-    } finally {
-      click.mockRestore();
-    }
+describe("ReviewPage viewed shortcut", () => {
+  it("toggles Viewed of the selected file on v", async () => {
+    const fixture = await setup();
+    fixture.componentInstance["selectFile"]("a.ts");
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+
+    const event = press("v");
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(fixture.api.reviewSetViewed).toHaveBeenCalledTimes(1);
+  });
+
+  it("is ignored on the Overview", async () => {
+    const fixture = await setup();
+
+    press("v");
+    await fixture.whenStable();
+
+    expect(fixture.api.reviewSetViewed).not.toHaveBeenCalled();
   });
 });
 
@@ -102,5 +107,58 @@ describe("ReviewPage comment shortcut", () => {
     expect(event.defaultPrevented).toBe(false);
     expect(actions.compose()).toBeUndefined();
     expect(fixture.componentInstance["overviewComposerOpen"]()).toBe(false);
+  });
+});
+
+describe("ReviewPage walk keeps focus in the files pane", () => {
+  const paneFocused = (fixture: { nativeElement: HTMLElement }): boolean =>
+    fixture.nativeElement
+      .querySelector("app-files-pane")
+      ?.contains(document.activeElement) === true;
+
+  it.each(["ArrowDown", "ArrowUp", "j", "k"])(
+    "moves focus into the pane on %s even when it started on an Overview button",
+    async (key) => {
+      const fixture = await setup();
+      const root = fixture.nativeElement as HTMLElement;
+      const outside = root.querySelector<HTMLElement>(
+        "app-pr-overview button, app-pr-overview",
+      );
+      outside?.setAttribute("tabindex", "-1");
+      outside?.focus();
+      expect(paneFocused(fixture)).toBe(false);
+
+      press(key);
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+      fixture.detectChanges();
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+
+      expect(paneFocused(fixture)).toBe(true);
+      expect(root.querySelector("app-comment-composer")).toBeNull();
+    },
+  );
+});
+
+describe("ReviewPage filter shortcut", () => {
+  it("focuses the file filter on / and Ctrl+K", async () => {
+    const fixture = await setup();
+    const filter = (fixture.nativeElement as HTMLElement).querySelector(
+      "input.files-filter",
+    ) as HTMLInputElement;
+
+    const slash = press("/");
+    expect(slash.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(filter);
+
+    filter.blur();
+    const ctrlK = new KeyboardEvent("keydown", {
+      key: "k",
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(ctrlK);
+    expect(ctrlK.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(filter);
   });
 });

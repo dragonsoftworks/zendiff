@@ -6,16 +6,20 @@ import {
   LOCALE_ID,
   inject,
   computed,
+  signal,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { Router, RouterLink } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { AppError } from "../../../shared/util/app-error";
+import type { ConnectionRow } from "../data/connections.facade";
 import { ConnectionsFacade } from "../data/connections.facade";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
-/** Lists the saved connections; each row opens its edit page. */
+/** Lists the saved connections; each row opens its inbox, its pencil the edit page. */
 @Component({
   selector: "app-connections-page",
   imports: [IconComponent, ErrorMessageComponent, MatButtonModule, RouterLink],
@@ -23,6 +27,11 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
   template: `
     <section class="column">
       <h1 i18n="@@connections.list.title">Connections</h1>
+      @if (openError(); as error) {
+        <div class="error open-error">
+          <app-error-message [error]="error" />
+        </div>
+      }
       @if (listError(); as error) {
         <div class="error">
           <app-error-message [error]="error" />
@@ -40,8 +49,8 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
         <div class="rows skeleton" aria-busy="true">
           @for (n of skeletonRows; track n) {
             <div class="row skeleton-row">
-              <span class="bar bar-name"></span>
-              <span class="bar bar-detail"></span>
+              <span class="dsw-bar bar-name"></span>
+              <span class="dsw-bar bar-detail"></span>
             </div>
           }
         </div>
@@ -49,10 +58,22 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
         <ul class="rows" role="list" (keydown)="onKey($event)">
           @for (row of rows(); track row.id) {
             <li class="row">
-              <span class="text">
-                <span class="name">{{ row.name }}</span>
-                <span class="detail">{{ row.detail }}</span>
-              </span>
+              <button type="button" class="open" (click)="open(row)">
+                <span class="text">
+                  <span class="name">{{ row.name }}</span>
+                  <span class="detail">{{ row.detail }}</span>
+                </span>
+                @if (row.active) {
+                  <svg
+                    appIcon
+                    name="check"
+                    class="active"
+                    [size]="16"
+                    [attr.aria-label]="activeLabel"
+                    role="img"
+                  ></svg>
+                }
+              </button>
               <a
                 mat-icon-button
                 class="edit"
@@ -118,11 +139,6 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
     .skeleton-row:hover {
       background: none;
     }
-    .bar {
-      height: 10px;
-      border-radius: 2px;
-      background: var(--mat-sys-surface-container-highest);
-    }
     .bar-name {
       width: 40%;
     }
@@ -132,6 +148,28 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
     .row:hover,
     .row:focus-within {
       background: var(--mat-sys-surface-container);
+    }
+    .open {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+    .open:focus-visible {
+      outline: 2px solid var(--app-focus);
+    }
+    .active {
+      flex: none;
+      color: var(--mat-sys-primary);
     }
     .text {
       display: flex;
@@ -167,7 +205,10 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
 export class ConnectionsPage {
   private readonly router = inject(Router);
   private readonly facade = inject(ConnectionsFacade);
+  private readonly switcher = inject(ConnectionSwitcher);
   private readonly locale = inject(LOCALE_ID);
+  protected readonly openError = signal<AppError | undefined>(undefined);
+  protected readonly activeLabel = $localize`:@@connections.list.active:Active`;
   protected readonly rows = this.facade.rows;
   protected readonly loading = this.facade.loading;
   protected readonly listError = this.facade.listError;
@@ -195,6 +236,18 @@ export class ConnectionsPage {
     this.facade.reload();
   }
 
+  protected async open(row: ConnectionRow): Promise<void> {
+    this.openError.set(undefined);
+    try {
+      if (!row.active) {
+        await this.switcher.activate(row.id);
+      }
+      await this.router.navigate(["/review"]);
+    } catch (error) {
+      this.openError.set(AppError.from(error));
+    }
+  }
+
   protected editLabel(name: string): string {
     return $localize`:@@connections.list.edit:Edit ${name}:name:`;
   }
@@ -210,14 +263,14 @@ export class ConnectionsPage {
     void this.router.navigate(["/review"]);
   }
 
-  /** Arrow keys move focus between the edit buttons of the rows. */
+  /** Arrow keys move focus between the open buttons of the rows. */
   protected onKey(event: KeyboardEvent): void {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
       return;
     }
     const buttons = Array.from(
       (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
-        ".edit",
+        ".open",
       ),
     );
     const at = buttons.indexOf(document.activeElement as HTMLElement);

@@ -41,6 +41,7 @@ import {
   flatten,
   hasOverview,
   isPrLevel,
+  OVERVIEW,
   lineThreads,
   prefetchOrder,
   activeThreadCounts,
@@ -325,6 +326,30 @@ export class ReviewPageFacade {
     if (target !== undefined) {
       await this.select({ kind: EntryKind.File, path: target.path });
     }
+  }
+
+  /**
+   * Opens the entry before / after the selected one (Overview, then each file).
+   * Returns false when `delta` is -1 and the selection is already first.
+   */
+  async walk(delta: -1 | 1): Promise<boolean> {
+    const entries: SelectedEntry[] = [
+      ...(this.overviewAvailable() ? [OVERVIEW] : []),
+      ...flatten(this.groups()).map(
+        (f): SelectedEntry => ({ kind: EntryKind.File, path: f.path }),
+      ),
+    ];
+    const current = this.selected();
+    const at = entries.findIndex(
+      (e) =>
+        e.kind === current.kind &&
+        (e.kind === EntryKind.Overview ||
+          (current.kind === EntryKind.File && e.path === current.path)),
+    );
+    const target = entries[at + delta];
+    if (delta < 0 && at <= 0) return false;
+    if (target !== undefined) await this.select(target);
+    return true;
   }
 
   private neighbour(delta: number): FileChange | undefined {

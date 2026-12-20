@@ -25,6 +25,7 @@ export interface ConnectionRow {
   name: string;
   /** `server URL · project`. */
   detail: string;
+  active: boolean;
 }
 
 /** A create that was saved but could not be made active: the connection exists, so a retry must update it, not create another. */
@@ -56,6 +57,7 @@ export class ConnectionsFacade {
       id: c.id,
       name: c.name,
       detail: `${c.serverUrl} · ${c.project}`,
+      active: c.active,
     })),
   );
 

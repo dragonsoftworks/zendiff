@@ -14,29 +14,10 @@
   }
 }
 
-.bar {
-  height: 10px;
-  border-radius: 2px;
-  background: var(--mat-sys-surface-container-highest);
-  animation: pulse 1.4s ease-in-out infinite;
-}
-
 .bar-title {
   width: 55%;
 }
 
 .bar-meta {
   width: 35%;
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    animation: none;
-  }
 }

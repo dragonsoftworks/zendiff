@@ -36,6 +36,7 @@
 }
 
 .diff-pane {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -49,9 +50,27 @@
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  padding: 0 12px;
+  // With the bar's own 12px, the path starts 18px in: over the line numbers.
+  padding: 0 12px 0 6px;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low);
+}
+
+.diff-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+// Hidden, not collapsed: the diff editor keeps its size and layout, so coming
+// back shows it at once with its gaps in place.
+.diff-view-off {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .diff-body {
@@ -89,4 +108,11 @@ app-diff-editor.diff-hidden {
 .inline-error {
   margin: 4px 0 0;
   color: var(--mat-sys-error);
+}
+
+app-diff-editor.diff-off {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
 }

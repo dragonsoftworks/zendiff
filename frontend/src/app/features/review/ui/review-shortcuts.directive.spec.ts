@@ -35,7 +35,7 @@ function press(target: EventTarget, init: KeyboardEventInit): KeyboardEvent {
 const ALL_REVIEW_KEYS: readonly [string, ReviewShortcutAction][] = [
   ["Escape", ReviewShortcutAction.BackOrCancel],
   ["r", ReviewShortcutAction.Refresh],
-  ["o", ReviewShortcutAction.OpenExternal],
+  ["v", ReviewShortcutAction.ToggleViewed],
   ["j", ReviewShortcutAction.NextFile],
   ["k", ReviewShortcutAction.PrevFile],
   ["n", ReviewShortcutAction.NextChange],

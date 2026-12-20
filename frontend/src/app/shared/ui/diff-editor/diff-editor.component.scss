@@ -92,24 +92,26 @@ app-diff-editor .diff-editor-add-glyph::before {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 2px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   color: var(--mat-sys-on-primary);
   background: var(--mat-sys-primary);
 }
 
+// The thread mark is drawn inside the 18px glyph margin, so the hover "+"
+// beside it never reaches the line numbers.
 app-diff-editor .diff-editor-thread-glyph {
+  box-sizing: border-box;
   border-left: 2px solid var(--mat-sys-primary);
-  margin-left: 4px;
 }
 
 app-diff-editor .diff-editor-thread-outdated-glyph {
+  box-sizing: border-box;
   border-left: 2px dotted var(--mat-sys-outline);
-  margin-left: 4px;
 }
 
 app-diff-editor .diff-editor-thread-line {
@@ -142,4 +144,27 @@ app-diff-editor .diff-editor-view-zone-content {
 // around a composer already shows its focus.
 app-diff-editor .diff-editor-view-zone-content :is(textarea, input):focus {
   outline: none;
+}
+
+// Line numbers start right after Monaco's 18px glyph margin, under the file path.
+// No padding: Monaco sizes the column for the longest number, and anything
+// extra would push it into the +/- column.
+app-diff-editor .monaco-editor .margin-view-overlays .line-numbers {
+  text-align: left;
+}
+
+// Monaco puts an 11px +/- flush against the line number. A 9px sign centred in
+// its 13px column clears even a 3-digit number without costing code width.
+app-diff-editor
+  .monaco-editor
+  .margin-view-overlays
+  .cldr:is(.insert-sign, .delete-sign) {
+  justify-content: center;
+}
+
+app-diff-editor
+  .monaco-editor
+  .margin-view-overlays
+  .cldr:is(.insert-sign, .delete-sign)::before {
+  font-size: 9px;
 }

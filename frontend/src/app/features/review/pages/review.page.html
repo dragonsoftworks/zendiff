@@ -5,7 +5,7 @@
 >
   @if (facade.pullRequest(); as pullRequest) {
   <app-pr-header
-    class="pr-header-info"
+    class="pr-header-info dsw-fade-in"
     [pullRequest]="pullRequest"
     [decisionOptions]="facade.decisionOptions()"
     [decision]="pullRequest.myDecision"
@@ -15,9 +15,24 @@
     [mode]="mode()"
     (decide)="threadActions.decide($event)"
     (decisionRetry)="threadActions.retryDecision()"
-    (comment)="commentOnPr()"
     (modeChange)="setMode($event)"
   />
+  } @else if (loadingSkeleton()) {
+  <div
+    class="pr-header-info header-skeleton dsw-skeleton"
+    role="status"
+    aria-busy="true"
+    i18n-aria-label="@@review.skeleton.label"
+    aria-label="Loading pull request"
+  >
+    <span class="dsw-bar sk-title"></span>
+    <span class="dsw-bar sk-meta"></span>
+  </div>
+  <div class="header-skeleton-actions dsw-skeleton" aria-hidden="true">
+    <span class="dsw-bar sk-button sk-decision"></span>
+    <span class="dsw-bar sk-button sk-link"></span>
+    <span class="dsw-bar sk-button sk-mode"></span>
+  </div>
   } @else {
   <div class="pr-header-info"></div>
   }
@@ -33,6 +48,8 @@
 >
   <app-files-pane
     paneStart
+    #filesPane
+    [loading]="loadingSkeleton()"
     [filterText]="facade.filterText()"
     [counts]="facade.counts()"
     [skippedFiles]="facade.skippedFiles()"
@@ -59,12 +76,16 @@
         Retry
       </button>
     </div>
-    } @else if (facade.pullRequest() === undefined) { @if (loadingUi.visible())
-    {
-    <p class="state" role="status" i18n="@@review.loading">
-      Loading pull request…
-    </p>
-    } } @else if (facade.selected().kind === EntryKind.Overview) {
+    } @else if (facade.pullRequest() === undefined) {
+    <div class="overview-skeleton dsw-skeleton" aria-hidden="true">
+      <span class="dsw-bar sk-label"></span>
+      <div class="sk-card">
+        @for (width of paragraphWidths; track $index) {
+        <span class="dsw-bar" [style.width.%]="width"></span>
+        }
+      </div>
+    </div>
+    } @else { @if (facade.selected().kind === EntryKind.Overview) {
     <app-pr-overview
       class="overview"
       [description]="facade.pullRequest()?.description ?? ''"
@@ -85,82 +106,93 @@
       (statusChange)="threadActions.setStatus($event)"
       (retry)="threadActions.retryThread($event)"
     />
-    } @else if (facade.selectedFile(); as file) {
-    <div class="diff-header">
-      <app-file-header-bar
-        [file]="file"
-        [viewed]="isViewed(file, facade.viewed())"
-        [canPrevious]="facade.previousFile() !== undefined"
-        [canNext]="facade.nextFile() !== undefined"
-        (viewedChange)="viewedChange(file)"
-        (previous)="step(-1)"
-        (next)="step(1)"
-      />
-    </div>
-    <div class="diff-body">
-      @if (facade.fileView(); as view) { @switch (view.status) { @case
-      (ContentStatus.Ready) {
-      <app-diff-editor
-        [class.diff-hidden]="facade.fileSkeleton()"
-        [original]="view.original"
-        [modified]="view.modified"
-        [path]="view.path"
-        [modelKey]="view.key"
-        [mode]="mode()"
-        [zones]="diff().zones"
-        [decorations]="diff().decorations"
-        (lineClicked)="onLineClicked($event)"
-        (lineRangeSelected)="onRangeSelected($event)"
-      >
-        <ng-template let-zone>
-          @if (zone.id === COMPOSE_ZONE_ID) {
-          <app-comment-composer
-            [draft]="facade.draft(threadActions.composeDraftKey())"
-            [autoFocus]="true"
-            (draftChange)="facade.saveDraft(threadActions.composeDraftKey(), $event)"
-            (submitted)="threadActions.sendInline($event)"
-            (cancelled)="threadActions.closeCompose()"
-          />
-          @if (threadActions.inlineError(); as reason) {
-          <p class="inline-error" role="alert">
-            {{ reason }} @if (threadActions.inlineTokenUrl(); as url) {
-            <app-token-link [url]="url" />
-            }
-          </p>
-          } } @else if (threadActions.threadsById().get(zone.id); as thread) {
-          <app-thread-card
-            [thread]="thread"
-            [outdated]="diff().outdated.has(thread.id)"
-            [canReply]="true"
-            [canSetStatus]="facade.canSetThreadStatus()"
-            [replyDraft]="facade.draft('reply:' + thread.id)"
-            (reply)="threadActions.replyTo({ threadId: thread.id, body: $event })"
-            (replyDraftChange)="
+
+    }
+    <div
+      class="diff-view dsw-fade-in"
+      [class.diff-view-off]="facade.selected().kind === EntryKind.Overview"
+    >
+      @if (facade.selectedFile(); as file) {
+      <div class="diff-header">
+        <app-file-header-bar
+          [file]="file"
+          [viewed]="isViewed(file, facade.viewed())"
+          [canPrevious]="facade.previousFile() !== undefined"
+          [canNext]="facade.nextFile() !== undefined"
+          (viewedChange)="viewedChange(file)"
+          (previous)="step(-1)"
+          (next)="step(1)"
+        />
+      </div>
+      }
+      <div class="diff-body">
+        @if (editorView(); as view) {
+        <app-diff-editor
+          #diffEditor
+          [class.diff-hidden]="!editorShown()"
+          [class.diff-off]="!textFileSelected()"
+          [original]="view.original"
+          [modified]="view.modified"
+          [path]="view.path"
+          [modelKey]="view.key"
+          [mode]="mode()"
+          [zones]="diff().zones"
+          [decorations]="diff().decorations"
+          (lineClicked)="onLineClicked($event)"
+          (lineRangeSelected)="onRangeSelected($event)"
+        >
+          <ng-template let-zone>
+            @if (zone.id === COMPOSE_ZONE_ID) {
+            <app-comment-composer
+              [draft]="facade.draft(threadActions.composeDraftKey())"
+              [autoFocus]="true"
+              (draftChange)="facade.saveDraft(threadActions.composeDraftKey(), $event)"
+              (submitted)="threadActions.sendInline($event)"
+              (cancelled)="threadActions.closeCompose()"
+            />
+            @if (threadActions.inlineError(); as reason) {
+            <p class="inline-error" role="alert">
+              {{ reason }} @if (threadActions.inlineTokenUrl(); as url) {
+              <app-token-link [url]="url" />
+              }
+            </p>
+            } } @else if (threadActions.threadsById().get(zone.id); as thread) {
+            <app-thread-card
+              [thread]="thread"
+              [outdated]="diff().outdated.has(thread.id)"
+              [canReply]="true"
+              [canSetStatus]="facade.canSetThreadStatus()"
+              [replyDraft]="facade.draft('reply:' + thread.id)"
+              (reply)="threadActions.replyTo({ threadId: thread.id, body: $event })"
+              (replyDraftChange)="
               threadActions.replyDraft({ threadId: thread.id, body: $event })
             "
-            (statusChange)="threadActions.setStatus({ threadId: thread.id, status: $event })"
-            (retry)="threadActions.retryThread(thread.id)"
-          />
-          }
-        </ng-template>
-      </app-diff-editor>
-      } @case (ContentStatus.Loading) {
-      <!-- the skeleton below covers the diff area -->
-      } @case (ContentStatus.Failed) {
-      <app-file-placeholder
-        [changeKind]="file.kind"
-        [error]="loadFailedText"
-        (retry)="retryFile()"
-      />
-      } @default {
-      <app-file-placeholder
-        [content]="placeholderContent()"
-        [changeKind]="file.kind"
-        (loadAnyway)="facade.loadAnyway()"
-      />
-      } } } @if (facade.fileSkeleton()) {
-      <app-diff-skeleton [split]="mode() === DiffMode.Split" />
-      }
+              (statusChange)="threadActions.setStatus({ threadId: thread.id, status: $event })"
+              (retry)="threadActions.retryThread(thread.id)"
+            />
+            }
+          </ng-template>
+        </app-diff-editor>
+        } @if (facade.selectedFile(); as file) { @if (facade.fileView(); as
+        view) { @switch (view.status) { @case (ContentStatus.Ready) {} @case
+        (ContentStatus.Loading) {
+        <!-- the skeleton below covers the diff area -->
+        } @case (ContentStatus.Failed) {
+        <app-file-placeholder
+          [changeKind]="file.kind"
+          [error]="loadFailedText"
+          (retry)="retryFile()"
+        />
+        } @default {
+        <app-file-placeholder
+          [content]="placeholderContent()"
+          [changeKind]="file.kind"
+          (loadAnyway)="facade.loadAnyway()"
+        />
+        } } } } @if (skeletonShown()) {
+        <app-diff-skeleton [split]="mode() === DiffMode.Split" />
+        }
+      </div>
     </div>
     }
   </section>

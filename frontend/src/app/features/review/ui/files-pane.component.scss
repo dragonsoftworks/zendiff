@@ -13,14 +13,87 @@
   background: var(--mat-sys-surface);
 }
 
-.files-filter {
+.filter-wrap {
+  position: relative;
   flex: none;
   margin: 8px 8px 4px;
-  padding: 6px 8px;
+}
+
+.files-filter {
+  box-sizing: border-box;
+  width: 100%;
+  // Room for the shortcut tip on the right.
+  padding: 6px 64px 6px 8px;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 4px;
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
+}
+
+.filter-wrap:focus-within .filter-shortcut {
+  border-color: var(--mat-sys-primary);
+  color: var(--mat-sys-primary);
+}
+
+.filter-shortcut {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 2px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-small);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+// Same 30px pitch as the real rows.
+.files-skeleton {
+  flex: 1;
+  overflow: hidden;
+}
+
+// Holds the counts line's place, so the rows below land where the real ones do.
+.sk-counts {
+  display: flex;
+  align-items: center;
+  height: 16px;
+  margin: 0;
+  padding: 2px 12px 6px;
+  box-sizing: content-box;
+}
+
+.sk-counts .dsw-bar {
+  width: 45%;
+  height: 8px;
+}
+
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+}
+
+// The Overview row and the group label are 32px and 26px tall, like the real ones.
+.sk-overview {
+  height: 32px;
+}
+
+.sk-group {
+  height: 26px;
+}
+
+.sk-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.sk-name {
+  max-width: 100%;
 }
 
 .files-counts,

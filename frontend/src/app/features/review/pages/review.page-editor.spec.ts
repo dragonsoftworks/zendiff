@@ -1,0 +1,124 @@
+import { signal } from "@angular/core";
+import type { ComponentFixture } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
+import { of } from "rxjs";
+import { provideRouter } from "@angular/router";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { DiffEditorComponent } from "../../../shared/ui/diff-editor/diff-editor.component";
+import { MonacoLoader } from "../../../shared/ui/diff-editor/monaco-loader";
+import { switcherStub } from "../data/review.testing";
+import {
+  apiStub,
+  binary,
+  lineThread,
+  change,
+  provideApi,
+  reviewResponse,
+} from "../data/review-page.testing";
+import { EntryKind, ReviewPageFacade } from "../data/review-page.facade";
+import { ReviewPage } from "./review.page";
+
+async function settle(fixture: ComponentFixture<ReviewPage>): Promise<void> {
+  for (let i = 0; i < 10; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+  }
+}
+
+async function setup() {
+  const api = apiStub(
+    reviewResponse({
+      files: [change("a.ts"), change("b.bin"), change("c.ts")],
+      threads: [lineThread("t1", "a.ts", 1, "r2")],
+    }),
+  );
+  const text = api.reviewContent.getMockImplementation();
+  api.reviewContent.mockImplementation((...args) =>
+    args[2] === "b.bin" ? of(binary()) : (text?.(...args) ?? of(binary())),
+  );
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      // Monaco never loads: the editor mounts but never paints.
+      {
+        provide: MonacoLoader,
+        useValue: { load: () => new Promise(() => undefined) },
+      },
+      provideApi(api),
+      {
+        provide: ConnectionSwitcher,
+        useValue: { ...switcherStub(), providers: signal([]) },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(ReviewPage);
+  fixture.componentRef.setInput("repositoryId", "r1");
+  fixture.componentRef.setInput("id", "42");
+  document.body.appendChild(fixture.nativeElement);
+  fixture.detectChanges();
+  await settle(fixture);
+  const facade = fixture.debugElement.injector.get(ReviewPageFacade);
+  return { fixture, facade };
+}
+
+const editorOf = (fixture: ComponentFixture<ReviewPage>) =>
+  fixture.debugElement.query(By.directive(DiffEditorComponent))
+    ?.componentInstance as DiffEditorComponent | undefined;
+
+describe("ReviewPage diff editor lifetime", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("shows the skeleton while the editor is not painted", async () => {
+    const { fixture, facade } = await setup();
+    void facade.select({ kind: EntryKind.File, path: "a.ts" });
+    await settle(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(editorOf(fixture)?.painted()).toBe(false);
+    expect(el.querySelector("app-diff-skeleton")).not.toBeNull();
+    expect(
+      el.querySelector("app-diff-editor")?.classList.contains("diff-hidden"),
+    ).toBe(true);
+  });
+
+  it("keeps the same editor across Overview and back to a file", async () => {
+    const { fixture, facade } = await setup();
+    void facade.select({ kind: EntryKind.File, path: "a.ts" });
+    await settle(fixture);
+    const editor = editorOf(fixture);
+    expect(editor).toBeDefined();
+    void facade.select({ kind: EntryKind.Overview });
+    await settle(fixture);
+    expect(editorOf(fixture)).toBe(editor);
+    void facade.select({ kind: EntryKind.File, path: "c.ts" });
+    await settle(fixture);
+    expect(editorOf(fixture)).toBe(editor);
+  });
+
+  it("keeps the same editor across a placeholder file", async () => {
+    const { fixture, facade } = await setup();
+    void facade.select({ kind: EntryKind.File, path: "a.ts" });
+    await settle(fixture);
+    const editor = editorOf(fixture);
+    void facade.select({ kind: EntryKind.File, path: "b.bin" });
+    await settle(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector("app-file-placeholder")).not.toBeNull();
+    expect(editorOf(fixture)).toBe(editor);
+    void facade.select({ kind: EntryKind.File, path: "c.ts" });
+    await settle(fixture);
+    expect(editorOf(fixture)).toBe(editor);
+  });
+
+  it("keeps the hidden editor's comment zones while a placeholder shows", async () => {
+    const { fixture, facade } = await setup();
+    void facade.select({ kind: EntryKind.File, path: "a.ts" });
+    await settle(fixture);
+    expect(editorOf(fixture)?.zones().length).toBe(1);
+    void facade.select({ kind: EntryKind.File, path: "b.bin" });
+    await settle(fixture);
+    expect(editorOf(fixture)?.zones().length).toBe(1);
+  });
+});

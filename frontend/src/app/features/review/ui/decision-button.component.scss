@@ -23,6 +23,12 @@
   border-bottom-right-radius: 0;
 }
 
+// Icon and text centred the same way as the header's Comment button.
+.decision-main svg {
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
 .decision-toggle {
   min-width: 28px;
   width: 28px;
@@ -34,14 +40,17 @@
 }
 
 .tone-success {
+  --mat-button-outlined-label-text-color: var(--app-success);
   color: var(--app-success);
 }
 
 .tone-warning {
+  --mat-button-outlined-label-text-color: var(--app-warning);
   color: var(--app-warning);
 }
 
 .tone-danger {
+  --mat-button-outlined-label-text-color: var(--app-danger);
   color: var(--app-danger);
 }
 

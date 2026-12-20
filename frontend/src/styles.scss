@@ -1,4 +1,5 @@
 @use "@angular/material" as mat;
+@use "../dsw.skeleton" as *;
 
 // Light scheme: Radix Colors (MIT), accent jade, greys sage; dark is our own graphite + emerald. Step -> role:
 //   (light only) sage1 white; sage2 bars and containers; sage3 row hover, tags;
@@ -214,6 +215,17 @@ html.light {
   flex: none;
   color: var(--mat-sys-on-surface-variant);
   opacity: 0.6;
+}
+
+// Repository tag: the same small chip in the inbox rows and the review header.
+.tag {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--app-tag-bg);
+  box-shadow: inset 0 0 0 1px var(--app-tag-border);
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-small);
 }
 
 .badge {

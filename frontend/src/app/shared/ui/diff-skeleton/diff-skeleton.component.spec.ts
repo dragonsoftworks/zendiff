@@ -25,7 +25,7 @@ describe("DiffSkeletonComponent", () => {
 
   it("draws the same bars every time", () => {
     const widths = (el: HTMLElement) =>
-      Array.from(el.querySelectorAll<HTMLElement>(".bar")).map(
+      Array.from(el.querySelectorAll<HTMLElement>(".dsw-bar")).map(
         (b) => b.style.width,
       );
     expect(widths(render(false))).toEqual(widths(render(false)));

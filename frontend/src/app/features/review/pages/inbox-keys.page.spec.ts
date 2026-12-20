@@ -116,7 +116,7 @@ describe("InboxPage shortcuts and footer", () => {
     key(document.body, { key: "ArrowDown" });
     expect(footer.text()).toBe("https://example.test/2");
     expect(hints.hints()).toBe(
-      "↑/↓ Navigate · Enter/o Open · / Filter · r Refresh",
+      "↑/↓ j/k Navigate · Enter/o Open · / Filter · r Refresh",
     );
     expect(sync.available()).toBe(true);
     const reload = vi.spyOn(facade, "refresh");
@@ -228,7 +228,46 @@ describe("InboxPage shortcut sheet", () => {
     fixture.detectChanges();
     expect(dialog.openDialogs).toHaveLength(1);
     expect(document.body.textContent).toContain("Open pull request");
-    expect(document.body.textContent).toContain("Open in browser");
+    expect(document.body.textContent).toContain(
+      "Mark file viewed / not viewed",
+    );
     dialog.closeAll();
+  });
+});
+
+describe("InboxPage list keys", () => {
+  it("moves the selection with j and k", async () => {
+    const { facade } = await setup();
+    key(document.body, { key: "j" });
+    key(document.body, { key: "j" });
+    expect(facade.selectedId()).toBe(3);
+    key(document.body, { key: "k" });
+    expect(facade.selectedId()).toBe(2);
+  });
+
+  it("moves focus from the first row back to the filter on ArrowUp and k", async () => {
+    const { fixture, facade } = await setup();
+    const input = fixture.nativeElement.querySelector(
+      "input",
+    ) as HTMLInputElement;
+    document.body.appendChild(fixture.nativeElement);
+    expect(key(document.body, { key: "ArrowUp" }).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(input);
+    input.blur();
+    key(document.body, { key: "k" });
+    expect(document.activeElement).toBe(input);
+    expect(facade.selectedId()).toBe(1);
+    fixture.nativeElement.remove();
+  });
+
+  it("keeps j and k as text while typing in the filter", async () => {
+    const { fixture, facade } = await setup();
+    const input = fixture.nativeElement.querySelector(
+      "input",
+    ) as HTMLInputElement;
+    input.focus();
+    expect(key(input, { key: "j" }).defaultPrevented).toBe(false);
+    expect(key(input, { key: "k" }).defaultPrevented).toBe(false);
+    expect(facade.selectedId()).toBe(1);
   });
 });

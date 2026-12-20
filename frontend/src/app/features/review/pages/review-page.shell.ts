@@ -24,7 +24,7 @@ export function registerReviewShell(
     route: "/review",
   });
   hints.setHints(
-    $localize`:@@review.hints:j/k File · n/p Next change · ]/[ Next comment · u Unified/Split · o Open in browser · r Refresh · Esc Back`,
+    $localize`:@@review.hints:↑/↓ j/k File · n/p Next change · ]/[ Next comment · u Unified/Split · v Viewed · / Filter · r Refresh · Esc Back`,
   );
   footer.setSource(
     computed(() =>

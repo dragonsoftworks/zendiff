@@ -45,16 +45,17 @@ const BARS: readonly Bar[] = Array.from({ length: LINES }, (_, i) => {
     "aria-busy": "true",
     "[attr.aria-label]": "label",
     "[class.split]": "split()",
+    class: "dsw-fade-in",
   },
   template: `
     @for (column of columns(); track column) {
       <div class="column">
         @for (bar of bars; track $index) {
           <div class="line">
-            <span class="gutter"></span>
+            <span class="gutter dsw-block"></span>
             @if (bar.width > 0) {
               <span
-                class="bar"
+                class="bar dsw-bar"
                 [style.margin-left.%]="bar.indent"
                 [style.width.%]="bar.width"
               ></span>

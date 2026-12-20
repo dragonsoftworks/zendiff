@@ -58,7 +58,7 @@ export function diffEditorOptions(
     diffWordWrap: "on",
     wrappingIndent: "indent",
     lineNumbersMinChars: 3,
-    lineDecorationsWidth: 16,
+    lineDecorationsWidth: 13,
     folding: false,
     minimap: { enabled: false },
     rulers: [],

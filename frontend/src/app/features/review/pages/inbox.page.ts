@@ -138,7 +138,7 @@ export class InboxPage {
       refresh: () => this.facade.refresh(),
     });
     this.hints.setHints(
-      $localize`:@@inbox.hints:↑/↓ Navigate · Enter/o Open · / Filter · r Refresh`,
+      $localize`:@@inbox.hints:↑/↓ j/k Navigate · Enter/o Open · / Filter · r Refresh`,
     );
     inject(DestroyRef).onDestroy(() => {
       const offset = this.viewport()?.measureScrollOffset();

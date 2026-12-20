@@ -63,12 +63,8 @@
   line-height: 16px;
 }
 
-.author-repo {
+.author {
   flex: none;
-}
-
-.repo {
-  color: var(--mat-sys-primary);
 }
 
 .branches {
@@ -82,17 +78,6 @@
   flex: none;
   align-items: center;
   gap: 8px;
-}
-
-.comment-btn {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
-}
-
-.comment-btn svg {
-  margin-right: 6px;
-  vertical-align: middle;
 }
 
 .open-link {

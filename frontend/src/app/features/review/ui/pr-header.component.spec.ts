@@ -3,18 +3,15 @@ import { ReviewDecision } from "../data/review.facade";
 import { createPrHeader } from "./pr-header.testing";
 
 describe("PrHeaderComponent actions", () => {
-  it("hides review write controls when read-only and forwards decide, retry, and comment outputs", () => {
+  it("hides review write controls when read-only and forwards decide and retry outputs", () => {
     const h = createPrHeader({
       canDecide: false,
-      canComment: false,
     });
 
     expect(h.root.querySelector("app-decision-button")).toBeNull();
-    expect(h.root.querySelector(".comment-btn")).toBeNull();
 
     h.setInputs({
       canDecide: true,
-      canComment: true,
       decisionError: "Save failed",
     });
 
@@ -23,9 +20,6 @@ describe("PrHeaderComponent actions", () => {
 
     h.root.querySelector<HTMLButtonElement>(".retry-btn")?.click();
     expect(h.retries).toHaveLength(1);
-
-    h.root.querySelector<HTMLButtonElement>(".comment-btn")?.click();
-    expect(h.comments).toHaveLength(1);
   });
 
   it("toggles Unified and Split with aria-pressed and emits only on change", () => {

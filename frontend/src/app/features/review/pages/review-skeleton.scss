@@ -1,0 +1,57 @@
+.header-skeleton {
+  gap: 8px;
+}
+
+.sk-title {
+  width: 40%;
+  height: 14px;
+}
+
+.sk-meta {
+  width: 28%;
+}
+
+.header-skeleton-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.sk-button {
+  height: 36px;
+  border-radius: 4px;
+}
+
+.sk-decision {
+  width: 120px;
+}
+
+.sk-link {
+  width: 36px;
+}
+
+.sk-mode {
+  width: 110px;
+}
+
+// Same box as the real Overview, so the card does not jump when it lands.
+.overview-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 920px;
+  padding: 20px 24px;
+}
+
+.sk-label {
+  width: 90px;
+}
+
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+}

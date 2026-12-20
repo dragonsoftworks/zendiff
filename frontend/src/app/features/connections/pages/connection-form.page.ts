@@ -147,7 +147,6 @@ export class ConnectionFormPage {
       hints.setHints(undefined);
       status.setSource(undefined);
       this.topBar.setBare(false);
-      this.topBar.setConnection(undefined);
     });
     effect(() => {
       const first = this.providers()[0];
@@ -299,8 +298,8 @@ export class ConnectionFormPage {
     try {
       const connections = await this.facade.list();
       if (request !== this.loadRequest) return;
+      // With connections, the top bar keeps its switcher menu, as on the Inbox.
       this.topBar.setBare(connections.length === 0);
-      this.topBar.setConnection(connections.find((c) => c.active)?.name);
     } catch {
       if (request === this.loadRequest) {
         this.topBar.setBare(previousBare);

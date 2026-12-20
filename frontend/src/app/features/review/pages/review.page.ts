@@ -1,3 +1,6 @@
+import type { FileView } from "../data/review-content";
+import type { AnchoredThread } from "../data/thread-anchoring";
+import type { ComposeAt, DiffZones } from "./review-page.zones";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,6 +8,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
   untracked,
@@ -24,8 +28,6 @@ import type {
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
 import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
-import { delayedLoading } from "../../../shared/util/delayed-loading";
-import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { inOverlay } from "../../../shared/util/overlay";
 import { isViewed } from "../data/changed-files";
 import type { FileChange } from "../data/changed-files";
@@ -90,7 +92,7 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
   ],
   host: { "(document:keydown.escape)": "onEscape($event)" },
   templateUrl: "./review.page.html",
-  styleUrl: "./review.page.scss",
+  styleUrls: ["./review.page.scss", "./review-skeleton.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReviewPage {
@@ -110,24 +112,85 @@ export class ReviewPage {
   protected readonly PR_DRAFT_KEY = PR_DRAFT_KEY;
   protected readonly COMPOSE_ZONE_ID = COMPOSE_ZONE_ID;
   protected readonly isViewed = isViewed;
-  protected readonly loadingUi = delayedLoading(this.facade.loading);
+  protected readonly paragraphWidths = [96, 88, 92, 64, 90, 48];
+  /** True until the pull request has arrived (and while it has not failed). */
+  protected readonly loadingSkeleton = computed(
+    () =>
+      this.facade.pullRequest() === undefined &&
+      this.facade.status() !== LoadStatus.Failed,
+  );
 
   protected readonly filesWidth = signal(DEFAULT_FILES_WIDTH);
   protected readonly mode = signal(DiffMode.Split);
   protected readonly overviewComposerOpen = signal(false);
   private readonly editor = viewChild(DiffEditorComponent);
+  /** The last text diff shown: the editor stays mounted (hidden) on Overview and placeholders. */
+  protected readonly editorView = linkedSignal<
+    FileView | undefined,
+    FileView | undefined
+  >({
+    source: this.facade.fileView,
+    computation: (view, previous) =>
+      view?.status === ContentStatus.Ready ? view : previous?.value,
+  });
+  /** The editor is visible: a text file is selected and its diff is painted. */
+  protected readonly editorShown = computed(
+    () =>
+      this.textFileSelected() &&
+      !this.facade.fileSkeleton() &&
+      (this.editor()?.painted() ?? false),
+  );
+  /** The skeleton covers the diff while the file loads or its diff is not yet painted. */
+  protected readonly skeletonShown = computed(
+    () =>
+      this.facade.fileSkeleton() ||
+      (this.textFileSelected() && !(this.editor()?.painted() ?? false)),
+  );
+  protected readonly textFileSelected = computed(
+    () =>
+      this.facade.selected().kind !== EntryKind.Overview &&
+      this.facade.selectedFile() !== undefined &&
+      this.facade.fileView()?.status === ContentStatus.Ready,
+  );
+  private readonly filesPane = viewChild(FilesPaneComponent);
+  private initialFocusDone = false;
   /** The thread last jumped to with `]` / `[`, per file. */
   private threadCursor: { path: string; id: string } | undefined;
   protected readonly splitterLabel = $localize`:@@review.splitterLabel:Resize changed files pane`;
-  protected readonly diff = computed(() => {
-    const view = this.facade.fileView();
-    return buildZones(
-      this.facade.anchoredThreads(),
-      view?.path ?? "",
-      view?.original ?? "",
-      view?.modified ?? "",
-      this.threadActions.compose(),
-    );
+  /**
+   * Zones of the shown text diff. On Overview or a placeholder they keep their
+   * last value, so the hidden editor comes back with its gaps already in place.
+   */
+  protected readonly diff = linkedSignal<
+    {
+      view: FileView | undefined;
+      shown: boolean;
+      threads: readonly AnchoredThread[];
+      compose: ComposeAt | undefined;
+    },
+    DiffZones
+  >({
+    source: () => {
+      const view = this.facade.fileView();
+      return {
+        view,
+        shown:
+          view?.status === ContentStatus.Ready &&
+          this.facade.selectedFile()?.path === view.path,
+        threads: this.facade.anchoredThreads(),
+        compose: this.threadActions.compose(),
+      };
+    },
+    computation: ({ view, shown, threads, compose }, previous) =>
+      shown || previous === undefined
+        ? buildZones(
+            threads,
+            view?.path ?? "",
+            view?.original ?? "",
+            view?.modified ?? "",
+            compose,
+          )
+        : previous.value,
   });
   /** The content the placeholder describes (binary or too large). */
   protected readonly placeholderContent = computed(() => {
@@ -149,6 +212,17 @@ export class ReviewPage {
     inject(MonacoLoader)
       .load()
       .catch(() => undefined);
+    effect(() => {
+      const pane = this.filesPane();
+      if (
+        pane !== undefined &&
+        this.facade.pullRequest() !== undefined &&
+        !this.initialFocusDone
+      ) {
+        this.initialFocusDone = true;
+        untracked(() => pane.focusSelected());
+      }
+    });
     effect(() => {
       const repositoryId = this.repositoryId();
       const id = Number(this.id());
@@ -190,6 +264,37 @@ export class ReviewPage {
     void this.facade.step(delta);
   }
 
+  /** Walks filter → Overview → files; focus always returns to the files pane. */
+  private async walk(delta: -1 | 1): Promise<void> {
+    const pane = this.filesPane();
+    this.threadActions.closeCompose();
+    this.overviewComposerOpen.set(false);
+    if (pane?.filterFocused() === true) {
+      if (delta > 0) {
+        await this.enterList();
+        pane.focusSelected();
+      }
+      return;
+    }
+    if (!(await this.facade.walk(delta))) {
+      pane?.focusFilter();
+      return;
+    }
+    pane?.focusSelected();
+  }
+
+  /** From the filter: opens Overview, or the first file when there is no Overview. */
+  private async enterList(): Promise<void> {
+    if (this.facade.overviewAvailable()) {
+      await this.facade.select({ kind: EntryKind.Overview });
+      return;
+    }
+    const first = this.facade.groups()[0]?.files[0];
+    if (first !== undefined) {
+      await this.facade.select({ kind: EntryKind.File, path: first.path });
+    }
+  }
+
   protected setMode(mode: DiffMode): void {
     this.mode.set(mode);
   }
@@ -198,11 +303,6 @@ export class ReviewPage {
     this.mode.update((m) =>
       m === DiffMode.Split ? DiffMode.Unified : DiffMode.Split,
     );
-  }
-
-  protected commentOnPr(): void {
-    this.selectOverview();
-    this.overviewComposerOpen.set(true);
   }
 
   protected onLineClicked(click: DiffLineClick): void {
@@ -224,10 +324,10 @@ export class ReviewPage {
   protected onShortcut(action: ReviewShortcutAction): void {
     switch (action) {
       case ReviewShortcutAction.NextFile:
-        this.step(1);
+        void this.walk(1);
         break;
       case ReviewShortcutAction.PrevFile:
-        this.step(-1);
+        void this.walk(-1);
         break;
       case ReviewShortcutAction.ToggleDiffMode:
         this.toggleMode();
@@ -247,8 +347,11 @@ export class ReviewPage {
       case ReviewShortcutAction.PrevThread:
         this.jumpToThread(-1);
         break;
-      case ReviewShortcutAction.OpenExternal:
-        this.openExternal();
+      case ReviewShortcutAction.Filter:
+        this.filesPane()?.focusFilter();
+        break;
+      case ReviewShortcutAction.ToggleViewed:
+        this.toggleSelectedViewed();
         break;
       case ReviewShortcutAction.BackOrCancel:
       case ReviewShortcutAction.ExpandThread:
@@ -273,8 +376,9 @@ export class ReviewPage {
     }
   }
 
-  private openExternal(): void {
-    openExternalUrl(this.facade.pullRequest()?.url);
+  private toggleSelectedViewed(): void {
+    const path = this.facade.selectedFile()?.path;
+    if (path !== undefined) void this.facade.toggleViewed(path);
   }
 
   protected onEscape(event: Event): void {

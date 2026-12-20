@@ -3,75 +3,102 @@
   i18n-aria-label="@@review.filesLabel"
   aria-label="Changed files"
 >
-  <input
-    matInput
-    type="search"
-    class="files-filter"
-    i18n-aria-label="@@review.filter.label"
-    aria-label="Filter changed files"
-    i18n-placeholder="@@review.filter.placeholder"
-    placeholder="Filter files (-term excludes)"
-    [value]="filterText()"
-    (input)="onFilter($event)"
-  />
-  <p class="files-counts" role="status">
-    <span i18n="@@review.counts"
-      >{{ counts().filtered }} of {{ counts().total }} files ·
-      {{ counts().viewed }} viewed</span
-    >
-  </p>
-  @if (skippedFiles() > 0) {
-    <p class="files-skipped" i18n="@@review.skipped">
-      {{ skippedFiles() }} entries could not be listed.
-    </p>
-  }
-  <div
-    class="files-list"
-    role="listbox"
-    i18n-aria-label="@@review.filesListLabel"
-    aria-label="Files"
-  >
-    @if (overviewAvailable()) {
-      <button
-        type="button"
-        role="option"
-        class="overview-row"
-        [attr.aria-selected]="overviewSelected()"
-        [class.selected]="overviewSelected()"
-        (click)="overviewSelect.emit()"
-        i18n="@@review.overview"
-      >
-        Overview
-      </button>
-    }
-    @for (group of groups(); track group.id) {
-      <div role="group" class="file-group">
-        <h3 class="group-title">
-          @switch (group.id) {
-            @case (FileClass.App) {
-              <span i18n="@@review.group.app">Application code</span>
-            }
-            @case (FileClass.Test) {
-              <span i18n="@@review.group.test">Tests</span>
-            }
-            @default {
-              <span i18n="@@review.group.other">Other</span>
-            }
-          }
-          <span class="group-count">{{ group.files.length }}</span>
-        </h3>
-        @for (file of group.files; track file.path) {
-          <app-changed-file-row
-            [file]="file"
-            [selected]="selectedPath() === file.path"
-            [showDir]="duplicateNames().has(nameOf(file.path))"
-            [viewed]="isViewed(file, viewed())"
-            [threadCount]="threadCounts().get(file.path) ?? 0"
-            [tabIndex]="selectedPath() === file.path ? 0 : -1"
-            (activated)="fileSelect.emit(file.path)"
-          />
-        }
-      </div>
-    }
+  <div class="filter-wrap">
+    <input
+      matInput
+      type="search"
+      class="files-filter"
+      i18n-aria-label="@@review.filter.label"
+      aria-label="Filter changed files"
+      i18n-placeholder="@@review.filter.placeholder"
+      placeholder="Filter files (-term excludes)"
+      [value]="filterText()"
+      (input)="onFilter($event)"
+    />
+    <kbd class="filter-shortcut">{{ shortcut }}</kbd>
   </div>
+  @if (loading()) {
+    <div
+      class="files-skeleton dsw-skeleton"
+      role="status"
+      aria-busy="true"
+      i18n-aria-label="@@review.skeleton.label"
+      aria-label="Loading pull request"
+    >
+      <p class="sk-counts"><span class="dsw-bar"></span></p>
+      <div class="sk-row sk-overview">
+        <span class="dsw-bar sk-name" style="width: 30%"></span>
+      </div>
+      <div class="sk-row sk-group">
+        <span class="dsw-bar sk-name" style="width: 22%"></span>
+      </div>
+      @for (width of skeletonWidths; track $index) {
+        <div class="sk-row">
+          <span class="dsw-bar sk-icon"></span>
+          <span class="dsw-bar sk-name" [style.width.%]="width"></span>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="files-counts dsw-fade-in" role="status">
+      <span i18n="@@review.counts"
+        >{{ counts().filtered }} of {{ counts().total }} files ·
+        {{ counts().viewed }} viewed</span
+      >
+    </p>
+    @if (skippedFiles() > 0) {
+      <p class="files-skipped" i18n="@@review.skipped">
+        {{ skippedFiles() }} entries could not be listed.
+      </p>
+    }
+    <div
+      class="files-list dsw-fade-in"
+      role="listbox"
+      i18n-aria-label="@@review.filesListLabel"
+      aria-label="Files"
+    >
+      @if (overviewAvailable()) {
+        <button
+          type="button"
+          role="option"
+          class="overview-row"
+          [attr.aria-selected]="overviewSelected()"
+          [class.selected]="overviewSelected()"
+          (click)="overviewSelect.emit()"
+          i18n="@@review.overview"
+        >
+          Overview
+        </button>
+      }
+      @for (group of groups(); track group.id) {
+        <div role="group" class="file-group">
+          <h3 class="group-title">
+            @switch (group.id) {
+              @case (FileClass.App) {
+                <span i18n="@@review.group.app">Application code</span>
+              }
+              @case (FileClass.Test) {
+                <span i18n="@@review.group.test">Tests</span>
+              }
+              @default {
+                <span i18n="@@review.group.other">Other</span>
+              }
+            }
+            <span class="group-count">{{ group.files.length }}</span>
+          </h3>
+          @for (file of group.files; track file.path) {
+            <app-changed-file-row
+              [file]="file"
+              [selected]="selectedPath() === file.path"
+              [showDir]="duplicateNames().has(nameOf(file.path))"
+              [viewed]="isViewed(file, viewed())"
+              [threadCount]="threadCounts().get(file.path) ?? 0"
+              [tabIndex]="selectedPath() === file.path ? 0 : -1"
+              (activated)="fileSelect.emit(file.path)"
+            />
+          }
+        </div>
+      }
+    </div>
+  }
 </aside>

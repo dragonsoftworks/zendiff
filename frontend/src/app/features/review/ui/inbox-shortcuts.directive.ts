@@ -44,12 +44,26 @@ export class InboxShortcutsDirective {
       this.handleClear(target, input, typing);
       return;
     }
-    if (target === input && match.action === InboxShortcutAction.NavigateNext) {
+    if (
+      target === input &&
+      match.action === InboxShortcutAction.NavigateNext &&
+      event.key === "ArrowDown"
+    ) {
       this.enterList();
       event.preventDefault();
       return;
     }
     if (typing) {
+      return;
+    }
+    if (
+      match.action === InboxShortcutAction.NavigatePrev &&
+      this.facade.selectedIndex() <= 0 &&
+      input !== undefined &&
+      !isInteractiveTarget(target, NAV_IGNORE_SEL)
+    ) {
+      input.focus();
+      event.preventDefault();
       return;
     }
     if (this.dispatchAction(match.action, target, input)) {
