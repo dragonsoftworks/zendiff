@@ -10,9 +10,12 @@ All notable changes to ZenDiff. The format follows [Keep a Changelog](https://ke
 ### Changed
 - Code is drawn in JetBrains Mono SemiBold (bundled, OFL), without ligatures.
 - The welcome page shows the ZenDiff mark.
+- The window title bar follows the app's theme; the window has a minimum size (900×600).
+- macOS 14 Sonoma or later is required (the installer says so on older systems).
 
 ### Fixed
 - The packaged app's diff showed no line numbers, change colours or +/- marks, and its hidden-lines bars overlapped code: Monaco's stylesheet is now linked by an absolute URL (the production build left it unlinked).
+- macOS matches Linux and Windows: form fields use the app font, no console errors from Monaco's embedded icon font.
 
 ## [1.0.0] - 2026-12-20
 

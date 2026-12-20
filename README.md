@@ -86,7 +86,7 @@ Web pull request pages spread a review across tabs, toolbars and reloads. ZenDif
 1. Download the installer for your system from [GitHub Releases](https://github.com/dragonsoftworks/zendiff/releases):
    `.dmg` for macOS, `.msi` for Windows, `.deb` or `.AppImage` for Linux.
 2. The first builds are not signed yet.
-   - **macOS:** drag ZenDiff to Applications. If macOS says *"ZenDiff.app" is damaged and can't be opened*, the file
+   - **macOS** (14 Sonoma or later, Apple silicon): drag ZenDiff to Applications. If macOS says *"ZenDiff.app" is damaged and can't be opened*, the file
      is fine: macOS says this about unsigned apps downloaded from a browser. Choose **Cancel**, then run once in
      Terminal: `xattr -dr com.apple.quarantine /Applications/ZenDiff.app`
    - **Windows:** choose **More info → Run anyway** in the SmartScreen prompt.
