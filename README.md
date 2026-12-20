@@ -72,6 +72,15 @@ Web pull request pages spread a review across tabs, toolbars and reloads. ZenDif
   </tr>
 </table>
 
+## Providers
+
+| Provider | Supported |
+| :-- | :-: |
+| Azure DevOps (Services and Server) | ✅ |
+| GitHub | Coming |
+| GitLab | Coming |
+| Bitbucket | Coming |
+
 ## Install
 
 1. Download the installer for your system from [GitHub Releases](https://github.com/dragonsoftworks/zendiff/releases):
