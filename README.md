@@ -85,8 +85,11 @@ Web pull request pages spread a review across tabs, toolbars and reloads. ZenDif
 
 1. Download the installer for your system from [GitHub Releases](https://github.com/dragonsoftworks/zendiff/releases):
    `.dmg` for macOS, `.msi` for Windows, `.deb` or `.AppImage` for Linux.
-2. The first builds are not signed yet. On macOS, open ZenDiff once, then choose **Open Anyway** in System Settings →
-   Privacy & Security. On Windows, choose **More info → Run anyway** in the SmartScreen prompt.
+2. The first builds are not signed yet.
+   - **macOS:** drag ZenDiff to Applications. If macOS says *"ZenDiff.app" is damaged and can't be opened*, the file
+     is fine: macOS says this about unsigned apps downloaded from a browser. Choose **Cancel**, then run once in
+     Terminal: `xattr -dr com.apple.quarantine /Applications/ZenDiff.app`
+   - **Windows:** choose **More info → Run anyway** in the SmartScreen prompt.
 3. Choose **Add connection** and enter your server URL (`https://dev.azure.com/your-organization`, or an on-premises
    collection such as `https://devops.example.com/tfs/DefaultCollection`), the project, and a Personal Access Token
    with the **Code (Read & Write)** scope.
