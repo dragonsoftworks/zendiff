@@ -12,16 +12,16 @@ import { Router } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { inOverlay } from "../../../shared/util/overlay";
 import { TopBar } from "../../../core/shell/top-bar";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { LogoMark } from "../../../core/shell/logo-mark.component";
 
 /** First launch: one action, add a connection. */
 @Component({
   selector: "app-welcome-page",
-  imports: [IconComponent, MatButtonModule],
+  imports: [LogoMark, MatButtonModule],
   host: { "(document:keydown.enter)": "onEnter($event)" },
   template: `
     <section class="panel">
-      <svg appIcon name="git-compare" [size]="40" class="mark"></svg>
+      <svg appLogoMark class="mark"></svg>
       <strong class="word" i18n="@@connections.welcome.word">ZenDiff</strong>
       <h1 i18n="@@connections.welcome.title">Connect to your pull requests</h1>
       <p class="lead" i18n="@@connections.welcome.lead">
@@ -59,11 +59,12 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       align-items: center;
       text-align: center;
     }
-    .mark,
-    .word {
-      color: var(--mat-sys-primary);
+    .mark {
+      width: 56px;
+      height: 56px;
     }
     .word {
+      color: var(--mat-sys-primary);
       margin-top: 8px;
       font: var(--mat-sys-title-large);
       font-weight: 700;
