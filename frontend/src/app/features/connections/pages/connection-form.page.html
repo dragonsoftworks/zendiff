@@ -55,15 +55,23 @@
 
   <div class="field">
     <label for="cf-project" i18n="@@connections.form.project">Project</label>
-    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'fixed'">
       <input
         id="cf-project"
         matInput
         formControlName="project"
         autocomplete="off"
         spellcheck="false"
+        [matAutocomplete]="projectList"
       />
-      @if (message(Field.Project); as text) {
+      <mat-autocomplete #projectList="matAutocomplete">
+        @for (project of projectOptions(); track project.id) {
+        <mat-option [value]="project.name">{{ project.name }}</mat-option>
+        }
+      </mat-autocomplete>
+      @if (projectsFailed()) {
+      <mat-hint class="projects-failed">{{ projectsFailedHint }}</mat-hint>
+      } @if (message(Field.Project); as text) {
       <mat-error>{{ text }}</mat-error>
       }
     </mat-form-field>

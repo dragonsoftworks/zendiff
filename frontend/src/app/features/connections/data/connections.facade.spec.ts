@@ -172,3 +172,17 @@ describe("ConnectionsFacade create without activation", () => {
     expect((error as ConnectionSavedError).reason).toBe(failure);
   });
 });
+
+describe("ConnectionsFacade projects", () => {
+  it("posts the request and returns the projects", async () => {
+    const projects = vi.fn(() => of([{ id: "1", name: "Api" }]));
+    const f = facade({ connectionsProjects: projects });
+    const request = {
+      providerKind: ProviderKind.azure_devops,
+      serverUrl: base.serverUrl,
+      token: "t",
+    };
+    expect(await f.projects(request)).toEqual([{ id: "1", name: "Api" }]);
+    expect(projects).toHaveBeenCalledWith(request);
+  });
+});

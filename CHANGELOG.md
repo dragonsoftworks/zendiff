@@ -2,6 +2,11 @@
 
 All notable changes to ZenDiff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Project picker: once the server URL and token are filled, the Project field offers the projects the token can see, filtered as you type. A single project is prefilled; free text still works, and a quiet hint shows when the list cannot be loaded.
+
 ## [1.0.0] - 2026-12-20
 
 First release: a calm, keyboard-first desktop reviewer for Azure DevOps pull requests.

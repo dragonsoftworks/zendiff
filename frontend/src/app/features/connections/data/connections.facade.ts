@@ -4,6 +4,8 @@ import type {
   ConnectionCreateRequest,
   ConnectionResponse,
   ConnectionUpdateRequest,
+  ProjectListRequest,
+  ProjectResponse,
   ProviderGuide,
   ProviderResponse,
 } from "../../../api";
@@ -15,6 +17,8 @@ export type {
   ConnectionCreateRequest,
   ConnectionResponse,
   ConnectionUpdateRequest,
+  ProjectListRequest,
+  ProjectResponse,
   ProviderGuide,
   ProviderResponse,
 };
@@ -67,6 +71,11 @@ export class ConnectionsFacade {
 
   get(id: string): Promise<ConnectionResponse> {
     return firstValueFrom(this.api.connectionsGet(id));
+  }
+
+  /** The projects the token can see; nothing is saved. A blank token with a connection id uses that connection's stored token. */
+  projects(request: ProjectListRequest): Promise<ProjectResponse[]> {
+    return firstValueFrom(this.api.connectionsProjects(request));
   }
 
   /** Tests the credential and saves; the new connection becomes the active one. */

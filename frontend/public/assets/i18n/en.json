@@ -28,6 +28,7 @@
     "connections.form.url": "Server URL",
     "connections.form.url.hint": "On-premises, e.g. {$example}",
     "connections.form.project": "Project",
+    "connections.form.project.failed": "Couldn't list projects; type the name.",
     "connections.form.token": "Personal access token",
     "connections.form.token.hint.edit": "Stored in the system keychain. Leave empty to keep it.",
     "connections.form.token.hint.add": "Needs {$scopes}.",

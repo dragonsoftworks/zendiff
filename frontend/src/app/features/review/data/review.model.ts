@@ -1,4 +1,4 @@
-import uFuzzy from "@leeoniya/ufuzzy";
+import { fuzzyRank } from "../../../shared/util/fuzzy";
 import { PullRequestState, ReviewDecision } from "../../../api";
 import type { PullRequestDetailResponse, Reviewer } from "../../../api";
 import type { MyDecisionIcon } from "./my-decision";
@@ -85,12 +85,6 @@ export interface PullRequestRow extends PullRequest {
   readonly myDecisionIcon: MyDecisionIcon | undefined;
 }
 
-/** One fuzzy matcher for the whole app; uFuzzy holds no per-search state. */
-const matcher = new uFuzzy({ intraMode: 1 });
-
-/** How many needle terms uFuzzy permutes to match out of order (3! = 6 orders). */
-const OUT_OF_ORDER_TERMS = 3;
-
 /** Haystacks keyed by the source list, so they are built once per list, not per keystroke. */
 const haystackCache = new WeakMap<readonly PullRequest[], string[]>();
 
@@ -128,21 +122,10 @@ export function filterPullRequests(
   if (needle === "") {
     return [...prs];
   }
-  const [idxs, , order] = matcher.search(
-    haystacks(prs),
-    needle,
-    OUT_OF_ORDER_TERMS,
-  );
-  if (idxs === null) {
+  const ranked = fuzzyRank(haystacks(prs), needle);
+  if (ranked.length === 0) {
     return [];
   }
-  const ranked =
-    order === null
-      ? idxs
-      : order.flatMap((i) => {
-          const index = idxs[i];
-          return index === undefined ? [] : [index];
-        });
   return pick(prs, ranked);
 }
 

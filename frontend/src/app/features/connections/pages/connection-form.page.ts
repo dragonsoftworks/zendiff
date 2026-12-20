@@ -16,6 +16,7 @@ import {
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
+import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -34,15 +35,21 @@ import {
   createRequest,
   FormField,
   fieldMessage,
+  parseServerUrl,
   patchFromConnection,
   setServerErrors,
   required,
   updateRequest,
 } from "../data/connection-form.model";
+import type { ProjectListRequest } from "../data/connections.facade";
 import { focusField, focusFirstError } from "./connection-form.focus";
 import { providerHints } from "./connection-form.hints";
 import { placeFailure } from "../data/connection-form.failure";
-import type { ConnectionResponse } from "../data/connections.facade";
+import type {
+  ConnectionResponse,
+  ProjectResponse,
+} from "../data/connections.facade";
+import { filterProjects, sameServer } from "../data/project-picker";
 import {
   ConnectionSavedError,
   ConnectionsFacade,
@@ -50,6 +57,9 @@ import {
 } from "../data/connections.facade";
 import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+
+/** How long the server URL and token sit still before the projects are listed. */
+const PROJECT_LIST_DEBOUNCE_MS = 500;
 
 /** Add (`connections/new`) or edit (`connections/:id`) a connection; Test and save checks the credential before saving. */
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
@@ -60,6 +70,7 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
     TokenLinkComponent,
     IconComponent,
     ErrorMessageComponent,
+    MatAutocompleteModule,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -134,6 +145,16 @@ export class ConnectionFormPage {
   protected readonly scopeLink = signal(false);
   protected readonly scopeErrorUrl = signal<string | undefined>(undefined);
 
+  /** The projects the token can see; empty until listed, and after a failed listing. */
+  protected readonly projects = signal<ProjectResponse[]>([]);
+  protected readonly projectsFailed = signal(false);
+  protected readonly projectOptions = computed(() =>
+    filterProjects(this.projects(), this.values().project ?? ""),
+  );
+  protected readonly projectsFailedHint = $localize`:@@connections.form.project.failed:Couldn't list projects; type the name.`;
+  private projectsRequest = 0;
+  private listedFor: string | undefined;
+
   constructor() {
     const hints = inject(ShortcutHints);
     const status = inject(FooterStatus);
@@ -191,6 +212,43 @@ export class ConnectionFormPage {
       }
     });
   }
+
+  /**
+   * What to ask the backend once the server and token are filled in: the typed token, or in edit
+   * mode with the token left blank the saved connection's, while the server is unchanged.
+   */
+  private readonly listing = computed<ProjectListRequest | undefined>(() => {
+    const { providerKind, serverUrl = "", token = "" } = this.values();
+    if (!providerKind || !this.usesToken()) return undefined;
+    if (!parseServerUrl(serverUrl)) return undefined;
+    const typed = token.trim();
+    if (typed !== "")
+      return { providerKind, serverUrl: serverUrl.trim(), token: typed };
+    const connection = this.saved();
+    if (
+      connection === undefined ||
+      !connection.secretSet ||
+      connection.providerKind !== providerKind ||
+      !sameServer(connection.serverUrl, serverUrl)
+    )
+      return undefined;
+    return {
+      providerKind,
+      serverUrl: serverUrl.trim(),
+      connectionId: connection.id,
+    };
+  });
+
+  /** Lists the projects a debounce after the request settles; a newer request cancels the wait. */
+  private readonly listProjectsOnChange = effect((onCleanup) => {
+    const request = this.listing();
+    if (request === undefined) return;
+    const timer = setTimeout(
+      () => void this.listProjects(request),
+      PROJECT_LIST_DEBOUNCE_MS,
+    );
+    onCleanup(() => clearTimeout(timer));
+  });
 
   protected message(name: FormField): string {
     return fieldMessage(name, this.form.controls[name].errors);
@@ -292,6 +350,27 @@ export class ConnectionFormPage {
 
   private focusField(name: FormField): boolean {
     return focusField(this.host.nativeElement, name);
+  }
+
+  private async listProjects(request: ProjectListRequest): Promise<void> {
+    const key = JSON.stringify(request);
+    if (key === this.listedFor) return;
+    this.listedFor = key;
+    const current = ++this.projectsRequest;
+    try {
+      const projects = await this.facade.projects(request);
+      if (current !== this.projectsRequest) return;
+      this.projects.set(projects);
+      this.projectsFailed.set(false);
+      const [only] = projects;
+      const project = this.form.controls.project;
+      if (projects.length === 1 && only && project.value.trim() === "")
+        project.setValue(only.name);
+    } catch {
+      if (current !== this.projectsRequest) return;
+      this.projects.set([]);
+      this.projectsFailed.set(true);
+    }
   }
 
   private async load(id: string | undefined): Promise<void> {
