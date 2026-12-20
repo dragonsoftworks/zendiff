@@ -50,7 +50,11 @@ import type {
   ConnectionResponse,
   ProjectResponse,
 } from "../data/connections.facade";
-import { filterProjects, sameServer } from "../data/project-picker";
+import {
+  filterProjects,
+  matchProject,
+  sameServer,
+} from "../data/project-picker";
 import {
   ConnectionSavedError,
   ConnectionsFacade,
@@ -152,6 +156,11 @@ export class ConnectionFormPage {
   protected readonly projectOptions = computed(() =>
     filterProjects(this.projects(), this.values().project ?? ""),
   );
+  /** The listed project the field text names, if any. */
+  protected readonly projectMatch = computed(() =>
+    matchProject(this.projects(), this.values().project ?? ""),
+  );
+  protected readonly projectFoundLabel = $localize`:@@connections.form.project.found:Project found`;
   protected readonly projectsFailedHint = $localize`:@@connections.form.project.failed:Couldn't list projects; type the name.`;
   protected readonly projectsLoading = signal(false);
   protected readonly projectsToggleLabel = $localize`:@@connections.form.project.toggle:Show projects`;
@@ -260,6 +269,13 @@ export class ConnectionFormPage {
       (this.values().project ?? "").trim() === ""
     )
       trigger.openPanel();
+  }
+
+  /** Writes the listed project's exact name over a differently-cased match. */
+  protected normalizeProject(): void {
+    const match = this.projectMatch();
+    const control = this.form.controls.project;
+    if (match && control.value !== match.name) control.setValue(match.name);
   }
 
   protected message(name: FormField): string {

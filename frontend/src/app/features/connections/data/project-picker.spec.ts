@@ -1,5 +1,6 @@
 import {
   filterProjects,
+  matchProject,
   MAX_PROJECT_OPTIONS,
   sameServer,
 } from "./project-picker";
@@ -39,5 +40,19 @@ describe("sameServer", () => {
       false,
     );
     expect(sameServer("", "")).toBe(false);
+  });
+});
+
+describe("matchProject and the match-all rule", () => {
+  const projects = [
+    { id: "1", name: "Customer Portal" },
+    { id: "2", name: "Api" },
+  ];
+  it("matches the exact name ignoring case and outer spaces", () => {
+    expect(matchProject(projects, " customer portal ")?.id).toBe("1");
+    expect(matchProject(projects, "customer")).toBeUndefined();
+  });
+  it("lists all projects while the text names one", () => {
+    expect(filterProjects(projects, "api")).toHaveLength(2);
   });
 });

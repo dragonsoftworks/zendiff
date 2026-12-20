@@ -29,6 +29,7 @@
     "connections.form.url.hint": "On-premises, e.g. {$example}",
     "connections.form.project": "Project",
     "connections.form.project.failed": "Couldn't list projects; type the name.",
+    "connections.form.project.found": "Project found",
     "connections.form.project.idle": "Enter the server and token to pick from your projects.",
     "connections.form.project.loaded": "Pick a project, or type its name.",
     "connections.form.project.loading": "Listing projects…",

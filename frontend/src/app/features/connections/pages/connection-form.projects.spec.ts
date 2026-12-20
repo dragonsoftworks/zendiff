@@ -301,3 +301,52 @@ describe("ConnectionFormPage project picker hints and chevron", () => {
     expect(document.querySelectorAll("mat-option")).toHaveLength(3);
   });
 });
+
+describe("ConnectionFormPage project picker reopen and match", () => {
+  const found = (el: HTMLElement) => el.querySelector(".project-found");
+  const open = async (s: Awaited<ReturnType<typeof setup>>) => {
+    (s.el.querySelector(".project-toggle") as HTMLButtonElement).click();
+    await settleForm(s.fixture);
+  };
+
+  it("lists every project again after one is picked", async () => {
+    const s = await setup();
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    typeIn(s.el, "#cf-project", "Billing Portal");
+    await settleForm(s.fixture);
+    await open(s);
+    expect(document.querySelectorAll("mat-option")).toHaveLength(3);
+  });
+
+  it("filters again when something different is typed", async () => {
+    const s = await setup();
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    typeIn(s.el, "#cf-project", "billing");
+    await settleForm(s.fixture);
+    await open(s);
+    expect(document.querySelectorAll("mat-option")).toHaveLength(1);
+  });
+
+  it("shows a labelled check only while the text names a project", async () => {
+    const s = await setup();
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    expect(found(s.el)).toBeNull();
+    typeIn(s.el, "#cf-project", "Billing Portal");
+    await settleForm(s.fixture);
+    expect(found(s.el)?.getAttribute("aria-label")).toBe("Project found");
+    typeIn(s.el, "#cf-project", "Billing");
+    await settleForm(s.fixture);
+    expect(found(s.el)).toBeNull();
+  });
+
+  it("matches case-insensitively and normalizes the name on blur", async () => {
+    const s = await setup();
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    typeIn(s.el, "#cf-project", "billing portal");
+    await settleForm(s.fixture);
+    expect(found(s.el)).not.toBeNull();
+    project(s.el).dispatchEvent(new Event("blur"));
+    await settleForm(s.fixture);
+    expect(project(s.el).value).toBe("Billing Portal");
+  });
+});

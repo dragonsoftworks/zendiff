@@ -65,8 +65,18 @@
         [matAutocomplete]="projectList"
         #projectTrigger="matAutocompleteTrigger"
         (focus)="openProjectsIfBlank(projectTrigger)"
+        (blur)="normalizeProject()"
       />
-      @if (projects().length > 0) {
+      @if (projectMatch()) {
+      <svg
+        matSuffix
+        appIcon
+        name="check"
+        class="project-found"
+        [size]="18"
+        [label]="projectFoundLabel"
+      ></svg>
+      } @if (projects().length > 0) {
       <button
         mat-icon-button
         matSuffix
