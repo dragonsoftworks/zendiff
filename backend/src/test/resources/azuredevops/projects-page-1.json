@@ -1,0 +1,8 @@
+{
+  "count": 3,
+  "value": [
+    {"id": "b1c2d3e4-0000-4000-8000-000000000002", "name": "web", "url": "https://dev.azure.com/sample-org/_apis/projects/b1c2d3e4-0000-4000-8000-000000000002", "state": "wellFormed", "revision": 11, "visibility": "private", "lastUpdateTime": "2026-03-01T10:00:00.017Z"},
+    {"id": "b1c2d3e4-0000-4000-8000-000000000001", "name": "Api", "url": "https://dev.azure.com/sample-org/_apis/projects/b1c2d3e4-0000-4000-8000-000000000001", "state": "wellFormed", "revision": 7, "visibility": "private", "lastUpdateTime": "2026-02-01T10:00:00.017Z"},
+    {"id": "b1c2d3e4-0000-4000-8000-000000000009", "name": "Half Made", "state": "createPending"}
+  ]
+}

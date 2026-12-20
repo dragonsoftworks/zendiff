@@ -36,7 +36,14 @@
                 "output": "assets/fonts"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": [
+              "src/styles.scss",
+              {
+                "input": "node_modules/monaco-editor/min/vs/editor/editor.main.css",
+                "bundleName": "monaco",
+                "inject": false
+              }
+            ]
           },
           "configurations": {
             "production": {
@@ -85,6 +92,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "setupFiles": ["src/app/test-setup.testing.ts"],
             "coverageExclude": ["src/app/api/**"],
             "coverageReporters": ["html", "text-summary", "json-summary"]
           }

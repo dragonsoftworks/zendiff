@@ -1,3 +1,5 @@
+@use "../../../shared/ui/code-font" as *;
+
 :host {
   display: block;
 }
@@ -30,7 +32,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: ui-monospace, monospace;
+  @include code-font;
   font-size: 12px;
   line-height: 18px;
 }
@@ -102,7 +104,7 @@
   /* Room for "+1,234 −1,234": the slot never resizes between files. */
   min-width: 13ch;
   gap: 6px;
-  font-family: ui-monospace, monospace;
+  @include code-font;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

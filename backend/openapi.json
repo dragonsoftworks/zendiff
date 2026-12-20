@@ -75,6 +75,47 @@
         "tags" : [ "connections" ]
       }
     },
+    "/api/connections/projects" : {
+      "post" : {
+        "operationId" : "connectionsProjects",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProjectListRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProjectResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "connections" ]
+      }
+    },
     "/api/connections/providers" : {
       "get" : {
         "operationId" : "connectionsProviders",
@@ -1254,6 +1295,42 @@
           }
         },
         "required" : [ "theme" ]
+      },
+      "ProjectListRequest" : {
+        "type" : "object",
+        "properties" : {
+          "connectionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "providerKind" : {
+            "$ref" : "#/components/schemas/ProviderKind"
+          },
+          "serverUrl" : {
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 0,
+            "pattern" : "(?i)https://\\S+"
+          },
+          "token" : {
+            "type" : "string",
+            "maxLength" : 1024,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "providerKind", "serverUrl" ]
+      },
+      "ProjectResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
       },
       "ProviderGuide" : {
         "type" : "object",

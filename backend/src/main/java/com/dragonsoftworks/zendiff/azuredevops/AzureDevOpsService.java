@@ -11,6 +11,7 @@ import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.MarkdownFlavor;
 import com.dragonsoftworks.zendiff.shared.provider.NewThread;
+import com.dragonsoftworks.zendiff.shared.provider.ProjectSummary;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderGuide;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
@@ -91,6 +92,11 @@ public class AzureDevOpsService implements PullRequestProvider {
     @Override
     public ConnectionCheck check(ConnectionTarget target, String secret) {
         return client.check(target, secret);
+    }
+
+    @Override
+    public List<ProjectSummary> projects(ConnectionTarget target, String secret) {
+        return client.projects(target, secret);
     }
 
     @Override

@@ -22,6 +22,12 @@ public interface PullRequestProvider {
     /** Checks the secret against the server and project; never throws for a rejected check. */
     ConnectionCheck check(ConnectionTarget target, String secret);
 
+    /**
+     * Lists the projects the secret can see on the server, sorted by name; the target's project is
+     * ignored. A rejected call throws {@link ProviderFailure}.
+     */
+    List<ProjectSummary> projects(ConnectionTarget target, String secret);
+
     /** Lists all open pull requests for the target; provider paging stays internal. */
     List<PullRequestSummary> openPullRequests(ConnectionTarget target, String secret);
 

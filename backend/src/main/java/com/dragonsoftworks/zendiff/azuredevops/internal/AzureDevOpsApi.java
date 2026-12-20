@@ -34,6 +34,26 @@ interface AzureDevOpsApi {
             @RequestHeader("Authorization") String authorization,
             @RequestAttribute(MAX_BODY_BYTES) int maxBodyBytes);
 
+    /** Projects the token can see; a further page is asked with the continuation token header. */
+    @GetExchange("/_apis/projects?$top={top}&api-version={apiVersion}")
+    ResponseEntity<byte[]> projects(
+            UriBuilderFactory base,
+            @PathVariable int top,
+            @PathVariable String apiVersion,
+            @RequestHeader("Authorization") String authorization,
+            @RequestAttribute(MAX_BODY_BYTES) int maxBodyBytes);
+
+    @GetExchange(
+            "/_apis/projects?$top={top}&continuationToken={continuationToken}"
+                    + "&api-version={apiVersion}")
+    ResponseEntity<byte[]> projectsPage(
+            UriBuilderFactory base,
+            @PathVariable int top,
+            @PathVariable String continuationToken,
+            @PathVariable String apiVersion,
+            @RequestHeader("Authorization") String authorization,
+            @RequestAttribute(MAX_BODY_BYTES) int maxBodyBytes);
+
     @GetExchange("/_apis/projects/{project}?api-version={apiVersion}")
     ResponseEntity<byte[]> project(
             UriBuilderFactory base,

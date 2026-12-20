@@ -1,16 +1,12 @@
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
 
-/**
- * Slim scrollbars: 10px, no shadows, no arrows. The vertical bar has no track
- * (the change map is gone) and its slider shows only on hover or while scrolling.
- */
+/** No scrollbars on either side; wheel, trackpad and keyboard scrolling still work. */
 const SCROLLBAR: Monaco.editor.IEditorScrollbarOptions = {
-  vertical: "auto",
-  verticalScrollbarSize: 10,
-  horizontalScrollbarSize: 10,
+  vertical: "hidden",
+  horizontal: "hidden",
   useShadows: false,
-  verticalHasArrows: false,
-  horizontalHasArrows: false,
+  verticalScrollbarSize: 0,
+  horizontalScrollbarSize: 0,
 };
 
 /** Upper bound for the diff computation; Monaco falls back to a line diff after it. */
@@ -23,6 +19,13 @@ const HIDE_UNCHANGED_REGIONS = {
   revealLineCount: 20,
 } as const;
 
+/** The bundled code font first (see styles.scss), the system monospace stack as fallback. */
+export const CODE_FONT_FAMILY =
+  '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+
+/** SemiBold: owner's choice, Regular reads too thin; bold tokens get the ExtraBold face (styles.scss). */
+export const CODE_FONT_WEIGHT = "600";
+
 /** The user-facing choices the diff editor is created with. */
 export interface DiffEditorChoices {
   readonly sideBySide: boolean;
@@ -32,7 +35,7 @@ export interface DiffEditorChoices {
  * Options for the read-only review diff: nothing on screen that does not help
  * reading the change. No minimap, folding, rulers, whitespace marks, current-line
  * highlight, revert arrows or bracket/occurrence highlights; 12px code on an 18px
- * line, long lines wrapped (no horizontal scrolling); narrow gutters. No change
+ * line, long lines wrapped (no horizontal scrolling); no font ligatures; narrow gutters, no scrollbars. No change
  * map: the diff-level overview and the overview ruler lanes are off.
  */
 export function diffEditorOptions(
@@ -49,7 +52,9 @@ export function diffEditorOptions(
     renderMarginRevertIcon: false,
     renderGutterMenu: false,
     glyphMargin: true,
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    fontFamily: CODE_FONT_FAMILY,
+    fontLigatures: false,
+    fontWeight: CODE_FONT_WEIGHT,
     fontSize: 12,
     lineHeight: 18,
     wordWrap: "on",
@@ -76,13 +81,12 @@ export function diffEditorOptions(
 }
 
 /**
- * Options for the original (left) side: no vertical scrollbar;
- * Monaco keeps both sides' vertical scroll in sync, the modified side's
- * scrollbar drives both. Reapplied after every diff-level option change.
+ * Options for the original (left) side: no scrollbar, no overview lanes;
+ * Monaco keeps both sides' vertical scroll in sync. Reapplied after every diff-level option change.
  */
 export function originalSideOptions(): Monaco.editor.IEditorOptions {
   return {
     overviewRulerLanes: 0,
-    scrollbar: { ...SCROLLBAR, vertical: "hidden", verticalScrollbarSize: 0 },
+    scrollbar: { ...SCROLLBAR },
   };
 }

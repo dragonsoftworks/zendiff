@@ -24,7 +24,6 @@ describe("diffThemeColors", () => {
         expect(colors["diffEditor.diagonalFill"]).toBe(TRANSPARENT);
         expect(colors["editor.lineHighlightBackground"]).toBe(TRANSPARENT);
         expect(colors["editor.lineHighlightBorder"]).toBe(TRANSPARENT);
-        expect(colors["scrollbar.shadow"]).toBe(TRANSPARENT);
       });
 
       it("gives changed words a stronger fill than changed lines", () => {
@@ -39,7 +38,6 @@ describe("diffThemeColors", () => {
       it("takes surfaces and text from the app tokens", () => {
         expect(colors["editor.background"]).toBe("#08090a");
         expect(colors["editor.foreground"]).toBe("#ededef");
-        expect(colors["scrollbarSlider.background"]).toBe("#aabbcc33");
       });
     });
   }

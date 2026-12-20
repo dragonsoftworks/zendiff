@@ -1,3 +1,5 @@
+@use "../../../shared/ui/code-font" as *;
+
 :host {
   display: block;
 }
@@ -41,7 +43,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-family: ui-monospace, monospace;
+  @include code-font;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--mat-sys-on-surface-variant);
@@ -93,7 +95,7 @@
   margin: 0;
   padding: 8px 10px;
   border-top: 1px solid var(--mat-sys-outline-variant);
-  font-family: ui-monospace, monospace;
+  @include code-font;
   font-size: 11px;
   white-space: pre-wrap;
   word-break: break-word;

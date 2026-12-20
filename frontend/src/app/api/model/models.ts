@@ -20,6 +20,8 @@ export * from './markdownFlavor';
 export * from './newThreadRequest';
 export * from './preferencesRequest';
 export * from './preferencesResponse';
+export * from './projectListRequest';
+export * from './projectResponse';
 export * from './providerGuide';
 export * from './providerKind';
 export * from './providerResponse';

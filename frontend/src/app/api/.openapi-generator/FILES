@@ -33,6 +33,8 @@ model/models.ts
 model/newThreadRequest.ts
 model/preferencesRequest.ts
 model/preferencesResponse.ts
+model/projectListRequest.ts
+model/projectResponse.ts
 model/providerGuide.ts
 model/providerKind.ts
 model/providerResponse.ts

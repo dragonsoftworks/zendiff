@@ -6,6 +6,7 @@ import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
+import com.dragonsoftworks.zendiff.shared.provider.ProjectSummary;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
 import lombok.RequiredArgsConstructor;
@@ -62,6 +63,7 @@ public final class AzureDevOpsFixtureClient {
         this.client =
                 new AzureDevOpsClient(
                         probe,
+                        new AzureDevOpsProjectReader(http, json),
                         pullRequests,
                         new AzureDevOpsWriter(http, json, new AzureDevOpsThreadMapperImpl()),
                         new AzureDevOpsRevisionReader(
@@ -77,6 +79,10 @@ public final class AzureDevOpsFixtureClient {
 
     public CurrentUser currentUser(ConnectionTarget target, String secret) {
         return client.currentUser(target, secret);
+    }
+
+    public List<ProjectSummary> projects(ConnectionTarget target, String secret) {
+        return client.projects(target, secret);
     }
 
     public List<PullRequestSummary> openPullRequests(ConnectionTarget target, String secret) {
@@ -100,6 +106,33 @@ public final class AzureDevOpsFixtureClient {
                 case THROTTLED -> throw throttled();
                 case UNREACHABLE -> json(HttpStatus.SERVICE_UNAVAILABLE, "server-error.json");
             };
+        }
+
+        @Override
+        public ResponseEntity<byte[]> projects(
+                UriBuilderFactory base,
+                int top,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes) {
+            ResponseEntity<byte[]> page = respondOrFail("projects-page-1.json");
+            return page.getStatusCode().is2xxSuccessful()
+                    ? ResponseEntity.ok()
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .header(AzureDevOpsProjectReader.CONTINUATION_HEADER, "next")
+                            .body(page.getBody())
+                    : page;
+        }
+
+        @Override
+        public ResponseEntity<byte[]> projectsPage(
+                UriBuilderFactory base,
+                int top,
+                String continuationToken,
+                String apiVersion,
+                String authorization,
+                int maxBodyBytes) {
+            return respondOrFail("projects-page-2.json");
         }
 
         @Override

@@ -11,6 +11,8 @@ html {
 html {
   // Monaco's own chrome (line highlight, borders, shadows) switched off; Monaco takes hex only, so not `transparent`.
   --app-editor-none: #00000000;
+  --app-font-code:
+    "JetBrains Mono", ui-monospace, sfmono-regular, menlo, consolas, monospace;
   --app-diff-add: #12341b;
   --app-diff-remove: #4a1a17;
   --app-diff-add-line: #121b17;
@@ -38,6 +40,24 @@ html.light {
   src: url("/assets/fonts/codicon.ttf") format("truetype");
 }
 
+// The code font (Monaco, markdown code, file paths), bundled as same-origin assets; no ligatures, see
+// shared/ui/_code-font.scss. Monaco measures it after `document.fonts.load` (MonacoLoader).
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("/assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 800;
+  font-display: block;
+  src: url("/assets/fonts/JetBrainsMono-ExtraBold.woff2") format("woff2");
+}
+
 .codicon[class*="codicon-"] {
   display: inline-block;
   font: normal normal normal 16px/1 codicon;
@@ -49,9 +69,21 @@ html.light {
   -webkit-font-smoothing: antialiased;
 }
 
+// WebKit gives form controls their own system font and size; Chromium inherits.
+// One rule for every control, so no component needs its own `font: inherit`.
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
 }

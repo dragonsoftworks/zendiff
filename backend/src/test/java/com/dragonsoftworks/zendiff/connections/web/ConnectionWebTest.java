@@ -17,6 +17,8 @@ import com.dragonsoftworks.zendiff.connections.ConnectionResponse;
 import com.dragonsoftworks.zendiff.connections.ConnectionService;
 import com.dragonsoftworks.zendiff.connections.ConnectionThrottled;
 import com.dragonsoftworks.zendiff.connections.ConnectionUnavailable;
+import com.dragonsoftworks.zendiff.connections.ProjectListRequest;
+import com.dragonsoftworks.zendiff.connections.ProjectResponse;
 import com.dragonsoftworks.zendiff.connections.ProviderResponse;
 import com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig;
 import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
@@ -247,5 +249,56 @@ class ConnectionWebTest {
                 .bodyText()
                 .contains("\"code\":\"auth.unauthenticated\"");
         verifyNoInteractions(connections);
+    }
+
+    private static final String PROJECTS_BODY =
+            """
+            {"providerKind":"azure-devops","serverUrl":"%s","token":"pat-123"}
+            """;
+
+    @Test
+    void projectsListsWhatTheTokenSees() {
+        when(connections.projects(any(ProjectListRequest.class)))
+                .thenReturn(
+                        List.of(
+                                new ProjectResponse("p1", "Api"),
+                                new ProjectResponse("p2", "Web")));
+
+        assertThat(
+                        withToken(mvc.post().uri("/api/connections/projects"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(PROJECTS_BODY.formatted("https://dev.azure.com/acme")))
+                .hasStatusOk()
+                .bodyText()
+                .isEqualTo("[{\"id\":\"p1\",\"name\":\"Api\"},{\"id\":\"p2\",\"name\":\"Web\"}]");
+    }
+
+    @Test
+    void projectsRejectsAnHttpServerUrl() {
+        assertThat(
+                        withToken(mvc.post().uri("/api/connections/projects"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(PROJECTS_BODY.formatted("http://dev.azure.com/acme")))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyText()
+                .doesNotContain("pat-123");
+        verifyNoInteractions(connections);
+    }
+
+    @Test
+    void projectsMapsARejectedTokenTo403() {
+        when(connections.projects(any(ProjectListRequest.class)))
+                .thenThrow(
+                        new ConnectionForbidden(
+                                "connections.unauthorized", "The token was rejected"));
+
+        assertThat(
+                        withToken(mvc.post().uri("/api/connections/projects"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(PROJECTS_BODY.formatted("https://dev.azure.com/acme")))
+                .hasStatus(HttpStatus.FORBIDDEN)
+                .bodyText()
+                .contains("\"code\":\"connections.unauthorized\"")
+                .doesNotContain("pat-123");
     }
 }

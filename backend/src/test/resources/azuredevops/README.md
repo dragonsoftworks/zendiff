@@ -11,3 +11,4 @@
 - `write-forbidden.json`: HTTP 403 error body for missing `vso.code_write` (`TF401027`); synthetic (docs); pins `MISSING_SCOPE` classification instead of reconnect/401.
 - `blob-text.bin`: raw UTF-8 TypeScript source bytes for `/src/app/inbox/filter.ts`; structure modelled on a real recorded response, our own values; pins `$format=octetstream` bytes hashing to git SHA-1 `2dd8a26f73f69b5bb4ccdd0194c807085dbeb740`.
 - `blob-binary.bin`: raw 1x1 PNG bytes for `/assets/inbox-empty.png`; synthetic (docs); pins NUL byte within the first 8000 bytes hashing to git SHA-1 `e927cf8fa242655834d2bfb320d0e84f5c0a5796`.
+- `projects-page-1.json` / `projects-page-2.json`: `_apis/projects` in two pages (the first answers with an `x-ms-continuationtoken` header); structure modelled on a real recorded response, our own values; pins a `createPending` project that is skipped, a repeated id on page 2, and names that sort case-insensitively.

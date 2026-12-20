@@ -10,12 +10,13 @@ use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Manager, Url, WebviewWindow};
+use tauri::{AppHandle, Manager, Theme, Url, WebviewWindow};
 
 use crate::window;
 
 const MAIN_CLASS: &str = "com.dragonsoftworks.zendiff.ZendiffApplication";
 const READY_PREFIX: &str = "APP_READY port=";
+const THEME_PREFIX: &str = "APP_THEME ";
 const READY_TIMEOUT: Duration = Duration::from_secs(30);
 const STOP_TIMEOUT: Duration = Duration::from_secs(5);
 const STDERR_TAIL_LIMIT: usize = 2048;
@@ -33,6 +34,7 @@ pub(crate) type SharedBackend = Mutex<Backend>;
 
 enum Startup {
     Ready(u16),
+    Theme(Theme),
     Exited,
 }
 
@@ -172,7 +174,18 @@ fn watch(
     rx: &Receiver<Startup>,
     stderr_buf: &StderrBuffer,
 ) {
-    match rx.recv_timeout(READY_TIMEOUT) {
+    let deadline = Instant::now() + READY_TIMEOUT;
+    let first = loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        match rx.recv_timeout(left) {
+            // A theme line may only come after ready; apply it anyway and keep waiting.
+            Ok(Startup::Theme(theme)) => {
+                let _ = window.set_theme(Some(theme));
+            }
+            other => break other,
+        }
+    };
+    match first {
         Ok(Startup::Ready(p)) => {
             let _ = port.set(p);
             if let Err(reason) = navigate_ready(p, |url| window.navigate(url)) {
@@ -191,6 +204,7 @@ fn watch(
             );
             return;
         }
+        Ok(Startup::Theme(_)) => return,
         Err(RecvTimeoutError::Timeout) => {
             stop(app);
             let stderr = stderr_buf.snapshot(STDERR_WAIT_TIMEOUT);
@@ -204,6 +218,10 @@ fn watch(
     }
     // Ready: keep listening; an exit we did not ask for is a crash.
     while let Ok(event) = rx.recv() {
+        if let Startup::Theme(theme) = event {
+            let _ = window.set_theme(Some(theme));
+            continue;
+        }
         let running = app
             .state::<SharedBackend>()
             .lock()
@@ -361,6 +379,15 @@ fn read_bounded_line(
     }
 }
 
+/// Parses the theme from a decoded `APP_THEME dark|light` line.
+fn parse_theme(line: &str) -> Option<Theme> {
+    match line.strip_prefix(THEME_PREFIX)?.trim() {
+        "dark" => Some(Theme::Dark),
+        "light" => Some(Theme::Light),
+        _ => None,
+    }
+}
+
 /// Reads stdout to the end (an undrained pipe blocks the JVM) and reports the ready line.
 fn drain_stdout(stdout: impl Read + Send + 'static, tx: Sender<Startup>) {
     thread::spawn(move || {
@@ -373,6 +400,8 @@ fn drain_stdout(stdout: impl Read + Send + 'static, tx: Sender<Startup>) {
                     let line = decode_stdout_line(&buf);
                     if let Some(port) = parse_ready_port(&line) {
                         let _ = tx.send(Startup::Ready(port));
+                    } else if let Some(theme) = parse_theme(&line) {
+                        let _ = tx.send(Startup::Theme(theme));
                     }
                 }
                 Ok(LineRead::Eof) | Err(_) => break,
@@ -493,6 +522,28 @@ mod tests {
             read_bounded_line(&mut reader, &mut buf, 16),
             Ok(LineRead::Eof)
         ));
+    }
+
+    #[test]
+    fn parse_theme_accepts_only_dark_and_light() {
+        assert_eq!(parse_theme("APP_THEME dark\n"), Some(Theme::Dark));
+        assert_eq!(parse_theme("APP_THEME light\r\n"), Some(Theme::Light));
+        assert_eq!(parse_theme("APP_THEME Dark\n"), None);
+        assert_eq!(parse_theme("APP_THEME\n"), None);
+        assert_eq!(parse_theme("APP_THEME blue\n"), None);
+        assert_eq!(parse_theme("OTHER dark\n"), None);
+    }
+
+    #[test]
+    fn drain_stdout_reports_theme_lines_after_ready() {
+        let (tx, rx) = mpsc::channel();
+        let data = b"APP_READY port=4321\nAPP_THEME light\nAPP_THEME nope\nAPP_THEME dark\n";
+        drain_stdout(std::io::Cursor::new(data.to_vec()), tx);
+        let events: Vec<_> = rx.iter().take(4).collect();
+        assert!(matches!(events[0], Startup::Ready(4321)));
+        assert!(matches!(events[1], Startup::Theme(Theme::Light)));
+        assert!(matches!(events[2], Startup::Theme(Theme::Dark)));
+        assert!(matches!(events[3], Startup::Exited));
     }
 
     #[test]

@@ -16,6 +16,7 @@ pub(crate) fn create(
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("splash.html".into()))
         .title(app.package_info().name.clone())
         .inner_size(1200.0, 800.0)
+        .min_inner_size(900.0, 600.0)
         .initialization_script(format!("window.__APP_TOKEN__ = {token:?};"))
         .on_navigation(navigation_guard(app.clone(), Arc::clone(port)))
         .build()

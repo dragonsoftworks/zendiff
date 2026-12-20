@@ -1,0 +1,7 @@
+{
+  "count": 2,
+  "value": [
+    {"id": "b1c2d3e4-0000-4000-8000-000000000003", "name": "Sample Project", "url": "https://dev.azure.com/sample-org/_apis/projects/b1c2d3e4-0000-4000-8000-000000000003", "state": "wellFormed", "revision": 3, "visibility": "private", "lastUpdateTime": "2026-01-01T10:00:00.017Z"},
+    {"id": "b1c2d3e4-0000-4000-8000-000000000002", "name": "web", "state": "wellFormed"}
+  ]
+}

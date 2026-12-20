@@ -12,6 +12,7 @@ import com.dragonsoftworks.zendiff.shared.provider.ContentKey;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.Identity;
 import com.dragonsoftworks.zendiff.shared.provider.NewThread;
+import com.dragonsoftworks.zendiff.shared.provider.ProjectSummary;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderGuide;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
@@ -48,6 +49,7 @@ public class FakeProvider implements PullRequestProvider {
     public final AtomicReference<Outcome> outcome = fixtures.outcome;
     public final AtomicReference<Duration> retryAfter = fixtures.retryAfter;
     public final AtomicReference<String> lastSecret = new AtomicReference<>();
+    public final AtomicReference<String> lastProjectsUrl = new AtomicReference<>();
     public final AtomicInteger calls = new AtomicInteger();
 
     /** In-memory review data; tests replace or fill these before calling. */
@@ -95,6 +97,14 @@ public class FakeProvider implements PullRequestProvider {
         calls.incrementAndGet();
         lastSecret.set(secret);
         return fixtures.check(target, secret);
+    }
+
+    @Override
+    public List<ProjectSummary> projects(ConnectionTarget target, String secret) {
+        calls.incrementAndGet();
+        lastSecret.set(secret);
+        lastProjectsUrl.set(target.serverUrl());
+        return fixtures.projects(target, secret);
     }
 
     @Override

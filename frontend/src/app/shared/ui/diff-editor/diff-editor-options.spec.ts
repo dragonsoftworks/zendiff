@@ -1,4 +1,8 @@
-import { diffEditorOptions, originalSideOptions } from "./diff-editor-options";
+import {
+  CODE_FONT_FAMILY,
+  diffEditorOptions,
+  originalSideOptions,
+} from "./diff-editor-options";
 
 describe("diffEditorOptions", () => {
   const options = diffEditorOptions({ sideBySide: true });
@@ -12,6 +16,18 @@ describe("diffEditorOptions", () => {
       glyphMargin: true,
       hideUnchangedRegions: { enabled: true },
     });
+  });
+
+  it("draws code in the bundled font, with the system stack as fallback", () => {
+    expect(options.fontFamily).toBe(CODE_FONT_FAMILY);
+    expect(CODE_FONT_FAMILY.startsWith('"JetBrains Mono", ')).toBe(true);
+    expect(CODE_FONT_FAMILY).toContain("monospace");
+  });
+
+  it("never joins characters into ligatures", () => {
+    expect(options.fontLigatures).toBe(false);
+    expect(diffEditorOptions({ sideBySide: false }).fontLigatures).toBe(false);
+    expect(options.fontWeight).toBe("600");
   });
 
   it("drops chrome that does not help reading the change", () => {
@@ -28,7 +44,7 @@ describe("diffEditorOptions", () => {
     });
   });
 
-  it("uses 12px code on 18px lines, wrapped, with narrow gutters and slim scrollbars", () => {
+  it("uses 12px code on 18px lines, wrapped, with narrow gutters and no scrollbars", () => {
     expect(options).toMatchObject({
       fontSize: 12,
       wordWrap: "on",
@@ -36,13 +52,19 @@ describe("diffEditorOptions", () => {
       wrappingIndent: "indent",
       lineHeight: 18,
       lineNumbersMinChars: 3,
-      scrollbar: { verticalScrollbarSize: 10, useShadows: false },
+      scrollbar: {
+        vertical: "hidden",
+        horizontal: "hidden",
+        verticalScrollbarSize: 0,
+        horizontalScrollbarSize: 0,
+        useShadows: false,
+      },
     });
   });
 });
 
 describe("originalSideOptions", () => {
-  it("hides the vertical scrollbar and the overview on the original side", () => {
+  it("hides the scrollbars and the overview on the original side", () => {
     expect(originalSideOptions()).toMatchObject({
       overviewRulerLanes: 0,
       scrollbar: { vertical: "hidden", verticalScrollbarSize: 0 },
