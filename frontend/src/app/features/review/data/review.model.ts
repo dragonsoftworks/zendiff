@@ -1,3 +1,5 @@
+import uFuzzy from "@leeoniya/ufuzzy";
+
 /** Quick filter of the inbox list. */
 export enum QuickFilter {
   All = "all",
@@ -24,18 +26,65 @@ export interface PullRequestRow extends PullRequest {
   readonly age: string;
 }
 
+/** One fuzzy matcher for the whole app; uFuzzy holds no per-search state. */
+const matcher = new uFuzzy({ intraMode: 1 });
+
+/** How many needle terms uFuzzy permutes to match out of order (3! = 6 orders). */
+const OUT_OF_ORDER_TERMS = 3;
+
+/** Haystacks keyed by the source list, so they are built once per list, not per keystroke. */
+const haystackCache = new WeakMap<readonly PullRequest[], string[]>();
+
+function haystacks(prs: readonly PullRequest[]): string[] {
+  let built = haystackCache.get(prs);
+  if (built === undefined) {
+    built = prs.map(
+      (pr) =>
+        `#${pr.id} ${pr.title} ${pr.repo} ${pr.author} ${pr.source} ${pr.target}`,
+    );
+    haystackCache.set(prs, built);
+  }
+  return built;
+}
+
+function pick(
+  prs: readonly PullRequest[],
+  indexes: readonly number[],
+): PullRequest[] {
+  const out: PullRequest[] = [];
+  for (const index of indexes) {
+    const pr = prs[index];
+    if (pr !== undefined) {
+      out.push(pr);
+    }
+  }
+  return out;
+}
+
 export function filterPullRequests(
   prs: readonly PullRequest[],
   text: string,
 ): PullRequest[] {
-  const needle = text.trim().toLowerCase();
-  return prs.filter(
-    (pr) =>
-      needle === "" ||
-      `#${pr.id} ${pr.title} ${pr.repo} ${pr.author} ${pr.source}`
-        .toLowerCase()
-        .includes(needle),
+  const needle = text.trim();
+  if (needle === "") {
+    return [...prs];
+  }
+  const [idxs, , order] = matcher.search(
+    haystacks(prs),
+    needle,
+    OUT_OF_ORDER_TERMS,
   );
+  if (idxs === null) {
+    return [];
+  }
+  const ranked =
+    order === null
+      ? idxs
+      : order.flatMap((i) => {
+          const index = idxs[i];
+          return index === undefined ? [] : [index];
+        });
+  return pick(prs, ranked);
 }
 
 /** Age of an ISO instant, in the largest whole unit, as a negative relative value ("5 minutes ago"). */

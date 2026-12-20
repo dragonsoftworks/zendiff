@@ -1,0 +1,142 @@
+package com.dragonsoftworks.zendiff.azuredevops.internal;
+
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ProbeResult;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ValidatedTarget;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsHttp.ValidationResult;
+import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
+import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
+import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.web.util.UriComponentsBuilder;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.net.URI;
+import java.util.Optional;
+
+/** Runs Azure DevOps connection check probes and resolves the authenticated user id. */
+@Slf4j
+@RequiredArgsConstructor
+class AzureDevOpsConnectionProbe {
+
+    private static final String ANONYMOUS_USER_ID = "00000000-0000-0000-0000-000000000000";
+    private static final String ANONYMOUS_DISPLAY_NAME = "Anonymous";
+
+    private final AzureDevOpsHttp http;
+    private final JsonMapper json;
+
+    ConnectionCheck check(ConnectionTarget target, String secret) {
+        ValidationResult validation = AzureDevOpsHttp.validate(target, secret);
+        if (validation.rejection() != null) {
+            return validation.rejection();
+        }
+        ValidatedTarget valid = validation.target();
+        Optional<ConnectionCheck> failure =
+                fetchAuthenticatedUser(valid)
+                        .failure()
+                        .or(() -> probeProject(valid))
+                        .or(() -> probeCode(valid));
+        return failure.orElseGet(ConnectionCheck::ok);
+    }
+
+    String currentUserId(ConnectionTarget target, String secret) {
+        ValidatedTarget valid = AzureDevOpsHttp.requireValid(target, secret);
+        AuthUserResult result = fetchAuthenticatedUser(valid);
+        if (result.rejection() != null) {
+            throw AzureDevOpsHttp.toFailure(result.rejection());
+        }
+        return result.user().id();
+    }
+
+    private AuthUserResult fetchAuthenticatedUser(ValidatedTarget target) {
+        URI uri =
+                UriComponentsBuilder.fromUriString(target.base())
+                        .pathSegment("_apis", "connectionData")
+                        .build()
+                        .encode()
+                        .toUri();
+        ProbeResult result =
+                http.executeGet(
+                        uri, target, "connectionData", false, AzureDevOpsHttp.MAX_BODY_BYTES);
+        if (result.rejection() != null) {
+            return new AuthUserResult(null, result.rejection());
+        }
+        return parseAuthenticatedUser(result.body(), target.host());
+    }
+
+    private Optional<ConnectionCheck> probeProject(ValidatedTarget target) {
+        URI uri =
+                UriComponentsBuilder.fromUriString(target.base())
+                        .pathSegment("_apis", "projects", target.project())
+                        .queryParam("api-version", AzureDevOpsClient.API_VERSION)
+                        .build()
+                        .encode()
+                        .toUri();
+        return http.executeGet(uri, target, "project", true, AzureDevOpsHttp.MAX_BODY_BYTES)
+                .failure();
+    }
+
+    private Optional<ConnectionCheck> probeCode(ValidatedTarget target) {
+        URI uri =
+                UriComponentsBuilder.fromUriString(target.base())
+                        .pathSegment(target.project(), "_apis", "git", "repositories")
+                        .queryParam("$top", 1)
+                        .queryParam("api-version", AzureDevOpsClient.API_VERSION)
+                        .build()
+                        .encode()
+                        .toUri();
+        return http.executeGet(uri, target, "code probe", true, AzureDevOpsHttp.MAX_BODY_BYTES)
+                .failure();
+    }
+
+    private AuthUserResult parseAuthenticatedUser(String body, String host) {
+        ConnectionData data;
+        try {
+            data = json.readValue(body, ConnectionData.class);
+        } catch (JacksonException e) {
+            log.debug("Azure DevOps connectionData was not valid JSON on {}", host);
+            return new AuthUserResult(
+                    null, new ConnectionCheck(Outcome.UNREACHABLE, "invalid connectionData JSON"));
+        }
+        Optional<AuthenticatedUser> user =
+                Optional.ofNullable(data)
+                        .map(ConnectionData::authenticatedUser)
+                        .filter(u -> u.id() != null && !u.id().isBlank());
+        if (user.isEmpty()) {
+            return new AuthUserResult(
+                    null, new ConnectionCheck(Outcome.UNAUTHORIZED, "missing authenticatedUser"));
+        }
+        if (isAnonymous(user.get())) {
+            log.debug("Azure DevOps connectionData returned anonymous identity on {}", host);
+            return new AuthUserResult(
+                    null, new ConnectionCheck(Outcome.UNAUTHORIZED, "anonymous identity"));
+        }
+        log.debug(
+                "Azure DevOps connectionData authenticated user id={} on {}",
+                user.get().id(),
+                host);
+        return new AuthUserResult(user.get(), null);
+    }
+
+    private static boolean isAnonymous(AuthenticatedUser user) {
+        return ANONYMOUS_USER_ID.equals(user.id())
+                || ANONYMOUS_DISPLAY_NAME.equalsIgnoreCase(user.providerDisplayName());
+    }
+
+    private record AuthUserResult(AuthenticatedUser user, ConnectionCheck rejection) {
+        Optional<ConnectionCheck> failure() {
+            return Optional.ofNullable(rejection);
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record ConnectionData(AuthenticatedUser authenticatedUser) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record AuthenticatedUser(String id, String providerDisplayName) {}
+}

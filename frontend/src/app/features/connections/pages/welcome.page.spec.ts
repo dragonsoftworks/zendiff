@@ -1,13 +1,22 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { ShellComponent } from "../../../core/shell/shell.component";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import { WelcomePage } from "./welcome.page";
 
 describe("WelcomePage", () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: { items: () => [], activeName: () => "" },
+        },
+      ],
+    });
   });
 
   it("focuses Add connection on load", () => {

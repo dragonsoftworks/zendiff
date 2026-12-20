@@ -1,0 +1,168 @@
+<form class="form" [formGroup]="form" novalidate (ngSubmit)="submit()">
+  @if (isEdit()) {
+  <h1 i18n="@@connections.form.title.edit">Edit connection</h1>
+  } @else {
+  <h1 i18n="@@connections.form.title.add">Add connection</h1>
+  }
+
+  <div class="field">
+    <label for="cf-provider" i18n="@@connections.form.provider">Provider</label>
+    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+      <mat-select id="cf-provider" formControlName="providerKind">
+        @for (provider of providers(); track provider.kind) {
+        <mat-option [value]="provider.kind"
+          >{{ provider.displayName }}</mat-option
+        >
+        }
+      </mat-select>
+      @if (message(Field.Provider); as text) {
+      <mat-error>{{ text }}</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="field">
+    <label for="cf-url" i18n="@@connections.form.url">Server URL</label>
+    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+      <input
+        id="cf-url"
+        matInput
+        formControlName="serverUrl"
+        autocomplete="off"
+        spellcheck="false"
+        i18n-placeholder="@@connections.form.url.placeholder"
+        placeholder="https://dev.azure.com/your-org"
+      />
+      <mat-hint i18n="@@connections.form.url.hint"
+        >On-premises: the collection URL, e.g.
+        https://tfs.example.com/tfs/DefaultCollection</mat-hint
+      >
+      @if (message(Field.ServerUrl); as text) {
+      <mat-error>{{ text }}</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="field">
+    <label for="cf-project" i18n="@@connections.form.project">Project</label>
+    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+      <input
+        id="cf-project"
+        matInput
+        formControlName="project"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      @if (message(Field.Project); as text) {
+      <mat-error>{{ text }}</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="field">
+    <label for="cf-token" i18n="@@connections.form.token"
+      >Personal access token</label
+    >
+    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+      <input
+        id="cf-token"
+        matInput
+        formControlName="token"
+        autocomplete="off"
+        spellcheck="false"
+        [type]="showToken() ? 'text' : 'password'"
+      />
+      <button
+        mat-icon-button
+        matSuffix
+        type="button"
+        class="reveal"
+        [attr.aria-label]="revealLabel()"
+        [attr.aria-pressed]="showToken()"
+        (click)="showToken.set(!showToken())"
+      >
+        @if (showToken()) {
+        <svg lucideEyeOff [size]="18"></svg>
+        } @else {
+        <svg lucideEye [size]="18"></svg>
+        }
+      </button>
+      <mat-hint>
+        @if (isEdit()) {
+        <span i18n="@@connections.form.token.hint.edit"
+          >Stored in the system keychain. Leave empty to keep it.</span
+        >
+        } @else {
+        <span i18n="@@connections.form.token.hint.add"
+          >Needs Code (Read & Write).</span
+        >
+        @if (tokenUrl(); as url) {
+        <a [href]="url" class="token-link" i18n="@@connections.form.token.link"
+          >Create token</a
+        >
+        } }
+      </mat-hint>
+      @if (message(Field.Token); as text) {
+      <mat-error
+        >{{ text }} @if (scopeLink() && tokenUrl(); as url) {
+        <a
+          [href]="url"
+          class="token-link"
+          i18n="@@connections.form.token.link-error"
+          >Create token</a
+        >
+        }
+      </mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="field">
+    <label for="cf-name" i18n="@@connections.form.name">Name</label>
+    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+      <input
+        id="cf-name"
+        matInput
+        formControlName="name"
+        autocomplete="off"
+        [placeholder]="namePlaceholder()"
+      />
+    </mat-form-field>
+  </div>
+
+  @if (banner(); as text) {
+  <p class="banner" role="alert">{{ text }}</p>
+  }
+
+  <div class="actions">
+    <button mat-flat-button type="submit" class="save" [disabled]="testing()">
+      @if (testing()) {
+      <span i18n="@@connections.form.testing">Testing…</span>
+      } @else {
+      <span i18n="@@connections.form.save">Test and save</span>
+      }
+    </button>
+    <button
+      mat-button
+      type="button"
+      class="cancel"
+      i18n="@@connections.form.cancel"
+      (click)="cancel()"
+    >
+      Cancel
+    </button>
+  </div>
+
+  @if (isEdit()) {
+  <hr class="divider" />
+  <button
+    mat-button
+    type="button"
+    class="delete"
+    i18n="@@connections.form.delete"
+    (click)="remove()"
+  >
+    Delete connection
+  </button>
+  }
+</form>

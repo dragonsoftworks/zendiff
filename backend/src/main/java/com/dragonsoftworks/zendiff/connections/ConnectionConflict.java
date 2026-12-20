@@ -7,7 +7,7 @@ public class ConnectionConflict extends Conflict {
 
     private static final long serialVersionUID = 1L;
 
-    ConnectionConflict() {
+    public ConnectionConflict() {
         super("edit.conflict", "Changed by someone else");
     }
 }

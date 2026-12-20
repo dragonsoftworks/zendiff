@@ -21,6 +21,26 @@
     </mat-form-field>
   </div>
 
+  @if (tokenRejected()) {
+  <div class="banner" role="alert">
+    <svg lucideCircleAlert [size]="16"></svg>
+    <span class="banner-text">{{ rejectedText() }}</span>
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="reconnect()"
+      i18n="@@review.reconnect"
+    >
+      Reconnect
+    </button>
+  </div>
+  } @else if (errorMessage(); as message) {
+  <div class="banner" role="alert">
+    <svg lucideCircleAlert [size]="16"></svg>
+    <span class="banner-text">{{ message }}</span>
+  </div>
+  }
+
   <div class="list-header">
     <span class="caption" i18n="@@review.list.title"
       >Open pull requests ({{ rows().length }})</span
@@ -41,7 +61,20 @@
     </mat-button-toggle-group>
   </div>
 
+  @if (initialLoading()) {
+  <div class="skeleton" aria-busy="true">
+    @for (n of skeletonRows; track n) {
+    <div class="row skeleton-row">
+      <span class="bar bar-title"></span>
+      <span class="bar bar-meta"></span>
+    </div>
+    }
+  </div>
+  } @else if (empty()) {
+  <p class="empty" i18n="@@review.empty">No open pull requests</p>
+  } @else {
   <cdk-virtual-scroll-viewport
+    [class.stale]="stale()"
     [itemSize]="rowHeight"
     class="list"
     role="listbox"
@@ -87,4 +120,5 @@
       </div>
     </div>
   </cdk-virtual-scroll-viewport>
+  }
 </div>

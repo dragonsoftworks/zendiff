@@ -16,10 +16,12 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
+import { Router } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
-import { LucideSearch } from "@lucide/angular";
+import { LucideCircleAlert, LucideSearch } from "@lucide/angular";
+import { errorText } from "../../../shared/util/error-text";
 import { QuickFilter, ReviewFacade } from "../data/review.facade";
 import { isApplePlatform } from "../../../shared/util/platform";
 
@@ -29,6 +31,7 @@ const ROW_HEIGHT = 44;
 @Component({
   selector: "app-inbox-page",
   imports: [
+    LucideCircleAlert,
     LucideSearch,
     ScrollingModule,
     MatButtonModule,
@@ -46,6 +49,7 @@ export class InboxPage {
   private readonly footer = inject(FooterStatus);
   private readonly hints = inject(ShortcutHints);
   private readonly sync = inject(SyncStatus);
+  private readonly router = inject(Router);
   private readonly filterInput =
     viewChild<ElementRef<HTMLInputElement>>("filterInput");
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
@@ -59,6 +63,23 @@ export class InboxPage {
   protected readonly allCount = this.facade.allCount;
   protected readonly mineCount = this.facade.mineCount;
   protected readonly rows = this.facade.rows;
+  protected readonly initialLoading = this.facade.initialLoading;
+  protected readonly empty = this.facade.empty;
+  protected readonly stale = this.facade.stale;
+  protected readonly tokenRejected = this.facade.tokenRejected;
+  protected readonly skeletonRows = [1, 2, 3, 4, 5, 6, 7, 8];
+  protected readonly rejectedText = computed(() => {
+    const name = this.facade.rejectedConnection()?.name;
+    return name === undefined
+      ? $localize`:@@review.rejected.unnamed:Azure DevOps rejected the token. It may have expired or been revoked.`
+      : $localize`:@@review.rejected:Azure DevOps rejected the token for ${name}:name:. It may have expired or been revoked.`;
+  });
+  protected readonly errorMessage = computed(() => {
+    const error = this.facade.error();
+    return error === undefined || this.tokenRejected()
+      ? undefined
+      : errorText(error.code, error.message);
+  });
   protected readonly activeRowId = computed(() => {
     const id = this.selectedId();
     return id === undefined ? null : this.rowId(id);
@@ -71,10 +92,11 @@ export class InboxPage {
     this.footer.setSource(status);
     this.sync.setSource({
       loadedAt: this.facade.loadedAt,
-      refresh: () => this.facade.reload(),
+      stale: this.facade.stale,
+      refresh: () => this.facade.refresh(),
     });
     this.hints.setHints(
-      $localize`:@@inbox.hints:↑↓ select · Enter open · / filter`,
+      $localize`:@@inbox.hints:↑↓ select · Enter open · / filter · o open in browser · r refresh`,
     );
     inject(DestroyRef).onDestroy(() => {
       this.footer.setSource(undefined);
@@ -103,11 +125,20 @@ export class InboxPage {
     this.facade.setQuick(value);
   }
 
+  protected reconnect(): void {
+    const id = this.facade.rejectedConnection()?.id;
+    if (id !== undefined) {
+      void this.router.navigate(["connections", id], {
+        queryParams: { focus: "token" },
+      });
+    }
+  }
+
   protected onSelect(id: number): void {
     this.facade.select(id);
   }
 
-  /** Document-level shortcuts: focus and clear the filter. */
+  /** Document-level shortcuts: focus and clear the filter, `r` refreshes, `o` opens the selected PR in the browser. */
   protected onKey(event: KeyboardEvent): void {
     const input = this.filterInput()?.nativeElement;
     const typing = event.target === input;
@@ -121,6 +152,18 @@ export class InboxPage {
     ) {
       event.preventDefault();
       input?.focus();
+    } else if (!typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      if (event.key === "r") {
+        this.facade.refresh();
+      } else if (event.key === "o") {
+        const url = this.facade.selected()?.url;
+        if (url !== undefined) {
+          // A plain anchor: the Tauri navigation handler sends it to the system browser.
+          const link = document.createElement("a");
+          link.href = url;
+          link.click();
+        }
+      }
     }
   }
 

@@ -1,6 +1,7 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
+import { ConnectionSwitcher } from "./connection-switcher";
 import { ShellComponent } from "./shell.component";
 import { CLOCK, SyncStatus } from "./sync-status";
 
@@ -10,7 +11,14 @@ describe("ShellComponent sync status", () => {
 
   function setup() {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: CLOCK, useValue: () => now }],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: { items: () => [], activeName: () => "" },
+        },
+        { provide: CLOCK, useValue: () => now },
+      ],
     });
     const fixture = TestBed.createComponent(ShellComponent);
     const loadedAt = signal<number | undefined>(start);

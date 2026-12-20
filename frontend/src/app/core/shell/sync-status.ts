@@ -10,6 +10,8 @@ export const CLOCK = new InjectionToken<() => number>("CLOCK", {
 /** What the page behind the shell offers the top bar: when its data loaded and how to reload it. */
 export interface SyncSource {
   loadedAt: Signal<number | undefined>;
+  /** True while the last load failed and the page shows the rows of an earlier one. */
+  stale?: Signal<boolean>;
   refresh: () => void;
 }
 
@@ -19,6 +21,7 @@ export class SyncStatus {
   private readonly sourceState = signal<SyncSource | undefined>(undefined);
 
   readonly loadedAt = computed(() => this.sourceState()?.loadedAt());
+  readonly stale = computed(() => this.sourceState()?.stale?.() ?? false);
   readonly available = computed(() => this.sourceState() !== undefined);
 
   setSource(source: SyncSource | undefined): void {

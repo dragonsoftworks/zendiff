@@ -1,67 +1,93 @@
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  LOCALE_ID,
-  computed,
-  effect,
-  inject,
-  signal,
-} from "@angular/core";
-import {
+  LucideCheck,
+  LucideChevronDown,
   LucidePlug,
   LucideMoon,
-  LucideRefreshCw,
   LucideSun,
 } from "@lucide/angular";
 import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { RouterOutlet } from "@angular/router";
+import { MatDividerModule } from "@angular/material/divider";
+import { MatMenuModule } from "@angular/material/menu";
+import { RouterLink, RouterOutlet } from "@angular/router";
+import { ConnectionSwitcher } from "./connection-switcher";
+import type { SwitcherItem } from "./connection-switcher";
 import { FooterStatus } from "./footer-status";
 import { ShortcutHints } from "./shortcut-hints";
-import { CLOCK, SyncStatus } from "./sync-status";
+import { SyncIndicator } from "./sync-indicator";
+import { SyncStatus } from "./sync-status";
 import { Theme } from "./theme";
 import { TopBar } from "./top-bar";
-
-/** How often the relative sync time is recomputed. */
-const TICK_MS = 30_000;
 
 /** App frame: top bar, the routed page and the footer. Pages fill the sync, status and hint slots. */
 @Component({
   selector: "app-shell",
   imports: [
+    LucideCheck,
+    LucideChevronDown,
     LucidePlug,
     LucideMoon,
-    LucideRefreshCw,
     LucideSun,
     MatButtonModule,
+    MatDividerModule,
+    MatMenuModule,
     MatTooltipModule,
+    RouterLink,
     RouterOutlet,
+    SyncIndicator,
   ],
   template: `
     <header class="topbar">
       <strong class="logo" i18n="@@shell.logo">ZenDiff</strong>
       @if (!topBar.bare()) {
-        <span class="connection">
-          <svg lucidePlug [size]="16"></svg>
-          <span i18n="@@shell.connection">Demo connection</span>
-        </span>
+        @if (topBar.connection(); as name) {
+          <span class="connection label">
+            <svg lucidePlug [size]="16"></svg>
+            <span>{{ name }}</span>
+          </span>
+        } @else {
+          <button
+            mat-button
+            type="button"
+            class="connection"
+            [matMenuTriggerFor]="connectionMenu"
+          >
+            <svg lucidePlug [size]="16"></svg>
+            <span class="name">{{ switcher.activeName() }}</span>
+            <svg lucideChevronDown [size]="14"></svg>
+          </button>
+          <mat-menu #connectionMenu="matMenu">
+            @for (item of switcher.items(); track item.id) {
+              <button
+                mat-menu-item
+                type="button"
+                class="item"
+                (click)="pick(item)"
+              >
+                <span class="check">
+                  @if (item.active) {
+                    <svg lucideCheck [size]="16"></svg>
+                  }
+                </span>
+                <span>{{ item.name }}</span>
+              </button>
+            }
+            <mat-divider />
+            <a mat-menu-item routerLink="/connections/new" class="add">
+              <span class="check"></span>
+              <span i18n="@@shell.connection.add">Add connection…</span>
+            </a>
+            <a mat-menu-item routerLink="/connections" class="manage">
+              <span class="check"></span>
+              <span i18n="@@shell.connection.manage">Manage connections…</span>
+            </a>
+          </mat-menu>
+        }
       }
       <span class="spacer"></span>
       @if (!topBar.bare() && sync.available()) {
-        <span class="synced">{{ syncText() }}</span>
-        <button
-          mat-icon-button
-          type="button"
-          class="refresh"
-          i18n-aria-label="@@shell.refresh"
-          aria-label="Refresh"
-          i18n-matTooltip="@@shell.refresh.tip"
-          matTooltip="Refresh"
-          (click)="sync.refresh()"
-        >
-          <svg lucideRefreshCw [size]="18"></svg>
-        </button>
+        <app-sync-indicator />
       }
       <button
         mat-icon-button
@@ -119,15 +145,16 @@ const TICK_MS = 30_000;
       white-space: nowrap;
     }
     .hints,
-    .connection,
-    .synced {
-      color: var(--mat-sys-on-surface-variant);
+    .connection {
+      gap: 6px;
+      --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
       white-space: nowrap;
     }
-    .connection {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .check {
+      display: inline-block;
+      width: 16px;
+      margin-right: 8px;
+      vertical-align: middle;
     }
     button[mat-icon-button],
     a[mat-icon-button] {
@@ -155,33 +182,11 @@ export class ShellComponent {
   protected readonly sync = inject(SyncStatus);
   protected readonly theme = inject(Theme);
   protected readonly topBar = inject(TopBar);
-  private readonly clock = inject(CLOCK);
-  private readonly locale = inject(LOCALE_ID);
-  private readonly now = signal(this.clock());
+  protected readonly switcher = inject(ConnectionSwitcher);
 
-  protected readonly syncText = computed(() => {
-    const loadedAt = this.sync.loadedAt();
-    if (loadedAt === undefined) {
-      return $localize`:@@shell.sync.pending:Not synced yet`;
+  protected pick(item: SwitcherItem): void {
+    if (!item.active) {
+      void this.switcher.activate(item.id);
     }
-    const minutes = Math.max(0, Math.floor((this.now() - loadedAt) / 60_000));
-    if (minutes < 1) {
-      return $localize`:@@shell.sync.now:Synced just now`;
-    }
-    const age = new Intl.RelativeTimeFormat(this.locale, {
-      numeric: "always",
-      style: "narrow",
-    }).format(-minutes, "minute");
-    return $localize`:@@shell.sync.ago:Synced ${age}:age:`;
-  });
-
-  constructor() {
-    const timer = setInterval(() => this.now.set(this.clock()), TICK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
-    // Reading the sync time again right after a reload keeps "now" fresh.
-    effect(() => {
-      this.sync.loadedAt();
-      this.now.set(this.clock());
-    });
   }
 }

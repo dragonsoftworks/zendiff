@@ -7,7 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
-import com.dragonsoftworks.zendiff.connections.ConnectionService;
+import com.dragonsoftworks.zendiff.connections.ActiveConnections;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
@@ -28,7 +28,7 @@ class ReviewServiceTest {
     private static final ActiveConnection ACTIVE = new ActiveConnection("fake", TARGET, "pat-123");
 
     private final PullRequestProvider provider = mock(PullRequestProvider.class);
-    private final ConnectionService connections = mock(ConnectionService.class);
+    private final ActiveConnections connections = mock(ActiveConnections.class);
     private final ReviewService service = new ReviewService(List.of(provider), connections);
 
     @Test

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
-import com.dragonsoftworks.zendiff.connections.ConnectionService;
+import com.dragonsoftworks.zendiff.connections.ActiveConnections;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
@@ -33,7 +33,7 @@ class PullRequestWebTest {
     private static final ActiveConnection ACTIVE = new ActiveConnection("mock", TARGET, "pat-123");
 
     @LocalServerPort private int port;
-    @MockitoBean private ConnectionService connections;
+    @MockitoBean private ActiveConnections connections;
     @MockitoBean private PullRequestProvider provider;
 
     private HttpResponse<String> getPullRequests() throws Exception {

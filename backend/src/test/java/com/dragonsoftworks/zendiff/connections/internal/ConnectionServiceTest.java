@@ -1,4 +1,4 @@
-package com.dragonsoftworks.zendiff.connections;
+package com.dragonsoftworks.zendiff.connections.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

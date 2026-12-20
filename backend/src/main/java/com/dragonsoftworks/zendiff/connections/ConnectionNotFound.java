@@ -7,7 +7,7 @@ public class ConnectionNotFound extends NotFound {
 
     private static final long serialVersionUID = 1L;
 
-    ConnectionNotFound() {
+    public ConnectionNotFound() {
         super("connections.not-found", "Connection not found");
     }
 }

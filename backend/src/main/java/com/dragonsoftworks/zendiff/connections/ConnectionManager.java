@@ -1,5 +1,6 @@
 package com.dragonsoftworks.zendiff.connections;
 
+import com.dragonsoftworks.zendiff.connections.internal.ConnectionService;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
@@ -29,6 +30,22 @@ public class ConnectionManager {
         return providers.stream()
                 .map(p -> new ProviderResponse(p.kind(), p.displayName()))
                 .toList();
+    }
+
+    public List<ConnectionResponse> list() {
+        return connections.list();
+    }
+
+    public ConnectionResponse get(UUID id) {
+        return connections.get(id);
+    }
+
+    public ConnectionResponse setActive(UUID id) {
+        return connections.setActive(id);
+    }
+
+    public void delete(UUID id) {
+        connections.delete(id);
     }
 
     public ConnectionResponse create(ConnectionCreateRequest request) {

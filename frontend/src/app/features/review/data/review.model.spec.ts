@@ -19,14 +19,60 @@ function pr(over: Partial<PullRequest>): PullRequest {
 }
 
 describe("filterPullRequests", () => {
-  const prs = [pr({ id: 1 }), pr({ id: 2, title: "Add cache", mine: true })];
+  const prs = [
+    pr({ id: 1 }),
+    pr({
+      id: 2,
+      title: "Add cache",
+      author: "Ben",
+      source: "feat/cache",
+      mine: true,
+    }),
+  ];
 
   it("matches a substring case-insensitively", () => {
     expect(filterPullRequests(prs, "CACHE").map((p) => p.id)).toEqual([2]);
   });
 
-  it("returns everything for blank text", () => {
-    expect(filterPullRequests(prs, "  ")).toHaveLength(2);
+  it("returns everything in original order for blank text", () => {
+    expect(filterPullRequests(prs, "  ").map((p) => p.id)).toEqual([1, 2]);
+  });
+
+  it("matches a typo out of order", () => {
+    expect(filterPullRequests(prs, "lgin fix").map((p) => p.id)).toEqual([1]);
+  });
+
+  it("matches by PR id", () => {
+    expect(filterPullRequests(prs, "#2").map((p) => p.id)).toEqual([2]);
+  });
+
+  it("matches by author", () => {
+    expect(filterPullRequests(prs, "ben").map((p) => p.id)).toEqual([2]);
+  });
+
+  it("matches by branch", () => {
+    expect(filterPullRequests(prs, "feat/cache").map((p) => p.id)).toEqual([2]);
+  });
+
+  it("returns nothing when nothing matches", () => {
+    expect(filterPullRequests(prs, "zzzz")).toEqual([]);
+  });
+
+  it("filters 1,000 PRs in under 16 ms", () => {
+    const many = Array.from({ length: 1000 }, (_, i) =>
+      pr({
+        id: i + 1,
+        title: `Fix issue ${i + 1}`,
+        author: `user${i + 1}`,
+        source: `fix/issue-${i + 1}`,
+      }),
+    );
+    filterPullRequests(many, "fix"); // build the haystack once, not per keystroke
+    const start = performance.now();
+    const matched = filterPullRequests(many, "fix");
+    const elapsed = performance.now() - start;
+    expect(matched).toHaveLength(1000);
+    expect(elapsed).toBeLessThan(16);
   });
 });
 

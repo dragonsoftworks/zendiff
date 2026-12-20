@@ -1,7 +1,12 @@
-package com.dragonsoftworks.zendiff.connections;
+package com.dragonsoftworks.zendiff.connections.internal;
 
-import com.dragonsoftworks.zendiff.connections.internal.ConnectionRepository;
-import com.dragonsoftworks.zendiff.connections.internal.SavedConnection;
+import com.dragonsoftworks.zendiff.connections.ActiveConnection;
+import com.dragonsoftworks.zendiff.connections.ConnectionConflict;
+import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
+import com.dragonsoftworks.zendiff.connections.ConnectionException;
+import com.dragonsoftworks.zendiff.connections.ConnectionNotFound;
+import com.dragonsoftworks.zendiff.connections.ConnectionResponse;
+import com.dragonsoftworks.zendiff.connections.ConnectionUpdateRequest;
 import com.dragonsoftworks.zendiff.core.SecretStore;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 

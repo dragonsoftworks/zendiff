@@ -1,12 +1,21 @@
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
+import { ConnectionSwitcher } from "./connection-switcher";
 import { ShellComponent } from "./shell.component";
 
 describe("ShellComponent theme toggle", () => {
   afterEach(() => document.documentElement.classList.remove("light"));
 
   it("flips the light class on html", () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: { items: () => [], activeName: () => "" },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector(

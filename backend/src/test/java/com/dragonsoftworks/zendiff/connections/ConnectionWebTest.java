@@ -2,6 +2,7 @@ package com.dragonsoftworks.zendiff.connections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.dragonsoftworks.zendiff.connections.internal.ConnectionService;
 import com.dragonsoftworks.zendiff.core.SecretStore;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 

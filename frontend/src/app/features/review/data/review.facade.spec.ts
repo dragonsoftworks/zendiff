@@ -1,6 +1,7 @@
-import { of } from "rxjs";
-import { ApplicationRef } from "@angular/core";
+import { Subject, of } from "rxjs";
+import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import {
   PULL_REQUEST_SOURCE,
   QuickFilter,
@@ -41,6 +42,7 @@ async function facade(): Promise<ReviewFacade> {
             pr(10, true, now, "Add cache"),
           ]),
       },
+      { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
     ],
   });
   const f = TestBed.inject(ReviewFacade);
@@ -106,5 +108,68 @@ describe("ReviewFacade", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("ReviewFacade connection switching", () => {
+  it("clears the rows to skeleton and then shows the new rows when the connection switches", () => {
+    const activeId = signal("a");
+    const afterSwitch = new Subject<PullRequest[]>();
+    let calls = 0;
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PULL_REQUEST_SOURCE,
+          useValue: (now: number) => {
+            calls += 1;
+            return calls === 1
+              ? of([pr(30, true, now), pr(20, false, now)])
+              : afterSwitch;
+          },
+        },
+        { provide: ConnectionSwitcher, useValue: { activeId } },
+      ],
+    });
+    const f = TestBed.inject(ReviewFacade);
+    TestBed.tick();
+    expect(f.rows().map((r) => r.id)).toEqual([30, 20]);
+
+    activeId.set("b");
+    TestBed.tick();
+    expect(f.initialLoading()).toBe(true);
+    expect(f.rows()).toEqual([]);
+
+    afterSwitch.next([pr(40, true, 0)]);
+    TestBed.tick();
+    expect(f.initialLoading()).toBe(false);
+    expect(f.rows().map((r) => r.id)).toEqual([40]);
+  });
+
+  it("keeps the rows on refresh instead of clearing to skeleton", () => {
+    const afterRefresh = new Subject<PullRequest[]>();
+    let calls = 0;
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PULL_REQUEST_SOURCE,
+          useValue: (now: number) => {
+            calls += 1;
+            return calls === 1 ? of([pr(30, true, now)]) : afterRefresh;
+          },
+        },
+        { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
+      ],
+    });
+    const f = TestBed.inject(ReviewFacade);
+    TestBed.tick();
+    expect(f.rows().map((r) => r.id)).toEqual([30]);
+
+    f.refresh();
+    expect(f.initialLoading()).toBe(false);
+    expect(f.rows().map((r) => r.id)).toEqual([30]);
+
+    afterRefresh.next([pr(30, true, 0), pr(40, false, 0)]);
+    TestBed.tick();
+    expect(f.rows().map((r) => r.id)).toEqual([30, 40]);
   });
 });

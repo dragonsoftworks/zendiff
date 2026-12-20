@@ -1,0 +1,54 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 0 24px;
+}
+h1 {
+  margin: 48px 0 24px;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+mat-form-field {
+  width: 100%;
+}
+.token-link {
+  margin-left: 6px;
+  color: var(--mat-sys-primary);
+}
+.banner {
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-danger);
+  border-radius: 2px;
+  color: var(--app-danger);
+  font: var(--mat-sys-body-medium);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.divider {
+  margin: 24px 0 8px;
+  border: 0;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+.delete {
+  --mat-button-text-label-text-color: var(--app-danger);
+  margin-left: -12px;
+}

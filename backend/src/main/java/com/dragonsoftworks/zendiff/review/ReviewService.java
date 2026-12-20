@@ -1,7 +1,7 @@
 package com.dragonsoftworks.zendiff.review;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
-import com.dragonsoftworks.zendiff.connections.ConnectionService;
+import com.dragonsoftworks.zendiff.connections.ActiveConnections;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
@@ -19,7 +19,7 @@ import java.util.List;
 public class ReviewService {
 
     private final List<PullRequestProvider> providers;
-    private final ConnectionService connections;
+    private final ActiveConnections connections;
 
     public List<PullRequestResponse> openPullRequests() {
         ActiveConnection active =

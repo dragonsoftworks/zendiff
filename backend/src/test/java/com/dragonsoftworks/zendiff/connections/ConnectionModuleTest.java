@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dragonsoftworks.zendiff.connections.internal.ConnectionRepository;
+import com.dragonsoftworks.zendiff.connections.internal.ConnectionService;
 import com.dragonsoftworks.zendiff.core.SecretStore;
 
 import org.junit.jupiter.api.BeforeEach;

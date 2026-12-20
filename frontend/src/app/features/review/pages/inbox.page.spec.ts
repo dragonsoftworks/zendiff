@@ -5,8 +5,10 @@ import {
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
+import { signal } from "@angular/core";
 import { of } from "rxjs";
 import { FooterStatus } from "../../../core/shell/footer-status";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import { PULL_REQUEST_SOURCE, ReviewFacade } from "../data/review.facade";
@@ -49,12 +51,15 @@ async function setup(): Promise<Setup> {
             ),
           ),
       },
+      { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
     ],
   });
   const facade = TestBed.inject(ReviewFacade);
   const footer = TestBed.inject(FooterStatus);
   const fixture = TestBed.createComponent(InboxPage);
   await vi.waitFor(() => expect(facade.loading()).toBe(false));
+  fixture.detectChanges();
+  await fixture.whenStable();
   fixture.detectChanges();
   const viewportDebug = fixture.debugElement.query(
     By.directive(CdkVirtualScrollViewport),
@@ -102,7 +107,9 @@ describe("InboxPage", () => {
   });
 
   it("selects a clicked row and leaves its focus to the browser (no focus ring)", async () => {
-    const { fixture, facade, list } = await setup();
+    const { fixture, facade, list, viewport } = await setup();
+    viewport.checkViewportSize();
+    fixture.detectChanges();
     const focus = vi.spyOn(list, "focus");
     const row = fixture.nativeElement.querySelectorAll(
       ".row",
@@ -200,7 +207,7 @@ describe("InboxPage shortcuts", () => {
     expect(hints.hints()).toContain("Enter open");
     expect(sync.available()).toBe(true);
     expect(sync.loadedAt()).toBe(facade.loadedAt());
-    const reload = vi.spyOn(facade, "reload");
+    const reload = vi.spyOn(facade, "refresh");
     sync.refresh();
     expect(reload).toHaveBeenCalledTimes(1);
     fixture.destroy();

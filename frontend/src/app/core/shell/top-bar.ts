@@ -5,9 +5,17 @@ import { Injectable, signal } from "@angular/core";
 export class TopBar {
   private readonly bareState = signal(false);
 
+  private readonly connectionState = signal<string | undefined>(undefined);
+
   readonly bare = this.bareState.asReadonly();
+  /** The active connection's name shown as a plain label; undefined keeps the default label. */
+  readonly connection = this.connectionState.asReadonly();
 
   setBare(bare: boolean): void {
     this.bareState.set(bare);
+  }
+
+  setConnection(name: string | undefined): void {
+    this.connectionState.set(name);
   }
 }

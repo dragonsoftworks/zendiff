@@ -10,6 +10,9 @@ class AzureDevOpsConfig {
 
     @Bean
     AzureDevOpsClient azureDevOpsClient(JsonMapper json) {
-        return new AzureDevOpsClient(AzureDevOpsClient.defaultRestClient(), json);
+        AzureDevOpsHttp http = new AzureDevOpsHttp(AzureDevOpsHttp.defaultRestClient());
+        return new AzureDevOpsClient(
+                new AzureDevOpsConnectionProbe(http, json),
+                new AzureDevOpsPullRequestReader(http, json));
     }
 }

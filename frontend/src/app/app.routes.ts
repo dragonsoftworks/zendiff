@@ -1,5 +1,6 @@
 import type { Routes } from "@angular/router";
 import { RestartPage } from "./core/auth/restart.page";
+import { homeGuard } from "./core/auth/connections.guard";
 import { firstRunGuard } from "./core/auth/first-run.guard";
 
 export const routes: Routes = [
@@ -21,7 +22,7 @@ export const routes: Routes = [
   // Settings doubles as home until the inbox reads real pull requests (M2); then point "" at review.
   {
     path: "",
-    canMatch: [firstRunGuard],
+    canMatch: [firstRunGuard, homeGuard],
     loadChildren: () => import("./features/settings/settings.routes"),
   },
   { path: "**", redirectTo: "" },

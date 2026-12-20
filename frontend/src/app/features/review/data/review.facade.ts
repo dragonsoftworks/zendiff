@@ -1,27 +1,58 @@
 import {
   Injectable,
   InjectionToken,
+  Injector,
   LOCALE_ID,
   computed,
+  effect,
   inject,
   signal,
 } from "@angular/core";
-import { rxResource } from "@angular/core/rxjs-interop";
-import { map, of } from "rxjs";
-import type { Observable } from "rxjs";
-import { fakePullRequests } from "./review.fixture";
+import { firstValueFrom, map } from "rxjs";
+import type { Observable, Subscription } from "rxjs";
+import { ConnectionsService, ReviewService } from "../../../api";
+import type { ConnectionResponse } from "../../../api";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { AppError } from "../../../shared/util/app-error";
 import { QuickFilter, ageLabel, filterPullRequests } from "./review.model";
 import type { PullRequest, PullRequestRow } from "./review.model";
 
 export { QuickFilter } from "./review.model";
 export type { PullRequest, PullRequestRow } from "./review.model";
 
-/** Where the facade gets the open pull requests from; defaults to the fake fixture until M2. */
+/** Problem code of a provider that rejected the stored token (HTTP 502). */
+export const TOKEN_REJECTED = "connections.token-rejected";
+
+/** Where the facade gets the open pull requests from; defaults to `GET /api/pull-requests`. */
 export const PULL_REQUEST_SOURCE = new InjectionToken<
   (now: number) => Observable<PullRequest[]>
 >("PULL_REQUEST_SOURCE", {
   providedIn: "root",
-  factory: () => (now) => of(fakePullRequests(now)),
+  factory: () => {
+    const api = inject(ReviewService);
+    return () =>
+      api.reviewList().pipe(
+        map((list) =>
+          list.map(({ createdAt, ...pr }) => ({
+            ...pr,
+            comments: 0,
+            updatedAt: createdAt,
+          })),
+        ),
+      );
+  },
+});
+
+/** Where the facade looks up the active connection (named in the Reconnect banner). */
+export const ACTIVE_CONNECTION_SOURCE = new InjectionToken<
+  () => Observable<ConnectionResponse[]>
+>("ACTIVE_CONNECTION_SOURCE", {
+  providedIn: "root",
+  factory: () => {
+    const injector = inject(Injector);
+    // Looked up on use: a spec without HTTP never needs the service.
+    return () => injector.get(ConnectionsService).connectionsList();
+  },
 });
 
 /** Review inbox state: the open pull requests, the filters and the selection. */
@@ -29,30 +60,57 @@ export const PULL_REQUEST_SOURCE = new InjectionToken<
 export class ReviewFacade {
   private readonly locale = inject(LOCALE_ID);
   private readonly source = inject(PULL_REQUEST_SOURCE);
+  private readonly connections = inject(ACTIVE_CONNECTION_SOURCE);
+  private readonly switcher = inject(ConnectionSwitcher);
 
-  /** The loaded list with the moment it arrived; ages are measured from that moment. */
-  private readonly loaded = rxResource({
-    params: () => ({}),
-    stream: () => {
-      const now = Date.now();
-      return this.source(now).pipe(map((list) => ({ now, list })));
-    },
-  });
-  readonly loading = this.loaded.isLoading;
-  /** Epoch ms the list last arrived, or undefined before the first load. */
-  readonly loadedAt = computed(() =>
-    this.loaded.hasValue() ? this.loaded.value().now : undefined,
+  private readonly listState = signal<PullRequest[] | undefined>(undefined);
+  private readonly loadedAtState = signal<number | undefined>(undefined);
+  private readonly loadingState = signal(true);
+  private readonly errorState = signal<AppError | undefined>(undefined);
+  private readonly refreshedState = signal(false);
+  private readonly connectionState = signal<ConnectionResponse | undefined>(
+    undefined,
   );
-  readonly error = this.loaded.error;
-  private readonly all = computed(() =>
-    this.loaded.hasValue() ? this.loaded.value().list : [],
+  private request: Subscription | undefined;
+
+  /** True while a request is in flight (also on refresh, when old rows stay). */
+  readonly loading = this.loadingState.asReadonly();
+  /** True while no list has arrived yet: the inbox shows skeleton rows. */
+  readonly initialLoading = computed(
+    () => this.loading() && this.listState() === undefined,
+  );
+  /** Epoch ms the list last arrived, or undefined before the first load. */
+  readonly loadedAt = this.loadedAtState.asReadonly();
+  /** The last failed load; cleared by the next success. */
+  readonly error = this.errorState.asReadonly();
+  /** The provider rejected the token: the rows are the last good ones. */
+  readonly tokenRejected = computed(
+    () => this.error()?.code === TOKEN_REJECTED,
+  );
+  /** The connection whose token was rejected, for the Reconnect banner. */
+  readonly rejectedConnection = this.connectionState.asReadonly();
+  /** Rows stay on screen but the last load failed. */
+  readonly stale = computed(
+    () => this.error() !== undefined && this.listState() !== undefined,
+  );
+  private readonly all = computed(() => this.listState() ?? []);
+  /** Loaded without error and nothing is open. */
+  readonly empty = computed(
+    () =>
+      this.listState() !== undefined &&
+      this.error() === undefined &&
+      this.all().length === 0,
   );
   /** Text for the footer once the list is loaded. */
-  readonly statusMessage = computed(() =>
-    this.loaded.hasValue()
-      ? $localize`:@@review.status.loaded:Loaded · ${this.loaded.value().list.length}:count: PRs`
-      : "",
-  );
+  readonly statusMessage = computed(() => {
+    const list = this.listState();
+    if (list === undefined) {
+      return "";
+    }
+    return this.refreshedState()
+      ? $localize`:@@review.status.refreshed:Refreshed · ${list.length}:count: PRs`
+      : $localize`:@@review.status.loaded:Loaded · ${list.length}:count: PRs`;
+  });
 
   private readonly textState = signal("");
   private readonly quickState = signal<QuickFilter>(QuickFilter.All);
@@ -83,7 +141,7 @@ export class ReviewFacade {
         return unreachable;
       }
     }
-    const now = this.loaded.hasValue() ? this.loaded.value().now : 0;
+    const now = this.loadedAt() ?? 0;
     return matches.map((pr) => ({
       ...pr,
       age: ageLabel(pr.updatedAt, now, this.locale),
@@ -103,9 +161,66 @@ export class ReviewFacade {
     this.rows().findIndex((pr) => pr.id === this.selectedId()),
   );
 
-  /** Loads the list again. */
+  constructor() {
+    this.load(false);
+    // A connection switch reloads from scratch (skeleton rows); the first known id is not a switch.
+    let previous: string | undefined;
+    effect(() => {
+      const id = this.switcher.activeId();
+      if (id === undefined) {
+        return;
+      }
+      if (previous !== undefined && id !== previous) {
+        this.reload();
+      }
+      previous = id;
+    });
+  }
+
+  /** Loads the list from scratch (another connection): skeleton rows until it arrives. */
   reload(): void {
-    this.loaded.reload();
+    this.listState.set(undefined);
+    this.loadedAtState.set(undefined);
+    this.refreshedState.set(false);
+    this.load(false);
+  }
+
+  /** Loads the list again, keeping the rows on screen meanwhile. */
+  refresh(): void {
+    this.load(true);
+  }
+
+  private load(refreshed: boolean): void {
+    this.request?.unsubscribe();
+    this.loadingState.set(true);
+    const now = Date.now();
+    this.request = this.source(now).subscribe({
+      next: (list) => {
+        this.listState.set(list);
+        this.loadedAtState.set(now);
+        this.errorState.set(undefined);
+        this.connectionState.set(undefined);
+        this.refreshedState.set(refreshed);
+        this.loadingState.set(false);
+      },
+      error: (error: unknown) => {
+        const failure = AppError.from(error);
+        this.errorState.set(failure);
+        this.loadingState.set(false);
+        if (failure.code === TOKEN_REJECTED) {
+          void this.findActiveConnection();
+        }
+      },
+    });
+  }
+
+  private async findActiveConnection(): Promise<void> {
+    try {
+      const list = await firstValueFrom(this.connections());
+      this.connectionState.set(list.find((c) => c.active));
+    } catch {
+      this.connectionState.set(undefined);
+    }
   }
 
   setText(text: string): void {
