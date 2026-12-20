@@ -1,0 +1,330 @@
+import DOMPurify from "dompurify";
+import { Marked } from "marked";
+import type { TokenizerAndRendererExtension } from "marked";
+import { safeHttpUrl } from "../../util/app-error";
+
+export enum MarkdownTag {
+  H1 = "h1",
+  H2 = "h2",
+  H3 = "h3",
+  H4 = "h4",
+  H5 = "h5",
+  H6 = "h6",
+  P = "p",
+  Em = "em",
+  Strong = "strong",
+  Del = "del",
+  Code = "code",
+  Pre = "pre",
+  Blockquote = "blockquote",
+  Ul = "ul",
+  Ol = "ol",
+  Li = "li",
+  Table = "table",
+  Thead = "thead",
+  Tbody = "tbody",
+  Tfoot = "tfoot",
+  Tr = "tr",
+  Th = "th",
+  Td = "td",
+  A = "a",
+  Hr = "hr",
+  Br = "br",
+  Checkbox = "checkbox",
+  Text = "text",
+}
+
+export interface MarkdownNode {
+  readonly tag: MarkdownTag;
+  readonly text?: string;
+  readonly href?: string;
+  readonly rel?: string;
+  readonly checked?: boolean;
+  readonly align?: string;
+  readonly start?: number;
+  readonly children: readonly MarkdownNode[];
+}
+
+const ALLOWED_TAGS = [
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "p",
+  "em",
+  "strong",
+  "del",
+  "code",
+  "pre",
+  "blockquote",
+  "ul",
+  "ol",
+  "li",
+  "table",
+  "thead",
+  "tbody",
+  "tfoot",
+  "tr",
+  "th",
+  "td",
+  "a",
+  "hr",
+  "br",
+  "input",
+];
+
+const ALLOWED_ATTR = [
+  "href",
+  "rel",
+  "type",
+  "checked",
+  "disabled",
+  "align",
+  "start",
+];
+
+const URI_SAFE_ATTR = ["align", "type", "start", "rel", "checked", "disabled"];
+
+const FORBID_CONTENTS = [
+  "script",
+  "style",
+  "svg",
+  "math",
+  "iframe",
+  "object",
+  "embed",
+  "template",
+  "noscript",
+  "title",
+  "textarea",
+  "xmp",
+];
+
+const TAG_MAP: Readonly<Record<string, MarkdownTag>> = {
+  H1: MarkdownTag.H1,
+  H2: MarkdownTag.H2,
+  H3: MarkdownTag.H3,
+  H4: MarkdownTag.H4,
+  H5: MarkdownTag.H5,
+  H6: MarkdownTag.H6,
+  P: MarkdownTag.P,
+  EM: MarkdownTag.Em,
+  STRONG: MarkdownTag.Strong,
+  DEL: MarkdownTag.Del,
+  CODE: MarkdownTag.Code,
+  PRE: MarkdownTag.Pre,
+  BLOCKQUOTE: MarkdownTag.Blockquote,
+  UL: MarkdownTag.Ul,
+  OL: MarkdownTag.Ol,
+  LI: MarkdownTag.Li,
+  TABLE: MarkdownTag.Table,
+  THEAD: MarkdownTag.Thead,
+  TBODY: MarkdownTag.Tbody,
+  TFOOT: MarkdownTag.Tfoot,
+  TR: MarkdownTag.Tr,
+  TH: MarkdownTag.Th,
+  TD: MarkdownTag.Td,
+  A: MarkdownTag.A,
+  HR: MarkdownTag.Hr,
+  BR: MarkdownTag.Br,
+};
+
+const MENTION_RE =
+  /^@<([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})>/;
+
+const HTML_ESCAPES: Readonly<Record<string, string>> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+const ALIGN_VALUES = new Set(["left", "center", "right"]);
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
+}
+
+function createMentionExtension(
+  mentions: Readonly<Record<string, string>> | undefined,
+): TokenizerAndRendererExtension {
+  return {
+    name: "adoMention",
+    level: "inline",
+    start(src: string): number {
+      return src.indexOf("@<");
+    },
+    tokenizer(src: string) {
+      const match = MENTION_RE.exec(src);
+      if (!match || !match[1]) {
+        return undefined;
+      }
+      return {
+        type: "adoMention",
+        raw: match[0],
+        id: match[1].toLowerCase(),
+      };
+    },
+    renderer(token): string {
+      const id = String(token["id"] ?? "");
+      if (mentions && Object.hasOwn(mentions, id)) {
+        const displayName = mentions[id];
+        if (displayName) {
+          return escapeHtml(`@${displayName}`);
+        }
+      }
+      return escapeHtml(token.raw);
+    },
+  };
+}
+
+function parseMarkdownHtml(
+  source: string,
+  mentions: Readonly<Record<string, string>> | undefined,
+): string {
+  const marked = new Marked({
+    gfm: true,
+    breaks: false,
+    renderer: {
+      // CSP img-src is none: render markdown image alt text instead of <img>.
+      image(token): string {
+        return escapeHtml(token.text);
+      },
+    },
+    extensions: [createMentionExtension(mentions)],
+  });
+  const output = marked.parse(source, { async: false });
+  return typeof output === "string" ? output : "";
+}
+
+function isDisabledCheckbox(el: Element): boolean {
+  return (
+    el.getAttribute("type")?.toLowerCase() === "checkbox" &&
+    el.hasAttribute("disabled")
+  );
+}
+
+function createPurifier(): ReturnType<typeof DOMPurify> {
+  const purifier = DOMPurify(window);
+  purifier.addHook("beforeSanitizeElements", (node) => {
+    if (node.nodeType === Node.ELEMENT_NODE && node.nodeName === "IMG") {
+      const el = node as Element;
+      const doc = el.ownerDocument;
+      if (
+        el.namespaceURI === "http://www.w3.org/1999/xhtml" &&
+        el.parentNode &&
+        doc
+      ) {
+        const alt = el.getAttribute("alt") ?? "";
+        el.parentNode.replaceChild(doc.createTextNode(alt), el);
+      }
+    }
+  });
+  purifier.addHook("uponSanitizeElement", (node, data) => {
+    if (
+      data.tagName === "input" &&
+      node.nodeType === Node.ELEMENT_NODE &&
+      !isDisabledCheckbox(node as Element)
+    ) {
+      node.parentNode?.removeChild(node);
+    }
+  });
+  return purifier;
+}
+
+const purifier = createPurifier();
+
+function convertElement(el: Element): readonly MarkdownNode[] {
+  const children = convertChildren(el);
+  if (el.tagName === "INPUT") {
+    if (!isDisabledCheckbox(el)) {
+      return [];
+    }
+    return [
+      {
+        tag: MarkdownTag.Checkbox,
+        checked: el.hasAttribute("checked"),
+        children: [],
+      },
+    ];
+  }
+  if (el.tagName === "A") {
+    const href = safeHttpUrl(el.getAttribute("href") ?? undefined);
+    // desktop.md §2 step 5: only http(s) links are kept, plain anchors without target="_blank".
+    if (!href) {
+      return children;
+    }
+    return [{ tag: MarkdownTag.A, href, rel: "noopener noreferrer", children }];
+  }
+  const tag = TAG_MAP[el.tagName];
+  if (!tag) {
+    return children;
+  }
+  return [buildNode(tag, el, children)];
+}
+
+function buildNode(
+  tag: MarkdownTag,
+  el: Element,
+  children: readonly MarkdownNode[],
+): MarkdownNode {
+  if (tag === MarkdownTag.Th || tag === MarkdownTag.Td) {
+    const rawAlign = el.getAttribute("align")?.toLowerCase() ?? "";
+    return ALIGN_VALUES.has(rawAlign)
+      ? { tag, align: rawAlign, children }
+      : { tag, children };
+  }
+  if (tag === MarkdownTag.Ol) {
+    const rawStart = el.getAttribute("start");
+    const parsed = rawStart !== null ? Number.parseInt(rawStart, 10) : NaN;
+    return Number.isFinite(parsed)
+      ? { tag, start: parsed, children }
+      : { tag, children };
+  }
+  return { tag, children };
+}
+
+function convertChildren(parent: Node): readonly MarkdownNode[] {
+  const nodes: MarkdownNode[] = [];
+  for (const child of Array.from(parent.childNodes)) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      const text = child.nodeValue ?? "";
+      if (text.length > 0) {
+        nodes.push({ tag: MarkdownTag.Text, text, children: [] });
+      }
+    } else if (child.nodeType === Node.ELEMENT_NODE) {
+      nodes.push(...convertElement(child as Element));
+    }
+  }
+  return nodes;
+}
+
+/**
+ * Renders untrusted markdown to a strictly allowlisted node tree:
+ * marked (GFM) -> DOMPurify -> typed AST rendered declaratively by Angular
+ * (no bypassSecurityTrust*, no innerHTML, no images, http(s) links only).
+ */
+export function renderMarkdownNodes(
+  source: string,
+  mentions?: Readonly<Record<string, string>>,
+): readonly MarkdownNode[] {
+  if (!source) {
+    return [];
+  }
+  const rawHtml = parseMarkdownHtml(source, mentions);
+  const fragment = purifier.sanitize(rawHtml, {
+    ALLOWED_TAGS,
+    ALLOWED_ATTR,
+    ADD_URI_SAFE_ATTR: URI_SAFE_ATTR,
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
+    ALLOW_UNKNOWN_PROTOCOLS: false,
+    ALLOWED_URI_REGEXP: /^https?:\/\//i,
+    FORBID_CONTENTS,
+    RETURN_DOM_FRAGMENT: true,
+  });
+  return convertChildren(fragment);
+}

@@ -15,6 +15,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /** The review module boots with core alone and wires its real service and mapper. */
 @ApplicationModuleTest
@@ -36,6 +37,7 @@ class ReviewModuleTest {
                 .thenReturn(
                         Optional.of(
                                 new ActiveConnection(
+                                        UUID.randomUUID(),
                                         ProviderKind.AZURE_DEVOPS,
                                         new ConnectionTarget("https://dev.azure.com/acme", "Web"),
                                         "pat")));

@@ -89,6 +89,7 @@ public class ConnectionService {
         return store.active()
                 .map(c ->
                         new ActiveConnection(
+                                c.id(),
                                 c.providerKind(),
                                 new ConnectionTarget(c.serverUrl(), c.project()),
                                 readSecret(c.id()).orElse("")));
@@ -97,13 +98,14 @@ public class ConnectionService {
     /** Checks the token, saves the row, then the secret; a failed secret write removes the row. */
     public ConnectionResponse create(ConnectionCreateRequest request) {
         var target = new ConnectionTarget(request.serverUrl(), request.project());
-        verify(request.providerKind(), target, request.token());
+        String token = request.token().strip();
+        verify(request.providerKind(), target, token);
         // Row first, then secret: @UuidGenerator assigns the id on save, and the secret key needs
         // it. If the secret write fails the row is deleted; if that delete fails too, the row
         // shows secretSet=false and asks for the token again, never a wrong secret.
         var connection = createRow(request, target);
         try {
-            storeSecret(connection.id(), request.token());
+            storeSecret(connection.id(), token);
         } catch (ConnectionUnavailable e) {
             compensate(connection.id(), e);
             throw e;
@@ -132,7 +134,8 @@ public class ConnectionService {
         }
         var target = new ConnectionTarget(request.serverUrl(), request.project());
         boolean keepsToken = request.token() == null || request.token().isBlank();
-        String token = keepsToken ? storedTokenFor(current, request, target) : request.token();
+        String token =
+                keepsToken ? storedTokenFor(current, request, target) : request.token().strip();
         verify(request.providerKind(), target, token);
         if (keepsToken) {
             // storedTokenFor just read the secret, so it is set

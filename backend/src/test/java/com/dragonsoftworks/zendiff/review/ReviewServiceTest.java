@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
 import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
-import com.dragonsoftworks.zendiff.review.internal.PullRequestMapperImpl;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.Identity;
@@ -25,20 +24,22 @@ import org.springframework.http.HttpStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 class ReviewServiceTest {
 
     static final ConnectionTarget TARGET =
             new ConnectionTarget("https://dev.azure.com/acme", "Web");
+    static final UUID CONNECTION_ID = UUID.fromString("00000000-0000-7000-8000-000000000001");
     static final ActiveConnection ACTIVE =
-            new ActiveConnection(ProviderKind.AZURE_DEVOPS, TARGET, "pat-123");
+            new ActiveConnection(CONNECTION_ID, ProviderKind.AZURE_DEVOPS, TARGET, "pat-123");
     static final Instant CREATED = Instant.parse("2026-12-10T09:15:30Z");
     static final Instant UPDATED = Instant.parse("2026-12-11T10:00:00Z");
 
     private final PullRequestProvider provider = mock(PullRequestProvider.class);
     private final ActiveConnectionService connections = mock(ActiveConnectionService.class);
     private final ReviewService service =
-            new ReviewService(List.of(provider), connections, new PullRequestMapperImpl());
+            ReviewTestSupport.reviewService(List.of(provider), connections);
 
     static CurrentUser user(String id) {
         return new CurrentUser(new Identity(id, "Me", false), List.of());
@@ -198,7 +199,9 @@ class ReviewServiceTest {
     void throws403ReviewUnauthorizedWhenSecretIsMissing() {
         when(connections.active())
                 .thenReturn(
-                        Optional.of(new ActiveConnection(ProviderKind.AZURE_DEVOPS, TARGET, "")));
+                        Optional.of(
+                                new ActiveConnection(
+                                        CONNECTION_ID, ProviderKind.AZURE_DEVOPS, TARGET, "")));
 
         assertThatThrownBy(service::openPullRequests)
                 .isInstanceOfSatisfying(
@@ -212,7 +215,7 @@ class ReviewServiceTest {
 
     @Test
     void throws502ReviewUnavailableWhenProviderIsUnknown() {
-        var noProviders = new ReviewService(List.of(), connections, new PullRequestMapperImpl());
+        var noProviders = ReviewTestSupport.reviewService(List.of(), connections);
         when(connections.active()).thenReturn(Optional.of(ACTIVE));
 
         assertThatThrownBy(noProviders::openPullRequests)

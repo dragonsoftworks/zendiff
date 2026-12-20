@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
 import com.dragonsoftworks.zendiff.core.AppException;
-import com.dragonsoftworks.zendiff.review.internal.PullRequestMapperImpl;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderGuide;
@@ -36,7 +35,7 @@ class ReviewServiceFailureTest {
     private final PullRequestProvider provider = mock(PullRequestProvider.class);
     private final ActiveConnectionService connections = mock(ActiveConnectionService.class);
     private final ReviewService service =
-            new ReviewService(List.of(provider), connections, new PullRequestMapperImpl());
+            ReviewTestSupport.reviewService(List.of(provider), connections);
 
     private record Case(
             Outcome outcome,

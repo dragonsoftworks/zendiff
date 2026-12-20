@@ -1,0 +1,71 @@
+{
+  "changeEntries": [
+    {
+      "changeTrackingId": 1,
+      "changeId": 1,
+      "item": {
+        "objectId": "2DD8A26F73F69B5BB4CCDD0194C807085DBEB740",
+        "originalObjectId": "2C5D6BBF33299F2F1B41FF10B143CA869E9CDAB3",
+        "gitObjectType": "blob",
+        "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+        "path": "/src/app/inbox/filter.ts",
+        "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/items/src/app/inbox/filter.ts?versionType=Commit&version=cf131a9a22da4a67e6c995e734cc99d1215c0ca0"
+      },
+      "changeType": "edit"
+    },
+    {
+      "changeTrackingId": 2,
+      "changeId": 2,
+      "item": {
+        "objectId": "B325703FD1F57EB5976DB6E6E39188F05C99BDDF",
+        "gitObjectType": "blob",
+        "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+        "path": "/src/app/inbox/filter.test.ts",
+        "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/items/src/app/inbox/filter.test.ts?versionType=Commit&version=cf131a9a22da4a67e6c995e734cc99d1215c0ca0"
+      },
+      "changeType": "add"
+    },
+    {
+      "changeTrackingId": 3,
+      "changeId": 3,
+      "item": {
+        "objectId": "43474ACA3C96E1A9334311480DEAC8B135192B7E",
+        "originalObjectId": "395E985BAE15F6AED34F98EEC83D907872F188F1",
+        "gitObjectType": "blob",
+        "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+        "path": "/src/app/inbox/queryParser.ts",
+        "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/items/src/app/inbox/queryParser.ts?versionType=Commit&version=cf131a9a22da4a67e6c995e734cc99d1215c0ca0"
+      },
+      "changeType": "edit, rename",
+      "sourceServerItem": "/src/app/inbox/queryParser.ts",
+      "originalPath": "/src/app/inbox/search.ts"
+    },
+    {
+      "changeTrackingId": 4,
+      "changeId": 4,
+      "item": {
+        "originalObjectId": "29377E184CCF059FC6C327C04479A2BF298DB512",
+        "path": null
+      },
+      "changeType": "delete",
+      "originalPath": "/src/app/inbox/legacyFilter.ts"
+    },
+    {
+      "changeTrackingId": 5,
+      "changeId": 5,
+      "item": {
+        "objectId": "54300DE555BD73FF54B08BC4E86492D9500F60E1",
+        "originalObjectId": "34DE01786429FA9987541C2EC9E8397FC8C75977",
+        "gitObjectType": "blob",
+        "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+        "path": "/src/app/inbox/filterTypes.ts",
+        "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/items/src/app/inbox/filterTypes.ts?versionType=Commit&version=cf131a9a22da4a67e6c995e734cc99d1215c0ca0"
+      },
+      "changeType": "rename",
+      "sourceServerItem": "/src/app/inbox/filterTypes.ts",
+      "originalPath": "/src/app/inbox/types.ts"
+    }
+  ],
+  "nextSkip": 5,
+  "nextTop": 5
+}

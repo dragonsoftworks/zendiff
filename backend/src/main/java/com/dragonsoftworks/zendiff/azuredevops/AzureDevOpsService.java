@@ -2,19 +2,31 @@ package com.dragonsoftworks.zendiff.azuredevops;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsClient;
 import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
+import com.dragonsoftworks.zendiff.shared.provider.Comment;
+import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
+import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
+import com.dragonsoftworks.zendiff.shared.provider.ContentKey;
 import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.MarkdownFlavor;
+import com.dragonsoftworks.zendiff.shared.provider.NewThread;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderGuide;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
+import com.dragonsoftworks.zendiff.shared.provider.Revision;
+import com.dragonsoftworks.zendiff.shared.provider.RevisionChanges;
+import com.dragonsoftworks.zendiff.shared.provider.ThreadStatus;
 
 import lombok.RequiredArgsConstructor;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -36,7 +48,12 @@ public class AzureDevOpsService implements PullRequestProvider {
                     true,
                     true,
                     true,
-                    List.of(ReviewDecision.values()),
+                    List.of(
+                            ReviewDecision.APPROVE,
+                            ReviewDecision.APPROVE_WITH_SUGGESTIONS,
+                            ReviewDecision.WAIT,
+                            ReviewDecision.REJECT,
+                            ReviewDecision.RESET),
                     false,
                     true,
                     MarkdownFlavor.COMMONMARK,
@@ -86,5 +103,74 @@ public class AzureDevOpsService implements PullRequestProvider {
     @Override
     public CurrentUser currentUser(ConnectionTarget target, String secret) {
         return client.currentUser(target, secret);
+    }
+
+    @Override
+    public PullRequestDetail pullRequest(
+            ConnectionTarget target, String secret, PullRequestRef ref) {
+        throw pending();
+    }
+
+    @Override
+    public List<Revision> revisions(ConnectionTarget target, String secret, PullRequestRef ref) {
+        throw pending();
+    }
+
+    @Override
+    public RevisionChanges changes(
+            ConnectionTarget target, String secret, PullRequestRef ref, String revisionId) {
+        throw pending();
+    }
+
+    @Override
+    public List<CommentThread> threads(ConnectionTarget target, String secret, PullRequestRef ref) {
+        throw pending();
+    }
+
+    @Override
+    public byte[] content(
+            ConnectionTarget target, String secret, PullRequestRef ref, ContentKey key) {
+        throw pending();
+    }
+
+    @Override
+    public CommentThread createThread(
+            ConnectionTarget target, String secret, PullRequestRef ref, NewThread thread) {
+        throw pending();
+    }
+
+    @Override
+    public Comment reply(
+            ConnectionTarget target,
+            String secret,
+            PullRequestRef ref,
+            String threadId,
+            @Nullable String parentId,
+            String body) {
+        throw pending();
+    }
+
+    @Override
+    public void setThreadStatus(
+            ConnectionTarget target,
+            String secret,
+            PullRequestRef ref,
+            String threadId,
+            ThreadStatus status) {
+        throw pending();
+    }
+
+    @Override
+    public void setDecision(
+            ConnectionTarget target,
+            String secret,
+            PullRequestRef ref,
+            String reviewerId,
+            ReviewDecision decision) {
+        throw pending();
+    }
+
+    private static ProviderFailure pending() {
+        return new ProviderFailure(Outcome.UNREACHABLE, "review operation not available yet");
     }
 }

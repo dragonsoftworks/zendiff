@@ -1,0 +1,52 @@
+{
+  "changeEntries": [
+    {
+      "changeTrackingId": 6,
+      "changeId": 6,
+      "item": {
+        "objectId": "E927CF8FA242655834D2BFB320D0E84F5C0A5796",
+        "gitObjectType": "blob",
+        "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+        "path": "/assets/inbox-empty.png",
+        "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/items/assets/inbox-empty.png?versionType=Commit&version=cf131a9a22da4a67e6c995e734cc99d1215c0ca0"
+      },
+      "changeType": "add"
+    },
+    {
+      "changeTrackingId": 7,
+      "changeId": 7,
+      "item": {
+        "objectId": "AE3AEC245B58716643424B3708898BECB13207C8",
+        "originalObjectId": "0DD8E6C8A61396995ECE6B21DEF04C1363BF8DCE",
+        "gitObjectType": "blob",
+        "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+        "path": "/pnpm-lock.yaml",
+        "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/items/pnpm-lock.yaml?versionType=Commit&version=cf131a9a22da4a67e6c995e734cc99d1215c0ca0"
+      },
+      "changeType": "edit"
+    },
+    {
+      "changeTrackingId": 0,
+      "changeId": 8,
+      "item": {
+        "objectId": "9BE291683705886B43619CEDABECA09121061926",
+        "gitObjectType": "blob",
+        "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+        "path": "/src/app/inbox/README.md",
+        "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/items/src/app/inbox/README.md?versionType=Commit&version=cf131a9a22da4a67e6c995e734cc99d1215c0ca0"
+      },
+      "changeType": "add"
+    },
+    {
+      "changeTrackingId": 9,
+      "changeId": 9,
+      "item": {
+        "objectId": "7B1ED13D12B1003D3AC3CBDA8FE27D108C8D4B64",
+        "gitObjectType": "blob",
+        "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+        "path": null
+      },
+      "changeType": "edit"
+    }
+  ]
+}

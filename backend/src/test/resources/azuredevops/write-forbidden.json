@@ -1,0 +1,9 @@
+{
+  "$id": "1",
+  "innerException": null,
+  "message": "TF401027: You need the Git 'PullRequestContribute' permission to perform this action. Details: identity '11111111-2222-3333-4444-555555555555', scope 'repository'.",
+  "typeName": "Microsoft.TeamFoundation.Git.Server.GitNeedsPermissionException, Microsoft.TeamFoundation.Git.Server",
+  "typeKey": "GitNeedsPermissionException",
+  "errorCode": 0,
+  "eventId": 3000
+}

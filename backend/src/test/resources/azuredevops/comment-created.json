@@ -1,0 +1,29 @@
+{
+  "id": 4,
+  "parentCommentId": 1,
+  "author": {
+    "descriptor": "aad.YWxleC1yZXZpZXdlci1zYW1wbGU",
+    "displayName": "Alex Reviewer",
+    "id": "11111111-2222-3333-4444-555555555555",
+    "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+    "uniqueName": "reviewer@example.test",
+    "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/11111111-2222-3333-4444-555555555555"
+  },
+  "commentType": "text",
+  "content": "Done — moved query normalization outside the loop.",
+  "publishedDate": "2026-12-12T09:15:00.7654321Z",
+  "lastUpdatedDate": "2026-12-12T09:15:00.7654321Z",
+  "lastContentUpdatedDate": "2026-12-12T09:15:00.7654321Z",
+  "usersLiked": [],
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/42/threads/201/comments/4"
+    },
+    "repository": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777"
+    },
+    "threads": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/42/threads/201"
+    }
+  }
+}

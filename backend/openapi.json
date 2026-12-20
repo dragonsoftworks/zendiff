@@ -283,10 +283,494 @@
         },
         "tags" : [ "review" ]
       }
+    },
+    "/api/review/repositories/{repositoryId}/pull-requests/{id}" : {
+      "get" : {
+        "operationId" : "reviewGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PullRequestReviewResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
+    "/api/review/repositories/{repositoryId}/pull-requests/{id}/content" : {
+      "get" : {
+        "operationId" : "reviewContent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "objectId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "commit",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "full",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FileContentResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
+    "/api/review/repositories/{repositoryId}/pull-requests/{id}/decision" : {
+      "put" : {
+        "operationId" : "reviewSetDecision",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
+    "/api/review/repositories/{repositoryId}/pull-requests/{id}/drafts" : {
+      "get" : {
+        "operationId" : "reviewDrafts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DraftResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      },
+      "put" : {
+        "operationId" : "reviewSaveDraft",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DraftRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
+    "/api/review/repositories/{repositoryId}/pull-requests/{id}/threads" : {
+      "post" : {
+        "operationId" : "reviewCreateThread",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewThreadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommentThreadResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
+    "/api/review/repositories/{repositoryId}/pull-requests/{id}/threads/{threadId}" : {
+      "patch" : {
+        "operationId" : "reviewSetThreadStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "threadId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ThreadStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
+    "/api/review/repositories/{repositoryId}/pull-requests/{id}/threads/{threadId}/comments" : {
+      "post" : {
+        "operationId" : "reviewReply",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "path",
+          "name" : "threadId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReplyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommentResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
+    },
+    "/api/review/repositories/{repositoryId}/pull-requests/{id}/viewed" : {
+      "put" : {
+        "operationId" : "reviewSetViewed",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "repositoryId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ViewedRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "review" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "AnchorKind" : {
+        "type" : "string",
+        "enum" : [ "PULL_REQUEST", "FILE", "LINE" ]
+      },
       "ApiProblem" : {
         "type" : "object",
         "properties" : {
@@ -377,6 +861,70 @@
           }
         },
         "required" : [ "credentialKinds", "decisionOptions", "markdownFlavor", "multiLineAnchor", "reactions", "reviewerFilter", "stagedReviews", "suggestions", "threadStatus" ]
+      },
+      "ChangeKind" : {
+        "type" : "string",
+        "enum" : [ "ADD", "MODIFY", "DELETE", "RENAME" ]
+      },
+      "CommentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/Identity"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "parentId" : {
+            "type" : "string"
+          },
+          "system" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "author", "body", "createdAt", "id", "system", "updatedAt" ]
+      },
+      "CommentThreadResponse" : {
+        "type" : "object",
+        "properties" : {
+          "anchor" : {
+            "$ref" : "#/components/schemas/ThreadAnchor"
+          },
+          "comments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommentResponse"
+            }
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "resolvable" : {
+            "type" : "boolean"
+          },
+          "revisionId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/ThreadStatus"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "anchor", "comments", "id", "resolvable", "status", "updatedAt" ]
       },
       "ConnectionCreateRequest" : {
         "type" : "object",
@@ -478,6 +1026,90 @@
         "type" : "string",
         "enum" : [ "PERSONAL_ACCESS_TOKEN" ]
       },
+      "DecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "$ref" : "#/components/schemas/ReviewDecision"
+          }
+        },
+        "required" : [ "decision" ]
+      },
+      "DraftRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 65536,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body" ]
+      },
+      "DraftResponse" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "body", "key", "updatedAt" ]
+      },
+      "FileChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "$ref" : "#/components/schemas/ChangeKind"
+          },
+          "newObjectId" : {
+            "type" : "string"
+          },
+          "oldObjectId" : {
+            "type" : "string"
+          },
+          "oldPath" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "trackingId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "path" ]
+      },
+      "FileContentKind" : {
+        "type" : "string",
+        "enum" : [ "TEXT", "BINARY", "TOO_LARGE" ]
+      },
+      "FileContentResponse" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "$ref" : "#/components/schemas/FileContentKind"
+          },
+          "lineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sizeBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "lineCount", "sizeBytes" ]
+      },
       "Identity" : {
         "type" : "object",
         "properties" : {
@@ -496,6 +1128,50 @@
       "MarkdownFlavor" : {
         "type" : "string",
         "enum" : [ "COMMONMARK", "GITHUB" ]
+      },
+      "NewThreadRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 65536,
+            "minLength" : 0
+          },
+          "endLine" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/AnchorKind"
+          },
+          "path" : {
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 0
+          },
+          "revisionId" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "side" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Side"
+            } ]
+          },
+          "startLine" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "trackingId" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body", "kind" ]
       },
       "ProviderGuide" : {
         "type" : "object",
@@ -539,6 +1215,72 @@
           }
         },
         "required" : [ "capabilities", "displayName", "guide", "kind" ]
+      },
+      "PullRequestDetailResponse" : {
+        "type" : "object",
+        "properties" : {
+          "author" : {
+            "$ref" : "#/components/schemas/Identity"
+          },
+          "commentCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "draft" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "myDecision" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/ReviewDecision"
+            } ]
+          },
+          "repo" : {
+            "type" : "string"
+          },
+          "repositoryId" : {
+            "type" : "string"
+          },
+          "reviewers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Reviewer"
+            }
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "state" : {
+            "$ref" : "#/components/schemas/PullRequestState"
+          },
+          "target" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "author", "commentCount", "createdAt", "description", "draft", "id", "mine", "repo", "repositoryId", "reviewers", "source", "state", "target", "title", "updatedAt", "url" ]
       },
       "PullRequestResponse" : {
         "type" : "object",
@@ -603,9 +1345,65 @@
         },
         "required" : [ "author", "commentCount", "createdAt", "draft", "id", "mine", "repo", "repositoryId", "reviewers", "source", "state", "target", "title", "updatedAt", "url" ]
       },
+      "PullRequestReviewResponse" : {
+        "type" : "object",
+        "properties" : {
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FileChangeResponse"
+            }
+          },
+          "pullRequest" : {
+            "$ref" : "#/components/schemas/PullRequestDetailResponse"
+          },
+          "revisionId" : {
+            "type" : "string"
+          },
+          "revisions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RevisionResponse"
+            }
+          },
+          "skippedFiles" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "threads" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommentThreadResponse"
+            }
+          },
+          "viewed" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "files", "pullRequest", "revisions", "skippedFiles", "threads", "viewed" ]
+      },
       "PullRequestState" : {
         "type" : "string",
         "enum" : [ "OPEN", "MERGED", "CLOSED" ]
+      },
+      "ReplyRequest" : {
+        "type" : "object",
+        "properties" : {
+          "body" : {
+            "type" : "string",
+            "maxLength" : 65536,
+            "minLength" : 0
+          },
+          "parentId" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "body" ]
       },
       "ReviewDecision" : {
         "type" : "string",
@@ -625,6 +1423,93 @@
           }
         },
         "required" : [ "decision", "identity" ]
+      },
+      "RevisionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "baseSha" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "headSha" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startSha" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "baseSha", "createdAt", "headSha", "id", "ordinal" ]
+      },
+      "Side" : {
+        "type" : "string",
+        "enum" : [ "LEFT", "RIGHT" ]
+      },
+      "ThreadAnchor" : {
+        "type" : "object",
+        "properties" : {
+          "endLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/AnchorKind"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "side" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Side"
+            } ]
+          },
+          "startLine" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind" ]
+      },
+      "ThreadStatus" : {
+        "type" : "string",
+        "enum" : [ "OPEN", "RESOLVED", "WONT_FIX" ]
+      },
+      "ThreadStatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "$ref" : "#/components/schemas/ThreadStatus"
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "ViewedRequest" : {
+        "type" : "object",
+        "properties" : {
+          "objectId" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
+          "path" : {
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 0
+          },
+          "viewed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "objectId", "path", "viewed" ]
       }
     }
   }

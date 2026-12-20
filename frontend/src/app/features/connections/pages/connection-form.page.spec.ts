@@ -133,8 +133,11 @@ describe("ConnectionFormPage guide bindings", () => {
     expect(fieldText(s.el, "cf-url", "mat-hint")).toBe(
       "On-premises, e.g. https://onprem.example.com/tfs/Default",
     );
-    expect(fieldText(s.el, "cf-token", "mat-hint")).toBe(
+    expect(fieldText(s.el, "cf-token", "mat-hint")).toContain(
       "Needs Code (Read & Write).",
+    );
+    expect(s.el.querySelector(".token-org-hint")?.textContent).toContain(
+      "Scope the token to this one organization.",
     );
     expect(s.el.querySelector("mat-hint a.token-link")).toBeNull();
 

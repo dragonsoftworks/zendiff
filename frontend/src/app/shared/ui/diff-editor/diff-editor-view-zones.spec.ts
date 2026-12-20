@@ -1,0 +1,131 @@
+import { TestBed } from "@angular/core/testing";
+import { DiffMode, DiffSide } from "./diff-editor.component";
+import { ZoneHostComponent, createMonacoHarness } from "./diff-editor.testing";
+import type { MonacoTestHarness } from "./diff-editor.testing";
+
+const ref = vi.hoisted(() => ({
+  current: undefined as unknown as MonacoTestHarness,
+}));
+
+vi.mock("monaco-editor/editor/editor.api.js", () => ({
+  editor: {
+    createModel: (...args: Parameters<MonacoTestHarness["createModel"]>) =>
+      ref.current.createModel(...args),
+    createDiffEditor: (
+      ...args: Parameters<MonacoTestHarness["createDiffEditor"]>
+    ) => ref.current.createDiffEditor(...args),
+    setModelLanguage: (
+      ...args: Parameters<MonacoTestHarness["setModelLanguage"]>
+    ) => ref.current.setModelLanguage(...args),
+    defineTheme: (...args: Parameters<MonacoTestHarness["defineTheme"]>) =>
+      ref.current.defineTheme(...args),
+    setTheme: (...args: Parameters<MonacoTestHarness["setTheme"]>) =>
+      ref.current.setTheme(...args),
+    MouseTargetType: { UNKNOWN: 0, GUTTER_GLYPH_MARGIN: 2, CONTENT_TEXT: 6 },
+  },
+  languages: { getLanguages: () => ref.current.getLanguages() },
+  KeyCode: { Escape: 9 },
+}));
+vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
+
+const mocks = createMonacoHarness();
+ref.current = mocks;
+
+describe("DiffEditorComponent view zones", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", mocks.FakeResizeObserver);
+    mocks.reset();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("projects zones with aligned spacers and resizes via ResizeObserver", async () => {
+    mocks.setLineChanges([
+      {
+        originalStartLineNumber: 2,
+        originalEndLineNumber: 2,
+        modifiedStartLineNumber: 2,
+        modifiedEndLineNumber: 4,
+      },
+    ]);
+    const fixture = TestBed.createComponent(ZoneHostComponent);
+    fixture.componentInstance.zones.set([
+      { id: "t1", side: DiffSide.Modified, afterLine: 5, heightPx: 80 },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const orig = mocks.getOriginalEditor();
+    const mod = mocks.getModifiedEditor();
+    const [modId, modZone] = [...mod.zones.entries()][0] ?? [];
+    const [origId, origZone] = [...orig.zones.entries()][0] ?? [];
+    expect(
+      modZone?.domNode.querySelector(".thread-card")?.textContent?.trim(),
+    ).toBe("t1");
+    expect(origZone?.afterLineNumber).toBe(3);
+    expect(origZone?.domNode.className).toContain("spacer");
+
+    const content = modZone?.domNode.querySelector(
+      ".diff-editor-view-zone-content",
+    );
+    if (content) mocks.triggerResize(content, 142.3);
+    expect(modZone?.heightInPx).toBe(143);
+    expect(origZone?.heightInPx).toBe(143);
+    expect(mod.layoutCalls).toContain(modId);
+    expect(orig.layoutCalls).toContain(origId);
+    expect(mocks.createDiffEditor).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.zones.set([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(mod.zones.size).toBe(0);
+    expect(orig.zones.size).toBe(0);
+    expect(mocks.observedElements.size).toBe(0);
+    fixture.destroy();
+  });
+});
+
+describe("DiffEditorComponent unified view zones", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", mocks.FakeResizeObserver);
+    mocks.reset();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("moves original-side zones to modified editor in unified mode", async () => {
+    const fixture = TestBed.createComponent(ZoneHostComponent);
+    fixture.componentInstance.zones.set([
+      { id: "orig-t", side: DiffSide.Original, afterLine: 4, heightPx: 60 },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    mocks.setLineChanges([
+      {
+        originalStartLineNumber: 2,
+        originalEndLineNumber: 2,
+        modifiedStartLineNumber: 2,
+        modifiedEndLineNumber: 5,
+      },
+    ]);
+    mocks.emitDiffUpdated();
+    expect(
+      [...mocks.getModifiedEditor().zones.values()][0]?.afterLineNumber,
+    ).toBe(7);
+
+    fixture.componentInstance.mode.set(DiffMode.Unified);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(mocks.getOriginalEditor().zones.size).toBe(0);
+    expect(mocks.getModifiedEditor().zones.size).toBe(1);
+    const unified = [...mocks.getModifiedEditor().zones.values()][0];
+    expect(
+      unified?.domNode.querySelector(".thread-card")?.textContent?.trim(),
+    ).toBe("orig-t");
+    expect(unified?.afterLineNumber).toBe(7);
+    fixture.destroy();
+  });
+});

@@ -1,0 +1,35 @@
+{
+  "id": 201,
+  "publishedDate": "2026-12-11T15:00:00.1234567Z",
+  "lastUpdatedDate": "2026-12-12T09:20:00.0000000Z",
+  "status": "fixed",
+  "isDeleted": false,
+  "threadContext": {
+    "filePath": "/src/app/inbox/filter.ts",
+    "rightFileStart": {
+      "line": 8,
+      "offset": 1
+    },
+    "rightFileEnd": {
+      "line": 8,
+      "offset": 45
+    }
+  },
+  "pullRequestThreadContext": {
+    "iterationContext": {
+      "firstComparingIteration": 1,
+      "secondComparingIteration": 2
+    },
+    "changeTrackingId": 1
+  },
+  "properties": {},
+  "identities": null,
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/42/threads/201"
+    },
+    "repository": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777"
+    }
+  }
+}

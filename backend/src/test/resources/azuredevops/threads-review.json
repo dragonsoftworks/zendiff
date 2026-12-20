@@ -1,0 +1,443 @@
+{
+  "count": 8,
+  "value": [
+    {
+      "id": 201,
+      "publishedDate": "2026-12-11T15:00:00.1234567Z",
+      "lastUpdatedDate": "2026-12-11T16:15:10.7654321Z",
+      "status": "active",
+      "isDeleted": false,
+      "threadContext": {
+        "filePath": "/src/app/inbox/filter.ts",
+        "rightFileStart": {
+          "line": 8,
+          "offset": 1
+        },
+        "rightFileEnd": {
+          "line": 8,
+          "offset": 45
+        }
+      },
+      "pullRequestThreadContext": {
+        "iterationContext": {
+          "firstComparingIteration": 1,
+          "secondComparingIteration": 2
+        },
+        "changeTrackingId": 1
+      },
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "descriptor": "aad.ZGFuYS1kZXZlbG9wZXItc2FtcGxl",
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666"
+          },
+          "commentType": "text",
+          "content": "Should we lowercase the query once before looping over rows?",
+          "publishedDate": "2026-12-11T15:00:00.1234567Z",
+          "lastUpdatedDate": "2026-12-11T15:00:00.1234567Z",
+          "lastContentUpdatedDate": "2026-12-11T15:00:00.1234567Z",
+          "usersLiked": [
+            {
+              "displayName": "Alex Reviewer",
+              "id": "11111111-2222-3333-4444-555555555555",
+              "uniqueName": "reviewer@example.test"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "parentCommentId": 1,
+          "author": {
+            "descriptor": "aad.YWxleC1yZXZpZXdlci1zYW1wbGU",
+            "displayName": "Alex Reviewer",
+            "id": "11111111-2222-3333-4444-555555555555",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+            "uniqueName": "reviewer@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/11111111-2222-3333-4444-555555555555"
+          },
+          "commentType": "text",
+          "content": "Good catch — I will hoist that normalization into the caller next.",
+          "publishedDate": "2026-12-11T15:40:00.2500000Z",
+          "lastUpdatedDate": "2026-12-11T15:40:00.2500000Z",
+          "lastContentUpdatedDate": "2026-12-11T15:40:00.2500000Z",
+          "usersLiked": [
+            {
+              "displayName": "Dana Developer",
+              "id": "22222222-3333-4444-5555-666666666666",
+              "uniqueName": "dana@example.test"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "parentCommentId": 1,
+          "author": {
+            "descriptor": "aad.YWxleC1yZXZpZXdlci1zYW1wbGU",
+            "displayName": "Alex Reviewer",
+            "id": "11111111-2222-3333-4444-555555555555",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+            "uniqueName": "reviewer@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/11111111-2222-3333-4444-555555555555"
+          },
+          "commentType": "text",
+          "content": "",
+          "isDeleted": true,
+          "publishedDate": "2026-12-11T16:10:00.0000000Z",
+          "lastUpdatedDate": "2026-12-11T16:15:10.7654321Z",
+          "lastContentUpdatedDate": "2026-12-11T16:10:00.0000000Z",
+          "usersLiked": []
+        }
+      ],
+      "properties": {},
+      "identities": null,
+      "_links": {}
+    },
+    {
+      "id": 202,
+      "publishedDate": "2026-12-10T11:20:00.5000000Z",
+      "lastUpdatedDate": "2026-12-10T11:35:00.0000000Z",
+      "status": "pending",
+      "isDeleted": false,
+      "threadContext": {
+        "filePath": "/src/app/inbox/filter.ts",
+        "leftFileStart": {
+          "line": 2,
+          "offset": 1
+        },
+        "leftFileEnd": {
+          "line": 4,
+          "offset": 20
+        }
+      },
+      "pullRequestThreadContext": {
+        "iterationContext": {
+          "firstComparingIteration": 1,
+          "secondComparingIteration": 1
+        },
+        "changeTrackingId": 1
+      },
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "descriptor": "aad.ZGFuYS1kZXZlbG9wZXItc2FtcGxl",
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666"
+          },
+          "commentType": "text",
+          "content": "Double-checking whether dropping these old fields breaks saved presets.",
+          "publishedDate": "2026-12-10T11:20:00.5000000Z",
+          "lastUpdatedDate": "2026-12-10T11:20:00.5000000Z",
+          "lastContentUpdatedDate": "2026-12-10T11:20:00.5000000Z",
+          "usersLiked": []
+        },
+        {
+          "id": 2,
+          "parentCommentId": 1,
+          "author": {
+            "descriptor": "aad.YWxleC1yZXZpZXdlci1zYW1wbGU",
+            "displayName": "Alex Reviewer",
+            "id": "11111111-2222-3333-4444-555555555555",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+            "uniqueName": "reviewer@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/11111111-2222-3333-4444-555555555555"
+          },
+          "commentType": "text",
+          "content": "Saved presets only store the raw query string, not the row shape.",
+          "publishedDate": "2026-12-10T11:35:00.0000000Z",
+          "lastUpdatedDate": "2026-12-10T11:35:00.0000000Z",
+          "lastContentUpdatedDate": "2026-12-10T11:35:00.0000000Z",
+          "usersLiked": []
+        }
+      ],
+      "properties": {},
+      "identities": null,
+      "_links": {}
+    },
+    {
+      "id": 203,
+      "publishedDate": "2026-12-11T16:20:00.0000000Z",
+      "lastUpdatedDate": "2026-12-11T16:45:00.0000000Z",
+      "status": "fixed",
+      "isDeleted": false,
+      "threadContext": {
+        "filePath": "/src/app/inbox/filter.test.ts"
+      },
+      "pullRequestThreadContext": {
+        "iterationContext": {
+          "firstComparingIteration": 1,
+          "secondComparingIteration": 2
+        },
+        "changeTrackingId": 2
+      },
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "descriptor": "aad.ZGFuYS1kZXZlbG9wZXItc2FtcGxl",
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666"
+          },
+          "commentType": "text",
+          "content": "Please add a case for whitespace-only queries in this test file.",
+          "publishedDate": "2026-12-11T16:20:00.0000000Z",
+          "lastUpdatedDate": "2026-12-11T16:45:00.0000000Z",
+          "lastContentUpdatedDate": "2026-12-11T16:20:00.0000000Z",
+          "usersLiked": []
+        }
+      ],
+      "properties": {},
+      "identities": null,
+      "_links": {}
+    },
+    {
+      "id": 204,
+      "publishedDate": "2026-12-10T13:00:00.0000000Z",
+      "lastUpdatedDate": "2026-12-10T13:25:00.0000000Z",
+      "status": "wontFix",
+      "isDeleted": false,
+      "threadContext": null,
+      "pullRequestThreadContext": null,
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "descriptor": "aad.c2FtLW1haW50YWluZXItc2FtcGxl",
+            "displayName": "Sam Maintainer",
+            "id": "55555555-6666-7777-8888-999999999999",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=55555555-6666-7777-8888-999999999999",
+            "uniqueName": "sam@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/55555555-6666-7777-8888-999999999999"
+          },
+          "commentType": "text",
+          "content": "Should we also add server-side query filtering in this PR?",
+          "publishedDate": "2026-12-10T13:00:00.0000000Z",
+          "lastUpdatedDate": "2026-12-10T13:00:00.0000000Z",
+          "lastContentUpdatedDate": "2026-12-10T13:00:00.0000000Z",
+          "usersLiked": []
+        },
+        {
+          "id": 2,
+          "parentCommentId": 1,
+          "author": {
+            "descriptor": "aad.YWxleC1yZXZpZXdlci1zYW1wbGU",
+            "displayName": "Alex Reviewer",
+            "id": "11111111-2222-3333-4444-555555555555",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+            "uniqueName": "reviewer@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/11111111-2222-3333-4444-555555555555"
+          },
+          "commentType": "text",
+          "content": "Out of scope for this PR; keeping filtering strictly client-side.",
+          "publishedDate": "2026-12-10T13:25:00.0000000Z",
+          "lastUpdatedDate": "2026-12-10T13:25:00.0000000Z",
+          "lastContentUpdatedDate": "2026-12-10T13:25:00.0000000Z",
+          "usersLiked": []
+        }
+      ],
+      "properties": {},
+      "identities": null,
+      "_links": {}
+    },
+    {
+      "id": 205,
+      "publishedDate": "2026-12-11T17:00:00.0000000Z",
+      "lastUpdatedDate": "2026-12-11T17:10:00.0000000Z",
+      "status": "closed",
+      "isDeleted": false,
+      "threadContext": {
+        "filePath": "/src/app/inbox/queryParser.ts",
+        "rightFileStart": {
+          "line": 1,
+          "offset": 1
+        },
+        "rightFileEnd": {
+          "line": 1,
+          "offset": 30
+        }
+      },
+      "pullRequestThreadContext": {
+        "iterationContext": {
+          "firstComparingIteration": 1,
+          "secondComparingIteration": 2
+        },
+        "changeTrackingId": 3
+      },
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "descriptor": "aad.ZGFuYS1kZXZlbG9wZXItc2FtcGxl",
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666"
+          },
+          "commentType": "text",
+          "content": "The rename from search.ts reads much more clearly now.",
+          "publishedDate": "2026-12-11T17:00:00.0000000Z",
+          "lastUpdatedDate": "2026-12-11T17:10:00.0000000Z",
+          "lastContentUpdatedDate": "2026-12-11T17:00:00.0000000Z",
+          "usersLiked": []
+        }
+      ],
+      "properties": {},
+      "identities": null,
+      "_links": {}
+    },
+    {
+      "id": 206,
+      "publishedDate": "2026-12-11T18:00:00.0000000Z",
+      "lastUpdatedDate": "2026-12-11T18:20:00.0000000Z",
+      "status": "byDesign",
+      "isDeleted": false,
+      "threadContext": null,
+      "pullRequestThreadContext": null,
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "descriptor": "aad.ZGFuYS1kZXZlbG9wZXItc2FtcGxl",
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666"
+          },
+          "commentType": "text",
+          "content": "Matching only title and author intentionally leaves branch names out.",
+          "publishedDate": "2026-12-11T18:00:00.0000000Z",
+          "lastUpdatedDate": "2026-12-11T18:20:00.0000000Z",
+          "lastContentUpdatedDate": "2026-12-11T18:00:00.0000000Z",
+          "usersLiked": []
+        }
+      ],
+      "properties": {},
+      "identities": null,
+      "_links": {}
+    },
+    {
+      "id": 207,
+      "publishedDate": "2026-12-11T18:30:00.0000000Z",
+      "lastUpdatedDate": "2026-12-11T18:35:00.0000000Z",
+      "status": "active",
+      "isDeleted": false,
+      "threadContext": {
+        "filePath": "/src/app/inbox/filter.ts",
+        "rightFileStart": {
+          "line": 1,
+          "offset": 1
+        },
+        "rightFileEnd": {
+          "line": 1,
+          "offset": 27
+        }
+      },
+      "pullRequestThreadContext": {
+        "iterationContext": {
+          "firstComparingIteration": 1,
+          "secondComparingIteration": 2
+        },
+        "changeTrackingId": 1
+      },
+      "comments": [
+        {
+          "id": 1,
+          "parentCommentId": 0,
+          "author": {
+            "descriptor": "aad.YWxleC1yZXZpZXdlci1zYW1wbGU",
+            "displayName": "Alex Reviewer",
+            "id": "11111111-2222-3333-4444-555555555555",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+            "uniqueName": "reviewer@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/11111111-2222-3333-4444-555555555555"
+          },
+          "commentType": "text",
+          "content": "",
+          "isDeleted": true,
+          "publishedDate": "2026-12-11T18:30:00.0000000Z",
+          "lastUpdatedDate": "2026-12-11T18:35:00.0000000Z",
+          "lastContentUpdatedDate": "2026-12-11T18:30:00.0000000Z",
+          "usersLiked": []
+        }
+      ],
+      "properties": {},
+      "identities": null,
+      "_links": {}
+    },
+    {
+      "comments": [
+        {
+          "author": {
+            "descriptor": "aad.ZGFuYS1kZXZlbG9wZXItc2FtcGxl",
+            "displayName": "Dana Developer",
+            "id": "22222222-3333-4444-5555-666666666666",
+            "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666",
+            "uniqueName": "dana@example.test",
+            "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666"
+          },
+          "commentType": "system",
+          "content": "Dana Developer voted 10",
+          "id": 1,
+          "lastContentUpdatedDate": "2026-12-11T19:00:00.123Z",
+          "lastUpdatedDate": "2026-12-11T19:00:00.123Z",
+          "parentCommentId": 0,
+          "publishedDate": "2026-12-11T19:00:00.123Z",
+          "usersLiked": []
+        }
+      ],
+      "id": 208,
+      "identities": {
+        "1": {
+          "descriptor": "aad.ZGFuYS1kZXZlbG9wZXItc2FtcGxl",
+          "displayName": "Dana Developer",
+          "id": "22222222-3333-4444-5555-666666666666",
+          "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666",
+          "uniqueName": "dana@example.test",
+          "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666"
+        }
+      },
+      "isDeleted": false,
+      "lastUpdatedDate": "2026-12-11T19:00:00.123Z",
+      "properties": {
+        "CodeReviewThreadType": {
+          "$type": "System.String",
+          "$value": "VoteUpdate"
+        },
+        "CodeReviewVoteResult": {
+          "$type": "System.String",
+          "$value": "10"
+        },
+        "CodeReviewVotedByIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        },
+        "CodeReviewVotedByInitiatorIdentity": {
+          "$type": "System.String",
+          "$value": "1"
+        }
+      },
+      "publishedDate": "2026-12-11T19:00:00.123Z",
+      "pullRequestThreadContext": null,
+      "threadContext": null
+    }
+  ]
+}

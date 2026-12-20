@@ -139,6 +139,13 @@ class AzureDevOpsHttp {
                             "http 429 on " + step,
                             parseRetryAfter(response.retryAfter(), clock)));
         }
+        if (status == HttpStatus.SERVICE_UNAVAILABLE.value() && response.retryAfter() != null) {
+            return Optional.of(
+                    new ConnectionCheck(
+                            Outcome.THROTTLED,
+                            "http 503 on " + step,
+                            parseRetryAfter(response.retryAfter(), clock)));
+        }
         if (!code.is2xxSuccessful()) {
             return Optional.of(
                     new ConnectionCheck(Outcome.UNREACHABLE, "http " + status + " on " + step));

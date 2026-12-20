@@ -1,5 +1,6 @@
 package com.dragonsoftworks.zendiff.review.internal;
 
+import com.dragonsoftworks.zendiff.review.PullRequestDetailResponse;
 import com.dragonsoftworks.zendiff.review.PullRequestResponse;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
@@ -14,4 +15,10 @@ public interface PullRequestMapper {
 
     PullRequestResponse toResponse(
             PullRequestSummary summary, boolean mine, @Nullable ReviewDecision myDecision);
+
+    PullRequestDetailResponse toDetail(
+            PullRequestSummary summary,
+            String description,
+            boolean mine,
+            @Nullable ReviewDecision myDecision);
 }

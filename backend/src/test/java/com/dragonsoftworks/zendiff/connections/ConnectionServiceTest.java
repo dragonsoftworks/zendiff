@@ -64,7 +64,12 @@ class ConnectionServiceTest {
                                         true,
                                         true,
                                         true,
-                                        List.of(ReviewDecision.values()),
+                                        List.of(
+                                                ReviewDecision.APPROVE,
+                                                ReviewDecision.APPROVE_WITH_SUGGESTIONS,
+                                                ReviewDecision.WAIT,
+                                                ReviewDecision.REJECT,
+                                                ReviewDecision.RESET),
                                         false,
                                         true,
                                         MarkdownFlavor.COMMONMARK,
@@ -87,6 +92,31 @@ class ConnectionServiceTest {
         assertThat(provider.lastSecret.get()).isEqualTo("pat");
         assertThat(response.secretSet()).isTrue();
         assertThat(secrets.data).containsEntry("connection." + id, "pat");
+    }
+
+    @Test
+    void createTrimsThePaddedTokenBeforeCheckAndStore() {
+        UUID id = UUID.randomUUID();
+        when(rows.create(any(), any(), eq(true))).thenReturn(saved(id, URL));
+
+        service.create(
+                new ConnectionCreateRequest(
+                        ProviderKind.AZURE_DEVOPS, URL, "Web", " \tpat\r\n", null));
+
+        assertThat(provider.lastSecret.get()).isEqualTo("pat");
+        assertThat(secrets.data).containsEntry("connection." + id, "pat");
+    }
+
+    @Test
+    void updateTrimsThePaddedTokenBeforeCheckAndStore() {
+        UUID id = UUID.randomUUID();
+        when(rows.get(id)).thenReturn(saved(id, URL));
+        when(rows.update(any(), any(), any())).thenReturn(saved(id, URL));
+
+        service.update(id, update("  new\r\n", URL, 0));
+
+        assertThat(provider.lastSecret.get()).isEqualTo("new");
+        assertThat(secrets.data).containsEntry("connection." + id, "new");
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.dragonsoftworks.zendiff.shared.provider;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.List;
 
 /** One pull request provider; implementations are Spring beans in their own module. */
@@ -25,4 +27,49 @@ public interface PullRequestProvider {
 
     /** Returns the authenticated user and its group ids for the credential. */
     CurrentUser currentUser(ConnectionTarget target, String secret);
+
+    /** Returns one pull request with its full description. */
+    PullRequestDetail pullRequest(ConnectionTarget target, String secret, PullRequestRef ref);
+
+    /** Lists the pushed revisions, oldest first. */
+    List<Revision> revisions(ConnectionTarget target, String secret, PullRequestRef ref);
+
+    /** Returns the files changed by a revision, cumulative against the base. */
+    RevisionChanges changes(
+            ConnectionTarget target, String secret, PullRequestRef ref, String revisionId);
+
+    /** Lists the discussion threads, deleted comments dropped. */
+    List<CommentThread> threads(ConnectionTarget target, String secret, PullRequestRef ref);
+
+    /** Fetches the raw bytes of one file version. */
+    byte[] content(ConnectionTarget target, String secret, PullRequestRef ref, ContentKey key);
+
+    /** Creates a thread with its first comment and returns it. */
+    CommentThread createThread(
+            ConnectionTarget target, String secret, PullRequestRef ref, NewThread thread);
+
+    /** Adds a comment to a thread, as a reply to {@code parentId} when given. */
+    Comment reply(
+            ConnectionTarget target,
+            String secret,
+            PullRequestRef ref,
+            String threadId,
+            @Nullable String parentId,
+            String body);
+
+    /** Sets the status of a thread. */
+    void setThreadStatus(
+            ConnectionTarget target,
+            String secret,
+            PullRequestRef ref,
+            String threadId,
+            ThreadStatus status);
+
+    /** Sets the decision of a reviewer. */
+    void setDecision(
+            ConnectionTarget target,
+            String secret,
+            PullRequestRef ref,
+            String reviewerId,
+            ReviewDecision decision);
 }

@@ -1,0 +1,55 @@
+{
+  "id": 209,
+  "publishedDate": "2026-12-12T09:10:00.1234567Z",
+  "lastUpdatedDate": "2026-12-12T09:10:00.1234567Z",
+  "status": "active",
+  "isDeleted": false,
+  "threadContext": {
+    "filePath": "/src/app/inbox/filter.ts",
+    "rightFileStart": {
+      "line": 10,
+      "offset": 1
+    },
+    "rightFileEnd": {
+      "line": 10,
+      "offset": 40
+    }
+  },
+  "pullRequestThreadContext": {
+    "iterationContext": {
+      "firstComparingIteration": 1,
+      "secondComparingIteration": 2
+    },
+    "changeTrackingId": 1
+  },
+  "comments": [
+    {
+      "id": 1,
+      "parentCommentId": 0,
+      "author": {
+        "descriptor": "aad.YWxleC1yZXZpZXdlci1zYW1wbGU",
+        "displayName": "Alex Reviewer",
+        "id": "11111111-2222-3333-4444-555555555555",
+        "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+        "uniqueName": "reviewer@example.test",
+        "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/11111111-2222-3333-4444-555555555555"
+      },
+      "commentType": "text",
+      "content": "Consider extracting the title and author checks into a small helper.",
+      "publishedDate": "2026-12-12T09:10:00.1234567Z",
+      "lastUpdatedDate": "2026-12-12T09:10:00.1234567Z",
+      "lastContentUpdatedDate": "2026-12-12T09:10:00.1234567Z",
+      "usersLiked": []
+    }
+  ],
+  "properties": {},
+  "identities": null,
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/42/threads/209"
+    },
+    "repository": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777"
+    }
+  }
+}

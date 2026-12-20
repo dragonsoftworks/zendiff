@@ -1,106 +1,125 @@
 package com.dragonsoftworks.zendiff.review;
 
-import com.dragonsoftworks.zendiff.connections.ActiveConnection;
-import com.dragonsoftworks.zendiff.connections.ActiveConnectionService;
-import com.dragonsoftworks.zendiff.core.AppException;
+import com.dragonsoftworks.zendiff.review.internal.ProviderAccess;
+import com.dragonsoftworks.zendiff.review.internal.ProviderSession;
 import com.dragonsoftworks.zendiff.review.internal.PullRequestMapper;
+import com.dragonsoftworks.zendiff.review.internal.ReviewMapper;
+import com.dragonsoftworks.zendiff.review.internal.ReviewStateService;
+import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
-import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
+import com.dragonsoftworks.zendiff.shared.provider.FileChange;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFanOut;
-import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
-import com.dragonsoftworks.zendiff.shared.provider.ProviderRejections;
-import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
-import com.dragonsoftworks.zendiff.shared.provider.PullRequestProviders;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
 import com.dragonsoftworks.zendiff.shared.provider.Reviewer;
+import com.dragonsoftworks.zendiff.shared.provider.Revision;
+import com.dragonsoftworks.zendiff.shared.provider.RevisionChanges;
 
 import lombok.RequiredArgsConstructor;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.Future;
 
 /**
- * Loads open pull requests for the active connection; carries no transaction. The current user and
- * the pull requests load in parallel; when one call fails the other is cancelled.
+ * Loads pull requests from the active connection; carries no transaction. The calls of one view run
+ * in parallel; when one fails the others are cancelled.
  */
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
 
-    private static final ProviderRejections<AppException> REJECTIONS = new Rejections();
+    private static final int REVIEW_FAN_OUT = 4;
 
-    private static final class Rejections implements ProviderRejections<AppException> {
-        @Override
-        public AppException unauthorized() {
-            return new ReviewForbidden("review.unauthorized", "The token was rejected");
-        }
-
-        @Override
-        public AppException missingScope(List<String> scopes, @Nullable String pageUrl) {
-            return new ReviewForbidden(
-                    "review.forbidden", "The token lacks a scope", scopes, pageUrl);
-        }
-
-        @Override
-        public AppException projectNotFound() {
-            return new ReviewNotFound("Project not found");
-        }
-
-        @Override
-        public AppException throttled(Duration retryAfter) {
-            return new ReviewThrottled(retryAfter);
-        }
-
-        @Override
-        public AppException unreachable(@Nullable Throwable cause) {
-            return cause == null
-                    ? new ReviewUnavailable("Server unreachable")
-                    : new ReviewUnavailable("Server unreachable", cause);
-        }
-    }
-
-    private final List<PullRequestProvider> providers;
-    private final ActiveConnectionService connections;
+    private final ProviderAccess access;
     private final PullRequestMapper mapper;
+    private final ReviewMapper reviewMapper;
+    private final ReviewStateService state;
 
     public List<PullRequestResponse> openPullRequests() {
-        ActiveConnection active =
-                connections.active().orElseThrow(() -> new ReviewNotFound("No active connection"));
-        if (active.secret() == null || active.secret().isBlank()) {
-            throw new ReviewForbidden("review.unauthorized", "Missing token for active connection");
-        }
-        PullRequestProvider provider = findProvider(active.providerKind());
+        ProviderSession session = access.session();
         ProviderFanOut fanOut = new ProviderFanOut(2);
         Future<CurrentUser> user =
-                fanOut.fork(() -> provider.currentUser(active.target(), active.secret()));
+                fanOut.fork(
+                        () -> session.provider().currentUser(session.target(), session.secret()));
         Future<List<PullRequestSummary>> pullRequests =
-                fanOut.fork(() -> provider.openPullRequests(active.target(), active.secret()));
-        try {
-            fanOut.join();
-        } catch (ProviderFailure e) {
-            throw mapFailure(e, provider, active);
-        }
+                fanOut.fork(() ->
+                        session.provider().openPullRequests(session.target(), session.secret()));
+        access.join(session, fanOut);
         String userId = user.resultNow().identity().id();
         return pullRequests.resultNow().stream().map(pr -> toResponse(pr, userId)).toList();
     }
 
-    private PullRequestProvider findProvider(ProviderKind kind) {
-        return PullRequestProviders.find(providers, kind)
-                .orElseThrow(() -> new ReviewUnavailable("Unknown provider " + kind.id()));
+    /**
+     * One pull request with its revisions, the latest revision's files, threads and viewed marks.
+     */
+    public PullRequestReviewResponse review(PullRequestRef ref) {
+        ProviderSession session = access.session();
+        var provider = session.provider();
+        ProviderFanOut fanOut = new ProviderFanOut(REVIEW_FAN_OUT);
+        Future<PullRequestDetail> detail =
+                fanOut.fork(() -> provider.pullRequest(session.target(), session.secret(), ref));
+        Future<List<Revision>> revisions =
+                fanOut.fork(() -> provider.revisions(session.target(), session.secret(), ref));
+        Future<List<CommentThread>> threads =
+                fanOut.fork(() -> provider.threads(session.target(), session.secret(), ref));
+        Future<CurrentUser> user =
+                fanOut.fork(() -> provider.currentUser(session.target(), session.secret()));
+        access.join(session, fanOut);
+
+        List<Revision> all = revisions.resultNow();
+        String latestId = all.isEmpty() ? null : all.getLast().id();
+        RevisionChanges changes =
+                all.isEmpty()
+                        ? new RevisionChanges("", List.of(), 0)
+                        : access.call(
+                                session,
+                                () ->
+                                        provider.changes(
+                                                session.target(),
+                                                session.secret(),
+                                                ref,
+                                                all.getLast().id()));
+        List<FileChange> files = changes.files();
+        Map<String, String> marks = state.viewedObjectIds(session.connectionId(), ref);
+        String userId = user.resultNow().identity().id();
+        PullRequestSummary summary = detail.resultNow().summary();
+        return new PullRequestReviewResponse(
+                mapper.toDetail(
+                        summary,
+                        detail.resultNow().description(),
+                        isMine(summary, userId),
+                        myDecision(summary, userId)),
+                all.stream().map(reviewMapper::toResponse).toList(),
+                latestId,
+                files.stream().map(reviewMapper::toResponse).toList(),
+                changes.skipped(),
+                threads.resultNow().stream().map(reviewMapper::toResponse).toList(),
+                files.stream().filter(f -> isViewed(f, marks)).map(FileChange::path).toList());
+    }
+
+    /** Viewed means a mark exists whose object id equals the file's current one. */
+    private static boolean isViewed(FileChange file, Map<String, String> marks) {
+        String current = file.newObjectId() != null ? file.newObjectId() : file.oldObjectId();
+        String marked = marks.get(file.path());
+        return current != null && marked != null && marked.equals(current.toLowerCase(Locale.ROOT));
     }
 
     private PullRequestResponse toResponse(PullRequestSummary pr, String userId) {
-        boolean mine =
-                userId != null
-                        && !userId.isBlank()
-                        && pr.author().id() != null
-                        && userId.equalsIgnoreCase(pr.author().id());
-        return mapper.toResponse(pr, mine, myDecision(pr, userId));
+        return mapper.toResponse(pr, isMine(pr, userId), myDecision(pr, userId));
+    }
+
+    private static boolean isMine(PullRequestSummary pr, String userId) {
+        return userId != null
+                && !userId.isBlank()
+                && pr.author().id() != null
+                && userId.equalsIgnoreCase(pr.author().id());
     }
 
     /** The current user's decision as a reviewer; {@code RESET} and no entry both mean none. */
@@ -115,12 +134,5 @@ public class ReviewService {
                 .filter(d -> d != ReviewDecision.RESET)
                 .findFirst()
                 .orElse(null);
-    }
-
-    private static AppException mapFailure(
-            ProviderFailure e, PullRequestProvider provider, ActiveConnection active) {
-        return REJECTIONS
-                .of(e.getOutcome(), e.getRetryAfter(), e, provider, active.target())
-                .orElseGet(() -> REJECTIONS.unreachable(e));
     }
 }

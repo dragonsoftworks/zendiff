@@ -33,6 +33,7 @@
     "connections.form.token": "Personal access token",
     "connections.form.token.hint.edit": "Stored in the system keychain. Leave empty to keep it.",
     "connections.form.token.hint.add": "Needs {$scopes}.",
+    "connections.form.token.hint.org": "Scope the token to this one organization. “All accessible organizations” tokens were retired on Dec 1, 2026.",
     "connections.form.token.link": "Create token",
     "connections.form.token.link-error": "Create token",
     "connections.form.name": "Name",
