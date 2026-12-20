@@ -51,11 +51,23 @@ describe("errorInterceptor", () => {
     const { caught } = await failWith(
       new HttpErrorResponse({
         status: 503,
+        url: "/api/export",
         headers: new HttpHeaders({ "Retry-After": "30" }),
         error: new Blob([JSON.stringify({ code: "demo.throttled" })]),
       }),
     );
     expect(caught.code).toBe("demo.throttled");
     expect(caught.retryAfterSeconds).toBe(30);
+  });
+
+  it("falls back to http.<status> for a non-JSON Blob error body", async () => {
+    const { caught } = await failWith(
+      new HttpErrorResponse({
+        status: 502,
+        error: new Blob(["bad gateway"], { type: "text/plain" }),
+      }),
+    );
+    expect(caught.status).toBe(502);
+    expect(caught.code).toBe("http.502");
   });
 });

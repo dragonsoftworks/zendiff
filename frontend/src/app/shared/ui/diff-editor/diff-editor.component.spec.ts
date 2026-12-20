@@ -147,7 +147,7 @@ describe("DiffEditorComponent theme", () => {
       expect.objectContaining({ base: "vs-dark" }),
     );
     document.documentElement.classList.add("light");
-    await Promise.resolve();
+    await fixture.whenStable();
     expect(mocks.defineTheme).toHaveBeenLastCalledWith(
       "zendiff",
       expect.objectContaining({ base: "vs" }),

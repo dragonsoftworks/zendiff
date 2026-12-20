@@ -5,7 +5,6 @@ api.module.ts
 api/api.ts
 api/connections.service.ts
 api/review.service.ts
-api/settings.service.ts
 configuration.ts
 encoder.ts
 git_push.sh
@@ -18,8 +17,6 @@ model/connectionUpdateRequest.ts
 model/models.ts
 model/providerResponse.ts
 model/pullRequestResponse.ts
-model/settingStatusResponse.ts
-model/settingsStatusResponse.ts
 param.ts
 provide-api.ts
 query.params.ts

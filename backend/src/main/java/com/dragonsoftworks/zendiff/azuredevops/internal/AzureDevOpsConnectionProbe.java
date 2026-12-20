@@ -116,10 +116,7 @@ class AzureDevOpsConnectionProbe {
             return new AuthUserResult(
                     null, new ConnectionCheck(Outcome.UNAUTHORIZED, "anonymous identity"));
         }
-        log.debug(
-                "Azure DevOps connectionData authenticated user id={} on {}",
-                user.get().id(),
-                host);
+        log.debug("Azure DevOps connectionData authenticated on {}", host);
         return new AuthUserResult(user.get(), null);
     }
 

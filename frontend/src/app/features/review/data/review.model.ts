@@ -1,4 +1,5 @@
 import uFuzzy from "@leeoniya/ufuzzy";
+import { formatRelativeTime } from "../../../shared/util/relative-time";
 
 /** Quick filter of the inbox list. */
 export enum QuickFilter {
@@ -93,19 +94,5 @@ export function ageLabel(
   now: number,
   locale: string,
 ): string {
-  const minutes = Math.max(
-    0,
-    Math.floor((now - Date.parse(updatedAt)) / 60_000),
-  );
-  const format = new Intl.RelativeTimeFormat(locale, {
-    numeric: "auto",
-    style: "narrow",
-  });
-  if (minutes < 60) {
-    return format.format(-minutes, "minute");
-  }
-  const hours = Math.floor(minutes / 60);
-  return hours < 24
-    ? format.format(-hours, "hour")
-    : format.format(-Math.floor(hours / 24), "day");
+  return formatRelativeTime(Date.parse(updatedAt), now, locale);
 }

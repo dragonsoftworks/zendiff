@@ -1,16 +1,16 @@
 package com.dragonsoftworks.zendiff.connections;
 
 import com.dragonsoftworks.zendiff.connections.internal.ConnectionService;
+import com.dragonsoftworks.zendiff.core.AppException;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
-import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +22,8 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class ConnectionManager {
+
+    private static final Duration DEFAULT_RETRY_AFTER = Duration.ofSeconds(60);
 
     private final List<PullRequestProvider> providers;
     private final ConnectionService connections;
@@ -60,7 +62,7 @@ public class ConnectionManager {
                     connections
                             .secretOf(id)
                             .orElseThrow(() ->
-                                    ConnectionException.invalid(
+                                    new ConnectionInvalid(
                                             "connections.token-required",
                                             "Enter the token",
                                             "token"));
@@ -75,45 +77,39 @@ public class ConnectionManager {
                         .filter(p -> p.kind().equals(kind))
                         .findFirst()
                         .orElseThrow(() ->
-                                ConnectionException.invalid(
+                                new ConnectionInvalid(
                                         "connections.unknown-provider",
                                         "Unknown provider " + kind,
                                         "providerKind"));
         ConnectionCheck check = provider.check(new ConnectionTarget(serverUrl, project), token);
-        rejection(check.outcome())
+        rejection(check)
                 .ifPresent(e -> {
                     throw e;
                 });
     }
 
-    private static Optional<ConnectionException> rejection(Outcome outcome) {
-        return switch (outcome) {
+    private static Optional<AppException> rejection(ConnectionCheck check) {
+        return switch (check.outcome()) {
             case OK -> Optional.empty();
             case UNAUTHORIZED ->
                     Optional.of(
-                            ConnectionException.invalid(
-                                    "connections.token-rejected",
-                                    "The token was rejected",
-                                    "token"));
+                            new ConnectionForbidden(
+                                    "connections.unauthorized", "The token was rejected"));
             case MISSING_SCOPE ->
                     Optional.of(
-                            ConnectionException.invalid(
-                                    "connections.token-missing-scope",
-                                    "The token lacks a scope",
-                                    "token"));
-            case PROJECT_NOT_FOUND ->
+                            new ConnectionForbidden(
+                                    "connections.forbidden", "The token lacks a scope"));
+            case PROJECT_NOT_FOUND -> Optional.of(new ConnectionNotFound("Project not found"));
+            case THROTTLED ->
                     Optional.of(
-                            ConnectionException.invalid(
-                                    "connections.project-not-found",
-                                    "Project not found",
-                                    "project"));
+                            new ConnectionThrottled(
+                                    check.retryAfter() != null
+                                            ? check.retryAfter()
+                                            : DEFAULT_RETRY_AFTER));
             case UNREACHABLE ->
                     Optional.of(
-                            new ConnectionException(
-                                    HttpStatus.BAD_GATEWAY,
-                                    "connections.unavailable",
-                                    "Server unreachable",
-                                    null));
+                            new ConnectionUnavailable(
+                                    "connections.unavailable", "Server unreachable"));
         };
     }
 }

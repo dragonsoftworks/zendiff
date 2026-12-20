@@ -1,0 +1,146 @@
+package com.dragonsoftworks.zendiff.review.web;
+
+import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.LAUNCH_TOKEN_HEADER;
+import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.withToken;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig;
+import com.dragonsoftworks.zendiff.review.PullRequestResponse;
+import com.dragonsoftworks.zendiff.review.ReviewForbidden;
+import com.dragonsoftworks.zendiff.review.ReviewNotFound;
+import com.dragonsoftworks.zendiff.review.ReviewService;
+import com.dragonsoftworks.zendiff.review.ReviewThrottled;
+import com.dragonsoftworks.zendiff.review.ReviewUnavailable;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+
+/** HTTP-level behaviour: status codes, the problem shape, headers and the launch-token lock. */
+@WebMvcTest(PullRequestController.class)
+@Import(CoreWebSliceConfig.class)
+class PullRequestWebTest {
+
+    private static final String PATH = "/api/review/pull-requests";
+
+    @Autowired private MockMvcTester mvc;
+    @MockitoBean private ReviewService review;
+
+    @Test
+    void returnsOpenPullRequestsWithoutSecretOrAuthorId() {
+        when(review.openPullRequests())
+                .thenReturn(
+                        List.of(
+                                new PullRequestResponse(
+                                        7L,
+                                        "Add PR inbox",
+                                        true,
+                                        "web",
+                                        "Alex",
+                                        "feat/inbox",
+                                        "main",
+                                        Instant.parse("2026-12-10T09:15:30Z"),
+                                        true,
+                                        "https://dev.azure.com/acme/Web/_git/web/pullrequest/7")));
+
+        assertThat(withToken(mvc.get().uri(PATH)))
+                .hasStatusOk()
+                .bodyText()
+                .contains("\"id\":7")
+                .contains("\"title\":\"Add PR inbox\"")
+                .contains("\"draft\":true")
+                .contains("\"repo\":\"web\"")
+                .contains("\"author\":\"Alex\"")
+                .contains("\"source\":\"feat/inbox\"")
+                .contains("\"target\":\"main\"")
+                .contains("\"createdAt\":\"2026-12-10T09:15:30Z\"")
+                .contains("\"mine\":true")
+                .contains("\"url\":\"https://dev.azure.com/acme/Web/_git/web/pullrequest/7\"")
+                .doesNotContain("authorId")
+                .doesNotContain("pat-123");
+    }
+
+    @Test
+    void notFoundReturns404ReviewNotFound() {
+        when(review.openPullRequests()).thenThrow(new ReviewNotFound("No active connection"));
+
+        assertThat(withToken(mvc.get().uri(PATH)))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .bodyText()
+                .contains("\"code\":\"review.not-found\"");
+    }
+
+    @Test
+    void unauthorizedReturns403ReviewUnauthorized() {
+        when(review.openPullRequests())
+                .thenThrow(new ReviewForbidden("review.unauthorized", "The token was rejected"));
+
+        assertThat(withToken(mvc.get().uri(PATH)))
+                .hasStatus(HttpStatus.FORBIDDEN)
+                .bodyText()
+                .contains("\"code\":\"review.unauthorized\"");
+    }
+
+    @Test
+    void forbiddenReturns403ReviewForbidden() {
+        when(review.openPullRequests())
+                .thenThrow(new ReviewForbidden("review.forbidden", "The token lacks a scope"));
+
+        assertThat(withToken(mvc.get().uri(PATH)))
+                .hasStatus(HttpStatus.FORBIDDEN)
+                .bodyText()
+                .contains("\"code\":\"review.forbidden\"");
+    }
+
+    @Test
+    void throttledReturns503WithRetryAfterHeader() {
+        when(review.openPullRequests()).thenThrow(new ReviewThrottled(Duration.ofSeconds(25)));
+
+        assertThat(withToken(mvc.get().uri(PATH)))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .hasHeader("Retry-After", "25")
+                .bodyText()
+                .contains("\"code\":\"review.throttled\"");
+    }
+
+    @Test
+    void unavailableReturns502ReviewUnavailable() {
+        when(review.openPullRequests()).thenThrow(new ReviewUnavailable("Server unreachable"));
+
+        assertThat(withToken(mvc.get().uri(PATH)))
+                .hasStatus(HttpStatus.BAD_GATEWAY)
+                .bodyText()
+                .contains("\"code\":\"review.unavailable\"");
+    }
+
+    @Test
+    void missingLaunchTokenReturns401WithoutSession() {
+        assertThat(mvc.get().uri(PATH))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .doesNotContainHeader("Set-Cookie")
+                .bodyText()
+                .contains("\"code\":\"auth.unauthenticated\"");
+        verifyNoInteractions(review);
+    }
+
+    @Test
+    void wrongLaunchTokenReturns401WithoutSession() {
+        assertThat(mvc.get().uri(PATH).header(LAUNCH_TOKEN_HEADER, "wrong"))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .doesNotContainHeader("Set-Cookie")
+                .bodyText()
+                .contains("\"code\":\"auth.unauthenticated\"");
+        verifyNoInteractions(review);
+    }
+}

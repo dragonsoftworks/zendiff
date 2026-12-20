@@ -23,9 +23,11 @@ import { MatSelectModule } from "@angular/material/select";
 import { Router } from "@angular/router";
 import { LucideEye, LucideEyeOff } from "@lucide/angular";
 import { firstValueFrom } from "rxjs";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { TopBar } from "../../../core/shell/top-bar";
+import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { AppError } from "../../../shared/util/app-error";
 import {
   FORM_FIELDS,
@@ -37,7 +39,7 @@ import {
 } from "../data/connection-form.model";
 import type { ConnectionResponse } from "../data/connections.facade";
 import { ConnectionsFacade } from "../data/connections.facade";
-import { DeleteConnectionDialog } from "../ui/delete-connection.dialog";
+import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
 
 function validUrl(control: AbstractControl<string>): ValidationErrors | null {
   const value = control.value.trim();
@@ -52,6 +54,7 @@ function required(control: AbstractControl<string>): ValidationErrors | null {
 @Component({
   selector: "app-connection-form-page",
   imports: [
+    ErrorMessageComponent,
     LucideEye,
     LucideEyeOff,
     MatButtonModule,
@@ -72,6 +75,7 @@ export class ConnectionFormPage {
   readonly focus = input<string>();
 
   private readonly facade = inject(ConnectionsFacade);
+  private readonly switcher = inject(ConnectionSwitcher);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly dialog = inject(MatDialog);
@@ -84,6 +88,7 @@ export class ConnectionFormPage {
   protected readonly testing = signal(false);
   protected readonly showToken = signal(false);
   protected readonly banner = signal<string | undefined>(undefined);
+  protected readonly bannerError = signal<AppError | undefined>(undefined);
   private readonly saved = signal<ConnectionResponse | undefined>(undefined);
 
   protected readonly form = new FormGroup({
@@ -173,12 +178,14 @@ export class ConnectionFormPage {
   protected async submit(): Promise<void> {
     if (this.testing()) return;
     this.banner.set(undefined);
+    this.bannerError.set(undefined);
     this.scopeLink.set(false);
     this.form.markAllAsTouched();
     if (this.form.invalid) return this.focusFirstError();
     this.testing.set(true);
     try {
       await this.save();
+      this.switcher.reload();
       await this.router.navigate(["/review"]);
     } catch (error) {
       this.fail(AppError.from(error));
@@ -201,16 +208,18 @@ export class ConnectionFormPage {
   protected async remove(): Promise<void> {
     const connection = this.saved();
     if (!connection) return;
-    const ref = this.dialog.open(DeleteConnectionDialog, {
+    const ref = this.dialog.open(DeleteConnectionDialogComponent, {
       data: { name: connection.name },
     });
     if (!(await firstValueFrom(ref.afterClosed()))) return;
     try {
       await this.facade.remove(connection.id);
+      this.switcher.reload();
       const rest = await this.facade.list();
       await this.router.navigate([rest.length === 0 ? "/welcome" : "/review"]);
     } catch (error) {
-      this.banner.set(AppError.from(error).message);
+      this.banner.set(undefined);
+      this.bannerError.set(AppError.from(error));
     }
   }
 
@@ -258,6 +267,8 @@ export class ConnectionFormPage {
   }
 
   private async load(id: string | undefined): Promise<void> {
+    this.banner.set(undefined);
+    this.bannerError.set(undefined);
     const connections = await this.facade.list().catch(() => []);
     const active = connections.find((c) => c.active);
     this.topBar.setBare(connections.length === 0);
@@ -273,7 +284,8 @@ export class ConnectionFormPage {
         name: connection.name,
       });
     } catch (error) {
-      this.banner.set(AppError.from(error).message);
+      this.banner.set(undefined);
+      this.bannerError.set(AppError.from(error));
     }
   }
 }

@@ -136,6 +136,23 @@ class ConnectionModuleTest {
     }
 
     @Test
+    void activateThenDeleteRemovesSecretAndLeavesOtherActive() {
+        var first = add("a");
+        var second = add("b");
+
+        assertThat(service.setActive(second.id()).active()).isTrue();
+        service.delete(second.id());
+
+        assertThat(secrets.get("connection." + second.id())).isEmpty();
+        assertThat(service.list())
+                .singleElement()
+                .satisfies(c -> {
+                    assertThat(c.id()).isEqualTo(first.id());
+                    assertThat(c.active()).isTrue();
+                });
+    }
+
+    @Test
     void activeReturnsTargetProviderAndSecretWithoutLeakingInToString() {
         var first = add("top-secret-1");
         add("top-secret-2");
@@ -166,7 +183,7 @@ class ConnectionModuleTest {
         try {
             assertThatThrownBy(() -> add("x"))
                     .isInstanceOfSatisfying(
-                            ConnectionException.class,
+                            ConnectionUnavailable.class,
                             e ->
                                     assertThat(e.getCode())
                                             .isEqualTo("connections.keychain-unavailable"));

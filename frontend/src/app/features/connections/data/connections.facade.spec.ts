@@ -1,7 +1,7 @@
+import { ApplicationRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
 import { ConnectionsService } from "../../../api";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import type { ConnectionResponse } from "./connections.facade";
 import { ConnectionsFacade } from "./connections.facade";
 
@@ -28,15 +28,16 @@ function facade(api: Record<string, unknown>): ConnectionsFacade {
   return TestBed.inject(ConnectionsFacade);
 }
 
-describe("ConnectionsFacade", () => {
-  it("refreshes the switcher menu after a save and a delete", async () => {
-    const reload = vi.fn();
-    TestBed.overrideProvider(ConnectionSwitcher, { useValue: { reload } });
+describe("ConnectionsFacade reload", () => {
+  it("reloads its own list after a save and a delete", async () => {
+    const connectionsList = vi.fn(() => of([]));
     const f = facade({
-      connectionsList: () => of([]),
+      connectionsList,
       connectionsUpdate: () => of({ ...base, active: true }),
       connectionsDelete: () => of(undefined),
     });
+    TestBed.tick();
+    expect(connectionsList).toHaveBeenCalledTimes(1);
     await f.update("c1", {
       providerKind: "azuredevops",
       name: "n",
@@ -44,10 +45,25 @@ describe("ConnectionsFacade", () => {
       project: "p",
       version: 1,
     });
+    TestBed.tick();
+    expect(connectionsList).toHaveBeenCalledTimes(2);
     await f.remove("c1");
-    expect(reload).toHaveBeenCalledTimes(2);
+    TestBed.tick();
+    expect(connectionsList).toHaveBeenCalledTimes(3);
   });
 
+  it("reloads its own list on reload()", async () => {
+    const connectionsList = vi.fn(() => of([]));
+    const f = facade({ connectionsList });
+    TestBed.tick();
+    expect(connectionsList).toHaveBeenCalledTimes(1);
+    f.reload();
+    TestBed.tick();
+    expect(connectionsList).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("ConnectionsFacade mutations", () => {
   it("activates a created connection that is not active yet", async () => {
     const activate = vi.fn(() => of({ ...base, active: true }));
     const f = facade({
@@ -59,6 +75,40 @@ describe("ConnectionsFacade", () => {
       serverUrl: base.serverUrl,
       project: "p",
       token: "t",
+    });
+    expect(activate).toHaveBeenCalledWith("c1");
+    expect(result.active).toBe(true);
+  });
+
+  it("does not activate a created connection that is already active", async () => {
+    const activate = vi.fn();
+    const f = facade({
+      connectionsCreate: () => of({ ...base, active: true }),
+      connectionsActivate: activate,
+    });
+    const result = await f.create({
+      providerKind: "azuredevops",
+      serverUrl: base.serverUrl,
+      project: "p",
+      token: "t",
+    });
+    expect(activate).not.toHaveBeenCalled();
+    expect(result.active).toBe(true);
+  });
+});
+
+describe("ConnectionsFacade update activation", () => {
+  it("activates an updated connection that is not active yet", async () => {
+    const activate = vi.fn(() => of({ ...base, active: true }));
+    const f = facade({
+      connectionsUpdate: () => of(base),
+      connectionsActivate: activate,
+    });
+    const result = await f.update("c1", {
+      providerKind: "azuredevops",
+      serverUrl: base.serverUrl,
+      project: "p",
+      version: 1,
     });
     expect(activate).toHaveBeenCalledWith("c1");
     expect(result.active).toBe(true);
@@ -78,7 +128,9 @@ describe("ConnectionsFacade", () => {
     });
     expect(activate).not.toHaveBeenCalled();
   });
+});
 
+describe("ConnectionsFacade providers and errors", () => {
   it("lists the providers the backend ships", () => {
     const f = facade({
       connectionsProviders: () =>
@@ -89,9 +141,30 @@ describe("ConnectionsFacade", () => {
       { kind: "azuredevops", displayName: "Azure DevOps" },
     ]);
   });
+
+  it("exposes empty rows and providers when resource calls fail", async () => {
+    const f = facade({
+      connectionsList: () => throwError(() => new Error("list failed")),
+      connectionsProviders: () =>
+        throwError(() => new Error("providers failed")),
+    });
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(f.rows()).toEqual([]);
+    expect(f.providers()).toEqual([]);
+    expect(f.loading()).toBe(false);
+  });
 });
 
 describe("ConnectionsFacade rows", () => {
+  it("gets and lists connections directly", async () => {
+    const connectionsGet = vi.fn(() => of(base));
+    const connectionsList = vi.fn(() => of([base]));
+    const f = facade({ connectionsGet, connectionsList });
+    expect(await f.get("c1")).toEqual(base);
+    expect(connectionsGet).toHaveBeenCalledWith("c1");
+    expect(await f.list()).toEqual([base]);
+  });
+
   it("lists rows with server URL and project", async () => {
     const connectionsList = vi.fn(() =>
       of([
@@ -103,15 +176,9 @@ describe("ConnectionsFacade rows", () => {
         },
       ]),
     );
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: ConnectionsService, useValue: { connectionsList } },
-      ],
-    });
-    const facade = TestBed.inject(ConnectionsFacade);
-    TestBed.tick();
-    await Promise.resolve();
-    expect(facade.rows()).toEqual([
+    const f = facade({ connectionsList });
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(f.rows()).toEqual([
       { id: "a", name: "Work", detail: "https://dev.azure.com/acme · Core" },
     ]);
   });

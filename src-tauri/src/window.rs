@@ -1,0 +1,120 @@
+//! Main window creation, navigation guarding, and error dialogs.
+
+use std::path::Path;
+use std::sync::{Arc, OnceLock};
+
+use tauri::{AppHandle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_opener::OpenerExt;
+
+/// Builds the main window on the splash page with the launch token injected.
+pub(crate) fn create(
+    app: &AppHandle,
+    port: &Arc<OnceLock<u16>>,
+    token: &str,
+) -> tauri::Result<WebviewWindow> {
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::App("splash.html".into()))
+        .title(app.package_info().name.clone())
+        .inner_size(1200.0, 800.0)
+        .initialization_script(format!("window.__APP_TOKEN__ = {token:?};"))
+        .on_navigation(navigation_guard(app.clone(), Arc::clone(port)))
+        .build()
+}
+
+/// Returns `true` only for `http` and `https` URLs allowed to open in the system browser.
+fn opens_in_browser(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+}
+
+/// Allows the splash origin and the backend origin; `http`/`https` URLs open in the browser, all other schemes are cancelled.
+fn navigation_guard(app: AppHandle, port: Arc<OnceLock<u16>>) -> impl Fn(&Url) -> bool {
+    move |url| {
+        let own = matches!(
+            (url.scheme(), url.host_str()),
+            ("tauri", Some("localhost")) | ("http" | "https", Some("tauri.localhost"))
+        );
+        let backend = port.get().is_some_and(|p| {
+            url.scheme() == "http" && url.host_str() == Some("127.0.0.1") && url.port() == Some(*p)
+        });
+        // `tauri dev` serves the splash from its own dev server; release builds use tauri://.
+        let dev = cfg!(debug_assertions)
+            && app
+                .config()
+                .build
+                .dev_url
+                .as_ref()
+                .is_some_and(|d| d.origin() == url.origin());
+        if own || backend || dev {
+            return true;
+        }
+        if opens_in_browser(url) {
+            let _ = app.opener().open_url(url.as_str(), None::<&str>);
+        } else if cfg!(debug_assertions) {
+            eprintln!(
+                "blocked navigation with disallowed scheme: {}",
+                url.scheme()
+            );
+        }
+        false
+    }
+}
+
+/// Shows a fatal startup error dialog and exits the application.
+pub(crate) fn fail(app: &AppHandle, log_dir: &Path, reason: &str) {
+    let log = log_dir.join("app.log");
+    app.dialog()
+        .message(format!("{reason}.\n\nDetails are in {}", log.display()))
+        .title("The app could not start")
+        .kind(MessageDialogKind::Error)
+        .blocking_show();
+    app.exit(1);
+}
+
+/// Shows the "Backend stopped" dialog; returns `true` when the user chooses Restart.
+pub(crate) fn confirm_restart(app: &AppHandle, log_dir: &Path) -> bool {
+    let log = log_dir.join("app.log");
+    app.dialog()
+        .message(format!(
+            "The backend stopped.\n\nDetails are in {}",
+            log.display()
+        ))
+        .title("Backend stopped")
+        .kind(MessageDialogKind::Error)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Restart".into(),
+            "Quit".into(),
+        ))
+        .blocking_show()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opens_in_browser_allows_only_http_and_https() {
+        for allowed in [
+            "http://example.com",
+            "https://example.com/path?a=1",
+            "HTTP://EXAMPLE.COM",
+            "HTTPS://example.com",
+        ] {
+            let url = Url::parse(allowed).expect("valid URL");
+            assert!(opens_in_browser(&url), "expected {allowed} to open");
+        }
+        for blocked in [
+            "file:///etc/passwd",
+            "ms-settings:display?foo=bar",
+            "smb://server/share",
+            "vscode://file/tmp/a",
+            "javascript:alert(1)",
+            "data:text/html,hi",
+            "mailto:user@example.com",
+            "tauri://localhost/",
+            "ftp://example.com/file",
+        ] {
+            let url = Url::parse(blocked).expect("valid URL");
+            assert!(!opens_in_browser(&url), "expected {blocked} to be blocked");
+        }
+    }
+}

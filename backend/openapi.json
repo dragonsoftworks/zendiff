@@ -75,6 +75,37 @@
         "tags" : [ "connections" ]
       }
     },
+    "/api/connections/providers" : {
+      "get" : {
+        "operationId" : "connectionsProviders",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProviderResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "connections" ]
+      }
+    },
     "/api/connections/{id}" : {
       "delete" : {
         "operationId" : "connectionsDelete",
@@ -222,38 +253,7 @@
         "tags" : [ "connections" ]
       }
     },
-    "/api/providers" : {
-      "get" : {
-        "operationId" : "connectionsProviders",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/ProviderResponse"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "default" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiProblem"
-                }
-              }
-            },
-            "description" : "Error"
-          }
-        },
-        "tags" : [ "connections" ]
-      }
-    },
-    "/api/pull-requests" : {
+    "/api/review/pull-requests" : {
       "get" : {
         "operationId" : "reviewList",
         "responses" : {
@@ -282,34 +282,6 @@
           }
         },
         "tags" : [ "review" ]
-      }
-    },
-    "/api/settings/status" : {
-      "get" : {
-        "operationId" : "settingsStatus",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/SettingsStatusResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          },
-          "default" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiProblem"
-                }
-              }
-            },
-            "description" : "Error"
-          }
-        },
-        "tags" : [ "settings" ]
       }
     }
   },
@@ -494,39 +466,6 @@
           }
         },
         "required" : [ "author", "createdAt", "draft", "id", "mine", "repo", "source", "target", "title", "url" ]
-      },
-      "SettingStatusResponse" : {
-        "type" : "object",
-        "properties" : {
-          "key" : {
-            "type" : "string"
-          },
-          "required" : {
-            "type" : "boolean"
-          },
-          "set" : {
-            "type" : "boolean"
-          },
-          "works" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "key", "required", "set" ]
-      },
-      "SettingsStatusResponse" : {
-        "type" : "object",
-        "properties" : {
-          "complete" : {
-            "type" : "boolean"
-          },
-          "settings" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/SettingStatusResponse"
-            }
-          }
-        },
-        "required" : [ "complete", "settings" ]
       }
     }
   }

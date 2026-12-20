@@ -63,12 +63,12 @@ export function placeFailure(
 ): FormFailure {
   const host = parseServerUrl(serverUrl)?.host ?? serverUrl.trim();
   switch (error.code) {
-    case "connections.token-rejected":
+    case "connections.unauthorized":
       return field(
         FormField.Token,
         $localize`:@@connections.form.error.token-rejected:The token was rejected. It may be mistyped, expired or revoked.`,
       );
-    case "connections.token-missing-scope":
+    case "connections.forbidden":
       return {
         ...field(
           FormField.Token,
@@ -81,7 +81,7 @@ export function placeFailure(
         FormField.Token,
         $localize`:@@connections.form.error.token-required:Enter the token`,
       );
-    case "connections.project-not-found":
+    case "connections.not-found":
       return field(
         FormField.Project,
         $localize`:@@connections.form.error.project-not-found:No project "${project.trim()}:project:" on this server.`,
@@ -90,6 +90,12 @@ export function placeFailure(
       return field(
         FormField.Provider,
         $localize`:@@connections.form.error.unknown-provider:Choose a provider`,
+      );
+    case "connections.throttled":
+      return banner(
+        error.retryAfterSeconds === undefined
+          ? $localize`:@@connections.form.error.throttled:${host}:host: is rate limiting requests. Try again later.`
+          : $localize`:@@connections.form.error.throttled.retry:${host}:host: is rate limiting requests. Try again in ${error.retryAfterSeconds}:seconds: s.`,
       );
     case "connections.unavailable":
       return banner(

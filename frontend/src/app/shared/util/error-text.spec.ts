@@ -31,6 +31,21 @@ describe("errorText", () => {
     );
   });
 
+  it("translates review error codes", () => {
+    expect(errorText("review.forbidden", "x")).toBe(
+      "The token lacks permission to read pull requests.",
+    );
+    expect(errorText("review.not-found", "x")).toBe(
+      "No active connection or project was found.",
+    );
+    expect(errorText("review.throttled", "x")).toBe(
+      "Rate limited by provider.",
+    );
+    expect(errorText("review.unavailable", "x")).toBe(
+      "Can't reach the provider right now.",
+    );
+  });
+
   it("falls back to the backend message for an unknown code", () => {
     expect(errorText("x.failed", "Failed.")).toBe("Failed.");
   });

@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
 import com.dragonsoftworks.zendiff.connections.ActiveConnections;
+import com.dragonsoftworks.zendiff.core.AppException;
+import com.dragonsoftworks.zendiff.review.internal.PullRequestMapperImpl;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
@@ -17,6 +20,7 @@ import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -29,7 +33,8 @@ class ReviewServiceTest {
 
     private final PullRequestProvider provider = mock(PullRequestProvider.class);
     private final ActiveConnections connections = mock(ActiveConnections.class);
-    private final ReviewService service = new ReviewService(List.of(provider), connections);
+    private final ReviewService service =
+            new ReviewService(List.of(provider), connections, new PullRequestMapperImpl());
 
     @Test
     void returnsMappedPullRequestsWithMineFlagIgnoringIdCase() {
@@ -92,67 +97,121 @@ class ReviewServiceTest {
     }
 
     @Test
-    void throws404WhenNoActiveConnection() {
+    void throws404ReviewNotFoundWhenNoActiveConnection() {
         when(connections.active()).thenReturn(Optional.empty());
 
         assertThatThrownBy(service::openPullRequests)
                 .isInstanceOfSatisfying(
-                        ReviewException.class,
+                        ReviewNotFound.class,
                         e -> {
                             assertThat(e.getStatus()).isEqualTo(HttpStatus.NOT_FOUND);
-                            assertThat(e.getCode()).isEqualTo("connections.not-found");
+                            assertThat(e.getCode()).isEqualTo("review.not-found");
                         });
     }
 
     @Test
-    void mapsProviderFailuresToExpectedCodes() {
-        record Case(Outcome outcome, HttpStatus status, String code) {}
+    void throws403ReviewUnauthorizedWhenSecretIsMissing() {
+        when(connections.active())
+                .thenReturn(Optional.of(new ActiveConnection("fake", TARGET, "")));
+
+        assertThatThrownBy(service::openPullRequests)
+                .isInstanceOfSatisfying(
+                        ReviewForbidden.class,
+                        e -> {
+                            assertThat(e.getStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+                            assertThat(e.getCode()).isEqualTo("review.unauthorized");
+                        });
+        verifyNoInteractions(provider);
+    }
+
+    @Test
+    void mapsProviderFailuresToDesktopStatusAndReviewCodes() {
+        record Case(
+                Outcome outcome,
+                Duration retryAfter,
+                Class<? extends AppException> type,
+                HttpStatus status,
+                String code) {}
         var cases =
                 List.of(
                         new Case(
                                 Outcome.UNAUTHORIZED,
-                                HttpStatus.BAD_GATEWAY,
-                                "connections.token-rejected"),
+                                null,
+                                ReviewForbidden.class,
+                                HttpStatus.FORBIDDEN,
+                                "review.unauthorized"),
                         new Case(
                                 Outcome.MISSING_SCOPE,
-                                HttpStatus.BAD_GATEWAY,
-                                "connections.token-rejected"),
-                        new Case(
-                                Outcome.UNREACHABLE,
-                                HttpStatus.BAD_GATEWAY,
-                                "connections.unavailable"),
+                                null,
+                                ReviewForbidden.class,
+                                HttpStatus.FORBIDDEN,
+                                "review.forbidden"),
                         new Case(
                                 Outcome.PROJECT_NOT_FOUND,
+                                null,
+                                ReviewNotFound.class,
+                                HttpStatus.NOT_FOUND,
+                                "review.not-found"),
+                        new Case(
+                                Outcome.THROTTLED,
+                                Duration.ofSeconds(30),
+                                ReviewThrottled.class,
+                                HttpStatus.SERVICE_UNAVAILABLE,
+                                "review.throttled"),
+                        new Case(
+                                Outcome.UNREACHABLE,
+                                null,
+                                ReviewUnavailable.class,
                                 HttpStatus.BAD_GATEWAY,
-                                "connections.unavailable"));
+                                "review.unavailable"));
         when(provider.kind()).thenReturn("fake");
         when(connections.active()).thenReturn(Optional.of(ACTIVE));
 
         for (Case c : cases) {
-            doThrow(new ProviderFailure(c.outcome(), "boom"))
+            doThrow(new ProviderFailure(c.outcome(), "boom", c.retryAfter()))
                     .when(provider)
                     .currentUserId(TARGET, "pat-123");
             assertThatThrownBy(service::openPullRequests)
                     .isInstanceOfSatisfying(
-                            ReviewException.class,
+                            c.type(),
                             e -> {
                                 assertThat(e.getStatus()).isEqualTo(c.status());
                                 assertThat(e.getCode()).isEqualTo(c.code());
+                                if (e instanceof ReviewThrottled throttled) {
+                                    assertThat(throttled.getRetryAfter()).isEqualTo(c.retryAfter());
+                                }
                             });
         }
     }
 
     @Test
-    void throws502WhenProviderIsUnknown() {
+    void throttledWithoutRetryAfterUsesFallbackDuration() {
+        when(provider.kind()).thenReturn("fake");
+        when(connections.active()).thenReturn(Optional.of(ACTIVE));
+        doThrow(new ProviderFailure(Outcome.THROTTLED, "slow down", (Duration) null))
+                .when(provider)
+                .currentUserId(TARGET, "pat-123");
+
+        assertThatThrownBy(service::openPullRequests)
+                .isInstanceOfSatisfying(
+                        ReviewThrottled.class,
+                        e -> {
+                            assertThat(e.getCode()).isEqualTo("review.throttled");
+                            assertThat(e.getRetryAfter()).isEqualTo(Duration.ofSeconds(60));
+                        });
+    }
+
+    @Test
+    void throws502ReviewUnavailableWhenProviderIsUnknown() {
         when(provider.kind()).thenReturn("other");
         when(connections.active()).thenReturn(Optional.of(ACTIVE));
 
         assertThatThrownBy(service::openPullRequests)
                 .isInstanceOfSatisfying(
-                        ReviewException.class,
+                        ReviewUnavailable.class,
                         e -> {
                             assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
-                            assertThat(e.getCode()).isEqualTo("connections.unavailable");
+                            assertThat(e.getCode()).isEqualTo("review.unavailable");
                         });
     }
 }

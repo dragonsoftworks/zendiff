@@ -13,6 +13,7 @@ import type { Observable, Subscription } from "rxjs";
 import { ConnectionsService, ReviewService } from "../../../api";
 import type { ConnectionResponse } from "../../../api";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { CLOCK } from "../../../core/shell/sync-status";
 import { AppError } from "../../../shared/util/app-error";
 import { QuickFilter, ageLabel, filterPullRequests } from "./review.model";
 import type { PullRequest, PullRequestRow } from "./review.model";
@@ -20,10 +21,10 @@ import type { PullRequest, PullRequestRow } from "./review.model";
 export { QuickFilter } from "./review.model";
 export type { PullRequest, PullRequestRow } from "./review.model";
 
-/** Problem code of a provider that rejected the stored token (HTTP 502). */
-export const TOKEN_REJECTED = "connections.token-rejected";
+/** Problem code of a provider that rejected the stored token (HTTP 403). */
+export const TOKEN_REJECTED = "review.unauthorized";
 
-/** Where the facade gets the open pull requests from; defaults to `GET /api/pull-requests`. */
+/** Where the facade gets the open pull requests from; defaults to `GET /api/review/pull-requests`. */
 export const PULL_REQUEST_SOURCE = new InjectionToken<
   (now: number) => Observable<PullRequest[]>
 >("PULL_REQUEST_SOURCE", {
@@ -62,6 +63,7 @@ export class ReviewFacade {
   private readonly source = inject(PULL_REQUEST_SOURCE);
   private readonly connections = inject(ACTIVE_CONNECTION_SOURCE);
   private readonly switcher = inject(ConnectionSwitcher);
+  private readonly clock = inject(CLOCK);
 
   private readonly listState = signal<PullRequest[] | undefined>(undefined);
   private readonly loadedAtState = signal<number | undefined>(undefined);
@@ -193,7 +195,7 @@ export class ReviewFacade {
   private load(refreshed: boolean): void {
     this.request?.unsubscribe();
     this.loadingState.set(true);
-    const now = Date.now();
+    const now = this.clock();
     this.request = this.source(now).subscribe({
       next: (list) => {
         this.listState.set(list);

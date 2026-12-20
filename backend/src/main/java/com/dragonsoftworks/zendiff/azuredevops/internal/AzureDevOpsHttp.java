@@ -8,6 +8,7 @@ import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.ClientHttpResponse;
@@ -20,7 +21,12 @@ import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
@@ -41,6 +47,11 @@ class AzureDevOpsHttp {
     private static final int HTML_SNIFF_CHARS = 64;
 
     private final RestClient restClient;
+    private final Clock clock;
+
+    AzureDevOpsHttp(RestClient restClient) {
+        this(restClient, Clock.systemUTC());
+    }
 
     static RestClient defaultRestClient() {
         HttpClient httpClient = // NOPMD: owned by JdkClientHttpRequestFactory for the app lifetime
@@ -101,7 +112,8 @@ class AzureDevOpsHttp {
                             .accept(MediaType.APPLICATION_JSON)
                             .exchange((req, res) ->
                                     readResponse(res.getStatusCode().value(), res, maxBodyBytes));
-            Optional<ConnectionCheck> failure = classify(response, step, projectMissingIs404);
+            Optional<ConnectionCheck> failure =
+                    classify(response, step, projectMissingIs404, clock);
             failure.ifPresent(check ->
                     log.debug(
                             "Azure DevOps call failed at {} on {}: {} ({})",
@@ -127,11 +139,16 @@ class AzureDevOpsHttp {
     }
 
     static ProviderFailure toFailure(ConnectionCheck check) {
-        return new ProviderFailure(check.outcome(), check.detail());
+        return new ProviderFailure(check.outcome(), check.detail(), check.retryAfter());
     }
 
     static Optional<ConnectionCheck> classify(
             RawResponse response, String step, boolean projectMissingIs404) {
+        return classify(response, step, projectMissingIs404, Clock.systemUTC());
+    }
+
+    static Optional<ConnectionCheck> classify(
+            RawResponse response, String step, boolean projectMissingIs404, Clock clock) {
         int status = response.status();
         if (status == 401 || status == 203 || (status >= 300 && status < 400)) {
             return Optional.of(
@@ -144,6 +161,13 @@ class AzureDevOpsHttp {
             Outcome outcome = projectMissingIs404 ? Outcome.PROJECT_NOT_FOUND : Outcome.UNREACHABLE;
             return Optional.of(new ConnectionCheck(outcome, "http 404 on " + step));
         }
+        if (status == 429) {
+            return Optional.of(
+                    new ConnectionCheck(
+                            Outcome.THROTTLED,
+                            "http 429 on " + step,
+                            parseRetryAfter(response.retryAfter(), clock)));
+        }
         if (status < 200 || status >= 300) {
             return Optional.of(
                     new ConnectionCheck(Outcome.UNREACHABLE, "http " + status + " on " + step));
@@ -155,12 +179,43 @@ class AzureDevOpsHttp {
         return Optional.empty();
     }
 
+    @Nullable
+    static Duration parseRetryAfter(@Nullable String value, Clock clock) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return parseRetrySeconds(trimmed).or(() -> parseRetryDate(trimmed, clock)).orElse(null);
+    }
+
+    private static Optional<Duration> parseRetrySeconds(String value) {
+        try {
+            long seconds = Long.parseLong(value);
+            return seconds >= 0 ? Optional.of(Duration.ofSeconds(seconds)) : Optional.empty();
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<Duration> parseRetryDate(String value, Clock clock) {
+        try {
+            Instant retryAt =
+                    ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
+            Duration delay = Duration.between(Instant.now(clock), retryAt);
+            return Optional.of(delay.isNegative() ? Duration.ZERO : delay);
+        } catch (DateTimeParseException e) {
+            return Optional.empty();
+        }
+    }
+
     private static RawResponse readResponse(
             int status, ClientHttpResponse response, int maxBodyBytes) throws IOException {
         MediaType contentType = response.getHeaders().getContentType();
+        String retryAfter = response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER);
         try (InputStream body = response.getBody()) {
             byte[] bytes = body.readNBytes(maxBodyBytes);
-            return new RawResponse(status, contentType, new String(bytes, StandardCharsets.UTF_8));
+            return new RawResponse(
+                    status, contentType, new String(bytes, StandardCharsets.UTF_8), retryAfter);
         }
     }
 
@@ -208,7 +263,8 @@ class AzureDevOpsHttp {
         }
     }
 
-    record RawResponse(int status, MediaType contentType, String body) {}
+    record RawResponse(
+            int status, MediaType contentType, String body, @Nullable String retryAfter) {}
 
     record ProbeResult(String body, ConnectionCheck rejection) {
         Optional<ConnectionCheck> failure() {

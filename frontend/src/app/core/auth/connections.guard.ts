@@ -1,5 +1,5 @@
 import { inject } from "@angular/core";
-import type { CanActivateFn, CanMatchFn } from "@angular/router";
+import type { CanMatchFn } from "@angular/router";
 import { Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
 import { ConnectionsService } from "../../api";
@@ -14,8 +14,8 @@ async function connectionCount(): Promise<number | undefined> {
   }
 }
 
-/** Home opens Welcome while there is no connection. */
-export const homeGuard: CanMatchFn = async () => {
+/** First-run guard: every screen but Welcome opens Welcome while there is no connection. */
+export const firstRunConnectionGuard: CanMatchFn = async () => {
   const router = inject(Router);
   return (await connectionCount()) === 0
     ? router.createUrlTree(["/welcome"])
@@ -23,7 +23,7 @@ export const homeGuard: CanMatchFn = async () => {
 };
 
 /** Welcome never shows once a connection exists. */
-export const noConnectionGuard: CanActivateFn = async () => {
+export const noConnectionGuard: CanMatchFn = async () => {
   const router = inject(Router);
   const count = await connectionCount();
   return count === undefined || count === 0

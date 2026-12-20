@@ -43,6 +43,6 @@ import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DeleteConnectionDialog {
+export class DeleteConnectionDialogComponent {
   protected readonly data = inject<{ name: string }>(MAT_DIALOG_DATA);
 }

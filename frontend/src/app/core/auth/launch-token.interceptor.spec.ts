@@ -20,14 +20,21 @@ describe("launchTokenInterceptor", () => {
   afterEach(() => delete window.__APP_TOKEN__);
 
   it("adds X-App-Token to API calls", () => {
-    expect(sentBy("/api/settings/status")?.headers.get("X-App-Token")).toBe(
-      "secret",
-    );
+    expect(
+      sentBy("/api/connections/providers")?.headers.get("X-App-Token"),
+    ).toBe("secret");
   });
 
   it("never sends the token elsewhere", () => {
     expect(sentBy("https://example.com/x")?.headers.has("X-App-Token")).toBe(
       false,
     );
+  });
+
+  it("omits X-App-Token when window.__APP_TOKEN__ is undefined", () => {
+    delete window.__APP_TOKEN__;
+    expect(
+      sentBy("/api/connections/providers")?.headers.has("X-App-Token"),
+    ).toBe(false);
   });
 });

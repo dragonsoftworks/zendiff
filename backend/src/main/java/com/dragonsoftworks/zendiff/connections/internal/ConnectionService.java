@@ -3,9 +3,9 @@ package com.dragonsoftworks.zendiff.connections.internal;
 import com.dragonsoftworks.zendiff.connections.ActiveConnection;
 import com.dragonsoftworks.zendiff.connections.ConnectionConflict;
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
-import com.dragonsoftworks.zendiff.connections.ConnectionException;
 import com.dragonsoftworks.zendiff.connections.ConnectionNotFound;
 import com.dragonsoftworks.zendiff.connections.ConnectionResponse;
+import com.dragonsoftworks.zendiff.connections.ConnectionUnavailable;
 import com.dragonsoftworks.zendiff.connections.ConnectionUpdateRequest;
 import com.dragonsoftworks.zendiff.core.SecretStore;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
@@ -28,6 +28,7 @@ public class ConnectionService {
 
     private final ConnectionRepository connections;
     private final SecretStore secrets;
+    private final ConnectionMapper mapper;
 
     public List<ConnectionResponse> list() {
         return connections.findAllByOrderByCreatedAtAscIdAsc().stream()
@@ -116,7 +117,7 @@ public class ConnectionService {
         try {
             secrets.delete(secretKey(id));
         } catch (IllegalStateException e) {
-            throw ConnectionException.keychain(e);
+            throw ConnectionUnavailable.keychain(e);
         }
     }
 
@@ -152,7 +153,7 @@ public class ConnectionService {
         try {
             return secrets.get(secretKey(id));
         } catch (IllegalStateException e) {
-            throw ConnectionException.keychain(e);
+            throw ConnectionUnavailable.keychain(e);
         }
     }
 
@@ -160,7 +161,7 @@ public class ConnectionService {
         try {
             secrets.put(secretKey(id), token);
         } catch (IllegalStateException e) {
-            throw ConnectionException.keychain(e);
+            throw ConnectionUnavailable.keychain(e);
         }
     }
 
@@ -169,16 +170,8 @@ public class ConnectionService {
         try {
             secretSet = secrets.isSet(secretKey(c.getId()));
         } catch (IllegalStateException e) {
-            throw ConnectionException.keychain(e);
+            throw ConnectionUnavailable.keychain(e);
         }
-        return new ConnectionResponse(
-                c.getId(),
-                c.getName(),
-                c.getProviderKind(),
-                c.getServerUrl(),
-                c.getProject(),
-                c.isActive(),
-                secretSet,
-                c.getVersion());
+        return mapper.toResponse(c, secretSet);
     }
 }

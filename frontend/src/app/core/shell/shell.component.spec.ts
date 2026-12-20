@@ -1,10 +1,13 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
+import { AppError } from "../../shared/util/app-error";
 import { FooterStatus } from "./footer-status";
 import { ConnectionSwitcher } from "./connection-switcher";
 import { ShellComponent } from "./shell.component";
 import { ShortcutHints } from "./shortcut-hints";
+import { SyncStatus } from "./sync-status";
+import { TopBar } from "./top-bar";
 
 describe("ShellComponent", () => {
   it("shows the footer source text and follows it", () => {
@@ -52,6 +55,33 @@ describe("ShellComponent", () => {
     hints.setHints(undefined);
     fixture.detectChanges();
     expect(el.textContent).toBe("");
+  });
+});
+
+describe("ShellComponent bare top bar", () => {
+  it("hides connection, sync and settings controls when top bar is bare", () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: { items: () => [], activeName: () => "" },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    TestBed.inject(SyncStatus).setSource({
+      loadedAt: signal(1),
+      refresh: () => undefined,
+    });
+    TestBed.inject(TopBar).setBare(true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector(".connection")).toBeNull();
+    expect(el.querySelector(".synced")).toBeNull();
+    expect(el.querySelector(".refresh")).toBeNull();
+    expect(el.querySelector(".settings")).toBeNull();
+    expect(el.querySelector(".theme")).not.toBeNull();
   });
 });
 
@@ -113,5 +143,52 @@ describe("ShellComponent connection menu", () => {
     menuItems()[0]?.click();
     fixture.detectChanges();
     expect(activate).toHaveBeenCalledWith("a");
+  });
+});
+
+describe("ShellComponent connection switch errors", () => {
+  it("shows a failed switch through app-error-message and clears it on retry", async () => {
+    const activate = vi.fn(() => Promise.resolve());
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: {
+            items: () => [
+              { id: "a", name: "Work", active: false },
+              { id: "b", name: "Home", active: true },
+            ],
+            activeName: () => "Home",
+            activate,
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    const openAndPick = () => {
+      fixture.detectChanges();
+      (
+        fixture.nativeElement.querySelector("button.connection") as HTMLElement
+      ).click();
+      fixture.detectChanges();
+      document.querySelector<HTMLElement>("[mat-menu-item]")?.click();
+    };
+    activate.mockRejectedValueOnce(
+      new AppError(500, "network.unreachable", "raw unreachable"),
+    );
+    openAndPick();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement
+        .querySelector("app-error-message")
+        ?.textContent?.trim(),
+    ).toBe("The local backend is not reachable.");
+
+    openAndPick();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("app-error-message")).toBeNull();
   });
 });

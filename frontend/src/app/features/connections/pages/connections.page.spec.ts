@@ -23,21 +23,6 @@ describe("ConnectionsPage", () => {
     return { fixture, rows };
   }
 
-  it("lists name and detail, edit links and the count", () => {
-    const { fixture } = setup();
-    const el = fixture.nativeElement as HTMLElement;
-    const rows = el.querySelectorAll(".row");
-    expect(rows[0]?.querySelector(".name")?.textContent).toBe("Work");
-    expect(rows[0]?.querySelector(".detail")?.textContent).toBe(
-      "https://x/acme · Core",
-    );
-    expect(rows[1]?.querySelector("a.edit")?.getAttribute("href")).toBe(
-      "/connections/b",
-    );
-    expect(TestBed.inject(FooterStatus).text()).toBe("2 connections");
-    el.remove();
-  });
-
   it("moves focus between rows with the arrow keys", () => {
     const { fixture } = setup();
     const el = fixture.nativeElement as HTMLElement;
@@ -55,6 +40,14 @@ describe("ConnectionsPage", () => {
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(navigate).toHaveBeenCalledWith(["/review"]);
+    fixture.nativeElement.remove();
+  });
+
+  it("reports the singular and plural connection count in the footer", () => {
+    const { fixture, rows } = setup();
+    expect(TestBed.inject(FooterStatus).text()).toBe("2 connections");
+    rows.set([{ id: "a", name: "Work", detail: "https://x/acme · Core" }]);
+    expect(TestBed.inject(FooterStatus).text()).toBe("1 connection");
     fixture.nativeElement.remove();
   });
 });

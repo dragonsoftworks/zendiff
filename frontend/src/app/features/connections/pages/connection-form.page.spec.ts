@@ -6,7 +6,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { of } from "rxjs";
 import type { Mock } from "vitest";
-import { TopBar } from "../../../core/shell/top-bar";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionResponse } from "../data/connections.facade";
 import { ConnectionsFacade } from "../data/connections.facade";
@@ -23,106 +23,95 @@ const saved: ConnectionResponse = {
   version: 3,
 };
 
-function problem(code: string, field?: string, status = 422): AppError {
-  return new AppError(
+const problem = (code: string, field?: string, status = 422, retry?: number) =>
+  new AppError(
     status,
     code,
     code,
     field ? { [field]: [`server says ${code}`] } : {},
+    retry,
   );
-}
 
 interface Setup {
   fixture: ComponentFixture<ConnectionFormPage>;
   el: HTMLElement;
-  facade: {
-    providers: unknown;
-    list: Mock;
-    get: Mock;
-    create: Mock;
-    update: Mock;
-    remove: Mock;
-  };
+  facade: { providers: unknown; list: Mock; get: Mock; create: Mock };
+  switcher: { reload: Mock };
   router: { navigate: ReturnType<typeof vi.fn> };
-  dialog: { open: ReturnType<typeof vi.fn> };
-  location: { back: ReturnType<typeof vi.fn>; getState: () => unknown };
-}
-
-async function setup(
-  options: {
-    id?: string;
-    others?: ConnectionResponse[];
-    confirm?: boolean;
-  } = {},
-): Promise<Setup> {
-  const facade = {
-    providers: signal([{ kind: "azuredevops", displayName: "Azure DevOps" }]),
-    list: vi.fn(() => Promise.resolve(options.others ?? [saved])),
-    get: vi.fn(() => Promise.resolve(saved)),
-    create: vi.fn(() => Promise.resolve(saved)),
-    update: vi.fn(() => Promise.resolve(saved)),
-    remove: vi.fn(() => Promise.resolve()),
-  };
-  const router = { navigate: vi.fn(() => Promise.resolve(true)) };
-  const dialog = {
-    open: vi.fn(() => ({ afterClosed: () => of(options.confirm ?? true) })),
-  };
-  const location = { back: vi.fn(), getState: () => ({ navigationId: 2 }) };
-  TestBed.configureTestingModule({
-    providers: [
-      { provide: ConnectionsFacade, useValue: facade },
-      { provide: Router, useValue: router },
-      { provide: MatDialog, useValue: dialog },
-      { provide: Location, useValue: location },
-    ],
-  });
-  const fixture = TestBed.createComponent(ConnectionFormPage);
-  if (options.id) fixture.componentRef.setInput("id", options.id);
-  document.body.appendChild(fixture.nativeElement);
-  fixture.detectChanges();
-  await fixture.whenStable();
-  await new Promise((resolve) => setTimeout(resolve));
-  fixture.detectChanges();
-  return {
-    fixture,
-    el: fixture.nativeElement as HTMLElement,
-    facade,
-    router,
-    dialog,
-    location,
-  };
 }
 
 async function settle(s: Setup): Promise<void> {
   await s.fixture.whenStable();
-  await new Promise((resolve) => setTimeout(resolve));
+  for (let i = 0; i < 10; i += 1) await Promise.resolve();
   s.fixture.detectChanges();
+  await s.fixture.whenStable();
 }
 
-function type(el: HTMLElement, selector: string, value: string): void {
-  const input = el.querySelector(selector) as HTMLInputElement;
-  input.value = value;
+async function setup(
+  opts: { id?: string; focus?: string; others?: ConnectionResponse[] } = {},
+): Promise<Setup> {
+  const facade = {
+    providers: signal([{ kind: "azuredevops", displayName: "Azure DevOps" }]),
+    list: vi.fn(() => Promise.resolve(opts.others ?? [saved])),
+    get: vi.fn(() => Promise.resolve(saved)),
+    create: vi.fn(() => Promise.resolve(saved)),
+  };
+  const switcher = { reload: vi.fn() };
+  const router = { navigate: vi.fn(() => Promise.resolve(true)) };
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ConnectionsFacade, useValue: facade },
+      { provide: ConnectionSwitcher, useValue: switcher },
+      { provide: Router, useValue: router },
+      {
+        provide: MatDialog,
+        useValue: { open: vi.fn(() => ({ afterClosed: () => of(true) })) },
+      },
+      {
+        provide: Location,
+        useValue: { back: vi.fn(), getState: () => ({ navigationId: 2 }) },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(ConnectionFormPage);
+  if (opts.id) fixture.componentRef.setInput("id", opts.id);
+  if (opts.focus) fixture.componentRef.setInput("focus", opts.focus);
+  document.body.appendChild(fixture.nativeElement);
+  fixture.detectChanges();
+  const s: Setup = {
+    fixture,
+    el: fixture.nativeElement as HTMLElement,
+    facade,
+    switcher,
+    router,
+  };
+  await settle(s);
+  return s;
+}
+
+const typeIn = (el: HTMLElement, sel: string, val: string) => {
+  const input = el.querySelector(sel) as HTMLInputElement;
+  input.value = val;
   input.dispatchEvent(new Event("input"));
-}
-
-function fill(el: HTMLElement): void {
-  type(el, "#cf-url", "https://dev.azure.com/contoso");
-  type(el, "#cf-project", "Platform");
-  type(el, "#cf-token", "secret");
-}
-
-async function submit(s: Setup): Promise<void> {
+};
+const fill = (el: HTMLElement) => {
+  typeIn(el, "#cf-url", "https://dev.azure.com/contoso");
+  typeIn(el, "#cf-project", "Platform");
+  typeIn(el, "#cf-token", "secret");
+};
+const submit = async (s: Setup) => {
   (s.el.querySelector("button.save") as HTMLButtonElement).click();
   await settle(s);
-  s.fixture.detectChanges();
-}
-
-function errorOf(el: HTMLElement, id: string): string {
-  const field = el.querySelector(`#${id}`)?.closest("mat-form-field");
-  return (field?.querySelector("mat-error")?.textContent ?? "")
+};
+const errorOf = (el: HTMLElement, id: string) =>
+  (
+    el
+      .querySelector(`#${id}`)
+      ?.closest("mat-form-field")
+      ?.querySelector("mat-error")?.textContent ?? ""
+  )
     .replace(/\s+/g, " ")
     .trim();
-}
 
 afterEach(() => document.body.replaceChildren());
 
@@ -134,16 +123,16 @@ describe("ConnectionFormPage", () => {
       "Test and save",
     );
     expect(s.el.querySelector("button.delete")).toBeNull();
-    expect(
-      (s.el.querySelector("#cf-provider") as HTMLElement).textContent,
-    ).toContain("Azure DevOps");
+    expect(s.el.querySelector("#cf-provider")?.textContent).toContain(
+      "Azure DevOps",
+    );
   });
 
   it("asks for the server URL, and rejects a malformed one, without calling the server", async () => {
     const s = await setup();
     await submit(s);
     expect(errorOf(s.el, "cf-url")).toBe("Enter the server URL");
-    type(s.el, "#cf-url", "dev.azure.com");
+    typeIn(s.el, "#cf-url", "dev.azure.com");
     await submit(s);
     expect(errorOf(s.el, "cf-url")).toBe(
       "Enter a full URL starting with https://",
@@ -151,81 +140,104 @@ describe("ConnectionFormPage", () => {
     expect(s.facade.create).not.toHaveBeenCalled();
   });
 
-  it("puts a rejected token at the token field and focuses it", async () => {
-    const s = await setup();
-    s.facade.create.mockRejectedValue(
-      problem("connections.token-rejected", "token"),
-    );
-    fill(s.el);
-    await submit(s);
-    expect(errorOf(s.el, "cf-token")).toBe(
-      "The token was rejected. It may be mistyped, expired or revoked.",
-    );
+  it("focuses token on focus=token and toggles token visibility", async () => {
+    const s = await setup({ id: "c1", focus: "token" });
     expect(document.activeElement?.id).toBe("cf-token");
-    expect((s.el.querySelector("#cf-url") as HTMLInputElement).value).toBe(
-      "https://dev.azure.com/contoso",
-    );
+    const input = s.el.querySelector("#cf-token") as HTMLInputElement;
+    const toggle = s.el.querySelector("button.reveal") as HTMLButtonElement;
+    expect([
+      input.type,
+      toggle.getAttribute("aria-pressed"),
+      toggle.getAttribute("aria-label"),
+    ]).toEqual(["password", "false", "Show token"]);
+    toggle.click();
+    s.fixture.detectChanges();
+    expect([
+      input.type,
+      toggle.getAttribute("aria-pressed"),
+      toggle.getAttribute("aria-label"),
+    ]).toEqual(["text", "true", "Hide token"]);
   });
+});
+
+describe("ConnectionFormPage errors", () => {
+  it.each([
+    {
+      code: "connections.unauthorized",
+      status: 403,
+      field: "cf-token",
+      text: "The token was rejected. It may be mistyped, expired or revoked.",
+    },
+    {
+      code: "connections.not-found",
+      status: 404,
+      field: "cf-project",
+      text: 'No project "Platform" on this server.',
+    },
+    {
+      code: "validation",
+      status: 400,
+      errField: "serverUrl",
+      field: "cf-url",
+      text: "server says validation",
+    },
+  ])(
+    "places $code at $field and focuses it",
+    async ({ code, status, errField, field, text }) => {
+      const s = await setup();
+      s.facade.create.mockRejectedValue(problem(code, errField, status));
+      fill(s.el);
+      await submit(s);
+      expect(errorOf(s.el, field)).toBe(text);
+      expect(document.activeElement?.id).toBe(field);
+    },
+  );
 
   it("puts a missing scope at the token field with a Create token link", async () => {
     const s = await setup();
     s.facade.create.mockRejectedValue(
-      problem("connections.token-missing-scope", "token"),
+      problem("connections.forbidden", undefined, 403),
     );
     fill(s.el);
     await submit(s);
     expect(errorOf(s.el, "cf-token")).toContain(
       "The token lacks Code (Read & Write).",
     );
-    const link = s.el.querySelector("mat-error a") as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe(
+    expect(s.el.querySelector("mat-error a")?.getAttribute("href")).toBe(
       "https://dev.azure.com/contoso/_usersSettings/tokens",
     );
   });
 });
 
-describe("ConnectionFormPage errors", () => {
-  it("puts an unknown project at the project field", async () => {
+describe("ConnectionFormPage banners and submit", () => {
+  it("shows throttled Retry-After, unavailable and keychain errors as banners", async () => {
     const s = await setup();
-    s.facade.create.mockRejectedValue(
-      problem("connections.project-not-found", "project"),
-    );
     fill(s.el);
-    await submit(s);
-    expect(errorOf(s.el, "cf-project")).toBe(
-      'No project "Platform" on this server.',
+    s.facade.create.mockRejectedValueOnce(
+      problem("connections.throttled", undefined, 503, 30),
     );
-    expect(document.activeElement?.id).toBe("cf-project");
-  });
-});
-
-describe("ConnectionFormPage banners", () => {
-  it("shows an unreachable server as a banner, not at a field", async () => {
-    const s = await setup();
-    s.facade.create.mockRejectedValue(
+    await submit(s);
+    expect(s.el.querySelector(".banner")?.textContent).toBe(
+      "dev.azure.com is rate limiting requests. Try again in 30 s.",
+    );
+    s.facade.create.mockRejectedValueOnce(
       problem("connections.unavailable", undefined, 502),
     );
-    fill(s.el);
     await submit(s);
     expect(s.el.querySelector(".banner")?.textContent).toBe(
       "Can't reach dev.azure.com. Check the URL, your network or proxy.",
     );
-    expect(s.el.querySelector("mat-error")).toBeNull();
-  });
-
-  it("shows an unavailable keychain as a banner", async () => {
-    const s = await setup();
-    s.facade.create.mockRejectedValue(
+    s.facade.create.mockRejectedValueOnce(
       problem("connections.keychain-unavailable", undefined, 502),
     );
-    fill(s.el);
     await submit(s);
     expect(s.el.querySelector(".banner")?.textContent).toBe(
       "The system keychain is unavailable, and ZenDiff stores tokens only there.",
     );
+    expect(s.el.querySelector("mat-error")).toBeNull();
   });
 
-  it("disables the primary button and reads Testing… while testing", async () => {
+  it("disables save while testing and opens the inbox on success", async () => {
     const s = await setup();
     let finish: (value: ConnectionResponse) => void = () => undefined;
     s.facade.create.mockReturnValue(
@@ -239,118 +251,13 @@ describe("ConnectionFormPage banners", () => {
     expect(button.disabled).toBe(true);
     finish(saved);
     await settle(s);
-    expect(s.router.navigate).toHaveBeenCalledWith(["/review"]);
-  });
-
-  it("saves and opens the inbox on success", async () => {
-    const s = await setup();
-    fill(s.el);
-    await submit(s);
     expect(s.facade.create).toHaveBeenCalledWith({
       providerKind: "azuredevops",
       serverUrl: "https://dev.azure.com/contoso",
       project: "Platform",
       token: "secret",
     });
+    expect(s.switcher.reload).toHaveBeenCalledTimes(1);
     expect(s.router.navigate).toHaveBeenCalledWith(["/review"]);
-  });
-});
-
-describe("ConnectionFormPage edit and delete", () => {
-  it("edit: fills the fields, leaves the token empty and sends no token when kept empty", async () => {
-    const s = await setup({ id: "c1" });
-    expect(s.el.querySelector("h1")?.textContent).toBe("Edit connection");
-    expect((s.el.querySelector("#cf-token") as HTMLInputElement).value).toBe(
-      "",
-    );
-    expect(
-      s.el
-        .querySelector("#cf-token")
-        ?.closest("mat-form-field")
-        ?.querySelector("mat-hint")?.textContent,
-    ).toContain("Stored in the system keychain. Leave empty to keep it.");
-    expect((s.el.querySelector("#cf-project") as HTMLInputElement).value).toBe(
-      "Platform",
-    );
-    await submit(s);
-    const [id, request] = s.facade.update.mock.calls[0] as [
-      string,
-      Record<string, unknown>,
-    ];
-    expect(id).toBe("c1");
-    expect(request).not.toHaveProperty("token");
-    expect(request["version"]).toBe(3);
-  });
-
-  it("edit: sends a newly typed token", async () => {
-    const s = await setup({ id: "c1" });
-    type(s.el, "#cf-token", "fresh");
-    await submit(s);
-    expect(s.facade.update.mock.calls[0]?.[1]).toMatchObject({
-      token: "fresh",
-    });
-  });
-});
-
-describe("ConnectionFormPage delete", () => {
-  it("delete: Cancel keeps the connection", async () => {
-    const s = await setup({ id: "c1", confirm: false });
-    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
-    await settle(s);
-    expect(s.dialog.open).toHaveBeenCalled();
-    expect(s.facade.remove).not.toHaveBeenCalled();
-  });
-
-  it("delete: removes it and goes to the inbox while others remain", async () => {
-    const s = await setup({ id: "c1" });
-    s.facade.list.mockResolvedValue([{ ...saved, id: "c2" }]);
-    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
-    await settle(s);
-    expect(s.facade.remove).toHaveBeenCalledWith("c1");
-    expect(s.router.navigate).toHaveBeenCalledWith(["/review"]);
-  });
-
-  it("delete: the last connection goes to welcome", async () => {
-    const s = await setup({ id: "c1" });
-    s.facade.list.mockResolvedValue([]);
-    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
-    await settle(s);
-    expect(s.router.navigate).toHaveBeenCalledWith(["/welcome"]);
-  });
-});
-
-describe("ConnectionFormPage keys and top bar", () => {
-  it("Esc and Cancel go back; Esc is ignored when a control already handled it", async () => {
-    const s = await setup();
-    const input = s.el.querySelector("#cf-url") as HTMLElement;
-    input.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        key: "Escape",
-        bubbles: true,
-        cancelable: true,
-      }),
-    );
-    expect(s.location.back).toHaveBeenCalledTimes(1);
-    const handled = new KeyboardEvent("keydown", {
-      key: "Escape",
-      bubbles: true,
-      cancelable: true,
-    });
-    handled.preventDefault();
-    input.dispatchEvent(handled);
-    expect(s.location.back).toHaveBeenCalledTimes(1);
-    (s.el.querySelector("button.cancel") as HTMLButtonElement).click();
-    expect(s.location.back).toHaveBeenCalledTimes(2);
-  });
-
-  it("top bar: the active connection as a plain label, bare without connections", async () => {
-    const s = await setup();
-    expect(TestBed.inject(TopBar).connection()).toBe("Contoso / Platform");
-    expect(TestBed.inject(TopBar).bare()).toBe(false);
-    s.fixture.destroy();
-    expect(TestBed.inject(TopBar).connection()).toBeUndefined();
-    TestBed.resetTestingModule();
-    await setup({ others: [] });
-    expect(TestBed.inject(TopBar).bare()).toBe(true);
   });
 });

@@ -32,6 +32,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.SocketTimeoutException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -139,6 +140,30 @@ class AzureDevOpsPullRequestReaderTest {
                             assertThat(e.getMessage())
                                     .doesNotContain(SECRET)
                                     .doesNotContain(BASIC_AUTH);
+                        });
+        server.verify();
+    }
+
+    @Test
+    void openPullRequestsMaps429ToThrottledWithRetryAfter() {
+        server.expect(
+                        requestTo(
+                                CLOUD_URL
+                                        + "/Sample%20Project/_apis/git/pullrequests"
+                                        + "?searchCriteria.status=active&$top=100&$skip=0"
+                                        + "&api-version="
+                                        + AzureDevOpsClient.API_VERSION))
+                .andRespond(
+                        withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                                .header(HttpHeaders.RETRY_AFTER, "75"));
+
+        assertThatThrownBy(() ->
+                        reader.openPullRequests(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET))
+                .isInstanceOfSatisfying(
+                        ProviderFailure.class,
+                        e -> {
+                            assertThat(e.getOutcome()).isEqualTo(Outcome.THROTTLED);
+                            assertThat(e.getRetryAfter()).isEqualTo(Duration.ofSeconds(75));
                         });
         server.verify();
     }

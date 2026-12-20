@@ -34,7 +34,7 @@ class ConnectionController {
 
     private final ConnectionManager manager;
 
-    @GetMapping("/providers")
+    @GetMapping("/connections/providers")
     List<ProviderResponse> providers() {
         return manager.providers();
     }

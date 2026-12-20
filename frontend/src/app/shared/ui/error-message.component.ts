@@ -18,6 +18,7 @@ import type { AppError } from "../util/app-error";
   `,
   styles: `
     .error {
+      margin: 0;
       color: var(--mat-sys-error);
     }
   `,

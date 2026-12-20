@@ -9,11 +9,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.dragonsoftworks.zendiff.connections.internal.ConnectionService;
+import com.dragonsoftworks.zendiff.core.AppException;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -49,34 +51,74 @@ class ConnectionManagerTest {
     }
 
     @Test
-    void failedCheckMapsToCodeAndFieldAndSavesNothing() {
-        record Case(Outcome outcome, String code, String field, int status) {}
+    void failedCheckMapsToDesktopStatusAndCodeAndSavesNothing() {
+        record Case(
+                Outcome outcome,
+                Duration retryAfter,
+                Class<? extends AppException> type,
+                String code,
+                int status) {}
         var cases =
                 List.of(
-                        new Case(Outcome.UNAUTHORIZED, "connections.token-rejected", "token", 422),
+                        new Case(
+                                Outcome.UNAUTHORIZED,
+                                null,
+                                ConnectionForbidden.class,
+                                "connections.unauthorized",
+                                403),
                         new Case(
                                 Outcome.MISSING_SCOPE,
-                                "connections.token-missing-scope",
-                                "token",
-                                422),
+                                null,
+                                ConnectionForbidden.class,
+                                "connections.forbidden",
+                                403),
                         new Case(
                                 Outcome.PROJECT_NOT_FOUND,
-                                "connections.project-not-found",
-                                "project",
-                                422),
-                        new Case(Outcome.UNREACHABLE, "connections.unavailable", null, 502));
+                                null,
+                                ConnectionNotFound.class,
+                                "connections.not-found",
+                                404),
+                        new Case(
+                                Outcome.THROTTLED,
+                                Duration.ofSeconds(45),
+                                ConnectionThrottled.class,
+                                "connections.throttled",
+                                503),
+                        new Case(
+                                Outcome.UNREACHABLE,
+                                null,
+                                ConnectionUnavailable.class,
+                                "connections.unavailable",
+                                502));
         for (Case c : cases) {
             provider.outcome.set(c.outcome());
+            provider.retryAfter.set(c.retryAfter());
             assertThatThrownBy(() -> manager.create(create()))
                     .isInstanceOfSatisfying(
-                            ConnectionException.class,
+                            c.type(),
                             e -> {
                                 assertThat(e.getCode()).isEqualTo(c.code());
-                                assertThat(e.getField()).isEqualTo(c.field());
                                 assertThat(e.getStatus().value()).isEqualTo(c.status());
+                                if (e instanceof ConnectionThrottled throttled) {
+                                    assertThat(throttled.getRetryAfter()).isEqualTo(c.retryAfter());
+                                }
                             });
         }
         verify(service, never()).create(any());
+    }
+
+    @Test
+    void throttledWithoutRetryAfterUsesFallbackDuration() {
+        provider.outcome.set(Outcome.THROTTLED);
+        provider.retryAfter.set(null);
+
+        assertThatThrownBy(() -> manager.create(create()))
+                .isInstanceOfSatisfying(
+                        ConnectionThrottled.class,
+                        e -> {
+                            assertThat(e.getCode()).isEqualTo("connections.throttled");
+                            assertThat(e.getRetryAfter()).isEqualTo(Duration.ofSeconds(60));
+                        });
     }
 
     @Test
@@ -84,8 +126,11 @@ class ConnectionManagerTest {
         var request = new ConnectionCreateRequest("nope", "https://x.test/o", "P", "t", null);
         assertThatThrownBy(() -> manager.create(request))
                 .isInstanceOfSatisfying(
-                        ConnectionException.class,
-                        e -> assertThat(e.getField()).isEqualTo("providerKind"));
+                        ConnectionInvalid.class,
+                        e -> {
+                            assertThat(e.getCode()).isEqualTo("connections.unknown-provider");
+                            assertThat(e.getField()).isEqualTo("providerKind");
+                        });
     }
 
     @Test
@@ -115,8 +160,11 @@ class ConnectionManagerTest {
 
         assertThatThrownBy(() -> manager.update(id, update(null)))
                 .isInstanceOfSatisfying(
-                        ConnectionException.class,
-                        e -> assertThat(e.getCode()).isEqualTo("connections.token-required"));
+                        ConnectionInvalid.class,
+                        e -> {
+                            assertThat(e.getCode()).isEqualTo("connections.token-required");
+                            assertThat(e.getField()).isEqualTo("token");
+                        });
         assertThat(provider.calls.get()).isZero();
     }
 
@@ -124,7 +172,7 @@ class ConnectionManagerTest {
     void failedCheckOnUpdateKeepsRow() {
         provider.outcome.set(Outcome.UNAUTHORIZED);
         assertThatThrownBy(() -> manager.update(UUID.randomUUID(), update("x")))
-                .isInstanceOf(ConnectionException.class);
+                .isInstanceOf(ConnectionForbidden.class);
         verify(service, never()).update(any(), any());
         assertThat(new ConnectionCheck(Outcome.OK, "").outcome()).isEqualTo(Outcome.OK);
     }

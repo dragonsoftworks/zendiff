@@ -1,0 +1,237 @@
+import { Location } from "@angular/common";
+import { signal } from "@angular/core";
+import type { ComponentFixture } from "@angular/core/testing";
+import { TestBed } from "@angular/core/testing";
+import { MatDialog } from "@angular/material/dialog";
+import { Router } from "@angular/router";
+import { of } from "rxjs";
+import type { Mock } from "vitest";
+import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { TopBar } from "../../../core/shell/top-bar";
+import { AppError } from "../../../shared/util/app-error";
+import type { ConnectionResponse } from "../data/connections.facade";
+import { ConnectionsFacade } from "../data/connections.facade";
+import { ConnectionFormPage } from "./connection-form.page";
+
+const saved: ConnectionResponse = {
+  id: "c1",
+  name: "Contoso / Platform",
+  providerKind: "azuredevops",
+  serverUrl: "https://dev.azure.com/contoso",
+  project: "Platform",
+  secretSet: true,
+  active: true,
+  version: 3,
+};
+
+interface EditSetup {
+  fixture: ComponentFixture<ConnectionFormPage>;
+  el: HTMLElement;
+  facade: { list: Mock; get: Mock; update: Mock; remove: Mock };
+  switcher: { reload: Mock };
+  router: { navigate: ReturnType<typeof vi.fn> };
+  dialog: { open: ReturnType<typeof vi.fn> };
+  location: { back: ReturnType<typeof vi.fn> };
+}
+
+async function settle(s: EditSetup): Promise<void> {
+  await s.fixture.whenStable();
+  for (let i = 0; i < 10; i += 1) await Promise.resolve();
+  s.fixture.detectChanges();
+  await s.fixture.whenStable();
+}
+
+async function setup(
+  opts: {
+    id?: string;
+    others?: ConnectionResponse[];
+    confirm?: boolean;
+    navigationId?: number;
+  } = {},
+): Promise<EditSetup> {
+  const facade = {
+    providers: signal([{ kind: "azuredevops", displayName: "Azure DevOps" }]),
+    list: vi.fn(() => Promise.resolve(opts.others ?? [saved])),
+    get: vi.fn(() => Promise.resolve(saved)),
+    update: vi.fn(() => Promise.resolve(saved)),
+    remove: vi.fn(() => Promise.resolve()),
+  };
+  const switcher = { reload: vi.fn() };
+  const router = { navigate: vi.fn(() => Promise.resolve(true)) };
+  const dialog = {
+    open: vi.fn(() => ({ afterClosed: () => of(opts.confirm ?? true) })),
+  };
+  const location = {
+    back: vi.fn(),
+    getState: () => ({ navigationId: opts.navigationId ?? 2 }),
+  };
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: ConnectionsFacade, useValue: facade },
+      { provide: ConnectionSwitcher, useValue: switcher },
+      { provide: Router, useValue: router },
+      { provide: MatDialog, useValue: dialog },
+      { provide: Location, useValue: location },
+    ],
+  });
+  const fixture = TestBed.createComponent(ConnectionFormPage);
+  if (opts.id) fixture.componentRef.setInput("id", opts.id);
+  document.body.appendChild(fixture.nativeElement);
+  fixture.detectChanges();
+  const s: EditSetup = {
+    fixture,
+    el: fixture.nativeElement as HTMLElement,
+    facade,
+    switcher,
+    router,
+    dialog,
+    location,
+  };
+  await settle(s);
+  return s;
+}
+
+const typeIn = (el: HTMLElement, sel: string, val: string) => {
+  const input = el.querySelector(sel) as HTMLInputElement;
+  input.value = val;
+  input.dispatchEvent(new Event("input"));
+};
+const submit = async (s: EditSetup) => {
+  (s.el.querySelector("button.save") as HTMLButtonElement).click();
+  await settle(s);
+};
+
+afterEach(() => document.body.replaceChildren());
+
+describe("ConnectionFormPage edit", () => {
+  it("fills the fields, leaves the token empty and sends no token when kept empty", async () => {
+    const s = await setup({ id: "c1" });
+    expect(s.el.querySelector("h1")?.textContent).toBe("Edit connection");
+    expect((s.el.querySelector("#cf-token") as HTMLInputElement).value).toBe(
+      "",
+    );
+    expect(
+      s.el
+        .querySelector("#cf-token")
+        ?.closest("mat-form-field")
+        ?.querySelector("mat-hint")?.textContent,
+    ).toContain("Stored in the system keychain. Leave empty to keep it.");
+    expect((s.el.querySelector("#cf-project") as HTMLInputElement).value).toBe(
+      "Platform",
+    );
+    await submit(s);
+    const [id, request] = s.facade.update.mock.calls[0] as [
+      string,
+      Record<string, unknown>,
+    ];
+    expect(id).toBe("c1");
+    expect(request).not.toHaveProperty("token");
+    expect(request["version"]).toBe(3);
+    expect(s.switcher.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a newly typed token and omits blank name", async () => {
+    const s = await setup({ id: "c1" });
+    typeIn(s.el, "#cf-token", "fresh");
+    typeIn(s.el, "#cf-name", "   ");
+    await submit(s);
+    const req = s.facade.update.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(req).toMatchObject({ token: "fresh" });
+    expect(req).not.toHaveProperty("name");
+  });
+});
+
+describe("ConnectionFormPage delete", () => {
+  it("keeps the connection when Cancel is chosen", async () => {
+    const s = await setup({ id: "c1", confirm: false });
+    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
+    await settle(s);
+    expect(s.dialog.open).toHaveBeenCalled();
+    expect(s.facade.remove).not.toHaveBeenCalled();
+  });
+
+  it("removes it and goes to the inbox while others remain", async () => {
+    const s = await setup({ id: "c1" });
+    s.facade.list.mockResolvedValue([{ ...saved, id: "c2" }]);
+    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
+    await settle(s);
+    expect(s.facade.remove).toHaveBeenCalledWith("c1");
+    expect(s.switcher.reload).toHaveBeenCalledTimes(1);
+    expect(s.router.navigate).toHaveBeenCalledWith(["/review"]);
+  });
+
+  it("goes to welcome when removing the last connection", async () => {
+    const s = await setup({ id: "c1" });
+    s.facade.list.mockResolvedValue([]);
+    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
+    await settle(s);
+    expect(s.router.navigate).toHaveBeenCalledWith(["/welcome"]);
+  });
+
+  it("shows delete and load failures via app-error-message", async () => {
+    const s = await setup({ id: "c1" });
+    s.facade.remove.mockRejectedValue(
+      new AppError(409, "edit.conflict", "raw conflict"),
+    );
+    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
+    await settle(s);
+    expect(s.switcher.reload).not.toHaveBeenCalled();
+    expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
+      "Changed by someone else, reload.",
+    );
+
+    s.facade.get.mockRejectedValue(
+      new AppError(500, "network.unreachable", "raw unreachable"),
+    );
+    s.fixture.componentRef.setInput("id", "c2");
+    await settle(s);
+    expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
+      "The local backend is not reachable.",
+    );
+  });
+});
+
+describe("ConnectionFormPage keys and top bar", () => {
+  it("Esc and Cancel go back; Esc is ignored when a control already handled it", async () => {
+    const s = await setup();
+    const input = s.el.querySelector("#cf-url") as HTMLElement;
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(s.location.back).toHaveBeenCalledTimes(1);
+    const handled = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    handled.preventDefault();
+    input.dispatchEvent(handled);
+    expect(s.location.back).toHaveBeenCalledTimes(1);
+    (s.el.querySelector("button.cancel") as HTMLButtonElement).click();
+    expect(s.location.back).toHaveBeenCalledTimes(2);
+  });
+
+  it("navigates to / on Cancel when there is no prior history entry", async () => {
+    const s = await setup({ navigationId: 1 });
+    (s.el.querySelector("button.cancel") as HTMLButtonElement).click();
+    expect(s.location.back).not.toHaveBeenCalled();
+    expect(s.router.navigate).toHaveBeenCalledWith(["/"]);
+  });
+
+  it("shows the active connection in the top bar and clears it on destroy", async () => {
+    const s = await setup();
+    expect(TestBed.inject(TopBar).connection()).toBe("Contoso / Platform");
+    expect(TestBed.inject(TopBar).bare()).toBe(false);
+    s.fixture.destroy();
+    expect(TestBed.inject(TopBar).connection()).toBeUndefined();
+  });
+
+  it("switches the top bar to bare when there are no connections", async () => {
+    await setup({ others: [] });
+    expect(TestBed.inject(TopBar).bare()).toBe(true);
+  });
+});

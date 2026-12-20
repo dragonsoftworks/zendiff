@@ -1,7 +1,7 @@
-import dsw from "./dsw.desktop.eslint.js";
+import { desktop } from "./dsw.desktop.eslint.js";
 
 export default [
   { ignores: ["src/app/api/**", "dist/**", ".angular/**", "coverage/**"] },
-  ...dsw,
+  ...desktop({ guard: "firstRunConnectionGuard", target: "welcome" }),
   // Project rules go here.
 ];

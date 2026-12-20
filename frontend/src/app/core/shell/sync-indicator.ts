@@ -11,6 +11,7 @@ import {
 import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { LucideRefreshCw } from "@lucide/angular";
+import { formatRelativeTime } from "../../shared/util/relative-time";
 import { CLOCK, SyncStatus } from "./sync-status";
 
 /** How often the relative sync time is recomputed. */
@@ -69,10 +70,10 @@ export class SyncIndicator {
         ? $localize`:@@shell.sync.stale-now:Last synced just now`
         : $localize`:@@shell.sync.now:Synced just now`;
     }
-    const age = new Intl.RelativeTimeFormat(this.locale, {
+    const age = formatRelativeTime(loadedAt, this.now(), this.locale, {
       numeric: "always",
-      style: "narrow",
-    }).format(-minutes, "minute");
+      minutesOnly: true,
+    });
     return stale
       ? $localize`:@@shell.sync.stale-ago:Last synced ${age}:age:`
       : $localize`:@@shell.sync.ago:Synced ${age}:age:`;

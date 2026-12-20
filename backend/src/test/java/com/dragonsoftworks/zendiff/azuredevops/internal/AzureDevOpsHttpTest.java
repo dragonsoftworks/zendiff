@@ -7,6 +7,7 @@ import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSu
 import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSupport.assertRejectedWithoutSecret;
 import static com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsTestSupport.fixture;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
@@ -29,6 +30,10 @@ import org.springframework.web.client.RestClient;
 import java.net.ConnectException;
 import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 
 import javax.net.ssl.SSLHandshakeException;
 
@@ -120,6 +125,54 @@ class AzureDevOpsHttpTest {
 
         assertRejectedWithoutSecret(result.rejection(), Outcome.UNREACHABLE);
         server.verify();
+    }
+
+    @Test
+    void http429WithRetryAfterSecondsIsThrottledWithoutRetry() {
+        server.expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
+                .andRespond(
+                        withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                                .header(HttpHeaders.RETRY_AFTER, "120"));
+
+        ProbeResult result = getConnectionData(false);
+
+        assertRejectedWithoutSecret(result.rejection(), Outcome.THROTTLED);
+        assertThat(result.rejection().retryAfter()).isEqualTo(Duration.ofSeconds(120));
+        server.verify();
+    }
+
+    @Test
+    void http429WithRetryAfterDateAndMissingHeader() {
+        Clock fixed = Clock.fixed(Instant.parse("2026-12-20T00:00:00Z"), ZoneOffset.UTC);
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer localServer = MockRestServiceServer.bindTo(builder).build();
+        AzureDevOpsHttp localHttp = new AzureDevOpsHttp(builder.build(), fixed);
+        ValidatedTarget target =
+                AzureDevOpsHttp.validate(new ConnectionTarget(CLOUD_URL, PROJECT), SECRET).target();
+        URI uri = URI.create(CLOUD_URL + "/_apis/connectionData");
+
+        localServer
+                .expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
+                .andRespond(
+                        withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                                .header(HttpHeaders.RETRY_AFTER, "Sun, 20 Dec 2026 00:01:30 GMT"));
+        ProbeResult dateResult =
+                localHttp.executeGet(
+                        uri, target, "connectionData", false, AzureDevOpsHttp.MAX_BODY_BYTES);
+        assertRejectedWithoutSecret(dateResult.rejection(), Outcome.THROTTLED);
+        assertThat(dateResult.rejection().retryAfter()).isEqualTo(Duration.ofSeconds(90));
+        localServer.verify();
+
+        localServer.reset();
+        localServer
+                .expect(requestTo(CLOUD_URL + "/_apis/connectionData"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+        ProbeResult missingResult =
+                localHttp.executeGet(
+                        uri, target, "connectionData", false, AzureDevOpsHttp.MAX_BODY_BYTES);
+        assertRejectedWithoutSecret(missingResult.rejection(), Outcome.THROTTLED);
+        assertThat(missingResult.rejection().retryAfter()).isNull();
+        localServer.verify();
     }
 
     @Test

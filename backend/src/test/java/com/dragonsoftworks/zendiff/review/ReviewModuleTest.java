@@ -3,7 +3,6 @@ package com.dragonsoftworks.zendiff.review;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dragonsoftworks.zendiff.connections.ActiveConnections;
-import com.dragonsoftworks.zendiff.settings.SettingsService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +18,6 @@ class ReviewModuleTest {
 
     @Test
     void bootsAloneWithoutOtherModules() {
-        assertThat(context.getBeanProvider(SettingsService.class).getIfAvailable()).isNull();
+        assertThat(context.getBeanProvider(ActiveConnections.class).getIfAvailable()).isNotNull();
     }
 }

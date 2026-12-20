@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from "@angular/common/http";
+import { HttpErrorResponse, HttpHeaders } from "@angular/common/http";
 import { AppError } from "./app-error";
 
 describe("AppError.from", () => {
@@ -42,12 +42,52 @@ describe("AppError.from", () => {
       "network.unreachable",
     );
   });
+});
 
+describe("AppError.from fallbacks", () => {
   it("falls back to http.<status> without a problem body", () => {
     expect(
       AppError.from(
         new HttpErrorResponse({ status: 502, error: "bad gateway" }),
       ).code,
     ).toBe("http.502");
+  });
+
+  it("returns an existing AppError unchanged", () => {
+    const existing = new AppError(409, "edit.conflict", "Conflict");
+    expect(AppError.from(existing)).toBe(existing);
+  });
+
+  it("maps non-HTTP errors to client.unexpected", () => {
+    const fromError = AppError.from(new Error("boom"));
+    expect(fromError.status).toBe(0);
+    expect(fromError.code).toBe("client.unexpected");
+    expect(fromError.message).toBe("boom");
+
+    const fromValue = AppError.from("plain failure");
+    expect(fromValue.code).toBe("client.unexpected");
+    expect(fromValue.message).toBe("plain failure");
+  });
+
+  it("falls back to title when detail is omitted", () => {
+    const error = AppError.from(
+      new HttpErrorResponse({
+        status: 503,
+        error: { title: "Service Unavailable" },
+      }),
+    );
+    expect(error.code).toBe("http.503");
+    expect(error.message).toBe("Service Unavailable");
+  });
+
+  it("ignores a non-numeric Retry-After header", () => {
+    const error = AppError.from(
+      new HttpErrorResponse({
+        status: 503,
+        headers: new HttpHeaders({ "Retry-After": "not-a-number" }),
+        error: { code: "connections.throttled", detail: "Slow down" },
+      }),
+    );
+    expect(error.retryAfterSeconds).toBeUndefined();
   });
 });

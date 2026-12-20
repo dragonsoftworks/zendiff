@@ -57,7 +57,6 @@ async function setup(): Promise<Setup> {
   const facade = TestBed.inject(ReviewFacade);
   const footer = TestBed.inject(FooterStatus);
   const fixture = TestBed.createComponent(InboxPage);
-  await vi.waitFor(() => expect(facade.loading()).toBe(false));
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
@@ -213,5 +212,42 @@ describe("InboxPage shortcuts", () => {
     fixture.destroy();
     expect(hints.hints()).toBe("");
     expect(sync.available()).toBe(false);
+  });
+});
+
+describe("InboxPage action shortcuts", () => {
+  it("opens the selected PR URL on o", async () => {
+    const { list } = await setup();
+    const clicks: string[] = [];
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        clicks.push(this.href);
+      });
+    try {
+      key(list, { key: "ArrowDown" });
+      key(document.body, { key: "o" });
+      expect(clicks).toEqual(["https://example.test/2"]);
+    } finally {
+      clickSpy.mockRestore();
+    }
+  });
+
+  it("ignores r and o when a modifier key is held", async () => {
+    const { facade } = await setup();
+    const refreshSpy = vi.spyOn(facade, "refresh");
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
+    try {
+      key(document.body, { key: "r", ctrlKey: true });
+      key(document.body, { key: "r", altKey: true });
+      key(document.body, { key: "o", ctrlKey: true });
+      key(document.body, { key: "o", metaKey: true });
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(clickSpy).not.toHaveBeenCalled();
+    } finally {
+      clickSpy.mockRestore();
+    }
   });
 });

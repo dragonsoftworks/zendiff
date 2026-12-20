@@ -1,45 +1,50 @@
+import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { of } from "rxjs";
+import { of, throwError } from "rxjs";
+import type { Observable } from "rxjs";
 import { ConnectionsService } from "../../api";
 import { ConnectionSwitcher } from "./connection-switcher";
 import { SyncStatus } from "./sync-status";
-import { signal } from "@angular/core";
+
+function setup(
+  listFn: () => Observable<
+    { id: string; name: string; active: boolean }[]
+  > = () =>
+    of([
+      { id: "a", name: "Work", active: false },
+      { id: "b", name: "Home", active: true },
+    ]),
+) {
+  const connectionsList = vi.fn(listFn);
+  const connectionsActivate = vi.fn(() => of({}));
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: ConnectionsService,
+        useValue: { connectionsList, connectionsActivate },
+      },
+    ],
+  });
+  const refresh = vi.fn();
+  TestBed.inject(SyncStatus).setSource({
+    loadedAt: signal(undefined),
+    refresh,
+  });
+  const switcher = TestBed.inject(ConnectionSwitcher);
+  TestBed.tick();
+  return { switcher, connectionsActivate, connectionsList, refresh };
+}
 
 describe("ConnectionSwitcher", () => {
-  function setup() {
-    const connectionsList = vi.fn(() =>
-      of([
-        { id: "a", name: "Work", active: false },
-        { id: "b", name: "Home", active: true },
-      ]),
-    );
-    const connectionsActivate = vi.fn(() => of({}));
-    TestBed.configureTestingModule({
-      providers: [
-        {
-          provide: ConnectionsService,
-          useValue: { connectionsList, connectionsActivate },
-        },
-      ],
-    });
-    const refresh = vi.fn();
-    TestBed.inject(SyncStatus).setSource({
-      loadedAt: signal(undefined),
-      refresh,
-    });
-    const switcher = TestBed.inject(ConnectionSwitcher);
-    TestBed.tick();
-    return { switcher, connectionsActivate, connectionsList, refresh };
-  }
-
   it("lists connections and marks the active one", async () => {
     const { switcher } = setup();
-    await Promise.resolve();
+    await TestBed.inject(ApplicationRef).whenStable();
     expect(switcher.items()).toEqual([
       { id: "a", name: "Work", active: false },
       { id: "b", name: "Home", active: true },
     ]);
     expect(switcher.activeName()).toBe("Home");
+    expect(switcher.activeId()).toBe("b");
   });
 
   it("activates, then reloads the list without a second page refresh", async () => {
@@ -48,6 +53,23 @@ describe("ConnectionSwitcher", () => {
     expect(connectionsActivate).toHaveBeenCalledWith("a");
     expect(refresh).not.toHaveBeenCalled();
     TestBed.tick();
-    expect(connectionsList.mock.calls.length).toBeGreaterThan(1);
+    expect(connectionsList).toHaveBeenCalledTimes(2);
+  });
+
+  it("reloads the connections list on demand", async () => {
+    const { switcher, connectionsList } = setup();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(connectionsList).toHaveBeenCalledTimes(1);
+    switcher.reload();
+    TestBed.tick();
+    expect(connectionsList).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns empty items and undefined activeId when connectionsList fails", async () => {
+    const { switcher } = setup(() => throwError(() => new Error("boom")));
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(switcher.items()).toEqual([]);
+    expect(switcher.activeName()).toBe("");
+    expect(switcher.activeId()).toBeUndefined();
   });
 });

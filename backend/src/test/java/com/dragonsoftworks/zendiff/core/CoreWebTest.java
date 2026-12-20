@@ -22,7 +22,7 @@ class CoreWebTest {
 
     @Test
     void apiWithoutTokenIs401ProblemWithoutSession() throws Exception {
-        HttpResponse<String> response = get("/api/settings/status", null);
+        HttpResponse<String> response = get("/api/connections/providers", null);
         assertThat(response.statusCode()).isEqualTo(401);
         assertThat(response.body()).contains("\"code\":\"auth.unauthenticated\"");
         assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
@@ -30,12 +30,12 @@ class CoreWebTest {
 
     @Test
     void apiWithWrongTokenIs401() throws Exception {
-        assertThat(get("/api/settings/status", "wrong").statusCode()).isEqualTo(401);
+        assertThat(get("/api/connections/providers", "wrong").statusCode()).isEqualTo(401);
     }
 
     @Test
     void apiWithTokenIs200() throws Exception {
-        assertThat(get("/api/settings/status", TOKEN).statusCode()).isEqualTo(200);
+        assertThat(get("/api/connections/providers", TOKEN).statusCode()).isEqualTo(200);
     }
 
     @Test
@@ -58,7 +58,7 @@ class CoreWebTest {
 
     @Test
     void clientRouteFallsBackToIndexWithCsp() throws Exception {
-        HttpResponse<String> response = get("/settings", null);
+        HttpResponse<String> response = get("/welcome", null);
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("<html");
         assertThat(response.headers().firstValue("Content-Security-Policy"))

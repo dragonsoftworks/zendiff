@@ -130,7 +130,11 @@
     </mat-form-field>
   </div>
 
-  @if (banner(); as text) {
+  @if (bannerError(); as error) {
+  <div class="banner">
+    <app-error-message [error]="error" />
+  </div>
+  } @else if (banner(); as text) {
   <p class="banner" role="alert">{{ text }}</p>
   }
 

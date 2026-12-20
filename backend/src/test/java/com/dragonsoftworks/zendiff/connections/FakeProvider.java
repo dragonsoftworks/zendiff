@@ -7,6 +7,7 @@ import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -15,6 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 class FakeProvider implements PullRequestProvider {
 
     final AtomicReference<Outcome> outcome = new AtomicReference<>(Outcome.OK);
+    final AtomicReference<Duration> retryAfter = new AtomicReference<>();
     final AtomicReference<String> lastSecret = new AtomicReference<>();
     final AtomicInteger calls = new AtomicInteger();
     final AtomicReference<List<PullRequestSummary>> pullRequests = new AtomicReference<>(List.of());
@@ -34,7 +36,7 @@ class FakeProvider implements PullRequestProvider {
     public ConnectionCheck check(ConnectionTarget target, String secret) {
         calls.incrementAndGet();
         lastSecret.set(secret);
-        return new ConnectionCheck(outcome.get(), "fake");
+        return new ConnectionCheck(outcome.get(), "fake", retryAfter.get());
     }
 
     @Override
@@ -43,7 +45,7 @@ class FakeProvider implements PullRequestProvider {
         lastSecret.set(secret);
         Outcome current = outcome.get();
         if (current != Outcome.OK) {
-            throw new ProviderFailure(current, "fake");
+            throw new ProviderFailure(current, "fake", retryAfter.get());
         }
         return pullRequests.get();
     }
@@ -54,7 +56,7 @@ class FakeProvider implements PullRequestProvider {
         lastSecret.set(secret);
         Outcome current = outcome.get();
         if (current != Outcome.OK) {
-            throw new ProviderFailure(current, "fake");
+            throw new ProviderFailure(current, "fake", retryAfter.get());
         }
         return currentUserId.get();
     }

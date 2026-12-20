@@ -1,9 +1,12 @@
 import { TestBed } from "@angular/core/testing";
-import type { ActivatedRouteSnapshot, Route } from "@angular/router";
+import type { Route } from "@angular/router";
 import { Router } from "@angular/router";
 import { of, throwError } from "rxjs";
 import { ConnectionsService } from "../../api";
-import { homeGuard, noConnectionGuard } from "./connections.guard";
+import {
+  firstRunConnectionGuard,
+  noConnectionGuard,
+} from "./connections.guard";
 
 // TestBed only supplies the injector; both collaborators are stubs.
 function setup(list: () => unknown) {
@@ -19,11 +22,11 @@ function setup(list: () => unknown) {
 }
 const home = () =>
   TestBed.runInInjectionContext(() =>
-    homeGuard({} as Route, [], undefined as never),
+    firstRunConnectionGuard({} as Route, [], undefined as never),
   );
 const welcome = () =>
   TestBed.runInInjectionContext(() =>
-    noConnectionGuard({} as ActivatedRouteSnapshot, undefined as never),
+    noConnectionGuard({} as Route, [], undefined as never),
   );
 
 describe("connections guards", () => {
@@ -32,12 +35,19 @@ describe("connections guards", () => {
     expect(await home()).toBe("/welcome");
   });
 
-  it("home stays when a connection exists or the call fails", async () => {
+  it("home stays when a connection exists", async () => {
     setup(() => of([{ id: "c1" }]));
     expect(await home()).toBe(true);
-    TestBed.resetTestingModule();
+  });
+
+  it("home stays when the connection call fails", async () => {
     setup(() => throwError(() => new Error("boom")));
     expect(await home()).toBe(true);
+  });
+
+  it("welcome matches when the connection call fails", async () => {
+    setup(() => throwError(() => new Error("boom")));
+    expect(await welcome()).toBe(true);
   });
 
   it("welcome shows only without a connection", async () => {

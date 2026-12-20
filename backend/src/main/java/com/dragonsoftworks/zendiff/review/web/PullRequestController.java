@@ -21,7 +21,7 @@ class PullRequestController {
 
     private final ReviewService review;
 
-    @GetMapping("/pull-requests")
+    @GetMapping("/review/pull-requests")
     List<PullRequestResponse> list() {
         return review.openPullRequests();
     }

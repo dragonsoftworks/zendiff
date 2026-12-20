@@ -34,10 +34,10 @@
       Reconnect
     </button>
   </div>
-  } @else if (errorMessage(); as message) {
-  <div class="banner" role="alert">
+  } @else if (bannerError(); as error) {
+  <div class="banner">
     <svg lucideCircleAlert [size]="16"></svg>
-    <span class="banner-text">{{ message }}</span>
+    <app-error-message class="banner-text" [error]="error" />
   </div>
   }
 

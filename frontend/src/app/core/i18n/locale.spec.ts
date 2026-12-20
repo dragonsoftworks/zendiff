@@ -13,6 +13,10 @@ describe("pickLocale", () => {
 });
 
 describe("loadMessages", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("fetches the locale file and applies its translations", async () => {
     const file = { translations: { "fake.id": "Fake text" } };
     const fetchStub = vi
@@ -22,6 +26,5 @@ describe("loadMessages", () => {
     await loadMessages("xx");
     expect(fetchStub).toHaveBeenCalledWith("assets/i18n/xx.json");
     expect($localize`:@@fake.id:Source`).toBe("Fake text");
-    vi.unstubAllGlobals();
   });
 });

@@ -21,7 +21,7 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import { LucideCircleAlert, LucideSearch } from "@lucide/angular";
-import { errorText } from "../../../shared/util/error-text";
+import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { QuickFilter, ReviewFacade } from "../data/review.facade";
 import { isApplePlatform } from "../../../shared/util/platform";
 
@@ -31,6 +31,7 @@ const ROW_HEIGHT = 44;
 @Component({
   selector: "app-inbox-page",
   imports: [
+    ErrorMessageComponent,
     LucideCircleAlert,
     LucideSearch,
     ScrollingModule,
@@ -74,11 +75,9 @@ export class InboxPage {
       ? $localize`:@@review.rejected.unnamed:Azure DevOps rejected the token. It may have expired or been revoked.`
       : $localize`:@@review.rejected:Azure DevOps rejected the token for ${name}:name:. It may have expired or been revoked.`;
   });
-  protected readonly errorMessage = computed(() => {
+  protected readonly bannerError = computed(() => {
     const error = this.facade.error();
-    return error === undefined || this.tokenRejected()
-      ? undefined
-      : errorText(error.code, error.message);
+    return error === undefined || this.tokenRejected() ? undefined : error;
   });
   protected readonly activeRowId = computed(() => {
     const id = this.selectedId();

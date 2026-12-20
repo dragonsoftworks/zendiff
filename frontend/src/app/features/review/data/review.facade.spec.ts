@@ -2,6 +2,7 @@ import { Subject, of } from "rxjs";
 import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { CLOCK } from "../../../core/shell/sync-status";
 import {
   PULL_REQUEST_SOURCE,
   QuickFilter,
@@ -30,7 +31,7 @@ function pr(
   };
 }
 
-async function facade(): Promise<ReviewFacade> {
+async function facade(clock?: () => number): Promise<ReviewFacade> {
   TestBed.configureTestingModule({
     providers: [
       {
@@ -43,6 +44,7 @@ async function facade(): Promise<ReviewFacade> {
           ]),
       },
       { provide: ConnectionSwitcher, useValue: { activeId: signal("c1") } },
+      ...(clock ? [{ provide: CLOCK, useValue: clock }] : []),
     ],
   });
   const f = TestBed.inject(ReviewFacade);
@@ -94,20 +96,14 @@ describe("ReviewFacade", () => {
     expect(f.selectedId()).toBeUndefined();
   });
 
-  it("loads the list again on reload and moves loadedAt", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    try {
-      vi.setSystemTime(new Date("2026-01-01T10:00:00Z"));
-      const f = await facade();
-      const first = f.loadedAt();
-      expect(first).toBe(Date.parse("2026-01-01T10:00:00Z"));
-      vi.setSystemTime(new Date("2026-01-01T10:05:00Z"));
-      f.reload();
-      await TestBed.inject(ApplicationRef).whenStable();
-      expect(f.loadedAt()).toBe(Date.parse("2026-01-01T10:05:00Z"));
-    } finally {
-      vi.useRealTimers();
-    }
+  it("loads the list again on reload and moves loadedAt using CLOCK", async () => {
+    let now = Date.parse("2026-01-01T10:00:00Z");
+    const f = await facade(() => now);
+    expect(f.loadedAt()).toBe(Date.parse("2026-01-01T10:00:00Z"));
+    now = Date.parse("2026-01-01T10:05:00Z");
+    f.reload();
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(f.loadedAt()).toBe(Date.parse("2026-01-01T10:05:00Z"));
   });
 });
 
@@ -145,6 +141,26 @@ describe("ReviewFacade connection switching", () => {
     expect(f.rows().map((r) => r.id)).toEqual([40]);
   });
 
+  it("does not reload when activeId transitions from undefined to the first id", () => {
+    const activeId = signal<string | undefined>(undefined);
+    const source = vi.fn((now: number) => of([pr(1, true, now)]));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PULL_REQUEST_SOURCE, useValue: source },
+        { provide: ConnectionSwitcher, useValue: { activeId } },
+      ],
+    });
+    TestBed.inject(ReviewFacade);
+    TestBed.tick();
+    expect(source).toHaveBeenCalledTimes(1);
+
+    activeId.set("c1");
+    TestBed.tick();
+    expect(source).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ReviewFacade refresh", () => {
   it("keeps the rows on refresh instead of clearing to skeleton", () => {
     const afterRefresh = new Subject<PullRequest[]>();
     let calls = 0;

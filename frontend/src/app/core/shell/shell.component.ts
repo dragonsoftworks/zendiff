@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from "@angular/core";
 import {
   LucideCheck,
   LucideChevronDown,
@@ -11,6 +16,8 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { MatDividerModule } from "@angular/material/divider";
 import { MatMenuModule } from "@angular/material/menu";
 import { RouterLink, RouterOutlet } from "@angular/router";
+import { ErrorMessageComponent } from "../../shared/ui/error-message.component";
+import { AppError } from "../../shared/util/app-error";
 import { ConnectionSwitcher } from "./connection-switcher";
 import type { SwitcherItem } from "./connection-switcher";
 import { FooterStatus } from "./footer-status";
@@ -24,6 +31,7 @@ import { TopBar } from "./top-bar";
 @Component({
   selector: "app-shell",
   imports: [
+    ErrorMessageComponent,
     LucideCheck,
     LucideChevronDown,
     LucidePlug,
@@ -106,6 +114,11 @@ import { TopBar } from "./top-bar";
         }
       </button>
     </header>
+    @if (switchError(); as error) {
+      <div class="switch-error">
+        <app-error-message [error]="error" />
+      </div>
+    }
     <main><router-outlet /></main>
     <footer class="footer">
       <span class="status">{{ status.text() }}</span>
@@ -166,6 +179,11 @@ import { TopBar } from "./top-bar";
     .spacer {
       flex: 1;
     }
+    .switch-error {
+      padding: 4px 16px;
+      border-bottom: 1px solid var(--app-danger);
+      font: var(--mat-sys-body-small);
+    }
     main {
       display: flex;
       flex: 1;
@@ -183,10 +201,17 @@ export class ShellComponent {
   protected readonly theme = inject(Theme);
   protected readonly topBar = inject(TopBar);
   protected readonly switcher = inject(ConnectionSwitcher);
+  protected readonly switchError = signal<AppError | undefined>(undefined);
 
-  protected pick(item: SwitcherItem): void {
-    if (!item.active) {
-      void this.switcher.activate(item.id);
+  protected async pick(item: SwitcherItem): Promise<void> {
+    if (item.active) {
+      return;
+    }
+    this.switchError.set(undefined);
+    try {
+      await this.switcher.activate(item.id);
+    } catch (error) {
+      this.switchError.set(AppError.from(error));
     }
   }
 }

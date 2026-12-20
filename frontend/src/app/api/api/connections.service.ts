@@ -329,7 +329,7 @@ export class ConnectionsService extends BaseService {
     }
 
     /**
-     * @endpoint get /api/providers
+     * @endpoint get /api/connections/providers
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
@@ -365,7 +365,7 @@ export class ConnectionsService extends BaseService {
             }
         }
 
-        let localVarPath = `/api/providers`;
+        let localVarPath = `/api/connections/providers`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<Array<ProviderResponse>>('get', `${basePath}${localVarPath}`,
             {

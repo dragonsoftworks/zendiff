@@ -6,29 +6,29 @@ import {
   tokenPageUrl,
 } from "./connection-form.model";
 
-const err = (code: string, status = 422, fields = {}) =>
-  new AppError(status, code, "msg", fields);
+const err = (
+  code: string,
+  status = 422,
+  fields = {},
+  retryAfterSeconds?: number,
+) => new AppError(status, code, "msg", fields, retryAfterSeconds);
 const url = "https://tfs.example.com/tfs/DefaultCollection";
 
 describe("placeFailure", () => {
-  it("puts the 422 codes at their fields", () => {
+  it("puts the error codes at their fields", () => {
     expect(
-      placeFailure(err("connections.token-rejected"), url, "P").fields,
+      placeFailure(err("connections.unauthorized", 403), url, "P").fields,
     ).toEqual({
       [FormField.Token]:
         "The token was rejected. It may be mistyped, expired or revoked.",
     });
-    const scope = placeFailure(
-      err("connections.token-missing-scope"),
-      url,
-      "P",
-    );
+    const scope = placeFailure(err("connections.forbidden", 403), url, "P");
     expect(scope.fields[FormField.Token]).toBe(
       "The token lacks Code (Read & Write).",
     );
     expect(scope.scopeLink).toBe(true);
     expect(
-      placeFailure(err("connections.project-not-found"), url, " P ").fields,
+      placeFailure(err("connections.not-found", 404), url, " P ").fields,
     ).toEqual({ [FormField.Project]: 'No project "P" on this server.' });
     expect(
       placeFailure(err("connections.token-required"), url, "P").fields,
@@ -37,8 +37,22 @@ describe("placeFailure", () => {
       placeFailure(err("connections.unknown-provider"), url, "P").fields,
     ).toHaveProperty(FormField.Provider);
   });
+});
 
-  it("shows the 502s and a conflict as a banner naming the host", () => {
+describe("placeFailure banners", () => {
+  it("shows the 502s, 503 throttled and a conflict as a banner naming the host", () => {
+    expect(
+      placeFailure(err("connections.throttled", 503, {}, 45), url, "P"),
+    ).toEqual({
+      fields: {},
+      banner: "tfs.example.com is rate limiting requests. Try again in 45 s.",
+      scopeLink: false,
+    });
+    expect(placeFailure(err("connections.throttled", 503), url, "P")).toEqual({
+      fields: {},
+      banner: "tfs.example.com is rate limiting requests. Try again later.",
+      scopeLink: false,
+    });
     expect(placeFailure(err("connections.unavailable", 502), url, "P")).toEqual(
       {
         fields: {},

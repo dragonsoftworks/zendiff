@@ -8,7 +8,6 @@ import type {
   ProviderResponse,
 } from "../../../api";
 import { ConnectionsService } from "../../../api";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 
 export type {
   ConnectionCreateRequest,
@@ -29,7 +28,6 @@ export interface ConnectionRow {
 @Injectable({ providedIn: "root" })
 export class ConnectionsFacade {
   private readonly api = inject(ConnectionsService);
-  private readonly switcher = inject(ConnectionSwitcher);
   private readonly listResource = rxResource({
     stream: () => this.api.connectionsList(),
   });
@@ -85,10 +83,9 @@ export class ConnectionsFacade {
     this.changed(undefined);
   }
 
-  /** Re-reads the lists the switcher and the manage page show after a write. */
+  /** Re-reads the list the manage page shows after a write. */
   private changed<T>(result: T): T {
     this.listResource.reload();
-    this.switcher.reload();
     return result;
   }
 

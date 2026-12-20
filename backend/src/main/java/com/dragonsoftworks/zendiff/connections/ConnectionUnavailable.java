@@ -1,0 +1,21 @@
+package com.dragonsoftworks.zendiff.connections;
+
+import com.dragonsoftworks.zendiff.core.Unavailable;
+
+/** The provider or system keychain could not be reached. */
+public class ConnectionUnavailable extends Unavailable {
+
+    private static final long serialVersionUID = 1L;
+
+    public ConnectionUnavailable(String code, String message) {
+        super(code, message);
+    }
+
+    public static ConnectionUnavailable keychain(IllegalStateException cause) {
+        var e =
+                new ConnectionUnavailable(
+                        "connections.keychain-unavailable", "The system keychain is unavailable");
+        e.initCause(cause);
+        return e;
+    }
+}

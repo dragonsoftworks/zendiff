@@ -38,7 +38,7 @@ export class ReviewService extends BaseService {
     }
 
     /**
-     * @endpoint get /api/pull-requests
+     * @endpoint get /api/review/pull-requests
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
@@ -74,7 +74,7 @@ export class ReviewService extends BaseService {
             }
         }
 
-        let localVarPath = `/api/pull-requests`;
+        let localVarPath = `/api/review/pull-requests`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<Array<PullRequestResponse>>('get', `${basePath}${localVarPath}`,
             {
