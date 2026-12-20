@@ -1,0 +1,75 @@
+package com.dragonsoftworks.zendiff.connections.internal;
+
+import static org.hibernate.annotations.UuidGenerator.Style.VERSION_7;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import org.hibernate.annotations.UuidGenerator;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/** One provider connection; its token lives only in the keychain (key {@code connection.<id>}). */
+@Entity
+@Table(name = "connection")
+@EntityListeners(AuditingEntityListener.class)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED, force = true)
+public class SavedConnection {
+
+    @Id
+    @UuidGenerator(style = VERSION_7)
+    private UUID id;
+
+    @Column(name = "name", nullable = false)
+    private String name;
+
+    @Column(name = "provider_kind", nullable = false)
+    private String providerKind;
+
+    @Column(name = "server_url", nullable = false)
+    private String serverUrl;
+
+    @Column(name = "project", nullable = false)
+    private String project;
+
+    @Setter
+    @Column(name = "active", nullable = false)
+    private boolean active;
+
+    @Version private Long version;
+
+    @CreatedDate
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @LastModifiedDate
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    public SavedConnection(
+            String name, String providerKind, String serverUrl, String project, boolean active) {
+        this.active = active;
+        update(name, providerKind, serverUrl, project);
+    }
+
+    public final void update(String name, String providerKind, String serverUrl, String project) {
+        this.name = name;
+        this.providerKind = providerKind;
+        this.serverUrl = serverUrl;
+        this.project = project;
+    }
+}

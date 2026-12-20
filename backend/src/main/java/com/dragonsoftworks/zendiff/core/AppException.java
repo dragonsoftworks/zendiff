@@ -2,6 +2,7 @@ package com.dragonsoftworks.zendiff.core;
 
 import lombok.Getter;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 
 /** Base of every module exception; core's advice turns it into a ProblemDetail with its code. */
@@ -13,9 +14,17 @@ public abstract class AppException extends RuntimeException {
     private final HttpStatus status;
     private final String code;
 
+    /** The request field the error concerns; null when it concerns no single field. */
+    @Nullable private final String field;
+
     protected AppException(HttpStatus status, String code, String message) {
+        this(status, code, message, null);
+    }
+
+    protected AppException(HttpStatus status, String code, String message, @Nullable String field) {
         super(message);
         this.status = status;
         this.code = code;
+        this.field = field;
     }
 }

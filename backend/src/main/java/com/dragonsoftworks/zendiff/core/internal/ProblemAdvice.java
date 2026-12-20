@@ -32,7 +32,17 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AppException.class)
     ProblemDetail handleApp(AppException e) {
-        return Problems.of(e.getStatus(), e.getCode(), e.getMessage());
+        var problem = Problems.of(e.getStatus(), e.getCode(), e.getMessage());
+        if (e.getField() != null) {
+            problem.setProperty(
+                    Problems.ERRORS,
+                    List.of(
+                            Map.of(
+                                    "field", e.getField(),
+                                    "code", e.getCode(),
+                                    "message", String.valueOf(e.getMessage()))));
+        }
+        return problem;
     }
 
     /** Last resort: every response has a code, never the message; the log keeps the stack trace. */

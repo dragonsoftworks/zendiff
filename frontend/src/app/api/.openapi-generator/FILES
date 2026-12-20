@@ -3,6 +3,7 @@ README.md
 api.base.service.ts
 api.module.ts
 api/api.ts
+api/connections.service.ts
 api/settings.service.ts
 configuration.ts
 encoder.ts
@@ -10,7 +11,11 @@ git_push.sh
 index.ts
 model/apiProblem.ts
 model/apiProblemErrorsInner.ts
+model/connectionCreateRequest.ts
+model/connectionResponse.ts
+model/connectionUpdateRequest.ts
 model/models.ts
+model/providerResponse.ts
 model/settingStatusResponse.ts
 model/settingsStatusResponse.ts
 param.ts

@@ -6,8 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -58,5 +61,49 @@ class LaunchChannelTest {
                 new LaunchChannel(
                         new AppProperties("dev"), new ByteArrayInputStream(new byte[0]), () -> {});
         assertThat(channel.matches("dev")).isTrue();
+    }
+
+    @Test
+    void blankEnvTokenFallsBackToStdin() {
+        var channel =
+                new LaunchChannel(
+                        new AppProperties("   "),
+                        new ByteArrayInputStream("from-stdin\n".getBytes(StandardCharsets.UTF_8)),
+                        () -> {});
+        assertThat(channel.matches("from-stdin")).isTrue();
+    }
+
+    @Test
+    void ioErrorBeforeTheTokenFailsStartup() {
+        assertThatThrownBy(
+                        () -> new LaunchChannel(NO_ENV_TOKEN, new FailingInputStream(""), () -> {}))
+                .isInstanceOf(UncheckedIOException.class)
+                .hasCauseInstanceOf(IOException.class);
+    }
+
+    @Test
+    void ioErrorAfterTheTokenTriggersShutdown() throws Exception {
+        var ended = new CountDownLatch(1);
+        new LaunchChannel(NO_ENV_TOKEN, new FailingInputStream("tok\n"), ended::countDown);
+        assertThat(ended.await(5, TimeUnit.SECONDS)).isTrue();
+    }
+
+    private static final class FailingInputStream extends InputStream {
+        private final byte[] prefix;
+        private int index;
+
+        private FailingInputStream(String prefix) {
+            this.prefix = prefix.getBytes(StandardCharsets.UTF_8);
+        }
+
+        @Override
+        public int read() throws IOException {
+            if (index < prefix.length) {
+                int next = prefix[index] & 0xff;
+                index++;
+                return next;
+            }
+            throw new IOException("stdin failed");
+        }
     }
 }
