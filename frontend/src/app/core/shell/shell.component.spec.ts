@@ -456,4 +456,33 @@ describe("ShellComponent back link slot", () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector("a.back-link")).toBeNull();
   });
+
+  it("renders a fixed connection label in the same disabled button box with a hidden chevron", () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ConnectionSwitcher,
+          useValue: shellSwitcherStub({ activeName: () => "Home" }),
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellComponent);
+    const topBar = TestBed.inject(TopBar);
+    topBar.setConnection("Home");
+    fixture.detectChanges();
+
+    const btn = fixture.nativeElement.querySelector(
+      "button.connection",
+    ) as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    expect(btn.disabled).toBe(true);
+    expect(btn.querySelector(".name")?.textContent).toBe("Home");
+    expect(btn.querySelector(".chevron")?.classList.contains("hidden")).toBe(
+      true,
+    );
+
+    topBar.setConnection(undefined);
+    fixture.detectChanges();
+  });
 });
