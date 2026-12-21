@@ -216,7 +216,12 @@ public final class AzureDevOpsDemoClient {
                 String apiVersion,
                 String authorization,
                 int maxBodyBytes) {
-            return notFound();
+            return world.item(project, path, commitId)
+                    .map(bytes ->
+                            ResponseEntity.ok()
+                                    .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                                    .body(bytes))
+                    .orElseGet(DemoApi::notFound);
         }
 
         @Override

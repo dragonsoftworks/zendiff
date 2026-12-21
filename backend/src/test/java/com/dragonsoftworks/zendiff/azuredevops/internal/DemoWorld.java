@@ -17,12 +17,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -59,6 +61,7 @@ public final class DemoWorld {
     /**
      * The responses of one pull request: detail, list row, threads, iterations and changes. The
      * threads and the reviewers are written in memory by the demo and live as long as the process.
+     * File bytes are kept per path (before = merge base side, after = head side) for item lookups.
      */
     static final class DemoPullRequest {
 
@@ -73,6 +76,9 @@ public final class DemoWorld {
         private final ArrayNode threads;
         private final String iterationsJson;
         private final Map<String, String> changesByIteration;
+        private final Set<String> baseCommits;
+        private final Map<String, byte[]> before;
+        private final Map<String, byte[]> after;
 
         DemoPullRequest(
                 long id,
@@ -80,17 +86,35 @@ public final class DemoWorld {
                 ObjectNode row,
                 ArrayNode threads,
                 String iterationsJson,
-                Map<String, String> changesByIteration) {
+                Map<String, String> changesByIteration,
+                Set<String> baseCommits,
+                Map<String, byte[]> before,
+                Map<String, byte[]> after) {
             this.id = id;
             this.detail = detail;
             this.row = row;
             this.threads = threads;
             this.iterationsJson = iterationsJson;
             this.changesByIteration = changesByIteration;
+            this.baseCommits = baseCommits;
+            this.before = before;
+            this.after = after;
         }
 
         long id() {
             return id;
+        }
+
+        Set<String> baseCommits() {
+            return baseCommits;
+        }
+
+        Map<String, byte[]> before() {
+            return before;
+        }
+
+        Map<String, byte[]> after() {
+            return after;
         }
 
         synchronized String detailJson() {
@@ -308,13 +332,33 @@ public final class DemoWorld {
                     String.valueOf(iteration),
                     json.writeValueAsString(Map.of("changeEntries", entries)));
         }
+        Set<String> bases = new HashSet<>();
+        json.readTree(text(dir + "iterations.json"))
+                .forEach(it -> bases.add(it.path("commonRefCommit").path("commitId").asString()));
+        Map<String, byte[]> before = new HashMap<>();
+        Map<String, byte[]> after = new HashMap<>();
+        for (ChangeSpec spec : specs) {
+            if (Boolean.TRUE.equals(spec.skipped())) {
+                continue;
+            }
+            String oldPath = spec.originalPath() != null ? spec.originalPath() : spec.path();
+            if (!spec.type().equals("add")) {
+                before.put(oldPath, bytes(dir + "before" + oldPath));
+            }
+            if (!spec.type().contains("delete")) {
+                after.put(spec.path(), bytes(dir + "after" + spec.path()));
+            }
+        }
         return new DemoPullRequest(
                 id,
                 detail,
                 row,
                 threads,
                 iterations,
-                changes);
+                changes,
+                bases,
+                before,
+                after);
     }
 
     private Map<String, Object> entry(String dir, ChangeSpec spec) throws IOException {
@@ -349,6 +393,23 @@ public final class DemoWorld {
             entry.put("originalPath", spec.originalPath());
         }
         return entry;
+    }
+
+    private static byte[] bytes(String resource) throws IOException {
+        return new ClassPathResource(resource).getContentAsByteArray();
+    }
+
+    /** The file at a commit of a pull request: the merge base has the old bytes, a head the new. */
+    Optional<byte[]> item(String project, String path, String commitId) {
+        return project(project).stream()
+                .flatMap(p -> p.pullRequests().stream())
+                .filter(pr -> pr.before().containsKey(path) || pr.after().containsKey(path))
+                .map(pr ->
+                        pr.baseCommits().contains(commitId)
+                                ? pr.before().get(path)
+                                : pr.after().getOrDefault(path, pr.before().get(path)))
+                .filter(b -> b != null)
+                .findFirst();
     }
 
     /** Keeps the bytes under their git blob id (upper case, as the server answers) and returns it. */
