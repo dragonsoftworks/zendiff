@@ -140,40 +140,38 @@ describe("ShellComponent connection menu", () => {
   });
 });
 
+function setup() {
+  const activate = vi.fn(() => Promise.resolve());
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: ConnectionSwitcher,
+        useValue: shellSwitcherStub({
+          items: () => [
+            { id: "a", name: "Work", active: false },
+            { id: "b", name: "Home", active: true },
+          ],
+          activeName: () => "Home",
+          activate,
+        }),
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(ShellComponent);
+  fixture.detectChanges();
+  (
+    fixture.nativeElement.querySelector("button.connection") as HTMLElement
+  ).click();
+  fixture.detectChanges();
+  return { fixture, activate };
+}
+
+function menuItems(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("[mat-menu-item]"));
+}
+
 describe("ShellComponent connection pick", () => {
-  function setup() {
-    const activate = vi.fn(() => Promise.resolve());
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        {
-          provide: ConnectionSwitcher,
-          useValue: shellSwitcherStub({
-            items: () => [
-              { id: "a", name: "Work", active: false },
-              { id: "b", name: "Home", active: true },
-            ],
-            activeName: () => "Home",
-            activate,
-          }),
-        },
-      ],
-    });
-    const fixture = TestBed.createComponent(ShellComponent);
-    fixture.detectChanges();
-    (
-      fixture.nativeElement.querySelector("button.connection") as HTMLElement
-    ).click();
-    fixture.detectChanges();
-    return { fixture, activate };
-  }
-
-  function menuItems(): HTMLElement[] {
-    return Array.from(
-      document.querySelectorAll<HTMLElement>("[mat-menu-item]"),
-    );
-  }
-
   it("activates the picked connection and opens its inbox", async () => {
     const { fixture, activate } = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
@@ -191,7 +189,9 @@ describe("ShellComponent connection pick", () => {
     expect(activate).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(["/inbox"]);
   });
+});
 
+describe("ShellComponent connection pick in review", () => {
   it("does nothing when the current connection is picked in review", async () => {
     const { fixture, activate } = setup();
     const router = TestBed.inject(Router);

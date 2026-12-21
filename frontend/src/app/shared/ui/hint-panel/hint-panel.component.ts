@@ -1,8 +1,8 @@
 import { CdkConnectedOverlay } from "@angular/cdk/overlay";
+import type { ElementRef } from "@angular/core";
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   input,
   output,
   viewChild,
@@ -71,7 +71,8 @@ export class HintPanelComponent {
 
   protected onKey(event: KeyboardEvent): void {
     const chips = this.chips();
-    const at = chips.indexOf(event.target as HTMLElement);
+    const target = event.target;
+    const at = target instanceof HTMLElement ? chips.indexOf(target) : -1;
     if (event.key === "Escape") {
       this.dismissed.emit({ refocus: true });
     } else if (event.key === "ArrowDown" && at >= 0) {
@@ -89,13 +90,10 @@ export class HintPanelComponent {
     event.stopPropagation();
   }
 
-  /** Keeps the field focused while a chip is pressed with the pointer. */
-  protected keepFieldFocus(event: MouseEvent): void {
-    event.preventDefault();
-  }
-
   private chips(): HTMLElement[] {
     const root = this.panel()?.nativeElement;
-    return root ? Array.from(root.querySelectorAll("button")) : [];
+    return root
+      ? Array.from(root.querySelectorAll<HTMLButtonElement>("button"))
+      : [];
   }
 }

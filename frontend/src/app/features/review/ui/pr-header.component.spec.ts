@@ -42,13 +42,13 @@ describe("PrHeaderComponent actions", () => {
   });
 });
 
-describe("PrHeaderComponent reviewers", () => {
-  const person = (id: string, displayName: string) => ({
-    id,
-    displayName,
-    isGroup: false,
-  });
+const person = (id: string, displayName: string) => ({
+  id,
+  displayName,
+  isGroup: false,
+});
 
+describe("PrHeaderComponent reviewers", () => {
   it("describes every vote and the required flag in the aria-label, ordered", () => {
     const h = createPrHeader({
       pullRequest: makePrDetail({
@@ -76,7 +76,9 @@ describe("PrHeaderComponent reviewers", () => {
     expect(h.root.querySelectorAll(".reviewer")).toHaveLength(5);
     expect(h.root.querySelector(".reviewer")?.classList).toContain("required");
   });
+});
 
+describe("PrHeaderComponent reviewer chips", () => {
   it("gives each chip its own status label and no group tooltip", () => {
     const h = createPrHeader({
       pullRequest: makePrDetail({
@@ -102,7 +104,9 @@ describe("PrHeaderComponent reviewers", () => {
       false,
     );
   });
+});
 
+describe("PrHeaderComponent without reviewers", () => {
   it("appends nothing without reviewers", () => {
     const h = createPrHeader();
 

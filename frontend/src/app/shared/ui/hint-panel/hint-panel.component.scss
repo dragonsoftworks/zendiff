@@ -3,17 +3,14 @@
 .panel {
   box-sizing: border-box;
   width: max-content;
-  min-width: 320px;
+  min-width: 20rem;
   max-width: 100%;
   max-height: 100%;
   overflow: auto;
   margin-top: var(--dsw-space-1);
   padding: var(--dsw-space-2) 0;
   border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(
-    --mat-menu-container-shape,
-    var(--mat-sys-corner-extra-small)
-  );
+  border-radius: var(--mat-sys-corner-extra-small);
   background: var(--mat-menu-container-color, var(--mat-sys-surface-container));
   box-shadow: var(--mat-menu-container-elevation-shadow, var(--mat-sys-level2));
   color: var(--mat-sys-on-surface);

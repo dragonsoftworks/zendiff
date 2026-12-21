@@ -16,23 +16,22 @@ function chips(): HTMLButtonElement[] {
   );
 }
 
-describe("InboxPage filter hints", () => {
-  async function ready() {
-    const ctx = await setup();
-    document.body.appendChild(ctx.fixture.nativeElement);
-    const input = ctx.fixture.nativeElement.querySelector(
-      "input",
-    ) as HTMLInputElement;
-    const panel = ctx.fixture.debugElement.query(
-      By.directive(HintPanelComponent),
-    ).componentInstance as HintPanelComponent;
-    const flush = async () => {
-      ctx.fixture.detectChanges();
-      await ctx.fixture.whenStable();
-    };
-    return { ...ctx, input, panel, flush };
-  }
+async function ready() {
+  const ctx = await setup();
+  document.body.appendChild(ctx.fixture.nativeElement);
+  const input = ctx.fixture.nativeElement.querySelector(
+    "input",
+  ) as HTMLInputElement;
+  const panel = ctx.fixture.debugElement.query(By.directive(HintPanelComponent))
+    .componentInstance as HintPanelComponent;
+  const flush = async () => {
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+  };
+  return { ...ctx, input, panel, flush };
+}
 
+describe("InboxPage filter hints", () => {
   it("opens on focus while empty and closes on typing", async () => {
     const { fixture, input, flush } = await ready();
     input.focus();
@@ -78,7 +77,9 @@ describe("InboxPage filter hints", () => {
     expect(chips().length).toBe(0);
     fixture.nativeElement.remove();
   });
+});
 
+describe("InboxPage filter hint chips", () => {
   it("closes on an outside click", async () => {
     const { fixture, input, flush } = await ready();
     input.focus();
