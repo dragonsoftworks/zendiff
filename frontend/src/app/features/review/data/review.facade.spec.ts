@@ -87,6 +87,31 @@ describe("ReviewFacade", () => {
     expect(f.filteredEmpty()).toBe(true);
   });
 
+  it("updates quick-filter counts with qualifier text filters", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PULL_REQUEST_SOURCE,
+          useValue: (now: number) =>
+            of([
+              pr(1, now, { repo: "api", mine: true, awaitingMyVote: false }),
+              pr(2, now, { repo: "api", mine: false, awaitingMyVote: true }),
+              pr(3, now, { repo: "web", mine: true, awaitingMyVote: true }),
+            ]),
+        },
+        { provide: ConnectionSwitcher, useValue: switcherStub() },
+      ],
+    });
+    const f = TestBed.inject(ReviewFacade);
+    await TestBed.inject(ApplicationRef).whenStable();
+    f.setText("repo:api");
+    expect(f.quickFilters().map((q) => [q.id, q.count])).toEqual([
+      [QuickFilter.All, 2],
+      [QuickFilter.Mine, 1],
+      [QuickFilter.AwaitingMe, 1],
+    ]);
+  });
+
   it("moves the selection inside the list", async () => {
     const f = await facade();
     f.move(1);

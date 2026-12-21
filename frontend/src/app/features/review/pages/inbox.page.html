@@ -26,6 +26,7 @@
         placeholder="Filter open PRs…"
         i18n-aria-label="@@inbox.filter.label"
         aria-label="Filter open PRs"
+        [matTooltip]="filterTooltip"
         [value]="text()"
         (input)="onText($event)"
       />
@@ -129,7 +130,14 @@
         </div>
         <div class="line2 muted">
           <span class="pr-id">#{{ pr.id }}</span>
-          <span class="tag">{{ pr.repo }}</span>
+          <button
+            type="button"
+            class="tag tag-button"
+            [attr.aria-label]="pr.repoFilterLabel"
+            (click)="onFilterRepo($event, pr.repo)"
+          >
+            {{ pr.repo }}
+          </button>
           <span class="sep" aria-hidden="true">·</span>
           <span>{{ pr.author }}</span>
           <span class="sep" aria-hidden="true">·</span>
