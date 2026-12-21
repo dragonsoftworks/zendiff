@@ -36,6 +36,7 @@ frontend/dsw.desktop.eslint.js
 frontend/dsw.eslint.js
 frontend/dsw.guardrails.js
 frontend/dsw.i18n-check.mjs
+frontend/dsw.layout.mjs
 frontend/dsw.spec-exists.mjs
 frontend/dsw.stylelint.js
 src-tauri/rustfmt.toml

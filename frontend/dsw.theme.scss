@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-261-g64ab56a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-273-g4ae5696; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -8,7 +8,8 @@
 // Follows the system preference when html has no class (dark when none matches); add "light" or "dark" to html for an explicit choice. Neutrals: our own graphite (dark) and Radix sage (light).
 // Accents (Radix Colors, MIT; jade dark is our own emerald): light primary = step 11 (text contrast), container 3,
 // on-container 12, focus 8, row edge 9; dark primary = step 11, container 3, on-container 12.
-// Roles beyond M3 are --dsw-* (bar, tag, row, focus, success, warning, danger); an app adds its own --app-* tokens.
+// Roles beyond M3 are --dsw-* (bar, tag, row, focus, success, warning, danger, reading); an app adds its own --app-* tokens.
+// reading is the one type role M3 lacks: long-form prose (articles, docs, markdown bodies) at 19px; use `font: var(--dsw-reading)`. An app may override --dsw-reading-font only.
 // System fonts only: the desktop CSP blocks remote fonts and the app works offline.
 $accents: (
   jade: (
@@ -270,6 +271,18 @@ $breakpoints: (
   --dsw-space-4: 1.5rem;
   --dsw-space-5: 2rem;
   --dsw-space-6: 3rem;
+
+  // Reading type role (M3 typescale shape): long-form prose. body-large is a UI size; this is the reading size.
+  --dsw-reading-font: var(--mat-sys-body-large-font);
+  --dsw-reading-size: 1.1875rem;
+  --dsw-reading-line-height: 1.6;
+  --dsw-reading-weight: var(--mat-sys-body-large-weight);
+  --dsw-reading-tracking: var(--mat-sys-body-large-tracking);
+  --dsw-reading: var(--dsw-reading-weight) var(--dsw-reading-size) / var(--dsw-reading-line-height) var(--dsw-reading-font);
+  // Intro paragraph: one step up.
+  --dsw-reading-lead-size: 1.375rem;
+  --dsw-reading-lead-line-height: 1.5;
+  --dsw-reading-lead: var(--dsw-reading-weight) var(--dsw-reading-lead-size) / var(--dsw-reading-lead-line-height) var(--dsw-reading-font);
 
   // Roles beyond M3. AA contrast on surface in both schemes.
   --dsw-success: light-dark(#218358, #7fd68f);
