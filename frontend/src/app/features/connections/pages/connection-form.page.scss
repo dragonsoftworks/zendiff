@@ -10,7 +10,10 @@
 }
 h1 {
   // The heading starts where the inbox heading does (layout frame).
-  margin: calc(var(--dsw-space-6) + 19px) 0 var(--dsw-space-4);
+  margin: calc(
+      var(--dsw-space-6) + var(--dsw-space-3) + var(--dsw-space-1) * 0.75
+    )
+    0 var(--dsw-space-4);
   font-size: var(--mat-sys-title-large-size);
   line-height: var(--mat-sys-title-large-line-height);
   font-weight: 700;
