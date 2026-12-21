@@ -54,65 +54,45 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
         <span i18n="@@shell.logo">ZenDiff</span>
       </strong>
       @if (!topBar.bare()) {
-        @if (topBar.connection(); as name) {
-          <button
-            mat-button
-            type="button"
-            class="connection"
-            disabled
-            [attr.aria-label]="name"
-          >
-            <span class="connection-content">
-              <svg appIcon name="plug" [size]="16"></svg>
-              <span class="name">{{ name }}</span>
-            </span>
-          </button>
-        } @else {
-          <button
-            mat-button
-            type="button"
-            class="connection"
-            [matMenuTriggerFor]="connectionMenu"
-            [attr.aria-label]="switcher.activeName() || connectionLabel"
-          >
-            <span class="connection-content">
-              <svg appIcon name="plug" [size]="16"></svg>
-              <span class="name">{{ switcher.activeName() }}</span>
-              <svg
-                appIcon
-                name="chevron-down"
-                class="chevron"
-                [size]="16"
-              ></svg>
-            </span>
-          </button>
-          <mat-menu #connectionMenu="matMenu">
-            @for (item of switcher.items(); track item.id) {
-              <button
-                mat-menu-item
-                type="button"
-                class="item"
-                (click)="pick(item)"
-              >
-                <span class="check">
-                  @if (item.active) {
-                    <svg appIcon name="check" [size]="16"></svg>
-                  }
-                </span>
-                <span>{{ item.name }}</span>
-              </button>
-            }
-            <mat-divider />
-            <a mat-menu-item routerLink="/connections/new" class="add">
-              <span class="check"></span>
-              <span i18n="@@shell.connection.add">Add connection…</span>
-            </a>
-            <a mat-menu-item routerLink="/connections" class="manage">
-              <span class="check"></span>
-              <span i18n="@@shell.connection.manage">Manage connections…</span>
-            </a>
-          </mat-menu>
-        }
+        <button
+          mat-button
+          type="button"
+          class="connection"
+          [matMenuTriggerFor]="connectionMenu"
+          [attr.aria-label]="switcher.activeName() || connectionLabel"
+        >
+          <span class="connection-content">
+            <svg appIcon name="plug" [size]="16"></svg>
+            <span class="name">{{ switcher.activeName() }}</span>
+            <svg appIcon name="chevron-down" class="chevron" [size]="16"></svg>
+          </span>
+        </button>
+        <mat-menu #connectionMenu="matMenu">
+          @for (item of switcher.items(); track item.id) {
+            <button
+              mat-menu-item
+              type="button"
+              class="item"
+              (click)="pick(item)"
+            >
+              <span class="check">
+                @if (item.active) {
+                  <svg appIcon name="check" [size]="16"></svg>
+                }
+              </span>
+              <span>{{ item.name }}</span>
+            </button>
+          }
+          <mat-divider />
+          <a mat-menu-item routerLink="/connections/new" class="add">
+            <span class="check"></span>
+            <span i18n="@@shell.connection.add">Add connection…</span>
+          </a>
+          <a mat-menu-item routerLink="/connections" class="manage">
+            <span class="check"></span>
+            <span i18n="@@shell.connection.manage">Manage connections…</span>
+          </a>
+        </mat-menu>
       }
       <!-- After the logo and connection, so neither moves when a page adds it. -->
       @if (topBar.back(); as back) {
@@ -189,7 +169,7 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
       white-space: nowrap;
     }
-    // The Inbox's connection button and review's disabled label share the exact same box.
+    // The connection button is the same in the Inbox and in review.
     // Spacing rule, used for both bar gaps: logo → plug and name → back arrow are each
     // the bar gap (--dsw-space-3) plus the button's horizontal inset. The inset is set
     // explicitly here, to the same 3 × space-1 Material already uses, so it can be read back.
@@ -334,6 +314,9 @@ export class ShellComponent {
   protected async pick(item: SwitcherItem): Promise<void> {
     this.switchError.set(undefined);
     try {
+      if (item.active && this.router.url.startsWith("/review")) {
+        return;
+      }
       if (!item.active) {
         await this.switcher.activate(item.id);
       }
