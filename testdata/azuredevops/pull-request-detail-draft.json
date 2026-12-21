@@ -1,0 +1,132 @@
+{
+  "codeReviewId": 42,
+  "completionOptions": {
+    "autoCompleteIgnoreConfigIds": [],
+    "deleteSourceBranch": true,
+    "mergeCommitMessage": "Merged PR 42: Add inbox filtering",
+    "mergeStrategy": "noFastForward",
+    "transitionWorkItems": true
+  },
+  "createdBy": {
+    "descriptor": "aad.YWxleC1yZXZpZXdlci1zYW1wbGU",
+    "displayName": "Alex Reviewer",
+    "id": "11111111-2222-3333-4444-555555555555",
+    "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+    "uniqueName": "reviewer@example.test",
+    "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/11111111-2222-3333-4444-555555555555",
+    "_links": {
+      "avatar": {
+        "href": "https://dev.azure.com/sample-org/_apis/GraphProfile/MemberAvatars/aad.YWxleC1yZXZpZXdlci1zYW1wbGU"
+      }
+    }
+  },
+  "creationDate": "2026-12-10T09:15:30.1234567Z",
+  "description": "Adds client-side fuzzy filtering across open pull requests so reviewers can narrow a crowded inbox by title or author without waiting on extra API calls.\n\nThis change introduces a pure `matchesFilter` helper, updates the query parser module, removes the deprecated legacy filter, and adds unit tests covering case-insensitive matching and blank queries.\n\nExample usage:\n\n```ts\nconst visible = rows.filter((row) => matchesFilter(row, query));\n```\n\nDesign context and edge cases are documented in the [inbox filtering notes](https://example.test/docs/inbox-filter).\n\ncc @<22222222-3333-4444-5555-666666666666> for feedback on the query parser rename and lockfile update.",
+  "isDraft": true,
+  "labels": [
+    {
+      "active": true,
+      "id": "8c1f2e3d-4a5b-6c7d-8e9f-0a1b2c3d4e5f",
+      "name": "inbox"
+    }
+  ],
+  "lastMergeCommit": {
+    "commitId": "de266f5224250f857f9123a782c92973eb9ae0f9",
+    "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/commits/de266f5224250f857f9123a782c92973eb9ae0f9"
+  },
+  "lastMergeSourceCommit": {
+    "commitId": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+    "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/commits/cf131a9a22da4a67e6c995e734cc99d1215c0ca0"
+  },
+  "lastMergeTargetCommit": {
+    "commitId": "650443eb4e028c9940493fe8afc60a3d7bd29b5d",
+    "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/commits/650443eb4e028c9940493fe8afc60a3d7bd29b5d"
+  },
+  "mergeId": "d1e2f3a4-b5c6-4d7e-8f9a-0b1c2d3e4f5a",
+  "mergeStatus": "succeeded",
+  "pullRequestId": 41,
+  "repository": {
+    "id": "33333333-4444-5555-6666-777777777777",
+    "name": "sample repo",
+    "project": {
+      "id": "99999999-aaaa-bbbb-cccc-dddddddddddd",
+      "lastUpdateTime": "0001-01-01T00:00:00",
+      "name": "Sample Project",
+      "state": "unchanged",
+      "visibility": "unchanged"
+    },
+    "remoteUrl": "https://dev.azure.com/sample-org/Sample%20Project/_git/sample-repo",
+    "sshUrl": "git@ssh.dev.azure.com:v3/sample-org/Sample%20Project/sample-repo",
+    "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777",
+    "webUrl": "https://dev.azure.com/sample-org/Sample%20Project/_git/sample-repo"
+  },
+  "reviewers": [
+    {
+      "descriptor": "aad.ZGFuYS1kZXZlbG9wZXItc2FtcGxl",
+      "displayName": "Dana Developer",
+      "hasDeclined": false,
+      "id": "22222222-3333-4444-5555-666666666666",
+      "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=22222222-3333-4444-5555-666666666666",
+      "isFlagged": false,
+      "isRequired": true,
+      "reviewerUrl": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41/reviewers/22222222-3333-4444-5555-666666666666",
+      "uniqueName": "dana@example.test",
+      "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/22222222-3333-4444-5555-666666666666",
+      "vote": 10
+    },
+    {
+      "descriptor": "aad.c2FtLW1haW50YWluZXItc2FtcGxl",
+      "displayName": "Sam Maintainer",
+      "hasDeclined": true,
+      "id": "55555555-6666-7777-8888-999999999999",
+      "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=55555555-6666-7777-8888-999999999999",
+      "isFlagged": false,
+      "isRequired": false,
+      "reviewerUrl": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41/reviewers/55555555-6666-7777-8888-999999999999",
+      "uniqueName": "sam@example.test",
+      "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/55555555-6666-7777-8888-999999999999",
+      "vote": 0
+    },
+    {
+      "displayName": "[Sample Project]\\Sample Project Team",
+      "hasDeclined": false,
+      "id": "77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+      "imageUrl": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+      "isContainer": true,
+      "isFlagged": false,
+      "reviewerUrl": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41/reviewers/77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+      "uniqueName": "vstfs:///Classification/TeamProject/99999999-aaaa-bbbb-cccc-dddddddddddd\\Sample Project Team",
+      "url": "https://spsprodweu5.vssps.visualstudio.com/A00000000-0000-0000-0000-000000000000/_apis/Identities/77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+      "vote": -5
+    }
+  ],
+  "sourceRefName": "refs/heads/feat/inbox-filter",
+  "status": "active",
+  "supportsIterations": true,
+  "targetRefName": "refs/heads/main",
+  "title": "Draft keyboard navigation",
+  "url": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41",
+  "_links": {
+    "self": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41"
+    },
+    "repository": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777"
+    },
+    "commits": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41/commits"
+    },
+    "iterations": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41/iterations"
+    },
+    "threads": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41/threads"
+    },
+    "createdBy": {
+      "href": "https://dev.azure.com/sample-org/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+    },
+    "statuses": {
+      "href": "https://dev.azure.com/sample-org/99999999-aaaa-bbbb-cccc-dddddddddddd/_apis/git/repositories/33333333-4444-5555-6666-777777777777/pullRequests/41/statuses"
+    }
+  }
+}
