@@ -2,6 +2,9 @@ import { MatTooltip } from "@angular/material/tooltip";
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ErrorHandler,
+  computed,
   effect,
   inject,
   input,
@@ -110,10 +113,12 @@ export function parseColorizedLines(
         matTooltip="Copy code"
         (click)="copy()"
       >
-        <svg appIcon [name]="copied() ? 'check' : 'copy'" [size]="16"></svg>
+        <svg appIcon [name]="icon()" [size]="16"></svg>
       </button>
       <span class="cdk-visually-hidden" role="status">
-        @if (copied()) {
+        @if (copyFailed()) {
+          <ng-container i18n="@@markdown.copyFailed">Copy failed</ng-container>
+        } @else if (copied()) {
           <ng-container i18n="@@markdown.copied">Copied</ng-container>
         }
       </span>
@@ -126,13 +131,20 @@ export class CodeBlockComponent {
   readonly text = input.required<string>();
   readonly language = input<string>();
   protected readonly copied = signal(false);
+  protected readonly copyFailed = signal(false);
+  protected readonly icon = computed(() =>
+    this.copyFailed() ? "triangle-alert" : this.copied() ? "check" : "copy",
+  );
   protected readonly lines = signal<
     readonly (readonly CodeToken[])[] | undefined
   >(undefined);
 
   private readonly monacoLoader = inject(MonacoLoader);
+  private readonly errors = inject(ErrorHandler);
+  private resetTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.resetTimer));
     effect((onCleanup) => {
       const text = this.text();
       const languageId = mapFenceLanguage(this.language());
@@ -170,8 +182,17 @@ export class CodeBlockComponent {
   }
 
   protected async copy(): Promise<void> {
-    await navigator.clipboard.writeText(this.text());
-    this.copied.set(true);
-    setTimeout(() => this.copied.set(false), COPIED_MS);
+    try {
+      await navigator.clipboard.writeText(this.text());
+      this.copied.set(true);
+    } catch (error) {
+      this.errors.handleError(error);
+      this.copyFailed.set(true);
+    }
+    clearTimeout(this.resetTimer);
+    this.resetTimer = setTimeout(() => {
+      this.copied.set(false);
+      this.copyFailed.set(false);
+    }, COPIED_MS);
   }
 }

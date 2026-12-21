@@ -1,5 +1,11 @@
 import { DOCUMENT } from "@angular/common";
-import { Injectable, computed, inject, signal } from "@angular/core";
+import {
+  ErrorHandler,
+  Injectable,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { SettingsService, ThemeChoice } from "../../api";
 
@@ -10,6 +16,7 @@ import { SettingsService, ThemeChoice } from "../../api";
 @Injectable({ providedIn: "root" })
 export class Theme {
   private readonly document = inject(DOCUMENT);
+  private readonly errors = inject(ErrorHandler);
   private readonly client = inject(SettingsService);
   private readonly choiceState = signal<ThemeChoice>(ThemeChoice.DARK);
   private changed = false;
@@ -30,8 +37,9 @@ export class Theme {
         this.choiceState.set(preferences.theme);
         this.apply();
       }
-    } catch {
-      // The stored choice is unreadable: stay dark.
+    } catch (error) {
+      // The stored choice is unreadable: stay dark, and report why.
+      this.errors.handleError(error);
     }
   }
 
@@ -45,9 +53,10 @@ export class Theme {
     this.apply();
     try {
       await firstValueFrom(this.client.settingsPut({ theme: next }));
-    } catch {
+    } catch (error) {
       this.choiceState.set(previous);
       this.apply();
+      this.errors.handleError(error);
     }
   }
 

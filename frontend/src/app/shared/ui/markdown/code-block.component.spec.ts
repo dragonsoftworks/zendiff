@@ -1,3 +1,4 @@
+import { ErrorHandler } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MonacoLoader } from "../diff-editor/monaco-loader";
 import {
@@ -203,5 +204,42 @@ describe("CodeBlockComponent fallback and copy", () => {
     button?.click();
     await Promise.resolve();
     expect(writeText).toHaveBeenCalledWith("SELECT 1;");
+  });
+});
+
+describe("CodeBlockComponent failed copy", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reports a failed copy, shows the failed state and clears the reset timer on destroy", async () => {
+    vi.useFakeTimers();
+    try {
+      const failure = new Error("denied");
+      vi.stubGlobal("navigator", {
+        clipboard: { writeText: vi.fn().mockRejectedValue(failure) },
+      });
+      const handleError = vi.fn();
+      TestBed.configureTestingModule({
+        providers: [{ provide: ErrorHandler, useValue: { handleError } }],
+      });
+      const fixture = TestBed.createComponent(CodeBlockComponent);
+      fixture.componentRef.setInput("text", "x");
+      fixture.detectChanges();
+
+      fixture.nativeElement.querySelector("button.copy").click();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+
+      expect(handleError).toHaveBeenCalledWith(failure);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector("[role=status]")
+          ?.textContent,
+      ).toContain("Copy failed");
+      fixture.destroy();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

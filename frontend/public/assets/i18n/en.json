@@ -110,6 +110,7 @@
     "markdown.copyCode": "Copy code",
     "markdown.copyCodeTitle": "Copy code",
     "markdown.copied": "Copied",
+    "markdown.copyFailed": "Copy failed",
     "error.createToken": "Create token",
     "error.edit.conflict": "Someone else changed this. Reload to see it.",
     "error.network.unreachable": "Can't reach the local backend.",
