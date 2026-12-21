@@ -38,6 +38,7 @@ vi.mock("monaco-editor/editor/editor.api.js", () => ({
   KeyCode: { Escape: 9 },
 }));
 vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
+vi.mock("monaco-editor/languages/features/json/register.js", () => ({}));
 
 const mocks = createMonacoHarness();
 ref.current = mocks;

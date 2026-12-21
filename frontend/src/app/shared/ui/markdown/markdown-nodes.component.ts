@@ -46,9 +46,7 @@ import type { MarkdownNode } from "./markdown-render";
           <code><app-markdown-nodes [nodes]="node.children" /></code>
         }
         @case (Tag.Pre) {
-          <app-code-block [text]="plainText(node)">
-            <pre><app-markdown-nodes [nodes]="node.children" /></pre>
-          </app-code-block>
+          <app-code-block [text]="plainText(node)" [language]="node.language" />
         }
         @case (Tag.Blockquote) {
           <blockquote>

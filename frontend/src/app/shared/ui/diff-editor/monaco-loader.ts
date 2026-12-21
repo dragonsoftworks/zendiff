@@ -74,7 +74,10 @@ async function importMonaco(): Promise<typeof Monaco> {
   ]);
   // Drops any measurement taken before the faces were ready.
   monaco.editor.remeasureFonts();
-  // Registers the tokenizers (Java included) the language detection relies on.
-  await import("monaco-editor/basic-languages/monaco.contribution.js");
+  // Registers the tokenizers (Java, YAML, shell, etc.) and JSON language support.
+  await Promise.all([
+    import("monaco-editor/basic-languages/monaco.contribution.js"),
+    import("monaco-editor/languages/features/json/register.js"),
+  ]);
   return monaco;
 }

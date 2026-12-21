@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-288-gd1e3530; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-296-g9084875; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -147,6 +147,14 @@ $breakpoints: (
   src: url("/assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
 }
 
+// Code shows the characters typed: no ligatures (`=>` stays `=>`), as in editors (Monaco: fontLigatures false).
+code,
+pre,
+kbd,
+samp {
+  font-variant-ligatures: none;
+}
+
 @mixin from($class) {
   @if not map.has-key($breakpoints, $class) {
     @error "dsw.from: unknown window class `#{$class}`; use one of #{map.keys($breakpoints)}";
@@ -211,6 +219,21 @@ $breakpoints: (
   --dsw-row-selected: #{map.get($light, primary-container)};
   --dsw-row-edge: #{map.get($light, row-edge)};
   --dsw-focus: #{map.get($light, focus)};
+  --dsw-syntax-keyword: #0000ff;
+  --dsw-syntax-string: #a31515;
+  --dsw-syntax-number: #098155;
+  --dsw-syntax-comment: #008000;
+  --dsw-syntax-type: #008080;
+  --dsw-syntax-function: #8a5100;
+  --dsw-syntax-variable: #001188;
+  --dsw-syntax-constant: #dd0000;
+  --dsw-syntax-tag: #800000;
+  --dsw-syntax-attribute: #e00000;
+  --dsw-syntax-operator: #666666;
+  --dsw-syntax-punctuation: #000000;
+  --dsw-syntax-meta: #717171;
+  --dsw-syntax-deleted: #ce2c31;
+  --dsw-syntax-inserted: #208157;
   @include mat.button-toggle-overrides(
     (
       selected-state-background-color: var(--mat-sys-surface),
@@ -325,6 +348,24 @@ $breakpoints: (
   --dsw-row-selected: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
   --dsw-row-edge: #{map.get($dark, row-edge)};
   --dsw-focus: #{map.get($dark, focus)};
+
+  // Syntax highlighting palette: plain per-scheme hex values so editors reading getComputedStyle() get resolved colours.
+  // Matches Zendiff's Monaco vs/vs-dark theme (light number, attribute, meta and inserted nudged to AA 4.5:1 on surface-container).
+  --dsw-syntax-keyword: #569cd6;
+  --dsw-syntax-string: #ce9178;
+  --dsw-syntax-number: #b5cea8;
+  --dsw-syntax-comment: #608b4e;
+  --dsw-syntax-type: #3dc9b0;
+  --dsw-syntax-function: #ffb95c;
+  --dsw-syntax-variable: #74b0df;
+  --dsw-syntax-constant: #569cd6;
+  --dsw-syntax-tag: #569cd6;
+  --dsw-syntax-attribute: #9cdcfe;
+  --dsw-syntax-operator: #909090;
+  --dsw-syntax-punctuation: #dcdcdc;
+  --dsw-syntax-meta: #cc6666;
+  --dsw-syntax-deleted: #ffb4ab;
+  --dsw-syntax-inserted: #7fd68f;
 
   // Plain, compact fields and toggles: outlined, 2px corners, accent on focus.
   @include mat.form-field-overrides(

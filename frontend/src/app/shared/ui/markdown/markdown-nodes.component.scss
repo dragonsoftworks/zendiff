@@ -69,24 +69,6 @@ code {
   color: var(--mat-sys-on-surface);
 }
 
-pre {
-  margin: 0 0 calc(var(--dsw-space-1) * 1.625);
-  padding: var(--dsw-space-2);
-  padding-right: calc(var(--dsw-space-1) * 10);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface-container);
-}
-
-pre code {
-  font: var(--dsw-code-block);
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
 blockquote {
   margin: 0 0 calc(var(--dsw-space-1) * 1.625);
   padding: 0 0 0 calc(var(--dsw-space-1) * 2.5);

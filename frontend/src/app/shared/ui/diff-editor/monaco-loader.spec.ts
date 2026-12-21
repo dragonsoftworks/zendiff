@@ -8,6 +8,7 @@ vi.mock("monaco-editor/editor/editor.api.js", () => ({
   editor: { remeasureFonts: () => remeasureFonts() },
 }));
 vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
+vi.mock("monaco-editor/languages/features/json/register.js", () => ({}));
 
 describe("MonacoLoader", () => {
   afterEach(() => {

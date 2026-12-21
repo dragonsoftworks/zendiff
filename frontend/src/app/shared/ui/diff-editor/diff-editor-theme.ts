@@ -43,25 +43,115 @@ export function diffThemeColors(
   };
 }
 
+/**
+ * Maps Monaco token scopes to the DSW `--dsw-syntax-*` palette tokens in
+ * `dsw.theme.scss`. Every colour comes from CSS custom properties at theme
+ * definition time so the diff editor and `monaco.editor.colorize()` share one source.
+ */
+export const SYNTAX_TOKEN_MAP: ReadonlyArray<readonly [string, string]> = [
+  ["keyword", "--dsw-syntax-keyword"],
+  ["string", "--dsw-syntax-string"],
+  ["string.key.json", "--dsw-syntax-attribute"],
+  ["string.value.json", "--dsw-syntax-string"],
+  ["regexp", "--dsw-syntax-string"],
+  ["number", "--dsw-syntax-number"],
+  ["comment", "--dsw-syntax-comment"],
+  ["type", "--dsw-syntax-type"],
+  ["type.identifier", "--dsw-syntax-type"],
+  ["predefined", "--dsw-syntax-type"],
+  ["entity.name.function", "--dsw-syntax-function"],
+  ["function", "--dsw-syntax-function"],
+  ["support.function", "--dsw-syntax-function"],
+  ["variable", "--dsw-syntax-variable"],
+  ["constant", "--dsw-syntax-constant"],
+  ["tag", "--dsw-syntax-tag"],
+  ["attribute.name", "--dsw-syntax-attribute"],
+  ["attribute.value", "--dsw-syntax-string"],
+  ["attribute.value.number", "--dsw-syntax-number"],
+  ["attribute.value.unit", "--dsw-syntax-number"],
+  ["key", "--dsw-syntax-attribute"],
+  ["operator", "--dsw-syntax-operator"],
+  ["delimiter", "--dsw-syntax-punctuation"],
+  ["annotation", "--dsw-syntax-meta"],
+  ["meta", "--dsw-syntax-meta"],
+  ["metatag", "--dsw-syntax-meta"],
+  ["invalid", "--dsw-syntax-deleted"],
+  ["deleted", "--dsw-syntax-deleted"],
+  ["inserted", "--dsw-syntax-inserted"],
+];
+
+function stripHash(value: string): string {
+  return value.trim().replace(/^#/, "");
+}
+
+/** Builds Monaco token theme rules from `--dsw-syntax-*` and surface tokens. */
+export function diffThemeRules(
+  token: (name: string) => string,
+): Monaco.editor.ITokenThemeRule[] {
+  const foreground = stripHash(token("--mat-sys-on-surface"));
+  const background = stripHash(token("--mat-sys-surface"));
+  const rules: Monaco.editor.ITokenThemeRule[] = [
+    {
+      token: "",
+      ...(foreground ? { foreground } : {}),
+      ...(background ? { background } : {}),
+    },
+    { token: "emphasis", fontStyle: "italic" },
+    { token: "strong", fontStyle: "bold" },
+  ];
+  for (const [scope, cssVar] of SYNTAX_TOKEN_MAP) {
+    const color = stripHash(token(cssVar));
+    if (color) {
+      rules.push({ token: scope, foreground: color });
+    }
+  }
+  return rules;
+}
+
+function applyTheme(monaco: typeof Monaco): void {
+  const root = document.documentElement;
+  const light = root.classList.contains("light");
+  const style = getComputedStyle(root);
+  const token = (name: string): string => style.getPropertyValue(name).trim();
+  monaco.editor.defineTheme("zendiff", {
+    base: light ? "vs" : "vs-dark",
+    inherit: false,
+    rules: diffThemeRules(token),
+    colors: diffThemeColors(token),
+  });
+  monaco.editor.setTheme("zendiff");
+}
+
+const observedMonaco = new WeakSet<typeof Monaco>();
+
+/**
+ * Ensures the `"zendiff"` theme is defined and tracks `html.light` at most once
+ * per Monaco instance (used by lazy `colorize()` callers outside a diff editor).
+ */
+export function ensureTheme(monaco: typeof Monaco): void {
+  if (observedMonaco.has(monaco)) {
+    return;
+  }
+  observedMonaco.add(monaco);
+  applyTheme(monaco);
+  const observer = new MutationObserver(() => applyTheme(monaco));
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+}
+
 /** Defines the dark and light themes from the palette and switches them with `html.light`. */
 export function followTheme(
   monaco: typeof Monaco,
   destroyRef: DestroyRef,
 ): void {
-  const root = document.documentElement;
-  const apply = (): void => {
-    const light = root.classList.contains("light");
-    const style = getComputedStyle(root);
-    monaco.editor.defineTheme("zendiff", {
-      base: light ? "vs" : "vs-dark",
-      inherit: true,
-      rules: [],
-      colors: diffThemeColors((name) => style.getPropertyValue(name).trim()),
-    });
-    monaco.editor.setTheme("zendiff");
-  };
+  const apply = (): void => applyTheme(monaco);
   apply();
   const observer = new MutationObserver(apply);
-  observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
   destroyRef.onDestroy(() => observer.disconnect());
 }

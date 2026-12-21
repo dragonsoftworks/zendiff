@@ -37,6 +37,7 @@ export enum MarkdownTag {
 export interface MarkdownNode {
   readonly tag: MarkdownTag;
   readonly text?: string;
+  readonly language?: string;
   readonly href?: string;
   readonly rel?: string;
   readonly checked?: boolean;
@@ -83,6 +84,7 @@ const ALLOWED_ATTR = [
   "disabled",
   "align",
   "start",
+  "class",
 ];
 
 const URI_SAFE_ATTR = ["align", "type", "start", "rel", "checked", "disabled"];
@@ -279,7 +281,14 @@ function buildNode(
   }
   if (tag === MarkdownTag.Pre) {
     // The fence's closing newline is not part of the code: keeping it renders an empty last line.
-    return { tag, children: withoutTrailingNewline(children) };
+    const first = el.firstElementChild;
+    const cls =
+      first?.tagName === "CODE" ? (first.getAttribute("class") ?? "") : "";
+    const language = /(?:^|\s)language-([^\s]+)/i.exec(cls)?.[1];
+    const trimmed = withoutTrailingNewline(children);
+    return language
+      ? { tag, language, children: trimmed }
+      : { tag, children: trimmed };
   }
   if (tag === MarkdownTag.Ol) {
     const rawStart = el.getAttribute("start");
