@@ -62,7 +62,7 @@
 }
 
 .new-path {
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
 }
 
 .rename-arrow {
@@ -72,7 +72,7 @@
 
 .name {
   flex: none;
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   color: var(--mat-sys-on-surface);
 }
 
@@ -83,7 +83,7 @@
   padding: calc(var(--dsw-space-1) * 0.25) calc(var(--dsw-space-1) * 1.5);
   border-radius: var(--mat-sys-corner-small);
   font-size: var(--mat-sys-label-small-size);
-  font-weight: 500;
+  font-weight: var(--mat-sys-label-large-weight);
   line-height: 1.45;
   white-space: nowrap;
   background: var(--dsw-tag-bg);

@@ -62,7 +62,7 @@
 
 .name {
   flex: none;
-  font-weight: 500;
+  font-weight: var(--mat-sys-label-large-weight);
   color: var(--mat-sys-on-surface);
 }
 

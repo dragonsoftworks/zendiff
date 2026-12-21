@@ -45,7 +45,7 @@ app-diff-editor .diff-editor-add-glyph::before {
   height: 0.875rem;
   border-radius: var(--mat-sys-corner-small);
   font-size: var(--mat-sys-body-small-size);
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   line-height: 1;
   color: var(--mat-sys-on-primary);
   background: var(--mat-sys-primary);

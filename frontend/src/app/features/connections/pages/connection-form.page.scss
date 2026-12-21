@@ -16,7 +16,7 @@ h1 {
     0 var(--dsw-space-4);
   font-size: var(--mat-sys-title-large-size);
   line-height: var(--mat-sys-title-large-line-height);
-  font-weight: 700;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
 }
 .field {
   display: flex;

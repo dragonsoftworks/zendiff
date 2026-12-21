@@ -154,7 +154,7 @@ mat-button-toggle-group {
   text-overflow: ellipsis;
   color: var(--mat-sys-on-surface);
   font-size: var(--mat-sys-body-medium-size);
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   line-height: 1.14;
 }
 
@@ -168,7 +168,7 @@ mat-button-toggle-group {
 .pr-id {
   color: var(--mat-sys-on-surface-variant);
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: var(--mat-sys-label-large-weight);
 }
 
 .tag-button {

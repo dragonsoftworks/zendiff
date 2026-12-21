@@ -34,7 +34,7 @@
 .title {
   margin: 0;
   font-size: var(--mat-sys-title-small-size);
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   color: var(--mat-sys-on-surface);
 }
 

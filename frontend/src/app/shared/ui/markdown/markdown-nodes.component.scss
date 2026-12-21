@@ -11,7 +11,7 @@ h4,
 h5,
 h6 {
   margin: calc(var(--dsw-space-1) * 3) 0 calc(var(--dsw-space-1) * 1.5);
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   line-height: 1.3;
   color: var(--mat-sys-on-surface);
 }
@@ -107,6 +107,6 @@ td {
 }
 
 th {
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   background: var(--mat-sys-surface-container);
 }

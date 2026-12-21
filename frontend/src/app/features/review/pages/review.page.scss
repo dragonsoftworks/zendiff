@@ -23,13 +23,6 @@
   min-width: 0;
 }
 
-.pr-header-actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--dsw-space-2);
-}
-
 .workspace {
   flex: 1;
   min-height: 0;
@@ -72,7 +65,8 @@
 
 // Hidden, not collapsed: the diff editor keeps its size and layout, so coming
 // back shows it at once with its gaps in place.
-.diff-view-off {
+.diff-view-off,
+app-diff-editor.diff-off {
   position: absolute;
   inset: 0;
   visibility: hidden;
@@ -114,11 +108,4 @@ app-diff-editor.diff-hidden {
 .inline-error {
   margin: var(--dsw-space-1) 0 0;
   color: var(--mat-sys-error);
-}
-
-app-diff-editor.diff-off {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-  pointer-events: none;
 }

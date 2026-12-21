@@ -18,8 +18,7 @@
   background: transparent;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-medium);
-  font-family: inherit;
-  font-weight: 500;
+  font-weight: var(--mat-sys-label-large-weight);
   cursor: pointer;
   white-space: nowrap;
   transition:

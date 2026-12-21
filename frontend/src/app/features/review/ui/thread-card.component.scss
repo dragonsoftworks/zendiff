@@ -46,7 +46,6 @@
   border-radius: var(--mat-sys-corner-small);
   background: transparent;
   color: var(--mat-sys-on-surface-variant);
-  font-family: inherit;
   font-size: var(--mat-sys-body-small-size);
   text-align: left;
   cursor: pointer;
@@ -68,7 +67,7 @@
 
 .summary-status {
   color: var(--mat-sys-on-surface);
-  font-weight: 500;
+  font-weight: var(--mat-sys-label-large-weight);
 }
 
 .header {
@@ -90,12 +89,12 @@
   background: var(--dsw-tag-bg);
   color: var(--dsw-tag-fg);
   font-size: var(--mat-sys-label-small-size);
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   flex: none;
 }
 
 .author {
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   color: var(--mat-sys-on-surface);
   white-space: nowrap;
 }
@@ -114,7 +113,7 @@
   padding: calc(var(--dsw-space-1) * 0.25) calc(var(--dsw-space-1) * 1.5);
   border-radius: var(--mat-sys-corner-small);
   font-size: var(--mat-sys-label-small-size);
-  font-weight: 500;
+  font-weight: var(--mat-sys-label-large-weight);
   line-height: 1.45;
 }
 

@@ -58,9 +58,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.logo {
-  flex: none;
-}
 .chevron {
   flex: none;
   margin-left: calc(var(--dsw-space-1) / 2);
@@ -83,6 +80,7 @@ a[mat-icon-button] {
 }
 .logo {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: calc(var(--dsw-space-1) * 2);
   color: var(--mat-sys-primary);

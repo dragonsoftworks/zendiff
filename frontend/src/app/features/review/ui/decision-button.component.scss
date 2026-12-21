@@ -76,7 +76,7 @@
 }
 
 .current .menu-label {
-  font-weight: 600;
+  font-weight: var(--mat-sys-label-large-weight-prominent);
 }
 
 .pending-badge {
