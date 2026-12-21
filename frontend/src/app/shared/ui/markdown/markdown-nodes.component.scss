@@ -1,3 +1,5 @@
+@use "../../../../../dsw.theme" as dsw;
+
 :host {
   display: contents;
 }
@@ -61,7 +63,7 @@ input[type="checkbox"] {
 }
 
 code {
-  font: var(--dsw-code);
+  @include dsw.code-type;
   overflow-wrap: anywhere;
   padding: calc(var(--dsw-space-1) * 0.3) calc(var(--dsw-space-1) * 0.9);
   border-radius: var(--mat-sys-corner-small);

@@ -20,7 +20,8 @@ const FENCE_LANGUAGES: Readonly<Record<string, string>> = {
   java: "java",
   cs: "csharp",
   csharp: "csharp",
-  json: "json",
+  // JSON colours with the JavaScript tokenizer: Monaco's JSON language brings its worker and icon font.
+  json: "javascript",
   yaml: "yaml",
   yml: "yaml",
   sql: "sql",
@@ -118,6 +119,7 @@ export function parseColorizedLines(
     </div>
   `,
   styles: `
+    @use "../../../../../dsw.theme" as dsw;
     :host {
       display: block;
     }
@@ -135,7 +137,7 @@ export function parseColorizedLines(
       background: var(--mat-sys-surface-container);
     }
     pre code {
-      font: var(--dsw-code-block);
+      @include dsw.code-block-type;
       padding: 0;
       border-radius: 0;
       background: transparent;

@@ -14,7 +14,7 @@ describe("mapFenceLanguage", () => {
     ["java", "java"],
     ["cs", "csharp"],
     ["csharp", "csharp"],
-    ["json", "json"],
+    ["json", "javascript"],
     ["yaml", "yaml"],
     ["yml", "yaml"],
     ["sql", "sql"],

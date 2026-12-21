@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-297-g341b1c6; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-302-gd911c32; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -10,7 +10,7 @@
 // on-container 12, focus 8, row edge 9; dark primary = step 11, container 3, on-container 12.
 // Roles beyond M3 are --dsw-* (bar, tag, row, focus, success, warning, danger, reading); an app adds its own --app-* tokens.
 // reading is the one type role M3 lacks: long-form prose (articles, docs, markdown bodies) at 19px; use `font: var(--dsw-reading)`. An app may override --dsw-reading-font only.
-// code is the one type role for code (blocks, inline, diffs, editors): JetBrains Mono SemiBold 12px / 1.5, bundled same-origin; use `font: var(--dsw-code)`.
+// code is the one type role for code (blocks, inline, diffs, editors): JetBrains Mono SemiBold 12px / 1.5, bundled same-origin; use `@include dsw.code-type;` or `@include dsw.code-block-type;` (a bare `font: var(--dsw-code*)` shorthand resets ligatures).
 // UI fonts are system fonts; the code font is bundled (the desktop CSP blocks remote fonts and the app works offline).
 $accents: (
   jade: (
@@ -148,13 +148,23 @@ $breakpoints: (
 }
 
 // Code shows the characters typed: no ligatures (`=>` stays `=>`), as in editors (Monaco: fontLigatures false).
-// font-feature-settings, unlike font-variant-ligatures, survives a later `font: var(--dsw-code)` shorthand.
+// Default for unstyled code; component rules use `@include dsw.code-type` / `@include dsw.code-block-type` because a bare `font` shorthand resets ligatures.
 code,
 pre,
 kbd,
 samp {
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "calt" 0;
+}
+
+@mixin code-type {
+  font: var(--dsw-code);
+  font-variant-ligatures: none;
+}
+
+@mixin code-block-type {
+  font: var(--dsw-code-block);
+  font-variant-ligatures: none;
 }
 
 @mixin from($class) {
