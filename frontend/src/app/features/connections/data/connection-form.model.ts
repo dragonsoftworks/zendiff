@@ -31,9 +31,7 @@ export function parseServerUrl(value: string): URL | undefined {
   }
 }
 
-export function validUrl(
-  control: AbstractControl<string>,
-): ValidationErrors | null {
+function validUrl(control: AbstractControl<string>): ValidationErrors | null {
   const value = control.value.trim();
   return value === "" || parseServerUrl(value) ? null : { url: true };
 }

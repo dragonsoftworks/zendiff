@@ -85,8 +85,12 @@ export interface ContentCache {
   load(ref: ContentRef, full?: boolean): Promise<FileContentResponse>;
 }
 
+/** Most contents kept at once; the least recently used one is dropped beyond it. */
+export const MAX_CACHED_CONTENTS = 200;
+
 export function createContentCache(
   fetchOne: (ref: ContentRef, full: boolean) => Promise<FileContentResponse>,
+  maxEntries: number = MAX_CACHED_CONTENTS,
 ): ContentCache {
   const entries = new Map<string, Promise<FileContentResponse>>();
   const arrived = new Set<string>();
@@ -96,10 +100,20 @@ export function createContentCache(
     load(ref, full = false) {
       const key = keyOf(ref);
       const cached = entries.get(key);
-      if (cached !== undefined && !full) return cached;
+      if (cached !== undefined && !full) {
+        entries.delete(key);
+        entries.set(key, cached);
+        return cached;
+      }
       const pending = fetchOne(ref, full);
+      entries.delete(key);
       entries.set(key, pending);
       arrived.delete(key);
+      for (const oldest of entries.keys()) {
+        if (entries.size <= maxEntries) break;
+        entries.delete(oldest);
+        arrived.delete(oldest);
+      }
       pending.then(
         () => {
           if (entries.get(key) === pending) arrived.add(key);

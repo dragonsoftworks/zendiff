@@ -25,4 +25,19 @@ describe("ContentCache", () => {
     expect(cache.has(ref)).toBe(false);
     expect(cache.ready(ref)).toBe(false);
   });
+
+  it("drops the least recently used content beyond its cap", async () => {
+    const cache = createContentCache(() => Promise.resolve(response), 2);
+    const a = { path: "a", commit: "c", objectId: "oa" };
+    const b = { path: "b", commit: "c", objectId: "ob" };
+    const c = { path: "c", commit: "c", objectId: "oc" };
+    await cache.load(a);
+    await cache.load(b);
+    await cache.load(a);
+    await cache.load(c);
+    expect(cache.has(a)).toBe(true);
+    expect(cache.has(b)).toBe(false);
+    expect(cache.ready(b)).toBe(false);
+    expect(cache.has(c)).toBe(true);
+  });
 });

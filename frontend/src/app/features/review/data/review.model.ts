@@ -100,7 +100,7 @@ export interface PullRequestRow extends PullRequest {
 }
 
 /** DOM id of an inbox row. */
-export function pullRequestRowId(id: number): string {
+function pullRequestRowId(id: number): string {
   return `pr-row-${id}`;
 }
 
