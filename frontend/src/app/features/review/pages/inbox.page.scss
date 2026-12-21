@@ -17,7 +17,7 @@
 }
 
 .filter {
-  padding: 0 var(--dsw-space-3);
+  padding: calc(var(--dsw-space-1) * 3) var(--dsw-space-3) 0;
 
   mat-form-field {
     width: 100%;
@@ -25,7 +25,7 @@
 }
 
 .search-icon {
-  margin: 0 var(--dsw-space-2) 0 var(--dsw-space-3);
+  margin: 0 var(--dsw-space-2) 0 calc(var(--dsw-space-1) * 3);
   vertical-align: middle;
   color: var(--mat-sys-on-surface-variant);
 }
@@ -38,7 +38,7 @@
 
 kbd {
   margin-right: var(--dsw-space-2);
-  padding: 0 var(--dsw-space-1);
+  padding: 0 calc(var(--dsw-space-1) * 1.5);
   border: 1px solid var(--mat-sys-outline);
   border-radius: var(--mat-sys-corner-small);
   color: var(--mat-sys-on-surface-variant);
@@ -51,13 +51,10 @@ kbd {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--dsw-space-2);
-  padding: var(--dsw-space-3);
+  padding: var(--dsw-space-2) var(--dsw-space-3);
 }
 
 .caption {
-  display: flex;
-  align-items: center;
-  min-height: 2rem;
   margin: 0;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-medium);
@@ -89,7 +86,7 @@ mat-button-toggle-group {
   min-width: 100%;
   height: 2.75rem;
   padding: var(--dsw-space-1) var(--dsw-space-2) var(--dsw-space-1)
-    var(--dsw-space-3);
+    calc(var(--dsw-space-1) * 3.5);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   border-left: 2px solid transparent;
   cursor: pointer;
@@ -148,7 +145,7 @@ mat-button-toggle-group {
 }
 
 .line2 {
-  margin-top: var(--dsw-space-1);
+  margin-top: calc(var(--dsw-space-1) / 2);
 }
 
 .line1 .title {
@@ -157,14 +154,14 @@ mat-button-toggle-group {
   color: var(--mat-sys-on-surface);
   font-size: var(--mat-sys-body-medium-size);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.142857;
 }
 
 .line2 {
   overflow: hidden;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) * 1.5);
   font-size: var(--mat-sys-body-small-size);
-  line-height: 1.33;
+  line-height: var(--mat-sys-body-small-line-height);
 }
 
 .pr-id {
@@ -190,13 +187,13 @@ mat-button-toggle-group {
 }
 
 .reviewers {
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) * 1.5);
 }
 
 .decision {
   display: inline-flex;
   align-items: center;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) / 2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -226,8 +223,8 @@ mat-button-toggle-group {
   display: flex;
   align-items: center;
   gap: var(--dsw-space-2);
-  margin: var(--dsw-space-3) var(--dsw-space-3) 0;
-  padding: var(--dsw-space-2) var(--dsw-space-3);
+  margin: calc(var(--dsw-space-1) * 3) var(--dsw-space-3) 0;
+  padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 3);
   border: 1px solid var(--dsw-danger);
   border-radius: var(--mat-sys-corner-small);
   color: var(--dsw-danger);

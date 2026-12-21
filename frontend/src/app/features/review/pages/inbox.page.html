@@ -5,50 +5,6 @@
   [viewport]="viewport()"
   [rowHeight]="rowHeight"
 >
-  <div class="list-header">
-    <h1 class="caption" i18n="@@inbox.list.title">
-      Open pull requests ({{ rows().length | number }})
-    </h1>
-    <mat-button-toggle-group
-      hideSingleSelectionIndicator
-      [value]="quick()"
-      (change)="onQuick($event.value)"
-      i18n-aria-label="@@inbox.quick.label"
-      aria-label="Quick filter"
-    >
-      @for (qf of quickFilters(); track qf.id) {
-      <mat-button-toggle
-        [value]="qf.id"
-        [class.quick-selected]="qf.id === quick()"
-        >{{ qf.label }} ({{ qf.count | number }})</mat-button-toggle
-      >
-      }
-    </mat-button-toggle-group>
-  </div>
-
-  @if (tokenRejected()) {
-  <div class="banner" role="alert">
-    <svg appIcon name="circle-alert" [size]="16"></svg>
-    <span class="banner-text">{{ rejectedText() }}</span>
-    <button
-      mat-stroked-button
-      type="button"
-      (click)="reconnect()"
-      i18n="@@inbox.reconnect"
-    >
-      Reconnect
-    </button>
-  </div>
-  } @else if (bannerError(); as error) {
-  <div class="banner">
-    <svg appIcon name="circle-alert" [size]="16"></svg>
-    <app-error-message class="banner-text" [error]="error" />
-    <button mat-stroked-button type="button" (click)="refresh()">
-      {{ retryLabel() }}
-    </button>
-  </div>
-  }
-
   <div class="filter">
     <mat-form-field
       class="search"
@@ -75,6 +31,50 @@
       />
       <kbd matSuffix>{{ shortcut }}</kbd>
     </mat-form-field>
+  </div>
+
+  @if (tokenRejected()) {
+  <div class="banner" role="alert">
+    <svg appIcon name="circle-alert" [size]="16"></svg>
+    <span class="banner-text">{{ rejectedText() }}</span>
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="reconnect()"
+      i18n="@@inbox.reconnect"
+    >
+      Reconnect
+    </button>
+  </div>
+  } @else if (bannerError(); as error) {
+  <div class="banner">
+    <svg appIcon name="circle-alert" [size]="16"></svg>
+    <app-error-message class="banner-text" [error]="error" />
+    <button mat-stroked-button type="button" (click)="refresh()">
+      {{ retryLabel() }}
+    </button>
+  </div>
+  }
+
+  <div class="list-header">
+    <h1 class="caption" i18n="@@inbox.list.title">
+      Open pull requests ({{ rows().length | number }})
+    </h1>
+    <mat-button-toggle-group
+      hideSingleSelectionIndicator
+      [value]="quick()"
+      (change)="onQuick($event.value)"
+      i18n-aria-label="@@inbox.quick.label"
+      aria-label="Quick filter"
+    >
+      @for (qf of quickFilters(); track qf.id) {
+      <mat-button-toggle
+        [value]="qf.id"
+        [class.quick-selected]="qf.id === quick()"
+        >{{ qf.label }} ({{ qf.count | number }})</mat-button-toggle
+      >
+      }
+    </mat-button-toggle-group>
   </div>
 
   @switch (listView()) { @case (ListView.Loading) {
