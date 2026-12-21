@@ -66,17 +66,20 @@ backend:
 
 # Demo: the backend on the test classpath with fixture data (no network, no keychain, throwaway data dir) on port $(PORT); pair with the frontend dev server (npm start).
 PORT ?= 8080
+FEPORT ?= 4200
 demo:
 	@d=$$(mktemp -d) && mkdir -p $$d/logs && cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR=$$d APP_LOG_DIR=$$d/logs ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)
 
-# Alignment and symmetry (angular.md section 9): needs Chrome; starts the demo (PORT) and the dev server, checks frontend/dsw.layout.json, stops both. Not part of make check.
+# Alignment and symmetry (angular.md section 9): needs Chrome; starts the demo (PORT) and the dev server (FEPORT), checks frontend/dsw.layout.json, stops both. Not part of make check.
 layout:
 	@set -e; tmp="$$(mktemp -d)"; mkdir -p "$$tmp/logs"; \
+	sed 's#"target": *"http://127.0.0.1:[0-9]*"#"target": "http://127.0.0.1:$(PORT)"#' frontend/proxy.conf.json >"$$tmp/proxy.json"; \
+	sed 's#localhost:[0-9]*#localhost:$(FEPORT)#' frontend/dsw.layout.json >"$$tmp/layout.json"; \
 	(cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR="$$tmp" APP_LOG_DIR="$$tmp/logs" exec ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)) & be=$$!; \
-	(cd frontend && exec npx ng serve --proxy-config proxy.conf.json --port 4200) & fe=$$!; \
+	(cd frontend && exec env -u PORT node_modules/.bin/ng serve --proxy-config "$$tmp/proxy.json" --port $(FEPORT)) & fe=$$!; \
 	trap 'pkill -P $$be 2>/dev/null; pkill -P $$fe 2>/dev/null; kill $$be $$fe 2>/dev/null; rm -rf "$$tmp"' EXIT; \
-	for i in $$(seq 1 180); do curl -sf -o /dev/null http://localhost:4200/ && curl -s -o /dev/null http://localhost:$(PORT)/ && break; sleep 1; done; \
-	cd frontend && node dsw.layout.mjs
+	for i in $$(seq 1 180); do curl -sf -o /dev/null http://localhost:$(FEPORT)/ && curl -s -o /dev/null http://localhost:$(PORT)/ && break; sleep 1; done; \
+	cd frontend && node dsw.layout.mjs "$$tmp/layout.json"
 
 # 2b. Coverage floor (spring.md and angular.md section 7): 80% of lines per module, backend and frontend.
 coverage-floor:
