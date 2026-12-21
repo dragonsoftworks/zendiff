@@ -85,6 +85,12 @@
   margin-right: 0;
 }
 
+.reviewer:focus-visible {
+  outline: 2px solid var(--dsw-focus);
+  outline-offset: 2px;
+  border-radius: var(--mat-sys-corner-small);
+}
+
 .reviewer.required {
   color: var(--mat-sys-on-surface);
 }

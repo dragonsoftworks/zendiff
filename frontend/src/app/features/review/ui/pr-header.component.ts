@@ -12,7 +12,7 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { safeHttpUrl } from "../../../shared/util/app-error";
 import { openExternalUrl } from "../../../shared/util/open-external-url";
 import type { IconName } from "../../../shared/ui/icon/icons";
-import { orderReviewers } from "../data/review-page.model";
+import { orderReviewers, reviewerLabel } from "../data/review-page.model";
 import { ReviewDecision } from "../data/review.facade";
 import type {
   PullRequestDetailResponse,
@@ -28,6 +28,8 @@ interface ReviewerChip {
   readonly tone: string;
   readonly required: boolean;
   readonly text: string;
+  readonly tip: string;
+  readonly aria: string;
 }
 
 function voteText(decision: ReviewDecision, name: string): string {
@@ -43,6 +45,26 @@ function voteText(decision: ReviewDecision, name: string): string {
     case ReviewDecision.COMMENT:
     case ReviewDecision.RESET:
       return $localize`:@@review.header.reviewers.none:${name}:name: has not voted`;
+    default: {
+      const exhaustive: never = decision;
+      return exhaustive;
+    }
+  }
+}
+
+function voteStatus(decision: ReviewDecision): string {
+  switch (decision) {
+    case ReviewDecision.APPROVE:
+      return $localize`:@@review.header.reviewers.status.approve:Approved`;
+    case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
+      return $localize`:@@review.header.reviewers.status.approveSuggestions:Approved with suggestions`;
+    case ReviewDecision.WAIT:
+      return $localize`:@@review.header.reviewers.status.wait:Waiting for the author`;
+    case ReviewDecision.REJECT:
+      return $localize`:@@review.header.reviewers.status.reject:Rejected`;
+    case ReviewDecision.COMMENT:
+    case ReviewDecision.RESET:
+      return $localize`:@@review.header.reviewers.status.none:Not voted`;
     default: {
       const exhaustive: never = decision;
       return exhaustive;
@@ -89,9 +111,13 @@ function voteTone(decision: ReviewDecision): string {
 }
 
 function toChip(reviewer: Reviewer): ReviewerChip {
-  const name = reviewer.identity.displayName;
+  const name = reviewerLabel(reviewer.identity.displayName);
   const required = reviewer.isRequired === true;
   const base = voteText(reviewer.decision, name);
+  const status = voteStatus(reviewer.decision);
+  const tip = required
+    ? $localize`:@@review.header.reviewers.status.required:${status}:status: · required`
+    : status;
   return {
     key: reviewer.identity.id,
     name,
@@ -101,6 +127,8 @@ function toChip(reviewer: Reviewer): ReviewerChip {
     text: required
       ? $localize`:@@review.header.reviewers.required:${base}:vote: (required)`
       : base,
+    tip,
+    aria: `${name}: ${tip}`,
   };
 }
 
@@ -147,16 +175,15 @@ interface ModeOption {
           >
           @if (reviewerChips().length > 0) {
             <span class="sep" aria-hidden="true">·</span>
-            <span
-              class="reviewers"
-              [matTooltip]="reviewersText()"
-              [attr.aria-label]="reviewersText()"
-            >
+            <span class="reviewers" [attr.aria-label]="reviewersText()">
               @for (chip of reviewerChips(); track chip.key) {
                 <span
                   class="reviewer"
                   [class.required]="chip.required"
                   [class]="chip.tone"
+                  tabindex="0"
+                  [matTooltip]="chip.tip"
+                  [attr.aria-label]="chip.aria"
                   ><svg appIcon [name]="chip.icon" [size]="12"></svg
                   ><span class="reviewer-name">{{ chip.name }}</span></span
                 >

@@ -398,3 +398,9 @@ export function orderReviewers(
       a.identity.displayName.localeCompare(b.identity.displayName),
   );
 }
+
+/** Reviewer name for display: drops a leading "[scope]\\" (Azure group names). */
+export function reviewerLabel(displayName: string): string {
+  const stripped = displayName.replace(/^\[[^\]]*\]\\/, "");
+  return stripped === "" ? displayName : stripped;
+}
