@@ -258,8 +258,9 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 
       <ng-template #rowBody let-row>
         <span class="file-ref">
-          <span class="folder">{{ row.folder }}</span
-          ><span class="name">{{ row.name }}</span>
+          <span class="folder">{{ row.folder }}</span><span class="name">{{
+            row.name
+          }}</span>
           @if (row.line !== undefined) {
             <span class="line">:{{ row.line }}</span>
           }

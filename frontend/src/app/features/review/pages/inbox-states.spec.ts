@@ -53,8 +53,7 @@ function setup(
     activeName?: string;
     activeProviderName?: string;
     activeConnection?:
-      | { id: string; name: string; active: boolean }
-      | undefined;
+      { id: string; name: string; active: boolean } | undefined;
   },
 ): {
   fixture: ComponentFixture<InboxPage>;

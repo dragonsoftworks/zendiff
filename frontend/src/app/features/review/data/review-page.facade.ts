@@ -333,9 +333,10 @@ export class ReviewPageFacade {
   async walk(delta: -1 | 1): Promise<boolean> {
     const entries: SelectedEntry[] = [
       ...(this.overviewAvailable() ? [OVERVIEW] : []),
-      ...flatten(this.groups()).map(
-        (f): SelectedEntry => ({ kind: EntryKind.File, path: f.path }),
-      ),
+      ...flatten(this.groups()).map((f): SelectedEntry => ({
+        kind: EntryKind.File,
+        path: f.path,
+      })),
     ];
     const current = this.selected();
     const at = entries.findIndex(

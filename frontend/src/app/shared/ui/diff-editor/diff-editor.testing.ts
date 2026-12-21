@@ -187,8 +187,7 @@ function makeHarnessState() {
   const state = {
     zoneSeq: 0,
     resizeCb: undefined as
-      | ((entries: ResizeObserverEntry[]) => void)
-      | undefined,
+      ((entries: ResizeObserverEntry[]) => void) | undefined,
     activeOriginal: undefined as MockModel | undefined,
     activeModified: undefined as MockModel | undefined,
     lineChanges: [] as MockLineChange[],
