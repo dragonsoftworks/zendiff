@@ -1,3 +1,4 @@
+import type { MarkdownInlineExtension } from "./markdown-render";
 import { renderMarkdown } from "./markdown.testing";
 
 describe("MarkdownComponent XSS sanitization", () => {
@@ -132,7 +133,14 @@ describe("MarkdownComponent GFM", () => {
     const id = "abcdef01-2345-6789-abcd-ef0123456789";
     const el = await renderMarkdown(
       `\`\`\`ts\nconst s = "@<${id}> <b>hi</b>";\n\`\`\``,
-      { [id]: "Ann" },
+      [
+        {
+          name: "mention",
+          trigger: "@<",
+          pattern: /^@<([\w-]+)>/,
+          render: () => "@Ann",
+        },
+      ],
     );
     const code = el.querySelector("pre code");
     expect(code?.textContent).toContain(`@<${id}> <b>hi</b>`);
@@ -162,24 +170,22 @@ describe("MarkdownComponent code block spacing", () => {
   });
 });
 
-describe("MarkdownComponent mentions", () => {
-  it("resolves Azure DevOps mentions case-insensitively and escapes names", async () => {
-    const upper = "ABCDEF01-2345-6789-ABCD-EF0123456789";
-    const el = await renderMarkdown(`Ping @<${upper}> please`, {
-      [upper.toLowerCase()]: "Ann <Lee>",
-    });
-    expect(el.textContent).toContain("Ping @Ann <Lee> please");
-    expect(el.querySelector("lee")).toBeNull();
+describe("MarkdownComponent inline extensions", () => {
+  const extension: MarkdownInlineExtension = {
+    name: "tag",
+    trigger: "#{",
+    pattern: /^#\{(\w+)\}/,
+    render: (match) => `<${match[1]}>`,
+  };
+
+  it("renders extension output as escaped text", async () => {
+    const el = await renderMarkdown("see #{abc} now", [extension]);
+    expect(el.textContent).toContain("see <abc> now");
+    expect(el.querySelector("abc")).toBeNull();
   });
 
-  it("keeps unresolved Azure DevOps mentions as raw text", async () => {
-    const letterId = "abcdef01-2345-6789-abcd-ef0123456789";
-    const digitId = "12345678-1234-1234-1234-123456789abc";
-    const el = await renderMarkdown(
-      `Unknown @<${letterId}> and @<${digitId}>`,
-      {},
-    );
-    expect(el.textContent).toContain(`@<${letterId}>`);
-    expect(el.textContent).toContain(`@<${digitId}>`);
+  it("leaves the syntax as plain text without the extension", async () => {
+    const el = await renderMarkdown("see #{abc} now");
+    expect(el.textContent).toContain("see #{abc} now");
   });
 });

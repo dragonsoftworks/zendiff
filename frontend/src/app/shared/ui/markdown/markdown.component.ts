@@ -5,7 +5,10 @@ import {
   input,
 } from "@angular/core";
 import { MarkdownNodesComponent } from "./markdown-nodes.component";
-import { renderMarkdownNodes } from "./markdown-render";
+import {
+  renderMarkdownNodes,
+  type MarkdownInlineExtension,
+} from "./markdown-render";
 
 /** Renders untrusted markdown (GFM) after strict DOMPurify sanitization. */
 @Component({
@@ -17,8 +20,8 @@ import { renderMarkdownNodes } from "./markdown-render";
 })
 export class MarkdownComponent {
   readonly source = input.required<string>();
-  readonly mentions = input<Readonly<Record<string, string>>>();
+  readonly extensions = input<readonly MarkdownInlineExtension[]>([]);
   protected readonly nodes = computed(() =>
-    renderMarkdownNodes(this.source(), this.mentions()),
+    renderMarkdownNodes(this.source(), this.extensions()),
   );
 }

@@ -133,9 +133,6 @@ const TAG_MAP: Readonly<Record<string, MarkdownTag>> = {
   BR: MarkdownTag.Br,
 };
 
-const MENTION_RE =
-  /^@<([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})>/;
-
 const HTML_ESCAPES: Readonly<Record<string, string>> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -150,42 +147,45 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
 }
 
-function createMentionExtension(
-  mentions: Readonly<Record<string, string>> | undefined,
+/**
+ * Provider-agnostic inline syntax plugged into markdown rendering (for example
+ * a mention format). The owner of the syntax supplies it through the
+ * `extensions` input of `app-markdown`; shared code knows no provider format.
+ */
+export interface MarkdownInlineExtension {
+  /** Unique token name. */
+  readonly name: string;
+  /** Literal text every match starts with; lets the parser find candidates fast. */
+  readonly trigger: string;
+  /** Must be anchored with `^`: it is tested against the source at a candidate position. */
+  readonly pattern: RegExp;
+  /** Plain text shown for a match; escaped by the renderer. Return the raw match to keep it as is. */
+  readonly render: (match: RegExpExecArray) => string;
+}
+
+function createInlineExtension(
+  ext: MarkdownInlineExtension,
 ): TokenizerAndRendererExtension {
   return {
-    name: "adoMention",
+    name: ext.name,
     level: "inline",
     start(src: string): number {
-      return src.indexOf("@<");
+      return src.indexOf(ext.trigger);
     },
     tokenizer(src: string) {
-      const match = MENTION_RE.exec(src);
-      if (!match || !match[1]) {
-        return undefined;
-      }
-      return {
-        type: "adoMention",
-        raw: match[0],
-        id: match[1].toLowerCase(),
-      };
+      const match = ext.pattern.exec(src);
+      return match ? { type: ext.name, raw: match[0], match } : undefined;
     },
     renderer(token): string {
-      const id = String(token["id"] ?? "");
-      if (mentions && Object.hasOwn(mentions, id)) {
-        const displayName = mentions[id];
-        if (displayName) {
-          return escapeHtml(`@${displayName}`);
-        }
-      }
-      return escapeHtml(token.raw);
+      const match = token["match"] as RegExpExecArray;
+      return escapeHtml(ext.render(match));
     },
   };
 }
 
 function parseMarkdownHtml(
   source: string,
-  mentions: Readonly<Record<string, string>> | undefined,
+  extensions: readonly MarkdownInlineExtension[],
 ): string {
   const marked = new Marked({
     gfm: true,
@@ -196,7 +196,7 @@ function parseMarkdownHtml(
         return escapeHtml(token.text);
       },
     },
-    extensions: [createMentionExtension(mentions)],
+    extensions: extensions.map(createInlineExtension),
   });
   const output = marked.parse(source, { async: false });
   return typeof output === "string" ? output : "";
@@ -346,12 +346,12 @@ function convertChildren(parent: Node): readonly MarkdownNode[] {
  */
 export function renderMarkdownNodes(
   source: string,
-  mentions?: Readonly<Record<string, string>>,
+  extensions: readonly MarkdownInlineExtension[] = [],
 ): readonly MarkdownNode[] {
   if (!source) {
     return [];
   }
-  const rawHtml = parseMarkdownHtml(source, mentions);
+  const rawHtml = parseMarkdownHtml(source, extensions);
   const fragment = purifier.sanitize(rawHtml, {
     ALLOWED_TAGS,
     ALLOWED_ATTR,

@@ -9,6 +9,7 @@ import {
 import { NgTemplateOutlet } from "@angular/common";
 import { MatButtonModule } from "@angular/material/button";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { adoMentionExtension } from "./ado-mention";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
 import {
   AnchorKind,
@@ -130,7 +131,10 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
         </h2>
         <div class="description-body">
           @if (hasDescription()) {
-            <app-markdown [source]="description()" [mentions]="mentions()" />
+            <app-markdown
+              [source]="description()"
+              [extensions]="markdownExtensions()"
+            />
           } @else {
             <p class="empty-note" i18n="@@review.overview.noDescription">
               No description provided.
@@ -286,6 +290,9 @@ export class PrOverviewComponent {
   readonly description = input("");
   readonly threads = input<readonly CommentThreadView[]>([]);
   readonly mentions = input<Readonly<Record<string, string>>>();
+  protected readonly markdownExtensions = computed(() => [
+    adoMentionExtension(this.mentions()),
+  ]);
   readonly canComment = input(false);
   readonly canReply = input(false);
   readonly canSetStatus = input(false);

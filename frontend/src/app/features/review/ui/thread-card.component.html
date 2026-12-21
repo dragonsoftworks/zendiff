@@ -166,7 +166,10 @@
               >
             </div>
           }
-          <app-markdown [source]="item.comment.body" [mentions]="mentions()" />
+          <app-markdown
+            [source]="item.comment.body"
+            [extensions]="markdownExtensions()"
+          />
         </div>
       }
     </div>

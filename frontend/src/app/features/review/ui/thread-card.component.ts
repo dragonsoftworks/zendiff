@@ -15,6 +15,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatMenuModule } from "@angular/material/menu";
 import { CLOCK } from "../../../core/shell/sync-status";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { adoMentionExtension } from "./ado-mention";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
 import { LOCAL_ZONE } from "../../../shared/util/local-zone";
 import { formatRelativeTime } from "../../../shared/util/relative-time";
@@ -96,6 +97,9 @@ export class ThreadCardComponent {
   );
   readonly outdated = input(false);
   readonly mentions = input<Readonly<Record<string, string>>>();
+  protected readonly markdownExtensions = computed(() => [
+    adoMentionExtension(this.mentions()),
+  ]);
   readonly offline = input(false);
   readonly replyDraft = input("");
 
