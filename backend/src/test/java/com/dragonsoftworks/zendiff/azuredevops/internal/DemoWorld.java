@@ -1,8 +1,11 @@
 package com.dragonsoftworks.zendiff.azuredevops.internal;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.ClassPathResource;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
@@ -53,14 +56,163 @@ public final class DemoWorld {
         }
     }
 
-    /** The responses of one pull request: detail, list row, threads, iterations and changes. */
-    record DemoPullRequest(
-            long id,
-            String detailJson,
-            String listJson,
-            String threadsJson,
-            String iterationsJson,
-            Map<String, String> changesByIteration) {}
+    /**
+     * The responses of one pull request: detail, list row, threads, iterations and changes. The
+     * threads and the reviewers are written in memory by the demo and live as long as the process.
+     */
+    static final class DemoPullRequest {
+
+        private static final String ID = "id";
+        private static final String COMMENTS = "comments";
+        private static final String ME = "11111111-2222-3333-4444-555555555555";
+
+        private final JsonMapper json = JsonMapper.builder().build();
+        private final long id;
+        private final ObjectNode detail;
+        private final ObjectNode row;
+        private final ArrayNode threads;
+        private final String iterationsJson;
+        private final Map<String, String> changesByIteration;
+
+        DemoPullRequest(
+                long id,
+                ObjectNode detail,
+                ObjectNode row,
+                ArrayNode threads,
+                String iterationsJson,
+                Map<String, String> changesByIteration) {
+            this.id = id;
+            this.detail = detail;
+            this.row = row;
+            this.threads = threads;
+            this.iterationsJson = iterationsJson;
+            this.changesByIteration = changesByIteration;
+        }
+
+        long id() {
+            return id;
+        }
+
+        synchronized String detailJson() {
+            return json.writeValueAsString(detail);
+        }
+
+        synchronized String listJson() {
+            return json.writeValueAsString(row);
+        }
+
+        synchronized String threadsJson() {
+            ObjectNode root = json.createObjectNode();
+            root.put("count", threads.size());
+            root.set("value", threads);
+            return json.writeValueAsString(root);
+        }
+
+        String iterationsJson() {
+            return iterationsJson;
+        }
+
+        Map<String, String> changesByIteration() {
+            return changesByIteration;
+        }
+
+        /** Adds the posted thread with ids, author and dates filled in; returns it. */
+        synchronized String createThread(String body) {
+            ObjectNode thread = (ObjectNode) json.readTree(body);
+            String stamp = Instant.now().toString();
+            thread.put(ID, nextId(threads));
+            thread.put("publishedDate", stamp);
+            thread.put("lastUpdatedDate", stamp);
+            thread.put("isDeleted", false);
+            ArrayNode comments = thread.withArray(COMMENTS);
+            int next = 1;
+            for (JsonNode node : comments) {
+                stampComment((ObjectNode) node, next++, stamp);
+            }
+            threads.add(thread);
+            return json.writeValueAsString(thread);
+        }
+
+        /** Adds a reply to a thread; returns it, or null when the thread does not exist. */
+        synchronized String createComment(long threadId, String body) {
+            ObjectNode thread = thread(threadId);
+            if (thread == null) {
+                return null;
+            }
+            String stamp = Instant.now().toString();
+            ObjectNode comment = (ObjectNode) json.readTree(body);
+            ArrayNode comments = thread.withArray(COMMENTS);
+            stampComment(comment, nextId(comments), stamp);
+            comments.add(comment);
+            thread.put("lastUpdatedDate", stamp);
+            return json.writeValueAsString(comment);
+        }
+
+        /** Sets the status of a thread; returns it, or null when the thread does not exist. */
+        synchronized String updateThread(long threadId, String body) {
+            ObjectNode thread = thread(threadId);
+            if (thread == null) {
+                return null;
+            }
+            JsonNode status = json.readTree(body).get("status");
+            if (status != null) {
+                thread.put("status", status.asString());
+            }
+            thread.put("lastUpdatedDate", Instant.now().toString());
+            return json.writeValueAsString(thread);
+        }
+
+        /** Records the vote of a reviewer, adding the reviewer when absent; returns it. */
+        synchronized String vote(String reviewerId, String body) {
+            int vote = json.readTree(body).path("vote").asInt(0);
+            ObjectNode reviewer = setVote(detail, reviewerId, vote);
+            setVote(row, reviewerId, vote);
+            return json.writeValueAsString(reviewer);
+        }
+
+        private ObjectNode setVote(ObjectNode target, String reviewerId, int vote) {
+            ArrayNode reviewers = target.withArray("reviewers");
+            for (JsonNode node : reviewers) {
+                if (reviewerId.equals(node.path(ID).asString())) {
+                    ((ObjectNode) node).put("vote", vote);
+                    return (ObjectNode) node;
+                }
+            }
+            ObjectNode added = reviewers.addObject();
+            added.put(ID, reviewerId);
+            added.put("displayName", "Alex Reviewer");
+            added.put("vote", vote);
+            added.put("isRequired", false);
+            return added;
+        }
+
+        private @Nullable ObjectNode thread(long threadId) {
+            for (JsonNode node : threads) {
+                if (node.path(ID).asLong() == threadId) {
+                    return (ObjectNode) node;
+                }
+            }
+            return null;
+        }
+
+        private static long nextId(ArrayNode nodes) {
+            long max = 0;
+            for (JsonNode node : nodes) {
+                max = Math.max(max, node.path(ID).asLong());
+            }
+            return max + 1;
+        }
+
+        private void stampComment(ObjectNode comment, long commentId, String stamp) {
+            comment.put(ID, commentId);
+            comment.put("isDeleted", false);
+            comment.put("publishedDate", stamp);
+            comment.put("lastUpdatedDate", stamp);
+            ObjectNode author = comment.putObject("author");
+            author.put(ID, ME);
+            author.put("displayName", "Alex Reviewer");
+        }
+    }
 
     private record ChangeSpec(
             int id,
@@ -139,7 +291,7 @@ public final class DemoWorld {
                 "description",
                 description.substring(0, Math.min(LIST_DESCRIPTION_CHARS, description.length())));
 
-        String threads = "{\"count\":" + count(text(dir + "threads.json")) + ",\"value\":" + dated(text(dir + "threads.json")) + "}";
+        ArrayNode threads = (ArrayNode) json.readTree(dated(text(dir + "threads.json")));
         String iterations = "{\"count\":" + count(text(dir + "iterations.json")) + ",\"value\":" + dated(text(dir + "iterations.json")) + "}";
 
         ChangeSpec[] specs = json.readValue(text(dir + "changes.json"), ChangeSpec[].class);
@@ -158,8 +310,8 @@ public final class DemoWorld {
         }
         return new DemoPullRequest(
                 id,
-                json.writeValueAsString(detail),
-                json.writeValueAsString(row),
+                detail,
+                row,
                 threads,
                 iterations,
                 changes);

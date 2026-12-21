@@ -3,15 +3,21 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.DemoWorld.DemoProject;
+import com.dragonsoftworks.zendiff.shared.provider.AnchorKind;
 import com.dragonsoftworks.zendiff.shared.provider.ChangeKind;
+import com.dragonsoftworks.zendiff.shared.provider.Comment;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.ContentKey;
 import com.dragonsoftworks.zendiff.shared.provider.FileChange;
+import com.dragonsoftworks.zendiff.shared.provider.NewThread;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 import com.dragonsoftworks.zendiff.shared.provider.Revision;
 import com.dragonsoftworks.zendiff.shared.provider.RevisionChanges;
+import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
+import com.dragonsoftworks.zendiff.shared.provider.ThreadAnchor;
+import com.dragonsoftworks.zendiff.shared.provider.ThreadStatus;
 
 import org.junit.jupiter.api.Test;
 
@@ -77,6 +83,59 @@ class DemoWorldTest {
                             .size());
         }
         assertThat(sizes).containsExactly(12, 4);
+    }
+
+    @Test
+    void writesAreKeptInMemoryAndReadBack() {
+        DemoProject project = world.projects().getFirst();
+        ConnectionTarget target = new ConnectionTarget(project.organization(), project.name());
+        PullRequestSummary summary = client.openPullRequests(target, SECRET).getFirst();
+        PullRequestRef ref = new PullRequestRef(summary.repositoryId(), summary.id());
+        int before = client.threads(target, SECRET, ref).size();
+
+        CommentThread general =
+                client.createThread(
+                        target,
+                        SECRET,
+                        ref,
+                        new NewThread(
+                                new ThreadAnchor(AnchorKind.PULL_REQUEST, null, null, null, null),
+                                null,
+                                null,
+                                "General note"));
+        CommentThread onLine =
+                client.createThread(
+                        target,
+                        SECRET,
+                        ref,
+                        new NewThread(
+                                new ThreadAnchor(AnchorKind.FILE, "/README.md", null, null, null),
+                                "1",
+                                null,
+                                "File note"));
+        assertThat(onLine.anchor().path()).isEqualTo("/README.md");
+        assertThat(client.threads(target, SECRET, ref)).hasSize(before + 2);
+
+        Comment reply = client.reply(target, SECRET, ref, general.id(), null, "A reply");
+        assertThat(reply.body()).isEqualTo("A reply");
+        client.setThreadStatus(target, SECRET, ref, general.id(), ThreadStatus.RESOLVED);
+        CommentThread read =
+                client.threads(target, SECRET, ref).stream()
+                        .filter(t -> t.id().equals(general.id()))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(read.comments()).extracting(Comment::body).containsExactly("General note", "A reply");
+        assertThat(read.status()).isEqualTo(ThreadStatus.RESOLVED);
+
+        client.setDecision(
+                target, SECRET, ref, "11111111-2222-3333-4444-555555555555", ReviewDecision.APPROVE);
+        assertThat(
+                        client.openPullRequests(target, SECRET).stream()
+                                .filter(pr -> pr.id() == ref.id())
+                                .findFirst()
+                                .orElseThrow()
+                                .reviewers())
+                .anyMatch(r -> r.decision() == ReviewDecision.APPROVE);
     }
 
     private int lines(ConnectionTarget target, PullRequestRef ref, String objectId) {

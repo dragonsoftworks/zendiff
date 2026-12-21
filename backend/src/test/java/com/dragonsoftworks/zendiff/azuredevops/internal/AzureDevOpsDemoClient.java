@@ -229,7 +229,7 @@ public final class AzureDevOpsDemoClient {
                 String authorization,
                 int maxBodyBytes,
                 String body) {
-            throw new UnsupportedOperationException("the demo is read-only");
+            return write(project, pullRequestId, pr -> pr.createThread(body));
         }
 
         @Override
@@ -243,7 +243,7 @@ public final class AzureDevOpsDemoClient {
                 String authorization,
                 int maxBodyBytes,
                 String body) {
-            throw new UnsupportedOperationException("the demo is read-only");
+            return write(project, pullRequestId, pr -> pr.createComment(threadId, body));
         }
 
         @Override
@@ -257,7 +257,7 @@ public final class AzureDevOpsDemoClient {
                 String authorization,
                 int maxBodyBytes,
                 String body) {
-            throw new UnsupportedOperationException("the demo is read-only");
+            return write(project, pullRequestId, pr -> pr.updateThread(threadId, body));
         }
 
         @Override
@@ -271,7 +271,7 @@ public final class AzureDevOpsDemoClient {
                 String authorization,
                 int maxBodyBytes,
                 String body) {
-            throw new UnsupportedOperationException("the demo is read-only");
+            return write(project, pullRequestId, pr -> pr.vote(reviewerId, body));
         }
 
         private ResponseEntity<byte[]> inProject(
@@ -284,6 +284,16 @@ public final class AzureDevOpsDemoClient {
             return world.project(project)
                     .flatMap(p -> p.pullRequest(id))
                     .map(pr -> ok(read.apply(pr)))
+                    .orElseGet(DemoApi::notFound);
+        }
+
+        /** Applies a write in memory; a null result means the thread does not exist. */
+        private ResponseEntity<byte[]> write(
+                String project, long id, Function<DemoPullRequest, String> change) {
+            return world.project(project)
+                    .flatMap(p -> p.pullRequest(id))
+                    .map(change)
+                    .map(DemoApi::ok)
                     .orElseGet(DemoApi::notFound);
         }
 
