@@ -55,10 +55,24 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       </strong>
       @if (!topBar.bare()) {
         @if (topBar.connection(); as name) {
-          <span class="connection label">
-            <svg appIcon name="plug" [size]="16"></svg>
-            <span>{{ name }}</span>
-          </span>
+          <button
+            mat-button
+            type="button"
+            class="connection"
+            disabled
+            [attr.aria-label]="name"
+          >
+            <span class="connection-content">
+              <svg appIcon name="plug" [size]="16"></svg>
+              <span class="name">{{ name }}</span>
+              <svg
+                appIcon
+                name="chevron-down"
+                class="chevron hidden"
+                [size]="16"
+              ></svg>
+            </span>
+          </button>
         } @else {
           <button
             mat-button
@@ -157,8 +171,8 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
     .footer {
       display: flex;
       align-items: center;
-      gap: 16px;
-      padding: 4px 16px;
+      gap: var(--dsw-space-3);
+      padding: var(--dsw-space-1) var(--dsw-space-3);
       background: var(--dsw-bar-bg);
       font: var(--mat-sys-body-medium);
     }
@@ -181,45 +195,39 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
       white-space: nowrap;
     }
-    // The Inbox's connection button reads like the review's plain label.
+    // The Inbox's connection button and review's disabled label share the exact same box.
     .connection {
-      gap: 6px;
+      min-width: 0;
       white-space: nowrap;
       --mat-button-text-label-text-color: var(--mat-sys-on-surface);
-      --mat-button-text-label-text-weight: 400;
-      --mat-button-text-label-text-tracking: normal;
+      --mat-button-text-disabled-label-text-color: var(--mat-sys-on-surface);
+      --mat-button-text-label-text-weight: var(--mat-sys-body-medium-weight);
+      --mat-button-text-label-text-tracking: var(
+        --mat-sys-body-medium-tracking
+      );
     }
-    // Material wraps button content in its own label, so the row is laid out here:
-    // icons centred on the text, the chevron a clear step after the name.
-    .connection-content,
-    .connection.label {
-      display: inline-flex;
+    // Material wraps button content in its own label, so the row is laid out here as flex
+    // (no inline strut) with icons centred on the text and the chevron a clear step after the name.
+    .connection-content {
+      display: flex;
       align-items: center;
-      gap: 6px;
+      gap: calc(var(--dsw-space-1) * 1.5);
       min-width: 0;
     }
-    .connection .name,
-    .connection.label span {
+    .connection .name {
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-    .connection {
-      min-width: 0;
     }
     .logo {
       flex: none;
     }
-    .connection-content {
-      vertical-align: middle;
-    }
     .chevron {
       flex: none;
-      margin-left: 2px;
+      margin-left: calc(var(--dsw-space-1) / 2);
       color: var(--mat-sys-on-surface-variant);
     }
-    // The plain label starts its icon where the Inbox's connection button does.
-    .connection.label {
-      padding-left: 12px;
+    .chevron.hidden {
+      visibility: hidden;
     }
     .check {
       display: inline-block;
@@ -245,8 +253,8 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
     .back-link {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 2px 6px;
+      gap: calc(var(--dsw-space-1) * 1.5);
+      padding: calc(var(--dsw-space-1) / 2) calc(var(--dsw-space-1) * 1.5);
       border-radius: var(--mat-sys-corner-small);
       color: var(--mat-sys-on-surface-variant);
       font: var(--mat-sys-body-medium);
@@ -264,7 +272,9 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       }
 
       kbd {
-        padding: 0 4px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 var(--dsw-space-1);
         border: 1px solid var(--mat-sys-outline);
         border-radius: var(--mat-sys-corner-small);
         color: var(--mat-sys-on-surface-variant);
