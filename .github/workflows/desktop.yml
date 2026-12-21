@@ -175,9 +175,10 @@ jobs:
             src-tauri/target/release/bundle/msi/*.msi
 
   # A v* tag publishes the GitHub Release: every installer, SHA256SUMS, the version's CHANGELOG section and GitHub's generated notes (merged PRs).
+  # Only when every installer was built: a cancelled or failed package job (e.g. no macOS runner) publishes nothing.
   release:
     needs: package
-    if: ${{ !failure() && !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ needs.package.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -196,4 +197,9 @@ jobs:
           mkdir out && find dist -type f -exec mv {} out/ \;
           (cd out && sha256sum * > SHA256SUMS)
           awk -v v="${TAG#v}" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
-          gh release create "$TAG" out/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
+          # A re-run after a partial publish completes the existing release instead of failing on create.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
+          fi
