@@ -1026,7 +1026,7 @@
             "minLength" : 0
           }
         },
-        "required" : [ "appVersion", "message", "route", "stack" ]
+        "required" : [ "appVersion", "message", "route" ]
       },
       "CommentResponse" : {
         "type" : "object",

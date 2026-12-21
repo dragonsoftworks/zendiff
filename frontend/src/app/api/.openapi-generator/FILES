@@ -3,6 +3,7 @@ README.md
 api.base.service.ts
 api.module.ts
 api/api.ts
+api/clientErrors.service.ts
 api/connections.service.ts
 api/review.service.ts
 api/settings.service.ts
@@ -15,6 +16,7 @@ model/apiProblem.ts
 model/apiProblemErrorsInner.ts
 model/capabilities.ts
 model/changeKind.ts
+model/clientErrorRequest.ts
 model/commentResponse.ts
 model/commentThreadResponse.ts
 model/connectionCreateRequest.ts
