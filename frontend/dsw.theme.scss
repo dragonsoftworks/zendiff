@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-305-g588ad5a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-363-g05ecc7b; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -132,7 +132,7 @@ $breakpoints: (
 );
 
 // The code font, bundled by bin/preset into public/assets/fonts (woff2 + OFL.txt). The fallback face has the same 0.6em advance,
-// so text set before the font loads does not reflow.
+// so text set before the font loads does not reflow. Web/angular uses `swap` (Lighthouse; fallback prevents shift); `bin/preset desktop` sets `block` (Monaco measures glyphs once).
 @font-face {
   font-family: "JetBrains Mono Fallback";
   src: local("Courier New"), local("Liberation Mono"), local("Cousine");
