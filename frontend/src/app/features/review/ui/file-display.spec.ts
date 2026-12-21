@@ -6,6 +6,7 @@ import {
   changeKindIcon,
   changeKindLabel,
   hasRenamePath,
+  renamePathText,
   splitFilePath,
   toByteSizeDisplay,
 } from "./file-display";
@@ -85,4 +86,49 @@ describe("file-display kinds and sizes", () => {
       unit: ByteUnit.Megabytes,
     });
   });
+});
+
+describe("renamePathText", () => {
+  const cases: [string, string, string, string][] = [
+    [
+      "same dir, name changes",
+      "src/old.ts",
+      "src/new.ts",
+      "src/{old.ts → new.ts}",
+    ],
+    [
+      "same name, dir changes",
+      "src/main/java/com/northwind/harbor/billing/InvoiceService.java",
+      "src/main/java/com/northwind/harbor/invoicing/InvoiceService.java",
+      "src/main/java/com/northwind/harbor/{billing → invoicing}/InvoiceService.java",
+    ],
+    ["nothing shared", "a/x.ts", "b/y.ts", "{a/x.ts → b/y.ts}"],
+    [
+      "dirs and name differ",
+      "src/a/x.ts",
+      "src/b/y.ts",
+      "src/{a/x.ts → b/y.ts}",
+    ],
+    ["only name at root", "old.ts", "new.ts", "{old.ts → new.ts}"],
+    ["moved out of root", "x.ts", "src/x.ts", "{ → src}/x.ts"],
+    ["moved into root", "src/x.ts", "x.ts", "{src → }/x.ts"],
+    ["deep move keeps tail", "a/b/c/x.ts", "a/d/c/x.ts", "a/{b → d}/c/x.ts"],
+    [
+      "segments never split",
+      "src/foo/a.ts",
+      "src/foobar/a.ts",
+      "src/{foo → foobar}/a.ts",
+    ],
+    [
+      "drops leading slash",
+      "/src/old.ts",
+      "/src/new.ts",
+      "src/{old.ts → new.ts}",
+    ],
+  ];
+  for (const [label, from, to, expected] of cases) {
+    it(label, () => {
+      expect(renamePathText(from, to)).toBe(expected);
+    });
+  }
 });

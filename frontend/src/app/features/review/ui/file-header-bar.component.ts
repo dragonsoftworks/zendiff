@@ -12,7 +12,13 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { RenamedBadgeComponent } from "../../../shared/ui/renamed-badge.component";
 import { ChangeKind } from "../data/file-content";
-import { changeKindLabel, hasRenamePath, splitFilePath } from "./file-display";
+import {
+  changeKindLabel,
+  hasRenamePath,
+  renamePathParts,
+  renamePathText,
+  splitFilePath,
+} from "./file-display";
 import type { FileChangeDisplay } from "./file-display";
 
 /** Header bar above the diff pane: file identity, stats, viewed toggle, and previous/next navigation. */
@@ -33,14 +39,17 @@ import type { FileChangeDisplay } from "./file-display";
       aria-label="Current file"
     >
       <div class="identity">
-        @if (renameOldPath(); as oldPath) {
+        @if (renameParts(); as r) {
           <span class="file-path rename" [title]="fullTitle()">
-            <span class="old-path">{{ oldPath }}</span>
-            <span class="rename-arrow" aria-hidden="true">→</span>
-            @if (parts().dir) {
-              <span class="dir">{{ parts().dir }}</span>
+            @if (r.prefix) {
+              <span class="shared-prefix">{{ r.prefix }}</span>
             }
-            <span class="name">{{ parts().name }}</span>
+            <span class="rename-core"
+              >{{ "{" }}<span class="old-path">{{ r.oldMid }}</span>
+              <span class="rename-arrow" aria-hidden="true">→</span>
+              <span class="new-path">{{ r.newMid }}</span>{{ "}"
+              }}{{ r.suffix }}</span
+            >
           </span>
         } @else {
           <span class="file-path" [title]="file().path">
@@ -144,11 +153,16 @@ export class FileHeaderBarComponent {
 
   protected readonly ChangeKind = ChangeKind;
   protected readonly parts = computed(() => splitFilePath(this.file().path));
-  protected readonly renameOldPath = computed(() => hasRenamePath(this.file()));
-  protected readonly fullTitle = computed(() => {
-    const oldPath = this.renameOldPath();
+  protected readonly renameParts = computed(() => {
+    const oldPath = hasRenamePath(this.file());
     return oldPath !== undefined
-      ? `${oldPath} → ${this.file().path}`
+      ? renamePathParts(oldPath, this.file().path)
+      : undefined;
+  });
+  protected readonly fullTitle = computed(() => {
+    const oldPath = hasRenamePath(this.file());
+    return oldPath !== undefined
+      ? renamePathText(oldPath, this.file().path)
       : this.file().path;
   });
   protected readonly showKindBadge = computed(

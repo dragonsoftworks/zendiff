@@ -38,26 +38,35 @@
 }
 
 .dir,
-.old-path {
+.shared-prefix {
   color: var(--mat-sys-on-surface-variant);
 }
 
-// The folders give way first; the file name always stays whole.
-.dir {
+// The shared folders give way first (cut from the left); braces and file name never cut.
+.dir,
+.shared-prefix {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.rename-core {
+  flex: none;
+  white-space: nowrap;
+  color: var(--mat-sys-on-surface);
+}
+
 .old-path {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.new-path {
+  font-weight: 600;
 }
 
 .rename-arrow {
-  flex: none;
-  margin: 0 calc(var(--dsw-space-1) * 1.5);
+  margin: 0 calc(var(--dsw-space-1) * 1);
   color: var(--mat-sys-on-surface-variant);
 }
 

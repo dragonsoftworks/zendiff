@@ -25,6 +25,56 @@ export function splitFilePath(path: string): FilePathParts {
   };
 }
 
+export interface RenamePathParts {
+  /** Shared leading folders, with trailing `/` (empty when none). */
+  readonly prefix: string;
+  readonly oldMid: string;
+  readonly newMid: string;
+  /** Shared trailing part, with leading `/` (empty when none). */
+  readonly suffix: string;
+}
+
+/**
+ * Git's rename form: shared leading and trailing path segments are written once,
+ * the difference sits in `{old → new}`. Splits on `/` only; a leading `/` is dropped.
+ */
+export function renamePathParts(
+  oldPath: string,
+  newPath: string,
+): RenamePathParts {
+  const oldSegs = oldPath.replace(/^\/+/, "").split("/");
+  const newSegs = newPath.replace(/^\/+/, "").split("/");
+  const shortest = Math.min(oldSegs.length, newSegs.length);
+  let lead = 0;
+  while (lead < shortest - 1 && oldSegs[lead] === newSegs[lead]) {
+    lead += 1;
+  }
+  let trail = 0;
+  while (
+    trail < shortest - lead &&
+    oldSegs[oldSegs.length - 1 - trail] === newSegs[newSegs.length - 1 - trail]
+  ) {
+    trail += 1;
+  }
+  const join = (segs: string[], from: number, to: number): string =>
+    segs.slice(from, to).join("/");
+  return {
+    prefix: lead > 0 ? `${join(newSegs, 0, lead)}/` : "",
+    oldMid: join(oldSegs, lead, oldSegs.length - trail),
+    newMid: join(newSegs, lead, newSegs.length - trail),
+    suffix:
+      trail > 0
+        ? `/${join(newSegs, newSegs.length - trail, newSegs.length)}`
+        : "",
+  };
+}
+
+/** The rename form as one string, for titles. */
+export function renamePathText(oldPath: string, newPath: string): string {
+  const { prefix, oldMid, newMid, suffix } = renamePathParts(oldPath, newPath);
+  return `${prefix}{${oldMid} → ${newMid}}${suffix}`;
+}
+
 /** True when a file change represents a rename with a known previous path. */
 export function hasRenamePath(file: FileChangeDisplay): string | undefined {
   if (file.kind !== ChangeKind.RENAME) {
