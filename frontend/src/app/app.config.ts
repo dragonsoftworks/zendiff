@@ -15,12 +15,22 @@ import { provideApi } from "./api";
 import { routes } from "./app.routes";
 import { launchTokenInterceptor } from "./core/auth/launch-token.interceptor";
 import { errorInterceptor } from "./core/error.interceptor";
-import { provideClientErrorHandler } from "./core/errors/client-error.handler";
+import {
+  APP_VERSION,
+  provideClientErrorHandler,
+} from "./core/errors/client-error.handler";
+
+declare const APP_BUILD_VERSION: string;
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideClientErrorHandler(),
+    {
+      provide: APP_VERSION,
+      useValue:
+        typeof APP_BUILD_VERSION === "string" ? APP_BUILD_VERSION : "dev",
+    },
     // The review chunk loads while the inbox is idle: the first PR opens about 100 ms sooner.
     provideRouter(
       routes,

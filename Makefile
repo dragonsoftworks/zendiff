@@ -101,7 +101,7 @@ desktop-resources: desktop-frontend desktop-jre desktop-aot
 
 # Frontend build used by desktop-resources (CI runs it once in its own step before desktop-jre).
 desktop-frontend:
-	cd frontend && npm ci && npm run build
+	cd frontend && npm ci && npx ng build --define "APP_BUILD_VERSION=$$(node -p "JSON.stringify(require('../src-tauri/tauri.conf.json').version)")"
 
 # Jar, extract, jlink, natives. CI signs between this and desktop-aot (a changed jar drops the cache).
 # Strip module-info.class into a temp copy so jdeps scans all app/lib jars (including ServiceLoader ones)

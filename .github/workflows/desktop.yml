@@ -110,7 +110,10 @@ jobs:
             angular-cache-${{ runner.os }}-
       - name: Frontend
         working-directory: frontend
-        run: npm ci && npx ng build
+        run: |
+          npm ci
+          VERSION="$(node -p "JSON.stringify(require('../src-tauri/tauri.conf.json').version)")"
+          npx ng build --define "APP_BUILD_VERSION=${VERSION}"
       - name: Install Linux packages
         if: runner.os == 'Linux'
         run: |

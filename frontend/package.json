@@ -16,7 +16,7 @@
     "test": "ng test --watch=false",
     "test:coverage": "ng test --watch=false --coverage",
     "i18n": "ng extract-i18n --format json --output-path .angular/i18n && node dsw.i18n-check.mjs",
-    "lint": "eslint . && stylelint \"src/**/*.{scss,css}\" && prettier --check . && node dsw.spec-exists.mjs",
+    "lint": "rc=0; eslint . || rc=1; stylelint \"src/**/*.{scss,css}\" || rc=1; prettier --check . || rc=1; node dsw.spec-exists.mjs || rc=1; exit $rc",
     "api": "openapi-generator-cli generate -i ../backend/openapi.json -g typescript-angular -o src/app/api --additional-properties=ngVersion=22.0.0,providedIn=root,enumPropertyNaming=original,stringEnums=true,supportsES6=true"
   },
   "dependencies": {
