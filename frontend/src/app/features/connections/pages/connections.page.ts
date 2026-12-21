@@ -107,7 +107,7 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       display: block;
       box-sizing: border-box;
       width: 100%;
-      padding: var(--dsw-space-3) var(--dsw-space-3) 0;
+      padding: var(--dsw-space-6) var(--dsw-space-3) 0;
     }
     .column {
       max-width: 480px;

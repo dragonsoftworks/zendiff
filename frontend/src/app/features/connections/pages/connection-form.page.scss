@@ -2,14 +2,12 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  padding: var(--dsw-space-3) var(--dsw-space-3) var(--dsw-space-4);
-}
-.form {
   max-width: 30rem;
   margin: 0 auto;
+  padding: 0 0 var(--dsw-space-4);
 }
 h1 {
-  margin: 0 0 var(--dsw-space-4);
+  margin: var(--dsw-space-6) 0 var(--dsw-space-4);
   font-size: var(--mat-sys-title-large-size);
   line-height: var(--mat-sys-title-large-line-height);
   font-weight: 700;
@@ -17,7 +15,7 @@ h1 {
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) * 1.5);
   margin-bottom: var(--dsw-space-3);
 }
 label {
@@ -29,7 +27,7 @@ mat-form-field {
 }
 .banner {
   margin: 0 0 var(--dsw-space-3);
-  padding: var(--dsw-space-2) var(--dsw-space-3);
+  padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 3);
   border: 1px solid var(--dsw-danger);
   border-radius: var(--mat-sys-corner-small);
   color: var(--dsw-danger);
@@ -38,7 +36,7 @@ mat-form-field {
 .actions {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-3);
+  gap: calc(var(--dsw-space-1) * 3);
   margin-top: var(--dsw-space-4);
 }
 .divider {
@@ -48,7 +46,7 @@ mat-form-field {
 }
 .delete {
   --mat-button-text-label-text-color: var(--dsw-danger);
-  margin-left: calc(var(--dsw-space-2) * -1);
+  margin-left: calc(var(--dsw-space-1) * 3);
 }
 .project-found {
   color: var(--dsw-success);
