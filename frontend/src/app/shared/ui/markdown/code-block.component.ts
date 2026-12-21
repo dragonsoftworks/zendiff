@@ -1,3 +1,4 @@
+import { MatTooltip } from "@angular/material/tooltip";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -94,7 +95,7 @@ export function parseColorizedLines(
 /** A markdown code block with lazy Monaco syntax highlighting and a plain-text copy button. */
 @Component({
   selector: "app-code-block",
-  imports: [MatIconButton, IconComponent],
+  imports: [MatIconButton, MatTooltip, IconComponent],
   template: `
     <div class="block">
       <pre><code>@if (lines(); as colorized) {@for (line of colorized; track $index) {@for (token of line; track $index) {<span [class]="token.className">{{ token.text }}</span>}@if (!$last) {{{ "
@@ -105,8 +106,8 @@ export function parseColorizedLines(
         class="copy"
         i18n-aria-label="@@markdown.copyCode"
         aria-label="Copy code"
-        i18n-title="@@markdown.copyCodeTitle"
-        title="Copy code"
+        i18n-matTooltip="@@markdown.copyCodeTitle"
+        matTooltip="Copy code"
         (click)="copy()"
       >
         <svg appIcon [name]="copied() ? 'check' : 'copy'" [size]="16"></svg>

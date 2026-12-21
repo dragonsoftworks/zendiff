@@ -212,7 +212,7 @@ interface ModeOption {
             class="open-link"
             [href]="url"
             [attr.aria-label]="openLabel()"
-            [title]="openLabel()"
+            [matTooltip]="openLabel()"
             (click)="onOpenLink($event, url)"
           >
             <svg appIcon name="external-link" [size]="16"></svg>

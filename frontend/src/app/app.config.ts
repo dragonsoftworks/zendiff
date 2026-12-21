@@ -2,6 +2,10 @@ import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import type { ApplicationConfig } from "@angular/core";
 import { provideBrowserGlobalErrorListeners } from "@angular/core";
 import {
+  MAT_TOOLTIP_DEFAULT_OPTIONS,
+  type MatTooltipDefaultOptions,
+} from "@angular/material/tooltip";
+import {
   PreloadAllModules,
   provideRouter,
   withComponentInputBinding,
@@ -28,5 +32,15 @@ export const appConfig: ApplicationConfig = {
     ),
     // Same origin: the backend serves the SPA, so the generated client uses relative paths.
     provideApi(""),
+    {
+      provide: MAT_TOOLTIP_DEFAULT_OPTIONS,
+      useValue: {
+        position: "below",
+        showDelay: 0,
+        hideDelay: 0,
+        touchendHideDelay: 1500,
+        disableTooltipInteractivity: true,
+      } satisfies MatTooltipDefaultOptions,
+    },
   ],
 };
