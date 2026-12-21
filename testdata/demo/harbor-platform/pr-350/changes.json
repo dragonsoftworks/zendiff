@@ -1,0 +1,28 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/src/main/java/com/northwind/harbor/catalog/ProductCatalog.java"
+  },
+  {
+    "id": 2,
+    "type": "edit",
+    "path": "/src/main/resources/application.yml"
+  },
+  {
+    "id": 3,
+    "type": "edit",
+    "path": "/src/main/resources/db/migration/V43__catalog_index.sql",
+    "iterations": [
+      3
+    ]
+  },
+  {
+    "id": 4,
+    "type": "add",
+    "path": "/scripts/warm-cache.sh",
+    "iterations": [
+      3
+    ]
+  }
+]

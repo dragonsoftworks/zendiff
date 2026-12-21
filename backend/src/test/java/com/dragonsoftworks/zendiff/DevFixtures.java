@@ -1,7 +1,8 @@
 package com.dragonsoftworks.zendiff;
 
 import com.dragonsoftworks.zendiff.azuredevops.AzureDevOpsService;
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsFixtureClient;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsDemoClient;
+import com.dragonsoftworks.zendiff.azuredevops.internal.DemoWorld;
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
 import com.dragonsoftworks.zendiff.connections.ConnectionService;
 import com.dragonsoftworks.zendiff.core.SecretStore;
@@ -18,15 +19,18 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Dev fake data: the real Azure DevOps service reads the JSON fixtures instead of the network, the
- * keychain is in memory, and one connection is created at startup. No secrets, no network.
+ * Dev fake data: the real Azure DevOps service reads the {@code testdata/demo} data set instead of
+ * the network, the keychain is in memory, and one connection per demo project is created at
+ * startup. No secrets, no network.
  */
 @TestConfiguration(proxyBeanMethods = false)
 class DevFixtures {
 
+    private static final DemoWorld WORLD = new DemoWorld();
+
     @Bean
     static BeanPostProcessor fixtureAzureDevOps() {
-        AzureDevOpsFixtureClient fixtures = new AzureDevOpsFixtureClient();
+        AzureDevOpsDemoClient fixtures = new AzureDevOpsDemoClient(WORLD);
         return new BeanPostProcessor() {
             @Override
             public Object postProcessAfterInitialization(Object bean, String beanName) {
@@ -64,13 +68,15 @@ class DevFixtures {
     ApplicationRunner demoConnection(ConnectionService connections) {
         return args -> {
             if (connections.list().isEmpty()) {
-                connections.create(
-                        new ConnectionCreateRequest(
-                                ProviderKind.AZURE_DEVOPS,
-                                "https://dev.azure.com/sample-org",
-                                "Sample Project",
-                                "demo-token",
-                                null));
+                WORLD.projects()
+                        .forEach(project ->
+                                connections.create(
+                                        new ConnectionCreateRequest(
+                                                ProviderKind.AZURE_DEVOPS,
+                                                project.organization(),
+                                                project.name(),
+                                                "demo-token",
+                                                null)));
             }
         };
     }

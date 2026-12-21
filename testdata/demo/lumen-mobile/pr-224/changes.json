@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/src/main/resources/application.yml"
+  },
+  {
+    "id": 2,
+    "type": "add",
+    "path": "/src/main/kotlin/app/lumen/upload/UploadRateLimiter.kt"
+  }
+]

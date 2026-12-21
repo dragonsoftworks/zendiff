@@ -1,0 +1,104 @@
+[
+  {
+    "id": 1,
+    "description": "Read-through cache",
+    "author": {
+      "displayName": "Wei Zhang",
+      "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+      "uniqueName": "wei.zhang@northwind.example",
+      "descriptor": "aad.8fa8838ab83387ae867845f5",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+    },
+    "createdDate": "now-P20D",
+    "updatedDate": "now-P20D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "0f1df41b3e3e6bb4220d295a3528216459667666"
+    },
+    "targetRefCommit": {
+      "commitId": "dc9289eee2e6892bf2238b70a37a44fcedc7c340"
+    },
+    "commonRefCommit": {
+      "commitId": "dc9289eee2e6892bf2238b70a37a44fcedc7c340"
+    },
+    "commits": [
+      {
+        "commitId": "0f1df41b3e3e6bb4220d295a3528216459667666",
+        "comment": "Read-through cache",
+        "author": {
+          "name": "Wei Zhang",
+          "email": "wei.zhang@northwind.example"
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "description": "Evict on update",
+    "author": {
+      "displayName": "Wei Zhang",
+      "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+      "uniqueName": "wei.zhang@northwind.example",
+      "descriptor": "aad.8fa8838ab83387ae867845f5",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+    },
+    "createdDate": "now-P16D",
+    "updatedDate": "now-P16D",
+    "reason": "push",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "f3758359f2815918f0346bb5f9bfb360cd3a4ff4"
+    },
+    "targetRefCommit": {
+      "commitId": "dc9289eee2e6892bf2238b70a37a44fcedc7c340"
+    },
+    "commonRefCommit": {
+      "commitId": "dc9289eee2e6892bf2238b70a37a44fcedc7c340"
+    },
+    "commits": [
+      {
+        "commitId": "f3758359f2815918f0346bb5f9bfb360cd3a4ff4",
+        "comment": "Evict on update",
+        "author": {
+          "name": "Wei Zhang",
+          "email": "wei.zhang@northwind.example"
+        }
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "description": "Warm-up script, Redis timeout",
+    "author": {
+      "displayName": "Wei Zhang",
+      "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+      "uniqueName": "wei.zhang@northwind.example",
+      "descriptor": "aad.8fa8838ab83387ae867845f5",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+    },
+    "createdDate": "now-P14D",
+    "updatedDate": "now-P14D",
+    "reason": "push",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "05054aa44924dafe59e66c31fc6404007482a63e"
+    },
+    "targetRefCommit": {
+      "commitId": "dc9289eee2e6892bf2238b70a37a44fcedc7c340"
+    },
+    "commonRefCommit": {
+      "commitId": "dc9289eee2e6892bf2238b70a37a44fcedc7c340"
+    },
+    "commits": [
+      {
+        "commitId": "05054aa44924dafe59e66c31fc6404007482a63e",
+        "comment": "Warm-up script, Redis timeout",
+        "author": {
+          "name": "Wei Zhang",
+          "email": "wei.zhang@northwind.example"
+        }
+      }
+    ]
+  }
+]

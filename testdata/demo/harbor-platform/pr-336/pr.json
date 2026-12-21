@@ -1,0 +1,61 @@
+{
+  "pullRequestId": 336,
+  "codeReviewId": 336,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Hannah Müller",
+    "id": "4ce998e0-8bca-4159-8288-b0f9795c6063",
+    "uniqueName": "hannah.mueller@northwind.example",
+    "descriptor": "aad.675dc611bafb0b7348dd3baf",
+    "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=4ce998e0-8bca-4159-8288-b0f9795c6063"
+  },
+  "creationDate": "now-P5D",
+  "title": "Terraform: add read replica and replication lag alert",
+  "isDraft": false,
+  "sourceRefName": "refs/heads/infra/read-replica",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "supportsIterations": true,
+  "repository": {
+    "id": "9915869f-9480-4b54-8c25-8462cbcd126f",
+    "name": "harbor-infra",
+    "project": {
+      "id": "b8a289a4-096f-4ef2-88da-17bfb8ee40b9",
+      "name": "Harbor Platform"
+    }
+  },
+  "reviewers": [
+    {
+      "displayName": "[Harbor Platform]\\Security Reviewers",
+      "id": "a5164477-0c6a-4da0-8f6b-ec08f287ab96",
+      "isContainer": true,
+      "uniqueName": "vstfs:///Classification/TeamProject/x\\Security Reviewers",
+      "vote": -10,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+      "vote": 0,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Tomás Ibarra",
+      "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+      "uniqueName": "tomas.ibarra@northwind.example",
+      "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+      "vote": 10,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    }
+  ]
+}

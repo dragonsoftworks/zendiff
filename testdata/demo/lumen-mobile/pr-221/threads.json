@@ -1,0 +1,66 @@
+[
+  {
+    "id": 4,
+    "publishedDate": "now-P8D",
+    "lastUpdatedDate": "now-P8D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Inês Carvalho",
+          "id": "c632fd63-bd2f-4b31-8a85-be7fffa57701",
+          "uniqueName": "ines.carvalho@lumen.example",
+          "descriptor": "aad.fd8db66f2f05d9b8731c71ba",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c632fd63-bd2f-4b31-8a85-be7fffa57701"
+        },
+        "content": "Please cap the shift: `500L shl attempt` is fine for 3 attempts but will overflow if someone raises the count.",
+        "publishedDate": "now-P8D",
+        "lastUpdatedDate": "now-P8D",
+        "lastContentUpdatedDate": "now-P8D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Capped by `repeat(3)`, added a comment.",
+        "publishedDate": "now-P8D",
+        "lastUpdatedDate": "now-P8D",
+        "lastContentUpdatedDate": "now-P8D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/android/app/src/main/java/app/lumen/push/PushTokenRepository.kt",
+      "rightFileStart": {
+        "line": 11,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 11,
+        "offset": 55
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 1
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "fixed"
+  }
+]

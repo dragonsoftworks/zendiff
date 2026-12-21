@@ -1,0 +1,61 @@
+{
+  "pullRequestId": 321,
+  "codeReviewId": 321,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Wei Zhang",
+    "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+    "uniqueName": "wei.zhang@northwind.example",
+    "descriptor": "aad.8fa8838ab83387ae867845f5",
+    "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+  },
+  "creationDate": "now-P4D",
+  "title": "WIP: Migrate dashboard to standalone components and signals",
+  "isDraft": true,
+  "sourceRefName": "refs/heads/refactor/standalone-dashboard",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "supportsIterations": true,
+  "repository": {
+    "id": "1b7f1060-b0c7-45cd-8689-eeca967917f6",
+    "name": "harbor-web",
+    "project": {
+      "id": "b8a289a4-096f-4ef2-88da-17bfb8ee40b9",
+      "name": "Harbor Platform"
+    }
+  },
+  "reviewers": [
+    {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+      "vote": 0,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Dana Developer",
+      "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "uniqueName": "dana.developer@northwind.example",
+      "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "vote": 0,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "[Harbor Platform]\\Platform Team",
+      "id": "a50dc506-ec0d-4da4-8550-2f11a2155eef",
+      "isContainer": true,
+      "uniqueName": "vstfs:///Classification/TeamProject/x\\Platform Team",
+      "vote": 0,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    }
+  ]
+}

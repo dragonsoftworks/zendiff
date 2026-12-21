@@ -1,0 +1,70 @@
+[
+  {
+    "id": 1,
+    "description": "Add idempotency service and migration",
+    "author": {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+    },
+    "createdDate": "now-P3D",
+    "updatedDate": "now-P3D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "4a1f2326aa10d02750bd76ce9c9c2c13983733ac"
+    },
+    "targetRefCommit": {
+      "commitId": "9b13c4bdd9f83755f2b6b00dfc9e7216715da62f"
+    },
+    "commonRefCommit": {
+      "commitId": "9b13c4bdd9f83755f2b6b00dfc9e7216715da62f"
+    },
+    "commits": [
+      {
+        "commitId": "4a1f2326aa10d02750bd76ce9c9c2c13983733ac",
+        "comment": "Add idempotency service and migration",
+        "author": {
+          "name": "Alex Reviewer",
+          "email": "alex.reviewer@northwind.example"
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "description": "Address review: hash the canonical body, add expiry test",
+    "author": {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+    },
+    "createdDate": "now-PT26H",
+    "updatedDate": "now-PT26H",
+    "reason": "push",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "21970b0e33b37cd2ae86922c71d9d228e8745b1b"
+    },
+    "targetRefCommit": {
+      "commitId": "9b13c4bdd9f83755f2b6b00dfc9e7216715da62f"
+    },
+    "commonRefCommit": {
+      "commitId": "9b13c4bdd9f83755f2b6b00dfc9e7216715da62f"
+    },
+    "commits": [
+      {
+        "commitId": "21970b0e33b37cd2ae86922c71d9d228e8745b1b",
+        "comment": "Address review: hash the canonical body, add expiry test",
+        "author": {
+          "name": "Alex Reviewer",
+          "email": "alex.reviewer@northwind.example"
+        }
+      }
+    ]
+  }
+]

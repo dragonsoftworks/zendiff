@@ -1,0 +1,413 @@
+[
+  {
+    "id": 1001,
+    "publishedDate": "now-P2D",
+    "lastUpdatedDate": "now-PT30H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Should the hash check come before the expiry check? An expired record with a different body currently gets deleted and re-run instead of rejected.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Good catch for the first iteration, but I think rejecting is wrong here: after 24h the key is free again, so a different body is legitimate.",
+        "publishedDate": "now-PT40H",
+        "lastUpdatedDate": "now-PT40H",
+        "lastContentUpdatedDate": "now-PT40H",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 3,
+        "parentCommentId": 2,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Agreed, then please add that to the Javadoc so nobody \"fixes\" it later.",
+        "publishedDate": "now-PT30H",
+        "lastUpdatedDate": "now-PT30H",
+        "lastContentUpdatedDate": "now-PT30H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/payments/IdempotencyService.java",
+      "rightFileStart": {
+        "line": 35,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 35,
+        "offset": 61
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 2
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 1002,
+    "publishedDate": "now-P2D",
+    "lastUpdatedDate": "now-PT27H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Hash the canonical body (sorted keys), not the raw bytes: `{\"a\":1,\"b\":2}` and `{\"b\":2,\"a\":1}` are the same request.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Done in `CaptureRequest.canonicalHash()`.",
+        "publishedDate": "now-PT27H",
+        "lastUpdatedDate": "now-PT27H",
+        "lastContentUpdatedDate": "now-PT27H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/payments/PaymentController.java",
+      "rightFileStart": {
+        "line": 40,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 40,
+        "offset": 145
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "fixed"
+  },
+  {
+    "id": 1003,
+    "publishedDate": "now-PT30H",
+    "lastUpdatedDate": "now-PT30H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Why REQUIRES_NEW? If the capture fails the whole transaction rolls back and the key is never stored, which is what we want, but with a new transaction a failed action leaves nothing behind either. Is the new transaction needed?",
+        "publishedDate": "now-PT30H",
+        "lastUpdatedDate": "now-PT30H",
+        "lastContentUpdatedDate": "now-PT30H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/payments/IdempotencyService.java",
+      "rightFileStart": {
+        "line": 30,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 30,
+        "offset": 59
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 2
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 1004,
+    "publishedDate": "now-P2D",
+    "lastUpdatedDate": "now-P2D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Migration is missing a `NOT NULL` on `expires_at`.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "It has one, see line 7.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/resources/db/migration/V42__idempotency_keys.sql",
+      "rightFileStart": {
+        "line": 7,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 7,
+        "offset": 44
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 5
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "closed"
+  },
+  {
+    "id": 1005,
+    "publishedDate": "now-PT28H",
+    "lastUpdatedDate": "now-PT27H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "Can we get a short note in the description on what happens during a deploy when old and new pods run side by side? The old pods ignore the header.",
+        "publishedDate": "now-PT28H",
+        "lastUpdatedDate": "now-PT28H",
+        "lastContentUpdatedDate": "now-PT28H",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Added under \"Not in this PR\". Old pods simply behave as before.",
+        "publishedDate": "now-PT27H",
+        "lastUpdatedDate": "now-PT27H",
+        "lastContentUpdatedDate": "now-PT27H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 1006,
+    "publishedDate": "now-PT29H",
+    "lastUpdatedDate": "now-PT29H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "The comment on `request_hash` is longer than 200 characters; fine for a migration but let us keep it to one line in the docs.",
+        "publishedDate": "now-PT29H",
+        "lastUpdatedDate": "now-PT29H",
+        "lastContentUpdatedDate": "now-PT29H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/resources/db/migration/V42__idempotency_keys.sql",
+      "rightFileStart": {
+        "line": 12,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 12,
+        "offset": 161
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 5
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 1007,
+    "publishedDate": "now-PT20H",
+    "lastUpdatedDate": "now-PT20H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Dana Developer voted 10",
+        "publishedDate": "now-PT20H",
+        "lastUpdatedDate": "now-PT20H",
+        "lastContentUpdatedDate": "now-PT20H",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  },
+  {
+    "id": 1008,
+    "publishedDate": "now-PT18H",
+    "lastUpdatedDate": "now-PT18H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Priya Nair voted 5",
+        "publishedDate": "now-PT18H",
+        "lastUpdatedDate": "now-PT18H",
+        "lastContentUpdatedDate": "now-PT18H",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

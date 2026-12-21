@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "First draft",
+    "author": {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+    },
+    "createdDate": "now-P41D",
+    "updatedDate": "now-P41D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "bfbfd74fd78932b377a727ce3220db8c43ff9092"
+    },
+    "targetRefCommit": {
+      "commitId": "5052a10d739eab282d3f5c6ab26f4abe0e151fda"
+    },
+    "commonRefCommit": {
+      "commitId": "5052a10d739eab282d3f5c6ab26f4abe0e151fda"
+    },
+    "commits": [
+      {
+        "commitId": "bfbfd74fd78932b377a727ce3220db8c43ff9092",
+        "comment": "First draft",
+        "author": {
+          "name": "Alex Reviewer",
+          "email": "alex.reviewer@northwind.example"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "New onboarding illustrations",
+    "author": {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+    },
+    "createdDate": "now-PT5H",
+    "updatedDate": "now-PT5H",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "63213e89ae04537d501dfe5be0fe1b512865333b"
+    },
+    "targetRefCommit": {
+      "commitId": "f395611750adf360169483f6db348bf58ed09ac8"
+    },
+    "commonRefCommit": {
+      "commitId": "f395611750adf360169483f6db348bf58ed09ac8"
+    },
+    "commits": [
+      {
+        "commitId": "63213e89ae04537d501dfe5be0fe1b512865333b",
+        "comment": "New onboarding illustrations",
+        "author": {
+          "name": "Alex Reviewer",
+          "email": "alex.reviewer@northwind.example"
+        }
+      }
+    ]
+  }
+]

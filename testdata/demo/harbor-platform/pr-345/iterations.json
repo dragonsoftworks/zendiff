@@ -1,0 +1,70 @@
+[
+  {
+    "id": 1,
+    "description": "Guard against null endpoint",
+    "author": {
+      "displayName": "Dana Developer",
+      "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "uniqueName": "dana.developer@northwind.example",
+      "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+    },
+    "createdDate": "now-PT3H",
+    "updatedDate": "now-PT3H",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "d409c0dfc58f9d29ea2106a26052238660613cf0"
+    },
+    "targetRefCommit": {
+      "commitId": "7dab31f29406eecbff20eee75b8752188a662d59"
+    },
+    "commonRefCommit": {
+      "commitId": "7dab31f29406eecbff20eee75b8752188a662d59"
+    },
+    "commits": [
+      {
+        "commitId": "d409c0dfc58f9d29ea2106a26052238660613cf0",
+        "comment": "Guard against null endpoint",
+        "author": {
+          "name": "Dana Developer",
+          "email": "dana.developer@northwind.example"
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "description": "Add regression test",
+    "author": {
+      "displayName": "Dana Developer",
+      "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "uniqueName": "dana.developer@northwind.example",
+      "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+    },
+    "createdDate": "now-PT2H",
+    "updatedDate": "now-PT2H",
+    "reason": "push",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "a1d1c598370b92af2c75d9655f5f65e75bb2a466"
+    },
+    "targetRefCommit": {
+      "commitId": "7dab31f29406eecbff20eee75b8752188a662d59"
+    },
+    "commonRefCommit": {
+      "commitId": "7dab31f29406eecbff20eee75b8752188a662d59"
+    },
+    "commits": [
+      {
+        "commitId": "a1d1c598370b92af2c75d9655f5f65e75bb2a466",
+        "comment": "Add regression test",
+        "author": {
+          "name": "Dana Developer",
+          "email": "dana.developer@northwind.example"
+        }
+      }
+    ]
+  }
+]

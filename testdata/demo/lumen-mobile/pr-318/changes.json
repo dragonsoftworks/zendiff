@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/src/sync/syncNotes.ts"
+  },
+  {
+    "id": 2,
+    "type": "add",
+    "path": "/src/sync/OfflineQueue.ts"
+  }
+]

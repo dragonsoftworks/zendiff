@@ -1,0 +1,88 @@
+[
+  {
+    "id": 6001,
+    "publishedDate": "now-PT3H",
+    "lastUpdatedDate": "now-PT3H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Wei Zhang",
+          "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+          "uniqueName": "wei.zhang@northwind.example",
+          "descriptor": "aad.8fa8838ab83387ae867845f5",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+        },
+        "content": "The new welcome art is orange, but our brand blue is in the style guide. Is the palette change agreed with design?",
+        "publishedDate": "now-PT3H",
+        "lastUpdatedDate": "now-PT3H",
+        "lastContentUpdatedDate": "now-PT3H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/assets/onboarding/welcome.png"
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 1
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 6002,
+    "publishedDate": "now-PT2H",
+    "lastUpdatedDate": "now-PT2H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Hannah Müller",
+          "id": "4ce998e0-8bca-4159-8288-b0f9795c6063",
+          "uniqueName": "hannah.mueller@northwind.example",
+          "descriptor": "aad.675dc611bafb0b7348dd3baf",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=4ce998e0-8bca-4159-8288-b0f9795c6063"
+        },
+        "content": "Could you add alt text guidance to the style guide?",
+        "publishedDate": "now-PT2H",
+        "lastUpdatedDate": "now-PT2H",
+        "lastContentUpdatedDate": "now-PT2H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/docs/style.md",
+      "rightFileStart": {
+        "line": 5,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 5,
+        "offset": 22
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 1
+      },
+      "changeTrackingId": 6
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  }
+]

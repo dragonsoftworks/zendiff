@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "Use a fixed instant",
+    "author": {
+      "displayName": "Lena Kowalski",
+      "id": "05f2944c-75f7-49f0-87b0-ff14806238ee",
+      "uniqueName": "lena.kowalski@northwind.example",
+      "descriptor": "aad.daab5dc73f4796dad48c431e",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=05f2944c-75f7-49f0-87b0-ff14806238ee"
+    },
+    "createdDate": "now-P96D",
+    "updatedDate": "now-P96D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "3858e2d643a8e8628392968e36839000b4fdaab0"
+    },
+    "targetRefCommit": {
+      "commitId": "cde3178a4d71326b7daa34ce7594a75d4f26c48f"
+    },
+    "commonRefCommit": {
+      "commitId": "cde3178a4d71326b7daa34ce7594a75d4f26c48f"
+    },
+    "commits": [
+      {
+        "commitId": "3858e2d643a8e8628392968e36839000b4fdaab0",
+        "comment": "Use a fixed instant",
+        "author": {
+          "name": "Lena Kowalski",
+          "email": "lena.kowalski@northwind.example"
+        }
+      }
+    ]
+  }
+]

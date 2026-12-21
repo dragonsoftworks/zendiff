@@ -1,0 +1,33 @@
+[
+  {
+    "id": 8001,
+    "publishedDate": "now-P95D",
+    "lastUpdatedDate": "now-P95D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Thanks for fixing this one.",
+        "publishedDate": "now-P95D",
+        "lastUpdatedDate": "now-P95D",
+        "lastContentUpdatedDate": "now-P95D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "fixed"
+  }
+]

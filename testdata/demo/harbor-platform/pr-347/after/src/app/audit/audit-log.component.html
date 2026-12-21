@@ -1,0 +1,7 @@
+<h2 i18n>Audit log</h2>
+<button type="button" (click)="exportCsv()" i18n>Export CSV</button>
+<table class="audit">
+  @for (row of rows(); track row.id) {
+    <tr><td>{{ row.timestamp }}</td><td>{{ row.actor }}</td><td>{{ row.action }}</td></tr>
+  }
+</table>

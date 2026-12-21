@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/modules/database/main.tf"
+  },
+  {
+    "id": 2,
+    "type": "edit",
+    "path": "/monitoring/alerts/database.yml"
+  },
+  {
+    "id": 3,
+    "type": "edit",
+    "path": "/scripts/plan.sh"
+  }
+]

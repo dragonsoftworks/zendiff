@@ -1,0 +1,79 @@
+[
+  {
+    "id": 9001,
+    "publishedDate": "now-PT100M",
+    "lastUpdatedDate": "now-PT100M",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Do we also need `deliveries.save` before `continue` in the `MAX_ATTEMPTS` branch? `giveUp()` mutates the entity but nothing persists it.",
+        "publishedDate": "now-PT100M",
+        "lastUpdatedDate": "now-PT100M",
+        "lastContentUpdatedDate": "now-PT100M",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/webhooks/WebhookRetryScheduler.java",
+      "rightFileStart": {
+        "line": 36,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 36,
+        "offset": 55
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 9002,
+    "publishedDate": "now-PT95M",
+    "lastUpdatedDate": "now-PT95M",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Priya Nair voted -5",
+        "publishedDate": "now-PT95M",
+        "lastUpdatedDate": "now-PT95M",
+        "lastContentUpdatedDate": "now-PT95M",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

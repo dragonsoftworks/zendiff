@@ -1,0 +1,13 @@
+harbor:
+  catalog:
+    page-size: 50
+    cache:
+      enabled: true
+      ttl: 5m
+      max-entries: 10000
+spring:
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      timeout: 200ms

@@ -1,0 +1,5 @@
+lumen:
+  upload:
+    max-size: 5MB
+    rate-limit: 30
+    burst: 10

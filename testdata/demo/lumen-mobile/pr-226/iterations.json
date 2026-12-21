@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "Health endpoints",
+    "author": {
+      "displayName": "Omar Haddad",
+      "id": "c36ddba9-da94-4e74-81c2-f779a9243c26",
+      "uniqueName": "omar.haddad@lumen.example",
+      "descriptor": "aad.4a6db2314c199446c0e2d3e4",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c36ddba9-da94-4e74-81c2-f779a9243c26"
+    },
+    "createdDate": "now-P20D",
+    "updatedDate": "now-P20D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "99931c326e4569f4eeeaa79e460115ab9fea757e"
+    },
+    "targetRefCommit": {
+      "commitId": "0de95eb5fadbb744b94fe3224e0e8b3246cd290b"
+    },
+    "commonRefCommit": {
+      "commitId": "0de95eb5fadbb744b94fe3224e0e8b3246cd290b"
+    },
+    "commits": [
+      {
+        "commitId": "99931c326e4569f4eeeaa79e460115ab9fea757e",
+        "comment": "Health endpoints",
+        "author": {
+          "name": "Omar Haddad",
+          "email": "omar.haddad@lumen.example"
+        }
+      }
+    ]
+  }
+]
