@@ -1,4 +1,4 @@
-package com.dragonsoftworks.zendiff.review.internal;
+package com.dragonsoftworks.zendiff.core;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;

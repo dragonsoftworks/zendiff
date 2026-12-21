@@ -1,6 +1,6 @@
 package com.dragonsoftworks.zendiff.review;
 
-import com.dragonsoftworks.zendiff.review.internal.ContentCache;
+import com.dragonsoftworks.zendiff.core.ContentCache;
 import com.dragonsoftworks.zendiff.review.internal.ContentClassifier;
 import com.dragonsoftworks.zendiff.review.internal.ObjectIds;
 import com.dragonsoftworks.zendiff.review.internal.ProviderAccess;
