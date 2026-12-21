@@ -128,7 +128,10 @@ export function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-type QualifierKey = "repo" | "author";
+enum QualifierKey {
+  Repo = "repo",
+  Author = "author",
+}
 
 /** Parsed inbox text filter: free words for fuzzy search plus exact field qualifiers. */
 export interface ParsedPullRequestFilter {
@@ -199,7 +202,10 @@ function tokenizeFilter(input: string): FilterToken[] {
     const raw = input.slice(start, i);
     const match = QUALIFIER_RE.exec(raw);
     if (match !== null) {
-      const qualifier = (match[1] ?? "").toLowerCase() as QualifierKey;
+      const qualifier =
+        (match[1] ?? "").toLowerCase() === QualifierKey.Repo
+          ? QualifierKey.Repo
+          : QualifierKey.Author;
       const value = unquoteValue(match[2] ?? "");
       tokens.push({ raw, qualifier, value });
     } else {
@@ -223,12 +229,12 @@ export function parsePullRequestFilter(input: string): ParsedPullRequestFilter {
   const repos: string[] = [];
   const authors: string[] = [];
   for (const token of tokenizeFilter(input)) {
-    if (token.qualifier === "repo") {
+    if (token.qualifier === QualifierKey.Repo) {
       const value = token.value ?? "";
       if (value.trim() !== "") {
         repos.push(foldText(value));
       }
-    } else if (token.qualifier === "author") {
+    } else if (token.qualifier === QualifierKey.Author) {
       const value = token.value ?? "";
       if (value.trim() !== "") {
         authors.push(foldText(value));
@@ -242,11 +248,11 @@ export function parsePullRequestFilter(input: string): ParsedPullRequestFilter {
 
 /** Replaces any existing `repo:` term in `current` with `repo` (quoting spaces), preserving other text. */
 export function setRepoFilter(current: string, repo: string): string {
-  const term = formatQualifier("repo", repo);
+  const term = formatQualifier(QualifierKey.Repo, repo);
   const out: string[] = [];
   let replaced = false;
   for (const token of tokenizeFilter(current)) {
-    if (token.qualifier === "repo") {
+    if (token.qualifier === QualifierKey.Repo) {
       if (!replaced) {
         out.push(term);
         replaced = true;

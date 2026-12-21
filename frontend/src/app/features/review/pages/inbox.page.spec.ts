@@ -119,42 +119,57 @@ describe("InboxPage row click", () => {
   });
 });
 
-describe("InboxPage repo tag button", () => {
-  it("sets repo filter without navigating or moving focus, keeping other text and quoting spaces", async () => {
-    TestBed.configureTestingModule({
-      providers: [
-        {
-          provide: PULL_REQUEST_SOURCE,
-          useValue: (now: number) =>
-            of([
-              { ...pr(1, true, now), repo: "api" },
-              { ...pr(2, false, now), repo: "my service" },
-            ]),
+async function renderRepoTagInbox() {
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: PULL_REQUEST_SOURCE,
+        useValue: (now: number) =>
+          of([
+            { ...pr(1, true, now), repo: "api" },
+            { ...pr(2, false, now), repo: "my service" },
+          ]),
+      },
+      {
+        provide: ConnectionSwitcher,
+        useValue: {
+          activeId: signal("c1"),
+          activeName: signal("Acme"),
+          activeProviderName: signal("Azure DevOps"),
+          activeConnection: signal(undefined),
+          revision: signal(0),
+          loading: signal(false),
         },
-        {
-          provide: ConnectionSwitcher,
-          useValue: {
-            activeId: signal("c1"),
-            activeName: signal("Acme"),
-            activeProviderName: signal("Azure DevOps"),
-            activeConnection: signal(undefined),
-            revision: signal(0),
-            loading: signal(false),
-          },
-        },
-      ],
-    });
-    const fixture = TestBed.createComponent(InboxPage);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const viewport = fixture.debugElement.query(
-      By.directive(CdkVirtualScrollViewport),
-    ).componentInstance as CdkVirtualScrollViewport;
-    viewport.checkViewportSize();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(InboxPage);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const viewport = fixture.debugElement.query(
+    By.directive(CdkVirtualScrollViewport),
+  ).componentInstance as CdkVirtualScrollViewport;
+  viewport.checkViewportSize();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  return fixture;
+}
 
+describe("InboxPage repo tag button", () => {
+  it("labels each repo tag button with its repo", async () => {
+    const fixture = await renderRepoTagInbox();
+    const buttons = fixture.nativeElement.querySelectorAll(
+      "button.tag-button",
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(buttons[0]?.getAttribute("aria-label")).toBe("Filter by repo api");
+    expect(buttons[1]?.getAttribute("aria-label")).toBe(
+      "Filter by repo my service",
+    );
+  });
+
+  it("sets repo filter without navigating or moving focus, keeping other text and quoting spaces", async () => {
+    const fixture = await renderRepoTagInbox();
     const navigate = vi
       .spyOn(TestBed.inject(Router), "navigate")
       .mockResolvedValue(true);
@@ -166,14 +181,9 @@ describe("InboxPage repo tag button", () => {
       "[role='listbox']",
     ) as HTMLElement;
     const focusList = vi.spyOn(list, "focus");
-
     const buttons = fixture.nativeElement.querySelectorAll(
       "button.tag-button",
     ) as NodeListOf<HTMLButtonElement>;
-    expect(buttons[0]?.getAttribute("aria-label")).toBe("Filter by repo api");
-    expect(buttons[1]?.getAttribute("aria-label")).toBe(
-      "Filter by repo my service",
-    );
 
     const facade = TestBed.inject(
       (await import("../data/review.facade")).ReviewFacade,

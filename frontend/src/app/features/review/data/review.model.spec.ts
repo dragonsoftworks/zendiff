@@ -152,37 +152,39 @@ describe("setRepoFilter", () => {
   });
 });
 
+const qualifierPrs = [
+  pr({
+    id: 1,
+    title: "Fix login timeout",
+    repo: "web-app",
+    author: "José Dev",
+    source: "fix/login",
+  }),
+  pr({
+    id: 2,
+    title: "Add login cache",
+    repo: "api",
+    author: "Dana Dev",
+    source: "feat/cache",
+  }),
+  pr({
+    id: 3,
+    title: "Refactor auth",
+    repo: "api-gateway",
+    author: "Ben Ops",
+    source: "refactor/auth",
+  }),
+  pr({
+    id: 4,
+    title: "foo:bar note",
+    repo: "docs",
+    author: "Dana Dev",
+    source: "docs/foo",
+  }),
+];
+
 describe("filterPullRequests qualifiers", () => {
-  const prs = [
-    pr({
-      id: 1,
-      title: "Fix login timeout",
-      repo: "web-app",
-      author: "José Dev",
-      source: "fix/login",
-    }),
-    pr({
-      id: 2,
-      title: "Add login cache",
-      repo: "api",
-      author: "Dana Dev",
-      source: "feat/cache",
-    }),
-    pr({
-      id: 3,
-      title: "Refactor auth",
-      repo: "api-gateway",
-      author: "Ben Ops",
-      source: "refactor/auth",
-    }),
-    pr({
-      id: 4,
-      title: "foo:bar note",
-      repo: "docs",
-      author: "Dana Dev",
-      source: "docs/foo",
-    }),
-  ];
+  const prs = qualifierPrs;
 
   it("narrows repo and author by case- and diacritic-insensitive substring with no typo tolerance", () => {
     expect(filterPullRequests(prs, "repo:api").map((p) => p.id)).toEqual([

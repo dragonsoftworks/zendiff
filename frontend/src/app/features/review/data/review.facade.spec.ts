@@ -111,7 +111,9 @@ describe("ReviewFacade", () => {
       [QuickFilter.AwaitingMe, 1],
     ]);
   });
+});
 
+describe("ReviewFacade selection and reload", () => {
   it("moves the selection inside the list", async () => {
     const f = await facade();
     f.move(1);
