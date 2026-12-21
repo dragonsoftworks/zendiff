@@ -16,6 +16,8 @@
   <name>zendiff</name>
 
   <properties>
+    <!-- Empty default so @{argLine} in surefire resolves when JaCoCo is skipped. -->
+    <argLine></argLine>
     <java.version>25</java.version>
     <modulith.version>2.2.0</modulith.version>
     <springdoc.version>3.3.0</springdoc.version>
@@ -196,6 +198,8 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
+          <!-- spring.md section 8, Runner: cap each forked test JVM; @{argLine} keeps the JaCoCo agent. -->
+          <argLine>@{argLine} -XX:MaxRAMPercentage=12</argLine>
           <includes>
             <include>**/*Test.java</include>
             <include>**/*Tests.java</include>
