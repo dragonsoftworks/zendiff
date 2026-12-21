@@ -129,6 +129,15 @@
   <build>
     <!-- desktop.md section 6: the extract gives app/app.jar. -->
     <finalName>app</finalName>
+    <!-- Fake data shared by the tests and make demo (desktop.md section 7): top-level testdata/ on the test classpath. -->
+    <testResources>
+      <testResource>
+        <directory>src/test/resources</directory>
+      </testResource>
+      <testResource>
+        <directory>../testdata</directory>
+      </testResource>
+    </testResources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

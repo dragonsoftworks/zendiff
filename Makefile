@@ -19,7 +19,7 @@ endif
 comma := ,
 JLINK_EXTRA := $(if $(shell java --list-modules 2>/dev/null | grep '^jdk.crypto.mscapi@'),$(comma)jdk.crypto.mscapi)
 
-.PHONY: check ci hooks frontend backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot demo
+.PHONY: layout check ci hooks frontend backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot demo
 
 check: hooks frontend backend coverage-floor dsw
 
@@ -68,6 +68,15 @@ backend:
 PORT ?= 8080
 demo:
 	@d=$$(mktemp -d) && mkdir -p $$d/logs && cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR=$$d APP_LOG_DIR=$$d/logs ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)
+
+# Alignment and symmetry (angular.md section 9): needs Chrome; starts the demo (PORT) and the dev server, checks frontend/dsw.layout.json, stops both. Not part of make check.
+layout:
+	@set -e; tmp="$$(mktemp -d)"; mkdir -p "$$tmp/logs"; \
+	(cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR="$$tmp" APP_LOG_DIR="$$tmp/logs" exec ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)) & be=$$!; \
+	(cd frontend && exec npx ng serve --proxy-config proxy.conf.json --port 4200) & fe=$$!; \
+	trap 'pkill -P $$be 2>/dev/null; pkill -P $$fe 2>/dev/null; kill $$be $$fe 2>/dev/null; rm -rf "$$tmp"' EXIT; \
+	for i in $$(seq 1 180); do curl -sf -o /dev/null http://localhost:4200/ && curl -s -o /dev/null http://localhost:$(PORT)/ && break; sleep 1; done; \
+	cd frontend && node dsw.layout.mjs
 
 # 2b. Coverage floor (spring.md and angular.md section 7): 80% of lines per module, backend and frontend.
 coverage-floor:

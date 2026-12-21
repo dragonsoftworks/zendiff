@@ -1,0 +1,12 @@
+{
+  "baseUrl": "http://localhost:4200",
+  "routes": [
+    "/inbox",
+    "/review/33333333-4444-5555-6666-777777777777/42",
+    "/connections",
+    "/connections/new"
+  ],
+  "main": "main",
+  "heading": "h1",
+  "root": "app-root"
+}
