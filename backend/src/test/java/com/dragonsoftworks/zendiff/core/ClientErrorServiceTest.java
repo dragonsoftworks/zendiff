@@ -38,9 +38,24 @@ class ClientErrorServiceTest {
         for (int i = 0; i < ClientErrorService.MAX_PER_WINDOW; i++) {
             service.report("client", report);
         }
-        service.report("other", report);
+        assertThatCode(() -> service.report("other", report)).doesNotThrowAnyException();
         now.set(now.get().plus(ClientErrorService.WINDOW));
         assertThatCode(() -> service.report("client", report)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void refusesNewClientWhenMapIsFullOfLiveWindows() {
+        for (int i = 0; i < ClientErrorService.MAX_CLIENTS; i++) {
+            service.report("client-" + i, report);
+        }
+        assertThatThrownBy(() -> service.report("overflow", report))
+                .isInstanceOf(ClientErrorThrottled.class)
+                .satisfies(e ->
+                        assertThat(((ClientErrorThrottled) e).getRetryAfter().toSeconds())
+                                .isPositive());
+        assertThatCode(() -> service.report("client-0", report)).doesNotThrowAnyException();
+        now.set(now.get().plus(ClientErrorService.WINDOW));
+        assertThatCode(() -> service.report("overflow", report)).doesNotThrowAnyException();
     }
 
     private static final class MutableClock extends Clock {

@@ -15,7 +15,9 @@ import java.util.concurrent.ConcurrentMap;
 /**
  * Logs one {@code WARN} line per frontend error report (code {@code client.error}), stores nothing,
  * and refuses a client over {@value #MAX_PER_WINDOW} reports per minute with {@link
- * ClientErrorThrottled}. Logs only the report's own fields, never headers or request bodies.
+ * ClientErrorThrottled}. Tracks at most {@value #MAX_CLIENTS} clients per window (a new client is
+ * refused while all are live, so the map cannot grow without bound). Logs only the report's own
+ * fields, never headers or request bodies.
  */
 @Slf4j
 @Service
@@ -24,7 +26,7 @@ public class ClientErrorService {
 
     static final int MAX_PER_WINDOW = 20;
     static final Duration WINDOW = Duration.ofMinutes(1);
-    private static final int MAX_CLIENTS = 1000;
+    static final int MAX_CLIENTS = 1000;
 
     private final Clock clock;
     private final ConcurrentMap<String, Window> windows = new ConcurrentHashMap<>();
@@ -35,8 +37,13 @@ public class ClientErrorService {
      */
     public void report(String client, ClientErrorRequest report) {
         Instant now = clock.instant();
-        if (windows.size() > MAX_CLIENTS) {
+        if (windows.size() >= MAX_CLIENTS) {
             windows.values().removeIf(w -> !w.start().plus(WINDOW).isAfter(now));
+            if (windows.size() >= MAX_CLIENTS && !windows.containsKey(client)) {
+                // Still full of live windows: refuse a new client until one expires, so the map
+                // stays bounded.
+                throw new ClientErrorThrottled(WINDOW);
+            }
         }
         Window window =
                 windows.compute(
