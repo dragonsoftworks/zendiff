@@ -1,3 +1,4 @@
+import { UnsavedChanges } from "../../../core/forms/unsaved-changes";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { inOverlay } from "../../../shared/util/overlay";
 import { Location } from "@angular/common";
@@ -178,7 +179,9 @@ export class ConnectionFormPage {
         $localize`:@@connections.form.status:The token is stored only in the system keychain.`,
       ),
     );
-    inject(DestroyRef).onDestroy(() => {
+    const destroyRef = inject(DestroyRef);
+    inject(UnsavedChanges).track(() => this.form.dirty, destroyRef);
+    destroyRef.onDestroy(() => {
       hints.setHints(undefined);
       status.setSource(undefined);
       this.topBar.setBare(false);
@@ -294,6 +297,7 @@ export class ConnectionFormPage {
     try {
       await this.save();
       this.switcher.reload();
+      this.form.markAsPristine();
       await this.router.navigate(["/inbox"]);
     } catch (error) {
       if (error instanceof ConnectionSavedError) {
@@ -338,6 +342,7 @@ export class ConnectionFormPage {
     try {
       await this.facade.remove(connection.id);
       this.switcher.reload();
+      this.form.markAsPristine();
       const rest = await this.facade.list();
       await this.router.navigate([rest.length === 0 ? "/welcome" : "/inbox"]);
     } catch (error) {

@@ -1,3 +1,4 @@
+import { UnsavedChanges } from "../../../core/forms/unsaved-changes";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { Location } from "@angular/common";
 import { signal } from "@angular/core";
@@ -124,6 +125,19 @@ async function setup(
 afterEach(() => document.body.replaceChildren());
 
 describe("ConnectionFormPage guide bindings", () => {
+  it("registers its dirty state with UnsavedChanges", async () => {
+    const s = await setup({});
+    const unsaved = TestBed.inject(UnsavedChanges);
+    expect(unsaved.hasUnsavedChanges()).toBe(false);
+
+    typeIn(s.el, "#cf-name", "Mine");
+    s.fixture.detectChanges();
+
+    expect(unsaved.hasUnsavedChanges()).toBe(true);
+    s.fixture.destroy();
+    expect(unsaved.hasUnsavedChanges()).toBe(false);
+  });
+
   it("populates label, placeholder, on-prem hint, scope hint and token link from guide", async () => {
     const s = await setup({ others: [] });
     expect(s.el.querySelector("h1")?.textContent).toBe("Add connection");
