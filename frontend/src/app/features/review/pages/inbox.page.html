@@ -7,6 +7,7 @@
 >
   <div class="filter">
     <mat-form-field
+      #field
       class="search"
       [appearance]="'outline'"
       [subscriptSizing]="'dynamic'"
@@ -26,12 +27,26 @@
         placeholder="Filter open PRs…"
         i18n-aria-label="@@inbox.filter.label"
         aria-label="Filter open PRs"
-        [matTooltip]="filterTooltip"
+        [attr.aria-controls]="hintOpen() ? hint.id : null"
+        [attr.aria-describedby]="hintOpen() ? hint.id : null"
         [value]="text()"
         (input)="onText($event)"
+        (focus)="openHint()"
+        (click)="openHint()"
+        (blur)="onFilterBlur($event)"
+        (keydown)="onFilterKey($event)"
       />
       <kbd matSuffix>{{ shortcut }}</kbd>
     </mat-form-field>
+    <app-hint-panel
+      #hint
+      [open]="hintOpen()"
+      [origin]="fieldElement()"
+      [heading]="hintHeading"
+      [items]="hintItems"
+      (picked)="onHintPicked($event)"
+      (dismissed)="onHintDismissed($event)"
+    />
   </div>
 
   @if (tokenRejected()) {
