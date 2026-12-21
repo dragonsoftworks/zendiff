@@ -1,0 +1,61 @@
+package com.dragonsoftworks.zendiff.core;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.stereotype.Service;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+/**
+ * Logs one {@code WARN} line per frontend error report (code {@code client.error}), stores nothing,
+ * and refuses a client over {@value #MAX_PER_WINDOW} reports per minute with {@link
+ * ClientErrorThrottled}. Logs only the report's own fields, never headers or request bodies.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ClientErrorService {
+
+    static final int MAX_PER_WINDOW = 20;
+    static final Duration WINDOW = Duration.ofMinutes(1);
+    private static final int MAX_CLIENTS = 1000;
+
+    private final Clock clock;
+    private final ConcurrentMap<String, Window> windows = new ConcurrentHashMap<>();
+
+    public void report(String client, ClientErrorRequest report) {
+        Instant now = clock.instant();
+        if (windows.size() > MAX_CLIENTS) {
+            windows.values().removeIf(w -> !w.start().plus(WINDOW).isAfter(now));
+        }
+        Window window =
+                windows.compute(
+                        client,
+                        (k, w) ->
+                                w == null || !w.start().plus(WINDOW).isAfter(now)
+                                        ? new Window(now, 1)
+                                        : new Window(w.start(), w.count() + 1));
+        if (window.count() > MAX_PER_WINDOW) {
+            throw new ClientErrorThrottled(
+                    Duration.between(now, window.start().plus(WINDOW)).plusSeconds(1));
+        }
+        log.warn(
+                "client.error message={} route={} appVersion={} stack={}",
+                oneLine(report.message()),
+                oneLine(report.route()),
+                oneLine(report.appVersion()),
+                oneLine(report.stack()));
+    }
+
+    private static String oneLine(String text) {
+        return Optional.ofNullable(text).map(t -> t.replaceAll("[\\r\\n\\t]+", " | ")).orElse("");
+    }
+
+    private record Window(Instant start, int count) {}
+}

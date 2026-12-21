@@ -8,6 +8,37 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/client-errors" : {
+      "post" : {
+        "operationId" : "client-errorsReport",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClientErrorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiProblem"
+                }
+              }
+            },
+            "description" : "Error"
+          }
+        },
+        "tags" : [ "client-errors" ]
+      }
+    },
     "/api/connections" : {
       "get" : {
         "operationId" : "connectionsList",
@@ -970,6 +1001,32 @@
       "ChangeKind" : {
         "type" : "string",
         "enum" : [ "ADD", "MODIFY", "DELETE", "RENAME" ]
+      },
+      "ClientErrorRequest" : {
+        "type" : "object",
+        "properties" : {
+          "appVersion" : {
+            "type" : "string",
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "message" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "route" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "stack" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "appVersion", "message", "route", "stack" ]
       },
       "CommentResponse" : {
         "type" : "object",
