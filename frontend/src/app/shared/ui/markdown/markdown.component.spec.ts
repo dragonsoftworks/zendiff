@@ -147,8 +147,18 @@ describe("MarkdownComponent GFM", () => {
     expect(button?.getAttribute("aria-label")).toBe("Copy code");
     button?.click();
     await Promise.resolve();
-    expect(writeText).toHaveBeenCalledWith("const a = 1;\n");
+    expect(writeText).toHaveBeenCalledWith("const a = 1;");
     vi.unstubAllGlobals();
+  });
+});
+
+describe("MarkdownComponent code block spacing", () => {
+  it("drops the fence's closing newline so no empty line renders below the code", async () => {
+    const el = await renderMarkdown("```\nconst a = 1;\n```");
+    const pre = el.querySelector("pre");
+    expect(pre?.textContent?.trim()).toBe("const a = 1;");
+    expect(pre?.textContent?.endsWith("\n")).toBe(false);
+    expect(pre?.querySelector("code")?.textContent).not.toMatch(/\n\s*$/);
   });
 });
 

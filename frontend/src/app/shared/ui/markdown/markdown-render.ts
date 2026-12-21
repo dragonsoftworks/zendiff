@@ -277,6 +277,10 @@ function buildNode(
       ? { tag, align: rawAlign, children }
       : { tag, children };
   }
+  if (tag === MarkdownTag.Pre) {
+    // The fence's closing newline is not part of the code: keeping it renders an empty last line.
+    return { tag, children: withoutTrailingNewline(children) };
+  }
   if (tag === MarkdownTag.Ol) {
     const rawStart = el.getAttribute("start");
     const parsed = rawStart !== null ? Number.parseInt(rawStart, 10) : NaN;
@@ -285,6 +289,30 @@ function buildNode(
       : { tag, children };
   }
   return { tag, children };
+}
+
+/** Drops exactly one trailing "\n" from the last text leaf of a node list. */
+function withoutTrailingNewline(
+  nodes: readonly MarkdownNode[],
+): readonly MarkdownNode[] {
+  const last = nodes.at(-1);
+  if (last === undefined) {
+    return nodes;
+  }
+  if (last.tag === MarkdownTag.Text) {
+    const text = last.text ?? "";
+    if (!text.endsWith("\n")) {
+      return nodes;
+    }
+    const trimmed = text.slice(0, -1);
+    return trimmed.length > 0
+      ? [...nodes.slice(0, -1), { ...last, text: trimmed }]
+      : nodes.slice(0, -1);
+  }
+  const inner = withoutTrailingNewline(last.children);
+  return inner === last.children
+    ? nodes
+    : [...nodes.slice(0, -1), { ...last, children: inner }];
 }
 
 function convertChildren(parent: Node): readonly MarkdownNode[] {
