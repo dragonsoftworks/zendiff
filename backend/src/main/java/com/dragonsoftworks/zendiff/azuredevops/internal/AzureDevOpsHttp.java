@@ -244,7 +244,9 @@ class AzureDevOpsHttp {
             return seconds >= 0
                     ? Optional.of(Duration.ofSeconds(Math.min(seconds, MAX_RETRY_SECONDS)))
                     : Optional.empty();
-        } catch (NumberFormatException e) {
+            // A Retry-After that is not whole seconds may be an HTTP date; the caller tries that
+            // next.
+        } catch (NumberFormatException ignored) {
             return Optional.empty();
         }
     }
@@ -259,7 +261,9 @@ class AzureDevOpsHttp {
                 return Optional.of(Duration.ZERO);
             }
             return Optional.of(delay.compareTo(max) > 0 ? max : delay);
-        } catch (DateTimeParseException e) {
+            // An unparseable Retry-After is advisory and server-supplied; no delay hint is the
+            // correct fallback.
+        } catch (DateTimeParseException ignored) {
             return Optional.empty();
         }
     }

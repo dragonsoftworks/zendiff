@@ -85,7 +85,9 @@ final class AzureDevOpsUriGuard {
                             && uri.getRawFragment() == null
                             && !isLocalHost(host);
             return valid ? Optional.of(uri) : Optional.empty();
-        } catch (IllegalArgumentException e) {
+            // A malformed URI is simply not valid; the empty result is the answer, and the input
+            // stays out of logs.
+        } catch (IllegalArgumentException ignored) {
             return Optional.empty();
         }
     }
@@ -120,7 +122,8 @@ final class AzureDevOpsUriGuard {
             return address.isLoopbackAddress()
                     || address.isAnyLocalAddress()
                     || address.isLinkLocalAddress();
-        } catch (UnknownHostException e) {
+            // An address that cannot be parsed fails closed: treated as local and so rejected.
+        } catch (UnknownHostException ignored) {
             return true;
         }
     }
