@@ -2,11 +2,7 @@
   <article class="thread system" data-system="true">
     <svg appIcon name="clock" [size]="12" class="system-icon"></svg>
     @if (rootComment(); as entry) {
-      <app-markdown
-        class="system-body"
-        [source]="entry.body"
-        [mentions]="mentions()"
-      />
+      <span class="system-body">{{ systemText() }}</span>
       <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
         relativeTime(entry.createdAt)
       }}</span>
