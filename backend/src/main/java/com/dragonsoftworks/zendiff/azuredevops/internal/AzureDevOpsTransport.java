@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.azuredevops.internal;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -26,6 +27,7 @@ import java.time.Duration;
  * Transport settings of the Azure DevOps HTTP service group: JDK client with timeouts and redirects
  * off, a response size cap (interceptor) and status mapping ({@code defaultStatusHandler}).
  */
+@Slf4j
 final class AzureDevOpsTransport {
 
     static final String GROUP = "azuredevops";
@@ -35,11 +37,10 @@ final class AzureDevOpsTransport {
     static final int MAX_MESSAGE_CHARS = 300;
 
     private static final int MAX_ERROR_BODY_BYTES = 8 * 1024;
-    private static final JsonMapper ERROR_JSON = JsonMapper.builder().build();
 
     private AzureDevOpsTransport() {}
 
-    static void configure(RestClient.Builder builder) {
+    static void configure(RestClient.Builder builder, JsonMapper json) {
         HttpClient httpClient = // NOPMD: owned by JdkClientHttpRequestFactory for the app lifetime
                 HttpClient.newBuilder()
                         .connectTimeout(CONNECT_TIMEOUT)
@@ -56,19 +57,30 @@ final class AzureDevOpsTransport {
                             throw new StatusFailure(
                                     response.getStatusCode().value(),
                                     response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER),
-                                    errorMessage(response));
+                                    errorMessage(response, json));
                         });
     }
 
-    /**
-     * The {@code message} of an Azure DevOps error body, capped; null when absent or unreadable.
-     */
-    private static @Nullable String errorMessage(ClientHttpResponse response) {
+    private static @Nullable String errorMessage(ClientHttpResponse response, JsonMapper json) {
         try (InputStream in = response.getBody()) {
-            byte[] head = in.readNBytes(MAX_ERROR_BODY_BYTES);
-            JsonNode message = ERROR_JSON.readTree(head).path("message");
+            return errorMessage(in, json);
+        } catch (IOException e) {
+            log.debug("Azure DevOps error body was unreadable: {}", e.toString());
+            return null;
+        }
+    }
+
+    /**
+     * The {@code message} of an Azure DevOps error body, capped; null when absent or not JSON (the
+     * parse failure is logged at trace, the body never).
+     */
+    static @Nullable String errorMessage(InputStream body, JsonMapper json) throws IOException {
+        byte[] head = body.readNBytes(MAX_ERROR_BODY_BYTES);
+        try {
+            JsonNode message = json.readTree(head).path("message");
             return message.isString() ? cap(message.asString()) : null;
-        } catch (IOException | JacksonException e) {
+        } catch (JacksonException e) {
+            log.trace("Azure DevOps error body was not JSON", e);
             return null;
         }
     }

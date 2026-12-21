@@ -8,12 +8,12 @@ import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
+import com.dragonsoftworks.zendiff.shared.provider.ProviderFailure;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Optional;
@@ -108,15 +108,14 @@ class AzureDevOpsConnectionProbe {
     private AuthUserResult parseAuthenticatedUser(String body, String host) {
         ConnectionData data;
         try {
-            data = json.readValue(body, ConnectionData.class);
-        } catch (JacksonException e) {
-            log.debug("Azure DevOps connectionData was not valid JSON on {}", host);
+            data = AzureDevOpsHttp.parse(json, body, ConnectionData.class, "connectionData");
+        } catch (ProviderFailure e) {
+            log.debug("Azure DevOps connectionData was not valid JSON on {}", host, e);
             return new AuthUserResult(
                     null, new ConnectionCheck(Outcome.UNREACHABLE, "invalid connectionData JSON"));
         }
         Optional<AuthenticatedUser> user =
-                Optional.ofNullable(data)
-                        .map(ConnectionData::authenticatedUser)
+                Optional.ofNullable(data.authenticatedUser())
                         .filter(u -> u.id() != null && !u.id().isBlank());
         if (user.isEmpty()) {
             return new AuthUserResult(

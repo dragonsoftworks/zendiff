@@ -10,12 +10,15 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
 final class AzureDevOpsTestSupport {
 
+    static final JsonMapper JSON = JsonMapper.builder().build();
     static final String CLOUD_URL = "https://dev.azure.com/sample-org";
     static final String PROJECT = "Sample Project";
     static final String SECRET = "super-secret-pat-value";

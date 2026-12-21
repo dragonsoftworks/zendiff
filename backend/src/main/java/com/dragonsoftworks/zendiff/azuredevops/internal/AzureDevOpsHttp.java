@@ -297,7 +297,7 @@ class AzureDevOpsHttp {
         }
     }
 
-    record ValidationResult(ValidatedTarget target, ConnectionCheck rejection) {
+    record ValidationResult(@Nullable ValidatedTarget target, @Nullable ConnectionCheck rejection) {
         static ValidationResult fail(Outcome outcome, String detail) {
             return new ValidationResult(null, new ConnectionCheck(outcome, detail));
         }
@@ -323,7 +323,7 @@ class AzureDevOpsHttp {
         }
     }
 
-    record ProbeResult(String body, int byteLength, ConnectionCheck rejection) {
+    record ProbeResult(String body, int byteLength, @Nullable ConnectionCheck rejection) {
         Optional<ConnectionCheck> failure() {
             return Optional.ofNullable(rejection);
         }
