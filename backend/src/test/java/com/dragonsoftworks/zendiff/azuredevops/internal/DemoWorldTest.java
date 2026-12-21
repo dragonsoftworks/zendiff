@@ -13,9 +13,9 @@ import com.dragonsoftworks.zendiff.shared.provider.FileChange;
 import com.dragonsoftworks.zendiff.shared.provider.NewThread;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
+import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
 import com.dragonsoftworks.zendiff.shared.provider.Revision;
 import com.dragonsoftworks.zendiff.shared.provider.RevisionChanges;
-import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadAnchor;
 import com.dragonsoftworks.zendiff.shared.provider.ThreadStatus;
 
@@ -25,13 +25,24 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The demo data set reads cleanly through the real Azure DevOps readers, and covers the screens. */
+/**
+ * The demo data set reads cleanly through the real Azure DevOps readers, and covers the screens.
+ */
 class DemoWorldTest {
 
     private static final String SECRET = "demo-token";
 
     private final DemoWorld world = new DemoWorld();
-    private final AzureDevOpsClient client = new AzureDevOpsDemoClient(world).client;
+    private final AzureDevOpsClient client =
+            new AzureDevOpsDemoClient(
+                            world,
+                            new AzureDevOpsPullRequestMapperImpl(),
+                            new AzureDevOpsUserMapperImpl(),
+                            new AzureDevOpsThreadMapperImpl(),
+                            new AzureDevOpsRevisionMapperImpl())
+                    .client;
+
+    private record PullRequestStats(int files, int skipped, int largest) {}
 
     @Test
     void everyPullRequestReadsEndToEnd() {
@@ -41,30 +52,10 @@ class DemoWorldTest {
         for (DemoProject project : world.projects()) {
             ConnectionTarget target = new ConnectionTarget(project.organization(), project.name());
             for (PullRequestSummary pr : client.openPullRequests(target, SECRET)) {
-                PullRequestRef ref = new PullRequestRef(pr.repositoryId(), pr.id());
-                assertThat(client.pullRequest(target, SECRET, ref).description()).isNotBlank();
-                List<Revision> revisions = client.revisions(target, SECRET, ref);
-                assertThat(revisions).isNotEmpty();
-                RevisionChanges changes =
-                        client.changes(target, SECRET, ref, revisions.getLast().id());
-                List<String> paths = new ArrayList<>();
-                for (FileChange change : changes.files()) {
-                    paths.add(change.path());
-                    if (change.kind() != ChangeKind.DELETE) {
-                        largest = Math.max(largest, lines(target, ref, change.newObjectId()));
-                    }
-                    if (change.kind() != ChangeKind.ADD) {
-                        assertThat(client.content(target, SECRET, ref, key(change.oldObjectId())))
-                                .isNotEmpty();
-                    }
-                }
-                for (CommentThread thread : client.threads(target, SECRET, ref)) {
-                    if (thread.anchor().path() != null) {
-                        assertThat(paths).contains(thread.anchor().path());
-                    }
-                }
-                files = Math.max(files, changes.files().size());
-                skipped += changes.skipped();
+                PullRequestStats stats = readPullRequest(target, pr);
+                files = Math.max(files, stats.files());
+                skipped += stats.skipped();
+                largest = Math.max(largest, stats.largest());
             }
         }
         assertThat(files).isGreaterThanOrEqualTo(60);
@@ -72,14 +63,43 @@ class DemoWorldTest {
         assertThat(largest).isGreaterThan(1000);
     }
 
+    private PullRequestStats readPullRequest(ConnectionTarget target, PullRequestSummary pr) {
+        PullRequestRef ref = new PullRequestRef(pr.repositoryId(), pr.id());
+        assertThat(client.pullRequest(target, SECRET, ref).description()).isNotBlank();
+        List<Revision> revisions = client.revisions(target, SECRET, ref);
+        assertThat(revisions).isNotEmpty();
+        RevisionChanges changes = client.changes(target, SECRET, ref, revisions.getLast().id());
+        List<String> paths = new ArrayList<>();
+        int largest = 0;
+        for (FileChange change : changes.files()) {
+            paths.add(change.path());
+            if (change.kind() != ChangeKind.DELETE) {
+                largest = Math.max(largest, lines(target, ref, change.newObjectId()));
+            }
+            if (change.kind() != ChangeKind.ADD) {
+                assertThat(client.content(target, SECRET, ref, key(change.oldObjectId())))
+                        .isNotEmpty();
+            }
+        }
+        for (CommentThread thread : client.threads(target, SECRET, ref)) {
+            if (thread.anchor().path() != null) {
+                assertThat(paths).contains(thread.anchor().path());
+            }
+        }
+        return new PullRequestStats(changes.files().size(), changes.skipped(), largest);
+    }
+
     @Test
     void theProjectsHaveTheirOwnPullRequests() {
-        assertThat(world.projects()).extracting(DemoProject::name).containsExactly("Harbor Platform", "Lumen Mobile");
+        assertThat(world.projects())
+                .extracting(DemoProject::name)
+                .containsExactly("Harbor Platform", "Lumen Mobile");
         List<Integer> sizes = new ArrayList<>();
         for (DemoProject project : world.projects()) {
             sizes.add(
                     client.openPullRequests(
-                                    new ConnectionTarget(project.organization(), project.name()), SECRET)
+                                    new ConnectionTarget(project.organization(), project.name()),
+                                    SECRET)
                             .size());
         }
         assertThat(sizes).containsExactly(12, 4);
@@ -124,11 +144,17 @@ class DemoWorldTest {
                         .filter(t -> t.id().equals(general.id()))
                         .findFirst()
                         .orElseThrow();
-        assertThat(read.comments()).extracting(Comment::body).containsExactly("General note", "A reply");
+        assertThat(read.comments())
+                .extracting(Comment::body)
+                .containsExactly("General note", "A reply");
         assertThat(read.status()).isEqualTo(ThreadStatus.RESOLVED);
 
         client.setDecision(
-                target, SECRET, ref, "11111111-2222-3333-4444-555555555555", ReviewDecision.APPROVE);
+                target,
+                SECRET,
+                ref,
+                "11111111-2222-3333-4444-555555555555",
+                ReviewDecision.APPROVE);
         assertThat(
                         client.openPullRequests(target, SECRET).stream()
                                 .filter(pr -> pr.id() == ref.id())

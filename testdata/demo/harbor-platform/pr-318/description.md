@@ -12,7 +12,7 @@ This adds an `Idempotency-Key` header to `POST /api/payments/{id}/capture`:
 
 ```bash
 curl -X POST https://harbor.example/api/payments/pay_91/capture \
-  -H 'Idempotency-Key: 6f1c1d5e-3b43-4d26-a6c7-4a5e1d0e2f10' \
+  -H 'Idempotency-Key: capture-pay_91-try-1' \
   -H 'Content-Type: application/json' \
   -d '{"amount": 4200, "currency": "EUR"}'
 ```

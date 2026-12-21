@@ -1,5 +1,7 @@
 package com.dragonsoftworks.zendiff.azuredevops.internal;
 
+import lombok.RequiredArgsConstructor;
+
 import org.jspecify.annotations.Nullable;
 import org.springframework.core.io.ClassPathResource;
 
@@ -59,10 +61,18 @@ public final class DemoWorld {
     }
 
     /**
+     * The git side of one pull request: the merge-base commits and the file bytes per path (before
+     * = merge base side, after = head side).
+     */
+    record DemoFiles(
+            Set<String> baseCommits, Map<String, byte[]> before, Map<String, byte[]> after) {}
+
+    /**
      * The responses of one pull request: detail, list row, threads, iterations and changes. The
      * threads and the reviewers are written in memory by the demo and live as long as the process.
      * File bytes are kept per path (before = merge base side, after = head side) for item lookups.
      */
+    @RequiredArgsConstructor
     static final class DemoPullRequest {
 
         private static final String ID = "id";
@@ -76,45 +86,22 @@ public final class DemoWorld {
         private final ArrayNode threads;
         private final String iterationsJson;
         private final Map<String, String> changesByIteration;
-        private final Set<String> baseCommits;
-        private final Map<String, byte[]> before;
-        private final Map<String, byte[]> after;
-
-        DemoPullRequest(
-                long id,
-                ObjectNode detail,
-                ObjectNode row,
-                ArrayNode threads,
-                String iterationsJson,
-                Map<String, String> changesByIteration,
-                Set<String> baseCommits,
-                Map<String, byte[]> before,
-                Map<String, byte[]> after) {
-            this.id = id;
-            this.detail = detail;
-            this.row = row;
-            this.threads = threads;
-            this.iterationsJson = iterationsJson;
-            this.changesByIteration = changesByIteration;
-            this.baseCommits = baseCommits;
-            this.before = before;
-            this.after = after;
-        }
+        private final DemoFiles files;
 
         long id() {
             return id;
         }
 
         Set<String> baseCommits() {
-            return baseCommits;
+            return files.baseCommits();
         }
 
         Map<String, byte[]> before() {
-            return before;
+            return files.before();
         }
 
         Map<String, byte[]> after() {
-            return after;
+            return files.after();
         }
 
         synchronized String detailJson() {
@@ -142,7 +129,7 @@ public final class DemoWorld {
 
         /** Adds the posted thread with ids, author and dates filled in; returns it. */
         synchronized String createThread(String body) {
-            ObjectNode thread = (ObjectNode) json.readTree(body);
+            ObjectNode thread = json.readValue(body, ObjectNode.class);
             String stamp = Instant.now().toString();
             thread.put(ID, nextId(threads));
             thread.put("publishedDate", stamp);
@@ -151,7 +138,8 @@ public final class DemoWorld {
             ArrayNode comments = thread.withArray(COMMENTS);
             int next = 1;
             for (JsonNode node : comments) {
-                stampComment((ObjectNode) node, next++, stamp);
+                stampComment(asObject(node), next, stamp);
+                next++;
             }
             threads.add(thread);
             return json.writeValueAsString(thread);
@@ -164,7 +152,7 @@ public final class DemoWorld {
                 return null;
             }
             String stamp = Instant.now().toString();
-            ObjectNode comment = (ObjectNode) json.readTree(body);
+            ObjectNode comment = json.readValue(body, ObjectNode.class);
             ArrayNode comments = thread.withArray(COMMENTS);
             stampComment(comment, nextId(comments), stamp);
             comments.add(comment);
@@ -197,9 +185,10 @@ public final class DemoWorld {
         private ObjectNode setVote(ObjectNode target, String reviewerId, int vote) {
             ArrayNode reviewers = target.withArray("reviewers");
             for (JsonNode node : reviewers) {
-                if (reviewerId.equals(node.path(ID).asString())) {
-                    ((ObjectNode) node).put("vote", vote);
-                    return (ObjectNode) node;
+                if (node instanceof ObjectNode reviewer
+                        && reviewerId.equals(reviewer.path(ID).asString())) {
+                    reviewer.put("vote", vote);
+                    return reviewer;
                 }
             }
             ObjectNode added = reviewers.addObject();
@@ -212,11 +201,18 @@ public final class DemoWorld {
 
         private @Nullable ObjectNode thread(long threadId) {
             for (JsonNode node : threads) {
-                if (node.path(ID).asLong() == threadId) {
-                    return (ObjectNode) node;
+                if (node instanceof ObjectNode thread && thread.path(ID).asLong() == threadId) {
+                    return thread;
                 }
             }
             return null;
+        }
+
+        private static ObjectNode asObject(JsonNode node) {
+            if (node instanceof ObjectNode object) {
+                return object;
+            }
+            throw new IllegalArgumentException("Expected JSON object, got " + node.getNodeType());
         }
 
         private static long nextId(ArrayNode nodes) {
@@ -282,7 +278,8 @@ public final class DemoWorld {
         return "{\"count\":"
                 + projects.size()
                 + ",\"value\":["
-                + String.join(",", projects.values().stream().map(DemoProject::projectJson).toList())
+                + String.join(
+                        ",", projects.values().stream().map(DemoProject::projectJson).toList())
                 + "]}";
     }
 
@@ -290,14 +287,19 @@ public final class DemoWorld {
         String dir = ROOT + slug + "/";
         ProjectFile file = json.readValue(text(dir + "project.json"), ProjectFile.class);
         String repositories =
-                json.writeValueAsString(Map.of("count", file.repositories().size(), "value", file.repositories()));
+                json.writeValueAsString(
+                        Map.of("count", file.repositories().size(), "value", file.repositories()));
         String projectJson =
                 json.writeValueAsString(
                         Map.of(
-                                "id", file.id(),
-                                "name", file.name(),
-                                "state", "wellFormed",
-                                "visibility", "private"));
+                                "id",
+                                file.id(),
+                                "name",
+                                file.name(),
+                                "state",
+                                "wellFormed",
+                                "visibility",
+                                "private"));
         List<DemoPullRequest> prs = new ArrayList<>();
         for (long id : file.pullRequests()) {
             prs.add(loadPullRequest(dir + "pr-" + id + "/", id));
@@ -307,7 +309,7 @@ public final class DemoWorld {
     }
 
     private DemoPullRequest loadPullRequest(String dir, long id) throws IOException {
-        ObjectNode detail = (ObjectNode) json.readTree(dated(text(dir + "pr.json")));
+        ObjectNode detail = json.readValue(dated(text(dir + "pr.json")), ObjectNode.class);
         String description = text(dir + "description.md");
         detail.put("description", description);
         ObjectNode row = detail.deepCopy();
@@ -315,11 +317,20 @@ public final class DemoWorld {
                 "description",
                 description.substring(0, Math.min(LIST_DESCRIPTION_CHARS, description.length())));
 
-        ArrayNode threads = (ArrayNode) json.readTree(dated(text(dir + "threads.json")));
-        String iterations = "{\"count\":" + count(text(dir + "iterations.json")) + ",\"value\":" + dated(text(dir + "iterations.json")) + "}";
+        ArrayNode threads = json.readValue(dated(text(dir + "threads.json")), ArrayNode.class);
+        String iterationsText = text(dir + "iterations.json");
+        JsonNode iterationNodes = json.readTree(iterationsText);
+        String iterations =
+                "{\"count\":" + iterationNodes.size() + ",\"value\":" + dated(iterationsText) + "}";
 
         ChangeSpec[] specs = json.readValue(text(dir + "changes.json"), ChangeSpec[].class);
-        int iterationCount = json.readTree(text(dir + "iterations.json")).size();
+        Map<String, String> changes = loadChanges(dir, specs, iterationNodes.size());
+        DemoFiles files = loadFiles(dir, specs, iterationNodes);
+        return new DemoPullRequest(id, detail, row, threads, iterations, changes, files);
+    }
+
+    private Map<String, String> loadChanges(String dir, ChangeSpec[] specs, int iterationCount)
+            throws IOException {
         Map<String, String> changes = new LinkedHashMap<>();
         for (int iteration = 1; iteration <= iterationCount; iteration++) {
             List<Map<String, Object>> entries = new ArrayList<>();
@@ -332,9 +343,14 @@ public final class DemoWorld {
                     String.valueOf(iteration),
                     json.writeValueAsString(Map.of("changeEntries", entries)));
         }
+        return changes;
+    }
+
+    private static DemoFiles loadFiles(String dir, ChangeSpec[] specs, JsonNode iterationNodes)
+            throws IOException {
         Set<String> bases = new HashSet<>();
-        json.readTree(text(dir + "iterations.json"))
-                .forEach(it -> bases.add(it.path("commonRefCommit").path("commitId").asString()));
+        iterationNodes.forEach(
+                it -> bases.add(it.path("commonRefCommit").path("commitId").asString()));
         Map<String, byte[]> before = new HashMap<>();
         Map<String, byte[]> after = new HashMap<>();
         for (ChangeSpec spec : specs) {
@@ -342,23 +358,14 @@ public final class DemoWorld {
                 continue;
             }
             String oldPath = spec.originalPath() != null ? spec.originalPath() : spec.path();
-            if (!spec.type().equals("add")) {
+            if (!"add".equals(spec.type())) {
                 before.put(oldPath, bytes(dir + "before" + oldPath));
             }
             if (!spec.type().contains("delete")) {
                 after.put(spec.path(), bytes(dir + "after" + spec.path()));
             }
         }
-        return new DemoPullRequest(
-                id,
-                detail,
-                row,
-                threads,
-                iterations,
-                changes,
-                bases,
-                before,
-                after);
+        return new DemoFiles(bases, before, after);
     }
 
     private Map<String, Object> entry(String dir, ChangeSpec spec) throws IOException {
@@ -371,7 +378,7 @@ public final class DemoWorld {
             return entry;
         }
         boolean delete = spec.type().contains("delete");
-        boolean add = spec.type().equals("add");
+        boolean add = "add".equals(spec.type());
         String oldPath = spec.originalPath() != null ? spec.originalPath() : spec.path();
         Map<String, Object> item = new LinkedHashMap<>();
         if (!delete) {
@@ -412,7 +419,9 @@ public final class DemoWorld {
                 .findFirst();
     }
 
-    /** Keeps the bytes under their git blob id (upper case, as the server answers) and returns it. */
+    /**
+     * Keeps the bytes under their git blob id (upper case, as the server answers) and returns it.
+     */
     private String store(String resource) throws IOException {
         byte[] bytes = new ClassPathResource(resource).getContentAsByteArray();
         String id = gitBlobId(bytes);
@@ -429,10 +438,6 @@ public final class DemoWorld {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    private int count(String arrayJson) {
-        return json.readTree(arrayJson).size();
     }
 
     /** Replaces {@code "now-PT5H"} markers with that long before startup, so ages stay fresh. */

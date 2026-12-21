@@ -1,7 +1,6 @@
 package com.dragonsoftworks.zendiff;
 
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsDemoClient;
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsService;
 import com.dragonsoftworks.zendiff.azuredevops.internal.DemoWorld;
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
 import com.dragonsoftworks.zendiff.connections.ConnectionService;
@@ -30,8 +29,7 @@ class DevFixtures {
 
     @Bean
     static BeanPostProcessor fixtureAzureDevOps() {
-        AzureDevOpsDemoClient fixtures = new AzureDevOpsDemoClient(WORLD);
-        return new FixtureAzureDevOps(fixtures);
+        return AzureDevOpsDemoClient.apiPostProcessor(WORLD);
     }
 
     @Bean
@@ -55,16 +53,6 @@ class DevFixtures {
                                                 null)));
             }
         };
-    }
-
-    /** Swaps the real Azure DevOps service for one reading the demo data set. */
-    private record FixtureAzureDevOps(AzureDevOpsDemoClient fixtures) implements BeanPostProcessor {
-        @Override
-        public Object postProcessAfterInitialization(Object bean, String beanName) {
-            return bean instanceof AzureDevOpsService
-                    ? new AzureDevOpsService(fixtures.client)
-                    : bean;
-        }
     }
 
     /** Keychain stand-in that keeps secrets in memory only. */

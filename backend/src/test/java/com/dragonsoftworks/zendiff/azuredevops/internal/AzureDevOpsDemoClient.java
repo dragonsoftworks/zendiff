@@ -5,6 +5,7 @@ import com.dragonsoftworks.zendiff.azuredevops.internal.DemoWorld.DemoPullReques
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,26 +35,38 @@ public final class AzureDevOpsDemoClient {
 
     public final AzureDevOpsClient client;
 
-    public AzureDevOpsDemoClient(DemoWorld world) {
+    public AzureDevOpsDemoClient(
+            DemoWorld world,
+            AzureDevOpsPullRequestMapper pullRequestMapper,
+            AzureDevOpsUserMapper userMapper,
+            AzureDevOpsThreadMapper threadMapper,
+            AzureDevOpsRevisionMapper revisionMapper) {
         AzureDevOpsHttp http = new AzureDevOpsHttp(new DemoApi(world), Clock.systemUTC());
         JsonMapper json = JsonMapper.builder().build();
         AzureDevOpsPullRequestReader pullRequests =
                 new AzureDevOpsPullRequestReader(
-                        http,
-                        json,
-                        new AzureDevOpsThreadReader(http, json),
-                        new AzureDevOpsPullRequestMapperImpl());
+                        http, json, new AzureDevOpsThreadReader(http, json), pullRequestMapper);
         this.client =
                 new AzureDevOpsClient(
-                        new AzureDevOpsConnectionProbe(http, json, new AzureDevOpsUserMapperImpl()),
+                        new AzureDevOpsConnectionProbe(http, json, userMapper),
                         new AzureDevOpsProjectReader(http, json),
                         pullRequests,
-                        new AzureDevOpsWriter(http, json, new AzureDevOpsThreadMapperImpl()),
-                        new AzureDevOpsRevisionReader(
-                                http, json, new AzureDevOpsRevisionMapperImpl()),
-                        new AzureDevOpsReviewThreadReader(
-                                http, json, new AzureDevOpsThreadMapperImpl()),
+                        new AzureDevOpsWriter(http, json, threadMapper),
+                        new AzureDevOpsRevisionReader(http, json, revisionMapper),
+                        new AzureDevOpsReviewThreadReader(http, json, threadMapper),
                         new AzureDevOpsContentReader(http));
+    }
+
+    /** Replaces the {@link AzureDevOpsApi} HTTP proxy with the in-memory demo API. */
+    public static BeanPostProcessor apiPostProcessor(DemoWorld world) {
+        return new DemoApiPostProcessor(world);
+    }
+
+    private record DemoApiPostProcessor(DemoWorld world) implements BeanPostProcessor {
+        @Override
+        public Object postProcessAfterInitialization(Object bean, String beanName) {
+            return bean instanceof AzureDevOpsApi ? new DemoApi(world) : bean;
+        }
     }
 
     @RequiredArgsConstructor
@@ -128,7 +141,11 @@ public final class AzureDevOpsDemoClient {
                                         .limit(top)
                                         .map(DemoPullRequest::listJson)
                                         .toList();
-                        return "{\"count\":" + page.size() + ",\"value\":[" + String.join(",", page) + "]}";
+                        return "{\"count\":"
+                                + page.size()
+                                + ",\"value\":["
+                                + String.join(",", page)
+                                + "]}";
                     });
         }
 
@@ -186,7 +203,9 @@ public final class AzureDevOpsDemoClient {
             return inPullRequest(
                     project,
                     pullRequestId,
-                    pr -> pr.changesByIteration().getOrDefault(iterationId, "{\"changeEntries\":[]}"));
+                    pr ->
+                            pr.changesByIteration()
+                                    .getOrDefault(iterationId, "{\"changeEntries\":[]}"));
         }
 
         @Override
