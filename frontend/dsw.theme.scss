@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-285-gfe637ae; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-288-gd1e3530; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -307,6 +307,9 @@ $breakpoints: (
   --dsw-code-line-height: 1.5;
   --dsw-code-weight: 600;
   --dsw-code: var(--dsw-code-weight) var(--dsw-code-size) / var(--dsw-code-line-height) var(--dsw-code-font);
+  --dsw-code-block-size: 0.6875rem;
+  --dsw-code-block-line-height: 1.4;
+  --dsw-code-block: var(--dsw-code-weight) var(--dsw-code-block-size) / var(--dsw-code-block-line-height) var(--dsw-code-font);
 
   // Roles beyond M3. AA contrast on surface in both schemes.
   --dsw-success: light-dark(#218358, #7fd68f);
