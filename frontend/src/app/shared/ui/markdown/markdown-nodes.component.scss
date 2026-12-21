@@ -1,5 +1,3 @@
-@use "../code-font" as *;
-
 :host {
   display: contents;
 }
@@ -63,8 +61,8 @@ input[type="checkbox"] {
 }
 
 code {
-  @include code-font;
-  font-size: var(--mat-sys-body-small-size);
+  font: var(--dsw-code);
+  overflow-wrap: anywhere;
   padding: calc(var(--dsw-space-1) * 0.3) calc(var(--dsw-space-1) * 0.9);
   border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container-high);
@@ -74,7 +72,9 @@ code {
 pre {
   margin: 0 0 calc(var(--dsw-space-1) * 1.625);
   padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 2.5);
-  overflow-x: auto;
+  padding-right: calc(var(--dsw-space-1) * 10);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container);
@@ -84,9 +84,6 @@ pre code {
   padding: 0;
   border-radius: 0;
   background: transparent;
-  font-size: var(--mat-sys-body-medium-size);
-  // 13px x 1.45 on main; the body size token is 14px, so the ratio keeps the same line height.
-  line-height: 1.346429;
 }
 
 blockquote {

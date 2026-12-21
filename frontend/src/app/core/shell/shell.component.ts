@@ -231,6 +231,11 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
     a[mat-icon-button] {
       color: var(--mat-sys-on-surface-variant);
     }
+    // The icon sits one space unit inside its button; pull the button out by that much so the icon,
+    // not the button, ends at the bar's 16px edge.
+    .theme {
+      margin-right: calc(-1 * var(--dsw-space-1));
+    }
     .logo {
       display: inline-flex;
       align-items: center;

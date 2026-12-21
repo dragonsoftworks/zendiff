@@ -114,7 +114,8 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       margin: 0 auto;
     }
     h1 {
-      margin: 0 0 16px;
+      // The heading starts where the inbox heading does (layout frame).
+      margin: 19px 0 16px;
       font: var(--mat-sys-headline-small);
     }
     .rows {

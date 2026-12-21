@@ -138,6 +138,18 @@ describe("MarkdownComponent GFM", () => {
     expect(code?.textContent).toContain(`@<${id}> <b>hi</b>`);
     expect(code?.querySelector("b")).toBeNull();
   });
+
+  it("copies a code block with its button and announces it", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const el = await renderMarkdown("```\nconst a = 1;\n```");
+    const button = el.querySelector<HTMLButtonElement>("button.copy");
+    expect(button?.getAttribute("aria-label")).toBe("Copy code");
+    button?.click();
+    await Promise.resolve();
+    expect(writeText).toHaveBeenCalledWith("const a = 1;\n");
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("MarkdownComponent mentions", () => {

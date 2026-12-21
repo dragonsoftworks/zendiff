@@ -16,7 +16,7 @@
 .filter-wrap {
   position: relative;
   flex: none;
-  margin: var(--dsw-space-2) var(--dsw-space-2) var(--dsw-space-1);
+  margin: var(--dsw-space-2) var(--dsw-space-3) var(--dsw-space-1);
 }
 
 .files-filter {
@@ -64,7 +64,7 @@
   align-items: center;
   height: 1rem;
   margin: 0;
-  padding: calc(var(--dsw-space-1) / 2) calc(var(--dsw-space-1) * 3)
+  padding: calc(var(--dsw-space-1) / 2) var(--dsw-space-3)
     calc(var(--dsw-space-1) * 1.5);
   box-sizing: content-box;
 }
@@ -79,7 +79,7 @@
   align-items: center;
   gap: var(--dsw-space-2);
   height: 1.875rem;
-  padding: 0 calc(var(--dsw-space-1) * 3) 0 calc(var(--dsw-space-1) * 2.5);
+  padding: 0 var(--dsw-space-3);
 }
 
 // The Overview row and the group label are 2rem and 1.625rem tall, like the real ones.
@@ -105,7 +105,7 @@
 .files-skipped {
   flex: none;
   margin: 0;
-  padding: calc(var(--dsw-space-1) / 2) calc(var(--dsw-space-1) * 3)
+  padding: calc(var(--dsw-space-1) / 2) var(--dsw-space-3)
     calc(var(--dsw-space-1) * 1.5);
   font: var(--mat-sys-label-small);
   color: var(--mat-sys-on-surface-variant);
@@ -120,7 +120,7 @@
 .overview-row {
   display: block;
   width: 100%;
-  padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 3);
+  padding: calc(var(--dsw-space-1) * 1.5) var(--dsw-space-3);
   border: 0;
   background: transparent;
   color: var(--mat-sys-on-surface);
@@ -138,7 +138,7 @@
   display: flex;
   gap: calc(var(--dsw-space-1) * 1.5);
   margin: var(--dsw-space-2) 0 calc(var(--dsw-space-1) / 2);
-  padding: 0 calc(var(--dsw-space-1) * 3);
+  padding: 0 var(--dsw-space-3);
   font: var(--mat-sys-label-medium);
   color: var(--mat-sys-on-surface-variant);
 }

@@ -10,5 +10,13 @@
   "heading": "h1",
   "root": "app-root",
   "ready": "main h1",
-  "widths": [900, 1280]
+  "widths": [
+    900,
+    1280
+  ],
+  "frames": {
+    "review": [
+      "/review/33333333-4444-5555-6666-777777777777/42"
+    ]
+  }
 }
