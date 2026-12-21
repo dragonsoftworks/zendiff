@@ -58,6 +58,8 @@ describe("classify", () => {
     "sub/license",
     "CHANGELOG",
     "docs/Notice",
+    "docs/img/flow.png",
+    "/docs/diagram.svg",
   ])("%s is other", (p) => expect(classify(p)).toBe(FileClass.Other));
 
   it.each([
@@ -66,6 +68,8 @@ describe("classify", () => {
     "src/latest/a.ts",
     "src/Tester.java",
     "src/LICENSE.java",
+    "/src/assets/onboarding/legacy-hero.png",
+    "src/assets/check.svg",
   ])("%s is app", (p) => expect(classify(p)).toBe(FileClass.App));
 
   it("test wins over other", () => {

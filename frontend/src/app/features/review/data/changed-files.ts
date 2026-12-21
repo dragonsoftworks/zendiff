@@ -31,6 +31,8 @@ export interface HeaderCounts {
 export type ViewedMarks = ReadonlyMap<string, string>;
 
 const TEST_DIRS = ["/test/", "/tests/", "/__tests__/", "/spec/"];
+/** Documentation folders: everything in them (text, images, diagrams) is Other. */
+const DOC_DIRS = ["/docs/", "/doc/"];
 const TEST_NAME = /(?:Tests?\.[^.]|\.(?:test|spec)\.|_test\.|^test_[^.]*\.)/;
 const OTHER_NAMES = new Set([
   "pom.xml",
@@ -82,6 +84,7 @@ export function classify(path: string): FileClass {
   if (
     OTHER_NAMES.has(lower) ||
     OTHER_EXTS.some((ext) => lower.endsWith(ext)) ||
+    DOC_DIRS.some((d) => slashed.includes(d)) ||
     lower.startsWith(".github/") ||
     path.startsWith(".github/") ||
     slashed.includes("/.github/")
