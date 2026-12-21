@@ -32,7 +32,7 @@ import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** Height in px of one list row; the viewport and the row style must agree. */
-const ROW_HEIGHT = 44;
+const ROW_HEIGHT = 52;
 
 /** What the list area shows; a failed first load shows only the banner above it. */
 enum ListView {

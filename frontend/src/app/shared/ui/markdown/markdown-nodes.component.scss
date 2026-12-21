@@ -17,24 +17,24 @@ h6 {
 }
 
 h1 {
-  font-size: var(--mat-sys-title-medium-size);
+  font-size: var(--mat-sys-headline-small-size);
 }
 
 h2 {
   margin: calc(var(--dsw-space-1) * 2.75) 0 calc(var(--dsw-space-1) * 1.25);
-  font-size: var(--mat-sys-body-large-size);
+  font-size: var(--mat-sys-title-large-size);
 }
 
 h3 {
   margin: calc(var(--dsw-space-1) * 2.5) 0 calc(var(--dsw-space-1) * 1.25);
-  font-size: var(--mat-sys-title-small-size);
+  font-size: var(--mat-sys-title-medium-size);
 }
 
 h4,
 h5,
 h6 {
   margin: calc(var(--dsw-space-1) * 2.5) 0 calc(var(--dsw-space-1) * 1.25);
-  font-size: var(--mat-sys-body-medium-size);
+  font-size: var(--mat-sys-title-small-size);
 }
 
 p {
