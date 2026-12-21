@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/src/main/java/com/northwind/harbor/ledger/LedgerReconciliationService.java"
+  },
+  {
+    "id": 2,
+    "type": "add",
+    "path": "/src/main/java/com/northwind/harbor/ledger/MatchingStrategy.java"
+  }
+]

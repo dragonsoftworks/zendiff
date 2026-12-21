@@ -1,0 +1,477 @@
+[
+  {
+    "id": 11001,
+    "publishedDate": "now-P18D",
+    "lastUpdatedDate": "now-P14D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Cache stampede: after a deploy every key is cold and the first 200 rps all miss at once. Do we want a lock or request coalescing?",
+        "publishedDate": "now-P18D",
+        "lastUpdatedDate": "now-P18D",
+        "lastContentUpdatedDate": "now-P18D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Wei Zhang",
+          "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+          "uniqueName": "wei.zhang@northwind.example",
+          "descriptor": "aad.8fa8838ab83387ae867845f5",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+        },
+        "content": "The warm-up script in iteration 3 covers the hot 500 SKUs. For the tail I would accept a short spike, the DB handled 200 rps before.",
+        "publishedDate": "now-P15D",
+        "lastUpdatedDate": "now-P15D",
+        "lastContentUpdatedDate": "now-P15D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 3,
+        "parentCommentId": 2,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "OK, but please document it.",
+        "publishedDate": "now-P15D",
+        "lastUpdatedDate": "now-P15D",
+        "lastContentUpdatedDate": "now-P15D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 4,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Tomás Ibarra",
+          "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+          "uniqueName": "tomas.ibarra@northwind.example",
+          "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+        },
+        "content": "Singleflight in the service is five lines with a `ConcurrentHashMap<String, CompletableFuture<...>>`. I would just do it.",
+        "publishedDate": "now-P14D",
+        "lastUpdatedDate": "now-P14D",
+        "lastContentUpdatedDate": "now-P14D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 5,
+        "parentCommentId": 4,
+        "author": {
+          "displayName": "Wei Zhang",
+          "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+          "uniqueName": "wei.zhang@northwind.example",
+          "descriptor": "aad.8fa8838ab83387ae867845f5",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+        },
+        "content": "Fair, will add and measure.",
+        "publishedDate": "now-P14D",
+        "lastUpdatedDate": "now-P14D",
+        "lastContentUpdatedDate": "now-P14D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/catalog/ProductCatalog.java",
+      "rightFileStart": {
+        "line": 26,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 26,
+        "offset": 67
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 3
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 11002,
+    "publishedDate": "now-P16D",
+    "lastUpdatedDate": "now-P16D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Tomás Ibarra",
+          "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+          "uniqueName": "tomas.ibarra@northwind.example",
+          "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+        },
+        "content": "Update should evict *before* returning, but after the save succeeded. That is what it does, good.",
+        "publishedDate": "now-P16D",
+        "lastUpdatedDate": "now-P16D",
+        "lastContentUpdatedDate": "now-P16D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/catalog/ProductCatalog.java",
+      "rightFileStart": {
+        "line": 41,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 41,
+        "offset": 48
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "fixed"
+  },
+  {
+    "id": 11003,
+    "publishedDate": "now-P17D",
+    "lastUpdatedDate": "now-P16D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Tomás Ibarra",
+          "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+          "uniqueName": "tomas.ibarra@northwind.example",
+          "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+        },
+        "content": "This method used to return directly; was removing the early return intentional?",
+        "publishedDate": "now-P17D",
+        "lastUpdatedDate": "now-P17D",
+        "lastContentUpdatedDate": "now-P17D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Wei Zhang",
+          "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+          "uniqueName": "wei.zhang@northwind.example",
+          "descriptor": "aad.8fa8838ab83387ae867845f5",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+        },
+        "content": "Yes, we need the entity to evict by SKU.",
+        "publishedDate": "now-P16D",
+        "lastUpdatedDate": "now-P16D",
+        "lastContentUpdatedDate": "now-P16D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/catalog/ProductCatalog.java",
+      "leftFileStart": {
+        "line": 26,
+        "offset": 1
+      },
+      "leftFileEnd": {
+        "line": 26,
+        "offset": 41
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 11004,
+    "publishedDate": "now-P15D",
+    "lastUpdatedDate": "now-P15D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Could `TTL` come from the config instead of a constant? You added `ttl: 5m` to the YAML.",
+        "publishedDate": "now-P15D",
+        "lastUpdatedDate": "now-P15D",
+        "lastContentUpdatedDate": "now-P15D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Wei Zhang",
+          "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+          "uniqueName": "wei.zhang@northwind.example",
+          "descriptor": "aad.8fa8838ab83387ae867845f5",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+        },
+        "content": "Next PR, I would like to see how it behaves first.",
+        "publishedDate": "now-P15D",
+        "lastUpdatedDate": "now-P15D",
+        "lastContentUpdatedDate": "now-P15D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/catalog/ProductCatalog.java",
+      "rightFileStart": {
+        "line": 13,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 13,
+        "offset": 63
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 3
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "wontFix"
+  },
+  {
+    "id": 11005,
+    "publishedDate": "now-P14D",
+    "lastUpdatedDate": "now-P14D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Long query on one line: split it so reviewers can read the `ORDER BY` and `LIMIT`.",
+        "publishedDate": "now-P14D",
+        "lastUpdatedDate": "now-P14D",
+        "lastContentUpdatedDate": "now-P14D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/resources/db/migration/V43__catalog_index.sql",
+      "rightFileStart": {
+        "line": 4,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 4,
+        "offset": 159
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 3
+      },
+      "changeTrackingId": 3
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 11006,
+    "publishedDate": "now-P14D",
+    "lastUpdatedDate": "now-P14D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Does the script need `curl -f`? A 404 for a deleted SKU would stop it.",
+        "publishedDate": "now-P14D",
+        "lastUpdatedDate": "now-P14D",
+        "lastContentUpdatedDate": "now-P14D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/scripts/warm-cache.sh",
+      "rightFileStart": {
+        "line": 7,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 7,
+        "offset": 57
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 3
+      },
+      "changeTrackingId": 4
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 11007,
+    "publishedDate": "now-P14D",
+    "lastUpdatedDate": "now-P14D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "General note: please squash before merge.",
+        "publishedDate": "now-P14D",
+        "lastUpdatedDate": "now-P14D",
+        "lastContentUpdatedDate": "now-P14D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "closed"
+  },
+  {
+    "id": 11008,
+    "publishedDate": "now-P14D",
+    "lastUpdatedDate": "now-P14D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Dana Developer voted 5",
+        "publishedDate": "now-P14D",
+        "lastUpdatedDate": "now-P14D",
+        "lastContentUpdatedDate": "now-P14D",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  },
+  {
+    "id": 11009,
+    "publishedDate": "now-P14D",
+    "lastUpdatedDate": "now-P14D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Tomás Ibarra",
+          "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+          "uniqueName": "tomas.ibarra@northwind.example",
+          "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+        },
+        "content": "Tomás Ibarra voted -5",
+        "publishedDate": "now-P14D",
+        "lastUpdatedDate": "now-P14D",
+        "lastContentUpdatedDate": "now-P14D",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

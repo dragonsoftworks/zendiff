@@ -1,0 +1,17 @@
+groups:
+  - name: harbor-db
+    rules:
+      - alert: DatabaseHighConnections
+        expr: pg_stat_activity_count{datname="harbor"} > 180
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "Harbor database connections are above 180 for 5 minutes (limit 200)"
+      - alert: ReplicaLagHigh
+        expr: aws_rds_replica_lag_seconds{db="harbor-replica"} > 120
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Read replica is more than two minutes behind the primary"

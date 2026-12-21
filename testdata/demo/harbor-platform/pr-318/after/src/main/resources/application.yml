@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: harbor-api
+  datasource:
+    url: jdbc:postgresql://localhost:5432/harbor
+    hikari:
+      maximum-pool-size: 20
+  flyway:
+    enabled: true
+
+harbor:
+  gateway:
+    base-url: https://sandbox.gateway.example/v3
+    timeout: 8s
+  payments:
+    max-capture-amount: 500000
+    idempotency:
+      retention: 24h
+      cleanup-cron: "0 15 * * * *"

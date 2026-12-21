@@ -1,0 +1,191 @@
+[
+  {
+    "id": 2001,
+    "publishedDate": "now-P3D",
+    "lastUpdatedDate": "now-P3D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "With `model()` the parent can no longer pass a plain string here. Do we have callers that bind `[selectedId]` without the banana?",
+        "publishedDate": "now-P3D",
+        "lastUpdatedDate": "now-P3D",
+        "lastContentUpdatedDate": "now-P3D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Wei Zhang",
+          "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+          "uniqueName": "wei.zhang@northwind.example",
+          "descriptor": "aad.8fa8838ab83387ae867845f5",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+        },
+        "content": "Checked with the compiler: the three call sites in `team-members` use `[(selectedId)]` already. No plain binds left.",
+        "publishedDate": "now-P3D",
+        "lastUpdatedDate": "now-P3D",
+        "lastContentUpdatedDate": "now-P3D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/app/dashboard/user-list/user-list.component.ts",
+      "rightFileStart": {
+        "line": 15,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 15,
+        "offset": 52
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 2002,
+    "publishedDate": "now-P3D",
+    "lastUpdatedDate": "now-P3D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Nit: `protected readonly loading` is only used in the template, so `protected` is right. Ignore me.",
+        "publishedDate": "now-P3D",
+        "lastUpdatedDate": "now-P3D",
+        "lastContentUpdatedDate": "now-P3D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/app/dashboard/user-list/user-list.component.ts",
+      "rightFileStart": {
+        "line": 17,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 17,
+        "offset": 46
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "fixed"
+  },
+  {
+    "id": 2003,
+    "publishedDate": "now-P2D",
+    "lastUpdatedDate": "now-P2D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "The lazy routes lose the preloading we had in `AppRoutingModule` (`PreloadAllModules`). Add `withPreloading` in `app.config.ts`?",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/app/app.routes.ts",
+      "rightFileStart": {
+        "line": 6,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 6,
+        "offset": 145
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 63
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 2004,
+    "publishedDate": "now-P4D",
+    "lastUpdatedDate": "now-P4D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Wei Zhang",
+          "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+          "uniqueName": "wei.zhang@northwind.example",
+          "descriptor": "aad.8fa8838ab83387ae867845f5",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+        },
+        "content": "Draft for now. Pushing the template migration tomorrow.",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  }
+]

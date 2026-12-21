@@ -1,0 +1,143 @@
+[
+  {
+    "id": 1,
+    "publishedDate": "now-P2D",
+    "lastUpdatedDate": "now-P2D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "`drain` deletes a row only after the handler succeeded, which is right, but a poison message blocks the whole queue. Should it skip after N attempts?",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Omar Haddad",
+          "id": "c36ddba9-da94-4e74-81c2-f779a9243c26",
+          "uniqueName": "omar.haddad@lumen.example",
+          "descriptor": "aad.4a6db2314c199446c0e2d3e4",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c36ddba9-da94-4e74-81c2-f779a9243c26"
+        },
+        "content": "syncNotes has the attempts counter, the queue itself does not. I will add `attempts` to the table.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/sync/OfflineQueue.ts",
+      "rightFileStart": {
+        "line": 14,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 14,
+        "offset": 56
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 2
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 2,
+    "publishedDate": "now-P2D",
+    "lastUpdatedDate": "now-P2D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Inês Carvalho",
+          "id": "c632fd63-bd2f-4b31-8a85-be7fffa57701",
+          "uniqueName": "ines.carvalho@lumen.example",
+          "descriptor": "aad.fd8db66f2f05d9b8731c71ba",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c632fd63-bd2f-4b31-8a85-be7fffa57701"
+        },
+        "content": "Logging only on iOS looks accidental.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/sync/syncNotes.ts",
+      "rightFileStart": {
+        "line": 18,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 18,
+        "offset": 35
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 3,
+    "publishedDate": "now-PT30H",
+    "lastUpdatedDate": "now-PT30H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Inês Carvalho",
+          "id": "c632fd63-bd2f-4b31-8a85-be7fffa57701",
+          "uniqueName": "ines.carvalho@lumen.example",
+          "descriptor": "aad.fd8db66f2f05d9b8731c71ba",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c632fd63-bd2f-4b31-8a85-be7fffa57701"
+        },
+        "content": "Inês Carvalho voted 10",
+        "publishedDate": "now-PT30H",
+        "lastUpdatedDate": "now-PT30H",
+        "lastContentUpdatedDate": "now-PT30H",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

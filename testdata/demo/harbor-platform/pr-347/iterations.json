@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "CSV export",
+    "author": {
+      "displayName": "Sam Maintainer",
+      "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+      "uniqueName": "sam.maintainer@northwind.example",
+      "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+    },
+    "createdDate": "now-P2D",
+    "updatedDate": "now-P2D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "6e0282654dbd27da46b0430fa74d1a42f798f22e"
+    },
+    "targetRefCommit": {
+      "commitId": "8641a878eb8fee45281f6c56de0b22c1883c4247"
+    },
+    "commonRefCommit": {
+      "commitId": "8641a878eb8fee45281f6c56de0b22c1883c4247"
+    },
+    "commits": [
+      {
+        "commitId": "6e0282654dbd27da46b0430fa74d1a42f798f22e",
+        "comment": "CSV export",
+        "author": {
+          "name": "Sam Maintainer",
+          "email": "sam.maintainer@northwind.example"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,61 @@
+{
+  "pullRequestId": 325,
+  "codeReviewId": 325,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Jonas Berg",
+    "id": "a7d9f1ad-b98d-45f7-8ddd-524fa321dae0",
+    "uniqueName": "jonas.berg@northwind.example",
+    "descriptor": "aad.35a2c6fae61f8077aab61faa",
+    "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=a7d9f1ad-b98d-45f7-8ddd-524fa321dae0"
+  },
+  "creationDate": "now-P12D",
+  "title": "Bump Spring Boot to 4.0.2 and refresh lockfiles",
+  "isDraft": false,
+  "sourceRefName": "refs/heads/chore/deps-december",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "supportsIterations": true,
+  "repository": {
+    "id": "e32d244a-7c78-411d-883c-500047d30cba",
+    "name": "harbor-api",
+    "project": {
+      "id": "b8a289a4-096f-4ef2-88da-17bfb8ee40b9",
+      "name": "Harbor Platform"
+    }
+  },
+  "reviewers": [
+    {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+      "vote": 0,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Sam Maintainer",
+      "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+      "uniqueName": "sam.maintainer@northwind.example",
+      "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543",
+      "vote": -10,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "[Harbor Platform]\\Platform Team",
+      "id": "a50dc506-ec0d-4da4-8550-2f11a2155eef",
+      "isContainer": true,
+      "uniqueName": "vstfs:///Classification/TeamProject/x\\Platform Team",
+      "vote": 0,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    }
+  ]
+}

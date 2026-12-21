@@ -1,0 +1,51 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/src/main/java/com/northwind/harbor/payments/PaymentController.java"
+  },
+  {
+    "id": 2,
+    "type": "add",
+    "path": "/src/main/java/com/northwind/harbor/payments/IdempotencyService.java",
+    "iterations": [
+      2
+    ]
+  },
+  {
+    "id": 3,
+    "type": "add",
+    "path": "/src/main/java/com/northwind/harbor/payments/IdempotencyRecord.java"
+  },
+  {
+    "id": 4,
+    "type": "edit",
+    "path": "/src/main/java/com/northwind/harbor/payments/PaymentService.java",
+    "iterations": [
+      2
+    ]
+  },
+  {
+    "id": 5,
+    "type": "add",
+    "path": "/src/main/resources/db/migration/V42__idempotency_keys.sql"
+  },
+  {
+    "id": 6,
+    "type": "edit",
+    "path": "/src/main/resources/application.yml"
+  },
+  {
+    "id": 7,
+    "type": "add",
+    "path": "/src/test/java/com/northwind/harbor/payments/IdempotencyServiceTest.java",
+    "iterations": [
+      2
+    ]
+  },
+  {
+    "id": 8,
+    "type": "edit",
+    "path": "/docs/payments.md"
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "id": 1,
+    "description": "Introduce MatchingStrategy",
+    "author": {
+      "displayName": "Priya Nair",
+      "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+      "uniqueName": "priya.nair@northwind.example",
+      "descriptor": "aad.7694b11562c650495284b33d",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+    },
+    "createdDate": "now-P9D",
+    "updatedDate": "now-P9D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "af05b8079ab8c3b8d21002e4050cb1d095bb9559"
+    },
+    "targetRefCommit": {
+      "commitId": "ed81d431a038fad7382165707139cf78e90e8a5e"
+    },
+    "commonRefCommit": {
+      "commitId": "ed81d431a038fad7382165707139cf78e90e8a5e"
+    },
+    "commits": [
+      {
+        "commitId": "af05b8079ab8c3b8d21002e4050cb1d095bb9559",
+        "comment": "Introduce MatchingStrategy",
+        "author": {
+          "name": "Priya Nair",
+          "email": "priya.nair@northwind.example"
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "description": "Migrate invoices, payments, refunds, chargebacks",
+    "author": {
+      "displayName": "Priya Nair",
+      "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+      "uniqueName": "priya.nair@northwind.example",
+      "descriptor": "aad.7694b11562c650495284b33d",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+    },
+    "createdDate": "now-P6D",
+    "updatedDate": "now-P6D",
+    "reason": "push",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "8225896fc04946062243f0ce59d3ed9656c5b7e7"
+    },
+    "targetRefCommit": {
+      "commitId": "ed81d431a038fad7382165707139cf78e90e8a5e"
+    },
+    "commonRefCommit": {
+      "commitId": "ed81d431a038fad7382165707139cf78e90e8a5e"
+    },
+    "commits": [
+      {
+        "commitId": "8225896fc04946062243f0ce59d3ed9656c5b7e7",
+        "comment": "Migrate invoices, payments, refunds, chargebacks",
+        "author": {
+          "name": "Priya Nair",
+          "email": "priya.nair@northwind.example"
+        }
+      }
+    ]
+  }
+]

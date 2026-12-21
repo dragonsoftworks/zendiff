@@ -1,0 +1,10 @@
+groups:
+  - name: harbor-db
+    rules:
+      - alert: DatabaseHighConnections
+        expr: pg_stat_activity_count{datname="harbor"} > 180
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "Harbor database connections are above 180 for 5 minutes (limit 200)"

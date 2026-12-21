@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "Add replica and alert",
+    "author": {
+      "displayName": "Hannah Müller",
+      "id": "4ce998e0-8bca-4159-8288-b0f9795c6063",
+      "uniqueName": "hannah.mueller@northwind.example",
+      "descriptor": "aad.675dc611bafb0b7348dd3baf",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=4ce998e0-8bca-4159-8288-b0f9795c6063"
+    },
+    "createdDate": "now-P5D",
+    "updatedDate": "now-P5D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "f4b5819c64c63d04ac027b2f088ae613def2ebf9"
+    },
+    "targetRefCommit": {
+      "commitId": "ffeb1d32702ab13ceed2b12237e844180940cf6d"
+    },
+    "commonRefCommit": {
+      "commitId": "ffeb1d32702ab13ceed2b12237e844180940cf6d"
+    },
+    "commits": [
+      {
+        "commitId": "f4b5819c64c63d04ac027b2f088ae613def2ebf9",
+        "comment": "Add replica and alert",
+        "author": {
+          "name": "Hannah Müller",
+          "email": "hannah.mueller@northwind.example"
+        }
+      }
+    ]
+  }
+]

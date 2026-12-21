@@ -1,0 +1,4 @@
+harbor:
+  invoicing:
+    pdf-engine: openhtml
+    number-format: "INV-{year}-{seq:06d}"

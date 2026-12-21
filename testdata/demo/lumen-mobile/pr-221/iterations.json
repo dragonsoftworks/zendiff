@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "Retry registration",
+    "author": {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+    },
+    "createdDate": "now-P9D",
+    "updatedDate": "now-P9D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "9c6be20f2985f04784e0aa0da8990ce3bafc223c"
+    },
+    "targetRefCommit": {
+      "commitId": "ad17839c133b17d49eeee892d3107960387b3669"
+    },
+    "commonRefCommit": {
+      "commitId": "ad17839c133b17d49eeee892d3107960387b3669"
+    },
+    "commits": [
+      {
+        "commitId": "9c6be20f2985f04784e0aa0da8990ce3bafc223c",
+        "comment": "Retry registration",
+        "author": {
+          "name": "Alex Reviewer",
+          "email": "alex.reviewer@northwind.example"
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,96 @@
+[
+  {
+    "id": 4001,
+    "publishedDate": "now-P10D",
+    "lastUpdatedDate": "now-P9D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "The lockfile diff is 700 lines and I cannot review it. Please split the Angular CDK addition out; we did not discuss adding it.",
+        "publishedDate": "now-P10D",
+        "lastUpdatedDate": "now-P10D",
+        "lastContentUpdatedDate": "now-P10D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Jonas Berg",
+          "id": "a7d9f1ad-b98d-45f7-8ddd-524fa321dae0",
+          "uniqueName": "jonas.berg@northwind.example",
+          "descriptor": "aad.35a2c6fae61f8077aab61faa",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=a7d9f1ad-b98d-45f7-8ddd-524fa321dae0"
+        },
+        "content": "It came in as a peer dependency of the new table component. I can pin it explicitly if you prefer.",
+        "publishedDate": "now-P9D",
+        "lastUpdatedDate": "now-P9D",
+        "lastContentUpdatedDate": "now-P9D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/frontend/pnpm-lock.yaml",
+      "rightFileStart": {
+        "line": 306,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 306,
+        "offset": 25
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 1
+      },
+      "changeTrackingId": 2
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 4002,
+    "publishedDate": "now-P10D",
+    "lastUpdatedDate": "now-P10D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "Sam Maintainer voted -10",
+        "publishedDate": "now-P10D",
+        "lastUpdatedDate": "now-P10D",
+        "lastContentUpdatedDate": "now-P10D",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

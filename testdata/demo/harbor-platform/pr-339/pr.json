@@ -1,0 +1,62 @@
+{
+  "pullRequestId": 339,
+  "codeReviewId": 339,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Lena Kowalski",
+    "id": "05f2944c-75f7-49f0-87b0-ff14806238ee",
+    "uniqueName": "lena.kowalski@northwind.example",
+    "descriptor": "aad.daab5dc73f4796dad48c431e",
+    "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=05f2944c-75f7-49f0-87b0-ff14806238ee"
+  },
+  "creationDate": "now-P96D",
+  "title": "Fix flaky OrderRepositoryTest by isolating the clock",
+  "isDraft": false,
+  "sourceRefName": "refs/heads/fix/flaky-order-test",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "supportsIterations": true,
+  "repository": {
+    "id": "e32d244a-7c78-411d-883c-500047d30cba",
+    "name": "harbor-api",
+    "project": {
+      "id": "b8a289a4-096f-4ef2-88da-17bfb8ee40b9",
+      "name": "Harbor Platform"
+    }
+  },
+  "reviewers": [
+    {
+      "displayName": "Dana Developer",
+      "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "uniqueName": "dana.developer@northwind.example",
+      "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "vote": 10,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Priya Nair",
+      "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+      "uniqueName": "priya.nair@northwind.example",
+      "descriptor": "aad.7694b11562c650495284b33d",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756",
+      "vote": 10,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+      "vote": 10,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    }
+  ]
+}

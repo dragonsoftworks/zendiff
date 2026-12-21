@@ -1,0 +1,27 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/src/app/audit/audit-log.component.ts"
+  },
+  {
+    "id": 2,
+    "type": "edit",
+    "path": "/src/app/audit/audit-log.component.html"
+  },
+  {
+    "id": 3,
+    "type": "add",
+    "path": "/src/app/audit/csv.ts"
+  },
+  {
+    "id": 4,
+    "type": "add",
+    "path": "/src/app/audit/csv.spec.ts"
+  },
+  {
+    "id": 5,
+    "type": "edit",
+    "path": "/public/assets/i18n/en.json"
+  }
+]
