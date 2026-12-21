@@ -4,6 +4,8 @@ All notable changes to ZenDiff. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-21
+
 ### Added
 - Inbox filter: `repo:` and `author:` qualifiers, a clickable repository tag, and a hint panel that lists the qualifiers with examples.
 - Copy code button on Markdown code blocks.
