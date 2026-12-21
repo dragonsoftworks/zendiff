@@ -14,7 +14,10 @@ export interface HintItem {
   readonly code: string;
   /** Text inserted into the field when the chip is chosen. */
   readonly insert: string;
+  /** One short line saying what the chip does. */
   readonly text: string;
+  /** A sample of the chip in use, shown muted under the text in the code role. */
+  readonly example: string;
 }
 
 let nextId = 0;

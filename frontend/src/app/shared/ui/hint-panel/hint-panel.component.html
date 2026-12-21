@@ -10,8 +10,7 @@
       overlayY: 'top',
     },
   ]"
-  [cdkConnectedOverlayMinWidth]="280"
-  [cdkConnectedOverlayWidth]="280"
+  [cdkConnectedOverlayMinWidth]="320"
   (overlayOutsideClick)="onOutsideClick($event)"
 >
   <div
@@ -36,6 +35,7 @@
             {{ item.code }}
           </button>
           <span class="text">{{ item.text }}</span>
+          <span class="example">{{ item.example }}</span>
         </li>
       }
     </ul>

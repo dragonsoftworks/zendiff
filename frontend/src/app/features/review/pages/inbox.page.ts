@@ -85,17 +85,20 @@ export class InboxPage {
     {
       code: "repo:",
       insert: "repo:",
-      text: $localize`:@@inbox.hint.repo:Only this repo, e.g. repo:harbor-api`,
+      text: $localize`:@@inbox.hint.repo:Only this repo`,
+      example: "repo:harbor-api",
     },
     {
       code: "author:",
       insert: "author:",
-      text: $localize`:@@inbox.hint.author:Only this author, e.g. author:dana`,
+      text: $localize`:@@inbox.hint.author:Only this author`,
+      example: "author:dana",
     },
     {
       code: '"…"',
       insert: '"',
-      text: $localize`:@@inbox.hint.quote:Quote names with spaces, e.g. author:"Dana Dev"`,
+      text: $localize`:@@inbox.hint.quote:Quote names with spaces`,
+      example: 'author:"Dana Dev"',
     },
   ];
   protected readonly hintOpen = signal(false);
