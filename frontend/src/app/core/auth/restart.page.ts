@@ -9,11 +9,7 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
       The app lost its connection to its engine. Close it and open it again.
     </p>
   `,
-  styles: `
-    :host {
-      padding: 24px;
-    }
-  `,
+  styleUrl: "./restart.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RestartPage {}

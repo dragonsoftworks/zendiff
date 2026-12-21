@@ -46,34 +46,7 @@ interface SheetSection {
       </button>
     </mat-dialog-actions>
   `,
-  styles: `
-    .group + .group {
-      margin-top: 16px;
-    }
-    .group-title {
-      margin: 0 0 8px;
-      font: var(--mat-sys-title-small);
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 8px 20px;
-      margin: 0;
-      align-items: center;
-    }
-    dt,
-    dd {
-      margin: 0;
-    }
-    kbd {
-      padding: 2px 6px;
-      border: 1px solid var(--mat-sys-outline);
-      border-radius: var(--mat-sys-corner-small);
-      font: var(--mat-sys-label-small);
-      color: var(--mat-sys-on-surface-variant);
-    }
-  `,
+  styleUrl: "./shortcut-sheet-dialog.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShortcutSheetDialogComponent {

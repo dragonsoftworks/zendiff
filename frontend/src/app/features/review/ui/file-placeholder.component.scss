@@ -1,4 +1,4 @@
-@use "../../../shared/ui/code-font" as *;
+@use "../../../../../dsw.theme" as dsw;
 
 :host {
   display: block;
@@ -43,7 +43,7 @@
   align-items: center;
   gap: calc(var(--dsw-space-1) * 1.5);
   margin: 0;
-  @include code-font;
+  @include dsw.code-type;
   font-size: var(--mat-sys-body-small-size);
   font-variant-numeric: tabular-nums;
   color: var(--mat-sys-on-surface-variant);
@@ -95,7 +95,7 @@
   margin: 0;
   padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 2.5);
   border-top: 1px solid var(--mat-sys-outline-variant);
-  @include code-font;
+  @include dsw.code-type;
   font-size: var(--mat-sys-label-small-size);
   white-space: pre-wrap;
   word-break: break-word;

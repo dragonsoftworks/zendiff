@@ -112,60 +112,14 @@ export function parseColorizedLines(
       >
         <svg appIcon [name]="copied() ? 'check' : 'copy'" [size]="16"></svg>
       </button>
-      <span class="sr-only" role="status">
+      <span class="cdk-visually-hidden" role="status">
         @if (copied()) {
           <ng-container i18n="@@markdown.copied">Copied</ng-container>
         }
       </span>
     </div>
   `,
-  styles: `
-    @use "../../../../../dsw.theme" as dsw;
-    :host {
-      display: block;
-    }
-    .block {
-      position: relative;
-    }
-    pre {
-      margin: 0 0 calc(var(--dsw-space-1) * 1.625);
-      padding: var(--dsw-space-2);
-      padding-right: calc(var(--dsw-space-1) * 10);
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: var(--mat-sys-corner-small);
-      background: var(--mat-sys-surface-container);
-    }
-    pre code {
-      @include dsw.code-block-type;
-      padding: 0;
-      border-radius: 0;
-      background: transparent;
-      color: var(--mat-sys-on-surface);
-    }
-    .copy {
-      position: absolute;
-      top: var(--dsw-space-1);
-      right: var(--dsw-space-1);
-      --mat-icon-button-state-layer-size: var(--dsw-space-4);
-      --mat-icon-button-icon-size: 1rem;
-      width: var(--dsw-space-4);
-      height: var(--dsw-space-4);
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .copy:hover {
-      background: var(--mat-sys-surface-container-highest);
-    }
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  `,
+  styleUrl: "./code-block.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CodeBlockComponent {

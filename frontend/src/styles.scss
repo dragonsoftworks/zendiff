@@ -1,5 +1,11 @@
 @use "../dsw.skeleton" as *;
+@use "@angular/cdk" as cdk;
 @use "../dsw.theme" as dsw;
+
+// Visually hidden, still read by screen readers (CDK a11y).
+.cdk-visually-hidden {
+  @include cdk.a11y-visually-hidden();
+}
 
 // House theme (graphite + jade, light class on html) comes from dsw.theme; only ZenDiff's own tokens live here.
 html {
@@ -11,9 +17,6 @@ html {
 html {
   // Monaco's own chrome (line highlight, borders, shadows) switched off; Monaco takes hex only, so not `transparent`.
   --app-editor-none: #00000000;
-  --app-font-code:
-    "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, sfmono-regular,
-    menlo, consolas, monospace;
   --app-diff-add: #12341b;
   --app-diff-remove: #4a1a17;
   --app-diff-add-line: #121b17;
@@ -37,12 +40,12 @@ html.light {
 // Monaco's icon font (gutter, folding, minimap controls), bundled as a same-origin asset.
 @font-face {
   font-family: codicon;
-  font-display: block;
+  font-display: optional;
   src: url("/assets/fonts/codicon.ttf") format("truetype");
 }
 
 // The code font (Monaco, markdown code, file paths), bundled as same-origin assets; no ligatures, see
-// shared/ui/_code-font.scss. Monaco measures it after `document.fonts.load` (MonacoLoader).
+// `--dsw-code-font`. Monaco measures it after `document.fonts.load` (MonacoLoader).
 // Local stand-in with the same 0.6em advance, so text set before the bundled font loads does not reflow.
 @font-face {
   font-family: "JetBrains Mono Fallback";

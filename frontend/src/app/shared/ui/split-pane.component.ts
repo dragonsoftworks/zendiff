@@ -44,63 +44,7 @@ function clamp(value: number, min: number, max: number): number {
       <ng-content select="[paneEnd]" />
     </div>
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-    }
-    .start {
-      display: flex;
-      flex: none;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
-      overflow: hidden;
-    }
-    .splitter {
-      position: relative;
-      flex: none;
-      width: 5px;
-      margin-left: -2px;
-      margin-right: -2px;
-      z-index: 1;
-      cursor: col-resize;
-      touch-action: none;
-      background: transparent;
-
-      &::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 2px;
-        width: 1px;
-        background: var(--mat-sys-outline-variant);
-      }
-
-      &:hover::before,
-      &.dragging::before {
-        width: 2px;
-        left: 1px;
-        background: var(--mat-sys-primary);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--dsw-focus);
-        outline-offset: -1px;
-      }
-    }
-    .end {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
-      overflow: hidden;
-    }
-  `,
+  styleUrl: "./split-pane.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SplitPaneComponent {

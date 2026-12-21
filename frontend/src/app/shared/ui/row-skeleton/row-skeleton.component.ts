@@ -18,22 +18,7 @@ import {
       </div>
     }
   `,
-  styles: `
-    :host {
-      display: block;
-      flex: 1;
-      overflow: hidden;
-    }
-    .row {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: flex-start;
-      gap: 6px;
-      box-sizing: border-box;
-      padding: 4px 8px 4px 14px;
-    }
-  `,
+  styleUrl: "./row-skeleton.component.scss",
 })
 export class RowSkeletonComponent {
   /** How many rows to draw. */

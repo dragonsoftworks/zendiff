@@ -20,12 +20,7 @@ import type { AppError } from "../util/app-error";
       </p>
     }
   `,
-  styles: `
-    .error {
-      margin: 0;
-      color: var(--mat-sys-error);
-    }
-  `,
+  styleUrl: "./error-message.component.scss",
   imports: [TokenLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,4 +1,4 @@
-@use "../../../shared/ui/code-font" as *;
+@use "../../../../../dsw.theme" as dsw;
 
 :host {
   display: block;
@@ -32,7 +32,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  @include code-font;
+  @include dsw.code-type;
   font-size: var(--mat-sys-body-small-size);
   line-height: 1.5;
 }
@@ -108,7 +108,7 @@
   /* Room for "+1,234 −1,234": the slot never resizes between files. */
   min-width: 13ch;
   gap: calc(var(--dsw-space-1) * 1.5);
-  @include code-font;
+  @include dsw.code-type;
   font-size: var(--mat-sys-body-small-size);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

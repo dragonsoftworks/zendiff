@@ -43,60 +43,7 @@ import { LogoMark } from "../../../core/shell/logo-mark.component";
       </p>
     </section>
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      /* Optically a little above center (~44% from top). */
-      padding-bottom: 12vh;
-    }
-    .panel {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
-    .mark {
-      width: 56px;
-      height: 56px;
-    }
-    .word {
-      color: var(--mat-sys-primary);
-      margin-top: 8px;
-      font: var(--mat-sys-title-large);
-      font-weight: 700;
-    }
-    h1 {
-      margin: 32px 0 4px;
-      font-size: 22px;
-      line-height: 28px;
-      font-weight: 700;
-    }
-    .lead,
-    .hint {
-      margin: 0;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .lead {
-      font: var(--mat-sys-body-medium);
-    }
-    .hint {
-      margin-top: 16px;
-      font: var(--mat-sys-body-small);
-    }
-    .add {
-      height: 40px;
-      margin-top: 24px;
-    }
-    .add:focus,
-    .add:focus-visible {
-      outline: 2px solid var(--dsw-focus);
-      outline-offset: 2px;
-    }
-  `,
+  styleUrl: "./welcome.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomePage {

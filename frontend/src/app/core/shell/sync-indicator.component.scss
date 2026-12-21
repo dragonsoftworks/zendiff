@@ -1,0 +1,17 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--dsw-space-1) * 4);
+  min-width: 0;
+}
+.synced {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mat-sys-on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}

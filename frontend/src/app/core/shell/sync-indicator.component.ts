@@ -34,25 +34,7 @@ const TICK_MS = 30_000;
       <svg appIcon name="refresh-cw" [size]="18"></svg>
     </button>
   `,
-  styles: `
-    :host {
-      display: inline-flex;
-      align-items: center;
-      gap: 16px;
-      min-width: 0;
-    }
-    .synced {
-      min-width: 0;
-      overflow: hidden;
-      color: var(--mat-sys-on-surface-variant);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    button {
-      flex: none;
-      color: var(--mat-sys-on-surface-variant);
-    }
-  `,
+  styleUrl: "./sync-indicator.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SyncIndicator {

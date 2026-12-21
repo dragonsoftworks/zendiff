@@ -1,0 +1,48 @@
+:host {
+  display: inline-flex;
+}
+.scope-filter {
+  display: inline-flex;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-small);
+  overflow: hidden;
+}
+.scope-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsw-space-1);
+  height: calc(var(--dsw-space-1) * 7);
+  padding: 0 calc(var(--dsw-space-1) * 2.5);
+  border: 0;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.scope-btn:last-child {
+  border-right: 0;
+}
+.scope-btn:hover {
+  background: var(--dsw-row-hover);
+  color: var(--mat-sys-on-surface);
+}
+.scope-btn.active {
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
+}
+.scope-btn:focus-visible {
+  outline: 2px solid var(--dsw-focus);
+  outline-offset: -2px;
+  z-index: 1;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+  color: var(--mat-sys-on-surface-variant);
+}
