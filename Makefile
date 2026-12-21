@@ -28,7 +28,28 @@ ci: frontend backend coverage-floor
 
 # 0. Git pre-commit hook (.githooks/pre-commit, from bin/preset): per-change gates on staged files. Safe to rerun; skipped outside git.
 hooks:
-	@if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks && git config dsw.root "$(DSW)"; fi
+	@missing=""; \
+	if [ ! -f .githooks/pre-commit ]; then missing="$$missing .githooks/pre-commit"; fi; \
+	app="$$(grep -rl --include='*.java' '^@SpringBootApplication' backend/src/main/java 2>/dev/null | head -n 1 || true)"; \
+	if [ -n "$$app" ]; then \
+		pkg="$$(sed -n 's/^package \(.*\);.*/\1/p' "$$app" | head -n 1)"; \
+		tdir="backend/src/test/java/$$(echo "$$pkg" | tr . /)"; \
+		if [ -d "$(DSW)/presets/spring" ]; then \
+			for f in "$(DSW)"/presets/spring/Dsw*Test.java "$(DSW)"/presets/desktop/Dsw*Test.java; do \
+				[ -f "$$f" ] || continue; \
+				name="$$(basename "$$f")"; \
+				[ "$$name" = DswTenantIndexTest.java ] && continue; \
+				[ -f "$$tdir/$$name" ] || missing="$$missing $$tdir/$$name"; \
+			done; \
+		elif [ -z "$$(find "$$tdir" -maxdepth 1 -name 'Dsw*Test.java' 2>/dev/null | head -n 1)" ]; then \
+			missing="$$missing $$tdir/Dsw*Test.java"; \
+		fi; \
+	fi; \
+	if [ -n "$$missing" ]; then \
+		echo "hooks: missing preset files:$$missing — run: $(DSW)/bin/preset desktop ." >&2; \
+		exit 1; \
+	fi; \
+	if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks && git config dsw.root "$(DSW)"; fi
 
 # 1. Frontend: install, regenerate the client and diff, lint, test, translation ids, build.
 frontend:
@@ -47,9 +68,9 @@ backend:
 coverage-floor:
 	cd frontend && node dsw.coverage.mjs
 
-# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks; --osv adds the lockfile CVE scan.
+# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks; --osv adds the lockfile CVE scan, --latest checks direct deps against latest stable releases.
 dsw:
-	"$(DSW)/bin/check" --osv .
+	"$(DSW)/bin/check" --osv --latest .
 
 # Coverage reports with links (the 80% floor runs in make check as coverage-floor).
 coverage:

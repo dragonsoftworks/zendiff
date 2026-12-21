@@ -3,6 +3,9 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
+  "//pinned": {
+    "typescript": "Angular 22 supports TypeScript >=6.0 <6.1"
+  },
   "engines": {
     "node": "^24.15.0 || >=26.0.0"
   },
@@ -13,7 +16,7 @@
     "test": "ng test --watch=false",
     "test:coverage": "ng test --watch=false --coverage",
     "i18n": "ng extract-i18n --format json --output-path .angular/i18n && node dsw.i18n-check.mjs",
-    "lint": "eslint . && prettier --check . && node dsw.spec-exists.mjs",
+    "lint": "eslint . && stylelint \"src/**/*.{scss,css}\" && prettier --check . && node dsw.spec-exists.mjs",
     "api": "openapi-generator-cli generate -i ../backend/openapi.json -g typescript-angular -o src/app/api --additional-properties=ngVersion=22.0.0,providedIn=root,enumPropertyNaming=original,stringEnums=true,supportsES6=true"
   },
   "dependencies": {
@@ -45,7 +48,9 @@
     "eslint-plugin-boundaries": "7.4.5",
     "jscpd": "5.4.4",
     "jsdom": "31.3.0",
-    "prettier": "3.8.1",
+    "postcss-scss": "4.0.9",
+    "prettier": "3.10.3",
+    "stylelint": "18.2.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
