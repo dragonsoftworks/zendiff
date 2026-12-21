@@ -280,7 +280,6 @@ describe("ConnectionFormPage keys and top bar", () => {
 
   it("keeps the connection switcher menu, not a fixed label, and restores the bar on destroy", async () => {
     const s = await setup();
-    expect(TestBed.inject(TopBar).connection()).toBeUndefined();
     expect(TestBed.inject(TopBar).bare()).toBe(false);
     TestBed.inject(TopBar).setBare(true);
     s.fixture.destroy();

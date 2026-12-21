@@ -12,21 +12,14 @@ export interface TopBarBack {
 export class TopBar {
   private readonly bareState = signal(false);
 
-  private readonly connectionState = signal<string | undefined>(undefined);
   private readonly backState = signal<TopBarBack | undefined>(undefined);
 
   readonly bare = this.bareState.asReadonly();
-  /** The active connection's name shown as a plain label; undefined keeps the default label. */
-  readonly connection = this.connectionState.asReadonly();
   /** Back link slot for detail pages; undefined hides it. */
   readonly back = this.backState.asReadonly();
 
   setBare(bare: boolean): void {
     this.bareState.set(bare);
-  }
-
-  setConnection(name: string | undefined): void {
-    this.connectionState.set(name);
   }
 
   setBack(back: TopBarBack | undefined): void {

@@ -192,6 +192,28 @@ describe("ShellComponent connection pick", () => {
     expect(navigate).toHaveBeenCalledWith(["/inbox"]);
   });
 
+  it("does nothing when the current connection is picked in review", async () => {
+    const { fixture, activate } = setup();
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, "url", "get").mockReturnValue("/review/b/42");
+    const navigate = vi.spyOn(router, "navigate");
+    menuItems()[1]?.click();
+    await fixture.whenStable();
+    expect(activate).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("opens the other connection's inbox when picked in review", async () => {
+    const { fixture, activate } = setup();
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, "url", "get").mockReturnValue("/review/b/42");
+    const navigate = vi.spyOn(router, "navigate");
+    menuItems()[0]?.click();
+    await fixture.whenStable();
+    expect(activate).toHaveBeenCalledWith("a");
+    expect(navigate).toHaveBeenCalledWith(["/inbox"]);
+  });
+
   it("stays on the page when the switch fails", async () => {
     const { fixture, activate } = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
@@ -455,32 +477,5 @@ describe("ShellComponent back link slot", () => {
     topBar.setBack(undefined);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector("a.back-link")).toBeNull();
-  });
-
-  it("renders a fixed connection label in the same disabled button box without a chevron", () => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        {
-          provide: ConnectionSwitcher,
-          useValue: shellSwitcherStub({ activeName: () => "Home" }),
-        },
-      ],
-    });
-    const fixture = TestBed.createComponent(ShellComponent);
-    const topBar = TestBed.inject(TopBar);
-    topBar.setConnection("Home");
-    fixture.detectChanges();
-
-    const btn = fixture.nativeElement.querySelector(
-      "button.connection",
-    ) as HTMLButtonElement;
-    expect(btn).not.toBeNull();
-    expect(btn.disabled).toBe(true);
-    expect(btn.querySelector(".name")?.textContent).toBe("Home");
-    expect(btn.querySelector(".chevron")).toBeNull();
-
-    topBar.setConnection(undefined);
-    fixture.detectChanges();
   });
 });
