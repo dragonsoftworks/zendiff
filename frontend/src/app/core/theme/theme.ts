@@ -51,7 +51,10 @@ export class Theme {
     }
   }
 
+  /** Desktop always sets one explicit class (angular.md section 9, Theme): `index.html` starts dark. */
   private apply(): void {
-    this.document.documentElement.classList.toggle("light", this.light());
+    const root = this.document.documentElement.classList;
+    root.toggle("light", this.light());
+    root.toggle("dark", !this.light());
   }
 }

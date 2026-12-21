@@ -4,7 +4,12 @@ import { SettingsService, ThemeChoice } from "../../api";
 import type { PreferencesResponse } from "../../api";
 import { Theme } from "./theme";
 
-const isLight = () => document.documentElement.classList.contains("light");
+/** One explicit class at a time: light xor dark. */
+const isLight = () => {
+  const root = document.documentElement.classList;
+  expect(root.contains("light")).toBe(!root.contains("dark"));
+  return root.contains("light");
+};
 
 function create(
   stored: unknown,
@@ -25,7 +30,7 @@ const settle = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve();
 };
 
-afterEach(() => document.documentElement.classList.remove("light"));
+afterEach(() => document.documentElement.classList.remove("light", "dark"));
 
 describe("Theme", () => {
   it("starts dark and applies the stored choice when it arrives", async () => {
