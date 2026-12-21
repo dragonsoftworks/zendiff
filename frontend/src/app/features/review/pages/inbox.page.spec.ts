@@ -1,6 +1,7 @@
 import { Router } from "@angular/router";
 import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
-import { signal } from "@angular/core";
+import { getDebugNode, signal } from "@angular/core";
+import { MatTooltip } from "@angular/material/tooltip";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { of } from "rxjs";
@@ -296,7 +297,8 @@ describe("InboxPage row metadata", () => {
     expect(age.textContent?.trim()).toBe("5m");
     expect(age.getAttribute("title")).toBe("Updated 5m ago");
     const reviewers = row.querySelector(".reviewers") as HTMLElement;
-    expect(reviewers.getAttribute("title")).toBe(
+    expect(reviewers.hasAttribute("title")).toBe(false);
+    expect(getDebugNode(reviewers)?.injector.get(MatTooltip).message).toBe(
       "1 approved, 1 waiting, 1 required",
     );
     expect(

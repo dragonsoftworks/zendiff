@@ -168,7 +168,7 @@
           </span>
           } @if (pr.reviewerSummary; as summary) {
           <span class="sep" aria-hidden="true">·</span>
-          <span class="meta-item reviewers" [title]="summary.label">
+          <span class="meta-item reviewers" [matTooltip]="summary.label">
             @if (summary.approved > 0) {
             <span class="decision decision-approved">
               <svg appIcon name="circle-check" [size]="12"></svg>

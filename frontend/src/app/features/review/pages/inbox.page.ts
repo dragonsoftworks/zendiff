@@ -18,6 +18,7 @@ import {
 import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatTooltip } from "@angular/material/tooltip";
 import { MatInputModule } from "@angular/material/input";
 import { Router } from "@angular/router";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
@@ -52,6 +53,7 @@ enum ListView {
   selector: "app-inbox-page",
   imports: [
     DraftBadgeComponent,
+    MatTooltip,
     IconComponent,
     DecimalPipe,
     ErrorMessageComponent,
