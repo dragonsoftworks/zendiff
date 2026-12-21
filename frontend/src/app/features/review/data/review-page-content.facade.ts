@@ -1,3 +1,4 @@
+import { AppError } from "../../../shared/util/app-error";
 import { Injectable, inject, signal } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { ReviewService } from "../../../api";
@@ -101,9 +102,9 @@ export class ReviewPageContent {
         await this.placeOutdated(request, view, seq);
         this.prefetch(request, seq);
       }
-    } catch {
+    } catch (error) {
       if (seq === this.openSeq) {
-        this.viewState.set(failedView(file.path));
+        this.viewState.set(failedView(file.path, AppError.from(error)));
         this.skeletonState.set(false);
       }
     }
@@ -153,7 +154,9 @@ export class ReviewPageContent {
         ) {
           return;
         }
-      } catch {
+      } catch (error) {
+        // Best effort: opening the file surfaces the failure to the user.
+        console.warn(`Prefetch of ${ref.path} failed`, error);
         return;
       }
     }

@@ -173,7 +173,7 @@ describe("ConnectionFormPage project picker failure", () => {
     });
     await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
     expect(fieldText(s.el, "cf-project", "mat-hint")).toBe(
-      "Couldn't list projects; type the name.",
+      "Couldn't list projects; type the name. unreachable",
     );
     typeIn(s.el, "#cf-project", "Typed");
     await settleForm(s.fixture);
@@ -280,7 +280,7 @@ describe("ConnectionFormPage project picker hints and chevron", () => {
       projects: () => Promise.reject(new Error("down")),
     });
     await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
-    expect(hint(s)).toBe("Couldn't list projects; type the name.");
+    expect(hint(s)).toBe("Couldn't list projects; type the name. down");
     expect(s.el.querySelector(".project-toggle")).toBeNull();
   });
 

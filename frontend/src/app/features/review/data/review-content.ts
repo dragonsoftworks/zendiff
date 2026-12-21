@@ -2,6 +2,7 @@
 import { ChangeKind, FileContentKind } from "../../../api";
 import type { FileContentResponse, RevisionResponse } from "../../../api";
 import type { FileChange } from "./changed-files";
+import type { AppError } from "../../../shared/util/app-error";
 import { ContentStatus } from "./review-page.model";
 
 /** One side of a file at a commit; `objectId` is preferred by the backend when present. */
@@ -22,6 +23,8 @@ export interface FileView {
   /** Identifies the content (path and object ids): the diff editor's model cache key. */
   readonly key: string;
   readonly status: ContentStatus;
+  /** Why the load failed, when `status` is Failed. */
+  readonly error?: AppError | undefined;
   readonly original: string;
   readonly modified: string;
   readonly sizeBytes: number;
@@ -38,9 +41,10 @@ export const loadingView = (path: string): FileView => ({
   lineCount: 0,
 });
 
-export const failedView = (path: string): FileView => ({
+export const failedView = (path: string, error?: AppError): FileView => ({
   ...loadingView(path),
   status: ContentStatus.Failed,
+  error,
 });
 
 /** Original at the base, modified at the head of `revision`; none for the side an add or delete lacks. */

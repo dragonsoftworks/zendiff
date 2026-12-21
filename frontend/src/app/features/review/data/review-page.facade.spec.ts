@@ -213,6 +213,7 @@ describe("ReviewPageFacade content (2)", () => {
     );
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
     expect(facade.fileView()?.status).toBe(ContentStatus.Failed);
+    expect(facade.fileView()?.error?.code).toBe("review.unavailable");
     await facade.select({ kind: EntryKind.File, path: "a.ts" });
     expect(facade.fileView()?.status).toBe(ContentStatus.Ready);
   });

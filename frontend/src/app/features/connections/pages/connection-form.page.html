@@ -93,8 +93,10 @@
         <mat-option [value]="project.name">{{ project.name }}</mat-option>
         }
       </mat-autocomplete>
-      @if (projectsFailed()) {
-      <mat-hint class="projects-failed">{{ projectsFailedHint }}</mat-hint>
+      @if (projectsError()) {
+      <mat-hint class="projects-failed"
+        >{{ projectsFailedHint }} {{ projectsFailureReason() }}</mat-hint
+      >
       } @else if (projectsLoading()) {
       <mat-hint
         class="projects-loading"
