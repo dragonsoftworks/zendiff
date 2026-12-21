@@ -22,13 +22,13 @@ const COPIED_MS = 2000;
         class="copy"
         i18n-aria-label="@@markdown.copyCode"
         aria-label="Copy code"
-        i18n-title="@@markdown.copyCode"
+        i18n-title="@@markdown.copyCodeTitle"
         title="Copy code"
         (click)="copy()"
       >
         <svg appIcon [name]="copied() ? 'check' : 'copy'" [size]="16"></svg>
       </button>
-      <span class="sr-only" role="status" aria-live="polite">
+      <span class="sr-only" role="status">
         @if (copied()) {
           <ng-container i18n="@@markdown.copied">Copied</ng-container>
         }

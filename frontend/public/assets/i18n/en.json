@@ -96,6 +96,7 @@
     "diff.skeleton.label": "Loading file",
     "error.retryAfter": "Try again in {$INTERPOLATION} s.",
     "markdown.copyCode": "Copy code",
+    "markdown.copyCodeTitle": "Copy code",
     "markdown.copied": "Copied",
     "error.createToken": "Create token",
     "error.edit.conflict": "Someone else changed this. Reload to see it.",
