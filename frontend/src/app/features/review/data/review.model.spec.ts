@@ -49,7 +49,7 @@ describe("filterPullRequests", () => {
   });
 
   it("returns everything in original order for blank text", () => {
-    expect(filterPullRequests(prs, "  ").map((p) => p.id)).toEqual([1, 2]);
+    expect(filterPullRequests(prs, "  ")).toBe(prs);
   });
 
   it("matches a typo out of order", () => {

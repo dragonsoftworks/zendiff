@@ -70,7 +70,7 @@
           Overview
         </button>
       }
-      @for (group of groups(); track group.id) {
+      @for (group of rowGroups(); track group.id) {
         <div role="group" class="file-group">
           <h3 class="group-title">
             @switch (group.id) {
@@ -84,17 +84,17 @@
                 <span i18n="@@review.group.other">Other</span>
               }
             }
-            <span class="group-count">{{ group.files.length }}</span>
+            <span class="group-count">{{ group.rows.length }}</span>
           </h3>
-          @for (file of group.files; track file.path) {
+          @for (row of group.rows; track row.file.path) {
             <app-changed-file-row
-              [file]="file"
-              [selected]="selectedPath() === file.path"
-              [showDir]="duplicateNames().has(nameOf(file.path))"
-              [viewed]="isViewed(file, viewed())"
-              [threadCount]="threadCounts().get(file.path) ?? 0"
-              [tabIndex]="selectedPath() === file.path ? 0 : -1"
-              (activated)="fileSelect.emit(file.path)"
+              [file]="row.file"
+              [selected]="selectedPath() === row.file.path"
+              [showDir]="row.showDir"
+              [viewed]="row.viewed"
+              [threadCount]="row.threadCount"
+              [tabIndex]="selectedPath() === row.file.path ? 0 : -1"
+              (activated)="fileSelect.emit(row.file.path)"
             />
           }
         </div>

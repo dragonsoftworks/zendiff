@@ -1,6 +1,7 @@
 import { fuzzyRank } from "../../../shared/util/fuzzy";
 import { PullRequestState, ReviewDecision } from "../../../api";
 import type { PullRequestDetailResponse, Reviewer } from "../../../api";
+import { myDecisionIcon } from "./my-decision";
 import type { MyDecisionIcon } from "./my-decision";
 import {
   formatCompactAge,
@@ -21,6 +22,13 @@ export interface QuickFilterDef {
   readonly id: QuickFilter;
   readonly label: () => string;
   readonly predicate: (pr: PullRequest) => boolean;
+}
+
+/** A quick filter with how many rows it keeps under the current text. */
+export interface QuickFilterCount {
+  readonly id: QuickFilter;
+  readonly label: string;
+  readonly count: number;
 }
 
 /** Named predicates driving the inbox quick-filter control and counts. */
@@ -83,6 +91,38 @@ export interface PullRequestRow extends PullRequest {
   readonly reviewerSummary: ReviewerSummary | undefined;
   readonly myDecisionLabel: string | undefined;
   readonly myDecisionIcon: MyDecisionIcon | undefined;
+  /** DOM id of the row, for `aria-activedescendant`. */
+  readonly rowId: string;
+  /** Accessible name of the row's open-in-browser link. */
+  readonly openLabel: string;
+}
+
+/** DOM id of an inbox row. */
+export function pullRequestRowId(id: number): string {
+  return `pr-row-${id}`;
+}
+
+/** Formats a pull request for the inbox once per load, so filtering keeps row identity. */
+export function toPullRequestRow(
+  pr: PullRequest,
+  now: number,
+  locale: string,
+): PullRequestRow {
+  return {
+    ...pr,
+    age: ageLabel(pr.updatedAt, now, locale),
+    updatedLabel: updatedLabel(pr.updatedAt, now, locale),
+    reviewerSummary: summarizeReviewers(pr.reviewers),
+    myDecisionLabel: myDecisionLabel(pr.myDecision),
+    myDecisionIcon: myDecisionIcon(pr.myDecision),
+    rowId: pullRequestRowId(pr.id),
+    openLabel: $localize`:@@review.open.label:Open pull request #${pr.id}:id: in browser`,
+  };
+}
+
+/** True when both lists hold the same items in the same order. */
+export function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
+  return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
 /** Haystacks keyed by the source list, so they are built once per list, not per keystroke. */
@@ -100,11 +140,8 @@ function haystacks(prs: readonly PullRequest[]): string[] {
   return built;
 }
 
-function pick(
-  prs: readonly PullRequest[],
-  indexes: readonly number[],
-): PullRequest[] {
-  const out: PullRequest[] = [];
+function pick<T>(prs: readonly T[], indexes: readonly number[]): T[] {
+  const out: T[] = [];
   for (const index of indexes) {
     const pr = prs[index];
     if (pr !== undefined) {
@@ -114,13 +151,14 @@ function pick(
   return out;
 }
 
-export function filterPullRequests(
-  prs: readonly PullRequest[],
+/** Fuzzy-filters `prs` by `text`; blank text returns `prs` itself. */
+export function filterPullRequests<T extends PullRequest>(
+  prs: readonly T[],
   text: string,
-): PullRequest[] {
+): readonly T[] {
   const needle = text.trim();
   if (needle === "") {
-    return [...prs];
+    return prs;
   }
   const ranked = fuzzyRank(haystacks(prs), needle);
   if (ranked.length === 0) {

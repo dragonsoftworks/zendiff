@@ -12,6 +12,7 @@ import {
 import { MatInputModule } from "@angular/material/input";
 import { FileClass, isViewed } from "../data/changed-files";
 import type {
+  FileChange,
   FileGroup,
   HeaderCounts,
   ViewedMarks,
@@ -48,24 +49,29 @@ export class FilesPaneComponent {
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
   protected readonly skeletonWidths = [58, 72, 44, 66, 52, 80, 40, 62, 48, 70];
   protected readonly FileClass = FileClass;
-  protected readonly isViewed = isViewed;
-  protected readonly nameOf = (path: string): string =>
-    splitFilePath(path).name;
 
-  /** File names listed more than once; only those rows show their folder. */
-  protected readonly duplicateNames = computed(() => {
-    const seen = new Set<string>();
-    const duplicates = new Set<string>();
-    for (const group of this.groups()) {
-      for (const file of group.files) {
-        const name = splitFilePath(file.path).name;
-        if (seen.has(name)) {
-          duplicates.add(name);
-        }
-        seen.add(name);
-      }
-    }
-    return duplicates;
+  /** The groups with each row's display state, so moving the selection only changes `selected`. */
+  protected readonly rowGroups = computed<readonly FileRowGroup[]>(() => {
+    const groups = this.groups();
+    const viewed = this.viewed();
+    const threadCounts = this.threadCounts();
+    const named = groups.map((group) =>
+      group.files.map((file) => ({
+        file,
+        name: splitFilePath(file.path).name,
+      })),
+    );
+    const duplicates = duplicateNames(named.flat().map((row) => row.name));
+    return groups.map((group, i) => ({
+      id: group.id,
+      rows: (named[i] ?? []).map(({ file, name }) => ({
+        file,
+        name,
+        showDir: duplicates.has(name),
+        viewed: isViewed(file, viewed),
+        threadCount: threadCounts.get(file.path) ?? 0,
+      })),
+    }));
   });
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -102,4 +108,32 @@ export class FilesPaneComponent {
       this.filterChange.emit(event.target.value);
     }
   }
+}
+
+/** One file row of the pane with its display state. */
+interface FileRow {
+  readonly file: FileChange;
+  readonly name: string;
+  /** The name is listed more than once, so the row shows its folder. */
+  readonly showDir: boolean;
+  readonly viewed: boolean;
+  readonly threadCount: number;
+}
+
+interface FileRowGroup {
+  readonly id: FileClass;
+  readonly rows: readonly FileRow[];
+}
+
+/** Names that occur more than once. */
+function duplicateNames(names: readonly string[]): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const name of names) {
+    if (seen.has(name)) {
+      duplicates.add(name);
+    }
+    seen.add(name);
+  }
+  return duplicates;
 }
