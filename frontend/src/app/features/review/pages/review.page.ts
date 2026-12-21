@@ -231,11 +231,13 @@ export class ReviewPage {
   protected readonly loadFailedText = $localize`:@@review.file.failed:The file could not be loaded.`;
   constructor() {
     registerReviewShell(this.facade, () => this.reload());
-    // Warm Monaco so the first file does not wait for its import. A failed warm-up is
-    // ignored on purpose: the diff editor loads Monaco itself and shows that failure.
+    // Warm Monaco so the first file does not wait for its import. A failed warm-up is logged;
+    // the diff editor loads Monaco itself and shows that failure to the user.
     inject(MonacoLoader)
       .load()
-      .catch(() => undefined);
+      .catch((e: unknown) =>
+        console.warn("Monaco warm-up failed; the diff editor will retry", e),
+      );
     effect(() => {
       const pane = this.filesPane();
       if (
