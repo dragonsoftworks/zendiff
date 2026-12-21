@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-302-gd911c32; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-305-g588ad5a; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -404,6 +404,21 @@ samp {
       label-text-size: 12px,
       label-text-weight: 500,
       label-text-line-height: 16px,
+    )
+  );
+
+  // Tooltips: one short label on the inverse surface (dark on light, light on dark), 2px corners like every
+  // DSW surface, 12px/16px medium text in the UI font. Behaviour comes from MAT_TOOLTIP_DEFAULT_OPTIONS.
+  @include mat.tooltip-overrides(
+    (
+      container-color: var(--mat-sys-inverse-surface),
+      container-shape: var(--mat-sys-corner-small),
+      supporting-text-color: var(--mat-sys-inverse-on-surface),
+      supporting-text-font: var(--mat-sys-body-small-font),
+      supporting-text-size: 12px,
+      supporting-text-weight: 500,
+      supporting-text-line-height: 16px,
+      supporting-text-tracking: 0.01em,
     )
   );
 
