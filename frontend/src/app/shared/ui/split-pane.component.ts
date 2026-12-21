@@ -28,7 +28,7 @@ function clamp(value: number, min: number, max: number): number {
       [class.dragging]="dragWidth() !== undefined"
       role="separator"
       tabindex="0"
-      [attr.aria-orientation]="'vertical'"
+      aria-orientation="vertical"
       [attr.aria-label]="splitterLabel()"
       [attr.aria-controls]="startId"
       [attr.aria-valuemin]="minWidth()"

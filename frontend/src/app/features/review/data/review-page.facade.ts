@@ -102,9 +102,12 @@ export class ReviewPageFacade {
       forkJoin({
         review: this.api.reviewGet(params.repositoryId, params.id),
         // A draft list that fails to load is not a failed review.
-        drafts: this.api
-          .reviewDrafts(params.repositoryId, params.id)
-          .pipe(catchError(() => of<DraftResponse[]>([]))),
+        drafts: this.api.reviewDrafts(params.repositoryId, params.id).pipe(
+          catchError((error: unknown) => {
+            console.warn("Loading the drafts failed; showing none", error);
+            return of<DraftResponse[]>([]);
+          }),
+        ),
       }).pipe(map(({ review, drafts }) => ({ params, review, drafts }))),
   });
   /**

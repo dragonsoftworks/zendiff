@@ -21,6 +21,7 @@ backend/src/test/java/com/dragonsoftworks/zendiff/DswAdviceSupport.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswApiSupport.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswArchitectureTest.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswCacheSupport.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswCatchSupport.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswCodingRulesTest.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswConfigTest.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswDesktopRulesTest.java
