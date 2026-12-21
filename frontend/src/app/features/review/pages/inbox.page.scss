@@ -170,6 +170,18 @@ mat-button-toggle-group {
   font-weight: 500;
 }
 
+.tag-button {
+  margin: 0;
+  border: 0;
+  cursor: pointer;
+  font: var(--mat-sys-label-small);
+
+  &:focus-visible {
+    outline: 2px solid var(--dsw-focus);
+    outline-offset: -1px;
+  }
+}
+
 .age {
   flex: none;
   min-width: 3ch;

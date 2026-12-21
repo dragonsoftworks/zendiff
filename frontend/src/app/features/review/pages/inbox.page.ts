@@ -17,6 +17,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
+import { MatTooltipModule } from "@angular/material/tooltip";
 import { Router } from "@angular/router";
 import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
@@ -27,7 +28,7 @@ import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skelet
 import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { isApplePlatform } from "../../../shared/util/platform";
 import type { QuickFilter } from "../data/review.facade";
-import { ReviewFacade } from "../data/review.facade";
+import { ReviewFacade, setRepoFilter } from "../data/review.facade";
 import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
 import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
@@ -57,6 +58,7 @@ enum ListView {
     MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
+    MatTooltipModule,
     RowSkeletonComponent,
   ],
   templateUrl: "./inbox.page.html",
@@ -75,6 +77,7 @@ export class InboxPage {
   protected readonly rowHeight = ROW_HEIGHT;
   protected readonly DecisionIcon = MyDecisionIcon;
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
+  protected readonly filterTooltip = $localize`:@@inbox.filter.tooltip:Qualifiers: repo:<name>, author:<name>. Quote values with spaces, e.g. author:"Dana Dev".`;
   protected readonly text = this.facade.text;
   protected readonly quick = this.facade.quick;
   protected readonly quickFilters = this.facade.quickFilters;
@@ -174,6 +177,12 @@ export class InboxPage {
     event.preventDefault();
     event.stopPropagation();
     openExternalUrl(url);
+  }
+
+  /** Sets `repo:` in the filter without opening the row or moving focus. */
+  protected onFilterRepo(event: Event, repo: string): void {
+    event.stopPropagation();
+    this.facade.setText(setRepoFilter(this.facade.text(), repo));
   }
 
   protected trackId(_index: number, pr: { id: number }): number {

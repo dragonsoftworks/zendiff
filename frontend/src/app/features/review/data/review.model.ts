@@ -95,6 +95,8 @@ export interface PullRequestRow extends PullRequest {
   readonly rowId: string;
   /** Accessible name of the row's open-in-browser link. */
   readonly openLabel: string;
+  /** Accessible name of the row's repo filter button. */
+  readonly repoFilterLabel: string;
 }
 
 /** DOM id of an inbox row. */
@@ -117,6 +119,7 @@ export function toPullRequestRow(
     myDecisionIcon: myDecisionIcon(pr.myDecision),
     rowId: pullRequestRowId(pr.id),
     openLabel: $localize`:@@review.open.label:Open pull request #${pr.id}:id: in browser`,
+    repoFilterLabel: $localize`:@@inbox.repo.filter.label:Filter by repo ${pr.repo}:repo:`,
   };
 }
 
@@ -125,16 +128,159 @@ export function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-/** Haystacks keyed by the source list, so they are built once per list, not per keystroke. */
-const haystackCache = new WeakMap<readonly PullRequest[], string[]>();
+type QualifierKey = "repo" | "author";
 
-function haystacks(prs: readonly PullRequest[]): string[] {
+/** Parsed inbox text filter: free words for fuzzy search plus exact field qualifiers. */
+export interface ParsedPullRequestFilter {
+  readonly text: string;
+  readonly repos: readonly string[];
+  readonly authors: readonly string[];
+}
+
+interface FilterToken {
+  readonly raw: string;
+  readonly qualifier?: QualifierKey;
+  readonly value?: string;
+}
+
+const QUALIFIER_RE = /^(repo|author):([\s\S]*)$/i;
+
+/** Case- and diacritic-folds text for substring qualifier matching. */
+function foldText(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function unquoteValue(raw: string): string {
+  if (!raw.startsWith('"')) {
+    return raw;
+  }
+  const hasClosing =
+    raw.length >= 2 && raw.endsWith('"') && !isEscaped(raw, raw.length - 1);
+  const inner = hasClosing ? raw.slice(1, -1) : raw.slice(1);
+  return inner.replace(/\\(["\\])/g, "$1");
+}
+
+function isEscaped(text: string, index: number): boolean {
+  let backslashes = 0;
+  for (let i = index - 1; i >= 0 && text[i] === "\\"; i -= 1) {
+    backslashes += 1;
+  }
+  return backslashes % 2 === 1;
+}
+
+function tokenizeFilter(input: string): FilterToken[] {
+  const tokens: FilterToken[] = [];
+  let i = 0;
+  while (i < input.length) {
+    while (i < input.length && /\s/.test(input[i] ?? "")) {
+      i += 1;
+    }
+    if (i >= input.length) {
+      break;
+    }
+    const start = i;
+    let inQuotes = false;
+    while (i < input.length) {
+      const ch = input[i] ?? "";
+      if (inQuotes && ch === "\\" && i + 1 < input.length) {
+        i += 2;
+        continue;
+      }
+      if (ch === '"') {
+        inQuotes = !inQuotes;
+        i += 1;
+        continue;
+      }
+      if (!inQuotes && /\s/.test(ch)) {
+        break;
+      }
+      i += 1;
+    }
+    const raw = input.slice(start, i);
+    const match = QUALIFIER_RE.exec(raw);
+    if (match !== null) {
+      const qualifier = (match[1] ?? "").toLowerCase() as QualifierKey;
+      const value = unquoteValue(match[2] ?? "");
+      tokens.push({ raw, qualifier, value });
+    } else {
+      tokens.push({ raw });
+    }
+  }
+  return tokens;
+}
+
+function formatQualifier(key: QualifierKey, value: string): string {
+  if (!/[\s"]/.test(value)) {
+    return `${key}:${value}`;
+  }
+  const escaped = value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  return `${key}:"${escaped}"`;
+}
+
+/** Splits inbox filter text into fuzzy free words and `repo:`/`author:` substring qualifiers. */
+export function parsePullRequestFilter(input: string): ParsedPullRequestFilter {
+  const words: string[] = [];
+  const repos: string[] = [];
+  const authors: string[] = [];
+  for (const token of tokenizeFilter(input)) {
+    if (token.qualifier === "repo") {
+      const value = token.value ?? "";
+      if (value.trim() !== "") {
+        repos.push(foldText(value));
+      }
+    } else if (token.qualifier === "author") {
+      const value = token.value ?? "";
+      if (value.trim() !== "") {
+        authors.push(foldText(value));
+      }
+    } else {
+      words.push(token.raw);
+    }
+  }
+  return { text: words.join(" "), repos, authors };
+}
+
+/** Replaces any existing `repo:` term in `current` with `repo` (quoting spaces), preserving other text. */
+export function setRepoFilter(current: string, repo: string): string {
+  const term = formatQualifier("repo", repo);
+  const out: string[] = [];
+  let replaced = false;
+  for (const token of tokenizeFilter(current)) {
+    if (token.qualifier === "repo") {
+      if (!replaced) {
+        out.push(term);
+        replaced = true;
+      }
+    } else {
+      out.push(token.raw);
+    }
+  }
+  if (!replaced) {
+    out.push(term);
+  }
+  return out.join(" ");
+}
+
+interface HaystackEntry {
+  readonly lines: string[];
+  readonly repos: string[];
+  readonly authors: string[];
+}
+
+/** Haystacks keyed by the source list, so they are built once per list, not per keystroke. */
+const haystackCache = new WeakMap<readonly PullRequest[], HaystackEntry>();
+
+function haystacks(prs: readonly PullRequest[]): HaystackEntry {
   let built = haystackCache.get(prs);
   if (built === undefined) {
-    built = prs.map(
-      (pr) =>
-        `#${pr.id} ${pr.title} ${pr.repo} ${pr.author} ${pr.source} ${pr.target}`,
-    );
+    built = {
+      lines: prs.map(
+        (pr) =>
+          `#${pr.id} ${pr.title} ${pr.repo} ${pr.author} ${pr.source} ${pr.target}`,
+      ),
+      repos: prs.map((pr) => foldText(pr.repo)),
+      authors: prs.map((pr) => foldText(pr.author)),
+    };
     haystackCache.set(prs, built);
   }
   return built;
@@ -151,20 +297,50 @@ function pick<T>(prs: readonly T[], indexes: readonly number[]): T[] {
   return out;
 }
 
-/** Fuzzy-filters `prs` by `text`; blank text returns `prs` itself. */
+/** Filters `prs` by `repo:`/`author:` qualifiers (AND, exact folded substring) and fuzzy free words. */
 export function filterPullRequests<T extends PullRequest>(
   prs: readonly T[],
   text: string,
 ): readonly T[] {
-  const needle = text.trim();
-  if (needle === "") {
+  const parsed = parsePullRequestFilter(text);
+  const hasQualifiers = parsed.repos.length > 0 || parsed.authors.length > 0;
+  if (!hasQualifiers && parsed.text === "") {
     return prs;
   }
-  const ranked = fuzzyRank(haystacks(prs), needle);
+  const entries = haystacks(prs);
+  if (!hasQualifiers) {
+    const ranked = fuzzyRank(entries.lines, parsed.text);
+    return ranked.length === 0 ? [] : pick(prs, ranked);
+  }
+  const passing: number[] = [];
+  for (let i = 0; i < prs.length; i += 1) {
+    const repo = entries.repos[i] ?? "";
+    const author = entries.authors[i] ?? "";
+    if (
+      parsed.repos.every((q) => repo.includes(q)) &&
+      parsed.authors.every((q) => author.includes(q))
+    ) {
+      passing.push(i);
+    }
+  }
+  if (passing.length === 0) {
+    return [];
+  }
+  if (parsed.text === "") {
+    return pick(prs, passing);
+  }
+  const subset = passing.map((i) => entries.lines[i] ?? "");
+  const ranked = fuzzyRank(subset, parsed.text);
   if (ranked.length === 0) {
     return [];
   }
-  return pick(prs, ranked);
+  return pick(
+    prs,
+    ranked.flatMap((i) => {
+      const original = passing[i];
+      return original === undefined ? [] : [original];
+    }),
+  );
 }
 
 /** Compact age of an ISO instant (`0m`, `5m`, `2h`, `3d`). */
