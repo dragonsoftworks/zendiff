@@ -1,6 +1,5 @@
-package com.dragonsoftworks.zendiff.azuredevops;
+package com.dragonsoftworks.zendiff.azuredevops.internal;
 
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsClient;
 import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
 import com.dragonsoftworks.zendiff.shared.provider.Comment;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;

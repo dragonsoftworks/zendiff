@@ -1,7 +1,7 @@
 package com.dragonsoftworks.zendiff.connections;
 
-import com.dragonsoftworks.zendiff.azuredevops.AzureDevOpsService;
 import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsFixtureClient;
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsService;
 import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
 import com.dragonsoftworks.zendiff.shared.provider.Comment;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
