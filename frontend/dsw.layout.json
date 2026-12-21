@@ -18,5 +18,11 @@
     "review": [
       "/review/33333333-4444-5555-6666-777777777777/42"
     ]
-  }
+  },
+  "still": [
+    ".topbar .logo",
+    ".topbar .connection svg",
+    ".topbar .connection .name",
+    ".topbar .theme"
+  ]
 }
