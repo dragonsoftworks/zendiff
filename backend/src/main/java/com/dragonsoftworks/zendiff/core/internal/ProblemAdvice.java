@@ -42,7 +42,11 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
                     e.getCode(),
                     e.getCause());
         }
-        var problem = Problems.of(e.getStatus(), e.getCode(), e.getMessage());
+        var detail =
+                e.getStatus().is5xxServerError()
+                        ? serverErrorDetail(e.getStatus())
+                        : e.getMessage();
+        var problem = Problems.of(e.getStatus(), e.getCode(), detail);
         e.getProperties().forEach(problem::setProperty);
         if (e.getField() != null) {
             problem.setProperty(
@@ -54,6 +58,15 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
                                     "message", Objects.toString(e.getMessage(), ""))));
         }
         return problem;
+    }
+
+    /** Fixed generic detail for 5xx responses; never expose exception messages. */
+    private static String serverErrorDetail(HttpStatus status) {
+        return switch (status) {
+            case BAD_GATEWAY -> "Service unavailable";
+            case SERVICE_UNAVAILABLE -> "Too many requests";
+            default -> "Unexpected error";
+        };
     }
 
     /** Last resort: every response has a code, never the message; the log keeps the stack trace. */

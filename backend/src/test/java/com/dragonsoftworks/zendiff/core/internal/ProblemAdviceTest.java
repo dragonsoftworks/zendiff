@@ -48,6 +48,10 @@ class ProblemAdviceTest {
                 .bodyJson()
                 .extractingPath("$.code")
                 .isEqualTo("demo.throttled");
+        assertThat(mvc.get().uri("/throttled"))
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Too many requests");
     }
 
     @Test
@@ -67,6 +71,10 @@ class ProblemAdviceTest {
                 .bodyJson()
                 .extractingPath("$.code")
                 .isEqualTo("demo.unavailable");
+        assertThat(mvc.get().uri("/unavailable"))
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Service unavailable");
     }
 
     @Test
