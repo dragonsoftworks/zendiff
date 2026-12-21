@@ -17,6 +17,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatTooltipModule } from "@angular/material/tooltip";
+import { debouncedQuery } from "../../../core/search/debounced-query";
 import { isApplePlatform } from "../../../shared/util/platform";
 
 /** Delay before `draftChange` fires after the last keystroke (`UI.md` section 4). */
@@ -128,7 +129,14 @@ export class CommentComposerComponent {
   private readonly textarea =
     viewChild<ElementRef<HTMLTextAreaElement>>("textarea");
   private readonly body = signal("");
-  private debounceTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Each keystroke is a new object, so a repeated value still settles. */
+  private readonly typed = signal({ value: "" });
+  private readonly settled = debouncedQuery(this.typed, {
+    delayMs: DRAFT_DEBOUNCE_MS,
+    equal: () => false,
+  });
+  /** True from an input until its debounced value is emitted, flushed or cancelled. */
+  private pending = false;
 
   protected readonly placeholderText = computed(
     () =>
@@ -143,6 +151,13 @@ export class CommentComposerComponent {
   );
 
   constructor() {
+    effect(() => {
+      const { value } = this.settled();
+      if (!this.pending) return;
+      this.pending = false;
+      this.draftChange.emit(value);
+    });
+
     effect(() => {
       const next = this.draft();
       if (next !== this.control.value) {
@@ -170,11 +185,8 @@ export class CommentComposerComponent {
   protected onInput(): void {
     const value = this.control.value;
     this.body.set(value);
-    this.clearDebounce();
-    this.debounceTimer = setTimeout(() => {
-      this.debounceTimer = undefined;
-      this.draftChange.emit(value);
-    }, DRAFT_DEBOUNCE_MS);
+    this.pending = true;
+    this.typed.set({ value });
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -199,24 +211,17 @@ export class CommentComposerComponent {
   }
 
   protected onCancel(): void {
-    this.clearDebounce();
+    this.pending = false;
     this.cancelled.emit();
   }
 
   /** Emits the value still waiting for the debounce, if any. */
   private flushDraft(): void {
-    if (this.debounceTimer === undefined) {
+    if (!this.pending) {
       return;
     }
-    this.clearDebounce();
+    this.pending = false;
     this.draftChange.emit(this.control.value);
-  }
-
-  private clearDebounce(): void {
-    if (this.debounceTimer !== undefined) {
-      clearTimeout(this.debounceTimer);
-      this.debounceTimer = undefined;
-    }
   }
 }
 

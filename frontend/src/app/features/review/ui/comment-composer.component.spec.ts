@@ -21,6 +21,7 @@ describe("CommentComposerComponent drafts", () => {
     expect(c.drafts).toEqual([]);
 
     vi.advanceTimersByTime(1);
+    TestBed.tick();
     expect(c.drafts).toEqual(["Hello"]);
   });
 
@@ -31,6 +32,7 @@ describe("CommentComposerComponent drafts", () => {
     expect(c.drafts).toEqual(["Pending draft"]);
 
     vi.advanceTimersByTime(DRAFT_DEBOUNCE_MS);
+    TestBed.tick();
     expect(c.drafts).toEqual(["Pending draft"]);
   });
 
@@ -38,6 +40,7 @@ describe("CommentComposerComponent drafts", () => {
     const c = createComposer();
     c.type("Sent");
     vi.advanceTimersByTime(DRAFT_DEBOUNCE_MS);
+    TestBed.tick();
     c.fixture.destroy();
     expect(c.drafts).toEqual(["Sent"]);
   });
