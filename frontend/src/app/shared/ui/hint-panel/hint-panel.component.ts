@@ -24,7 +24,7 @@ let nextId = 0;
 
 /**
  * A panel under a field that lists what the field accepts. It never takes focus
- * on its own: the field keeps it, and ArrowDown (via `focusFirst`) or Tab moves in.
+ * on its own: the field keeps it, and the host calls `focusFirst()` (for example on Tab).
  */
 @Component({
   selector: "app-hint-panel",

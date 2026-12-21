@@ -171,6 +171,7 @@ export class CodeBlockComponent {
         return;
       }
       ensureTheme(monaco);
+      // Monaco is the app's single highlighter (one way per job); avoids adding highlight.js and reuses --dsw-syntax-*.
       const html = await monaco.editor.colorize(text, languageId, {});
       if (isCancelled()) {
         return;
@@ -185,9 +186,11 @@ export class CodeBlockComponent {
   protected async copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.text());
+      this.copyFailed.set(false);
       this.copied.set(true);
     } catch (error) {
       this.errors.handleError(error);
+      this.copied.set(false);
       this.copyFailed.set(true);
     }
     clearTimeout(this.resetTimer);

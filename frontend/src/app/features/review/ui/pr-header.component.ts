@@ -175,20 +175,21 @@ interface ModeOption {
           >
           @if (reviewerChips().length > 0) {
             <span class="sep" aria-hidden="true">·</span>
-            <span class="reviewers" [attr.aria-label]="reviewersText()">
+            <ul class="reviewers" [attr.aria-label]="reviewersText()">
               @for (chip of reviewerChips(); track chip.key) {
-                <span
+                <li
                   class="reviewer"
                   [class.required]="chip.required"
                   [class]="chip.tone"
                   tabindex="0"
                   [matTooltip]="chip.tip"
                   [attr.aria-label]="chip.aria"
-                  ><svg appIcon [name]="chip.icon" [size]="12"></svg
-                  ><span class="reviewer-name">{{ chip.name }}</span></span
                 >
+                  <svg appIcon [name]="chip.icon" [size]="12"></svg
+                  ><span class="reviewer-name">{{ chip.name }}</span>
+                </li>
               }
-            </span>
+            </ul>
           }
         </div>
       </div>

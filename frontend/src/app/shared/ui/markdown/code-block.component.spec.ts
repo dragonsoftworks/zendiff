@@ -243,3 +243,55 @@ describe("CodeBlockComponent failed copy", () => {
     }
   });
 });
+
+describe("CodeBlockComponent copy retry", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("clears the previous copy outcome when retrying within the reset window", async () => {
+    vi.useFakeTimers();
+    try {
+      const writeText = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("denied"))
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error("denied again"));
+      vi.stubGlobal("navigator", { clipboard: { writeText } });
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: ErrorHandler, useValue: { handleError: vi.fn() } },
+        ],
+      });
+      const fixture = TestBed.createComponent(CodeBlockComponent);
+      fixture.componentRef.setInput("text", "x");
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        "button.copy",
+      ) as HTMLButtonElement;
+      const status = () =>
+        (fixture.nativeElement as HTMLElement).querySelector("[role=status]")
+          ?.textContent ?? "";
+
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(status()).toContain("Copy failed");
+
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(status()).toContain("Copied");
+      expect(status()).not.toContain("Copy failed");
+
+      button.click();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(status()).toContain("Copy failed");
+      expect(status()).not.toContain("Copied");
+      fixture.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -70,10 +70,15 @@ describe("InboxPage filter hints", () => {
     input.focus();
     await flush();
     expect(chips().length).toBe(3);
-    input.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-    );
+    const escape = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(escape);
     await flush();
+    expect(escape.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(input);
     expect(chips().length).toBe(0);
     fixture.nativeElement.remove();
   });

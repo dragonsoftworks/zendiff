@@ -70,10 +70,11 @@ describe("PrHeaderComponent reviewers", () => {
     });
 
     const el = h.root.querySelector(".reviewers");
+    expect(el?.tagName).toBe("UL");
     expect(el?.getAttribute("aria-label")).toBe(
       "Bob rejected (required); Di is waiting for the author; Cy approved with suggestions; Ann approved; Ed has not voted",
     );
-    expect(h.root.querySelectorAll(".reviewer")).toHaveLength(5);
+    expect(h.root.querySelectorAll("li.reviewer")).toHaveLength(5);
     expect(h.root.querySelector(".reviewer")?.classList).toContain("required");
   });
 });

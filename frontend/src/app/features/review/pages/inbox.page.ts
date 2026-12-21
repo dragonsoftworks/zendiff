@@ -244,6 +244,7 @@ export class InboxPage {
       event.preventDefault();
     } else if (event.key === "Escape") {
       this.hintOpen.set(false);
+      event.preventDefault();
     }
   }
 
