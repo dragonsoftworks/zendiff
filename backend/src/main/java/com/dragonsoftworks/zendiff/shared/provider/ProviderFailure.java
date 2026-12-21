@@ -17,18 +17,22 @@ public class ProviderFailure extends RuntimeException {
     private final Outcome outcome;
     @Nullable private final Duration retryAfter;
 
+    /** Creates a failure with its outcome and a short, secret-free detail. */
     public ProviderFailure(Outcome outcome, String detail) {
         this(outcome, detail, null, null);
     }
 
+    /** Creates a failure that tells the caller when to retry. */
     public ProviderFailure(Outcome outcome, String detail, @Nullable Duration retryAfter) {
         this(outcome, detail, retryAfter, null);
     }
 
+    /** Creates a failure that keeps its cause. */
     public ProviderFailure(Outcome outcome, String detail, @Nullable Throwable cause) {
         this(outcome, detail, null, cause);
     }
 
+    /** Creates a failure with all of its parts. */
     public ProviderFailure(
             Outcome outcome,
             String detail,

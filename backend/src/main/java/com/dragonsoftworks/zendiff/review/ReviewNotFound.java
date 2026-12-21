@@ -10,6 +10,7 @@ public class ReviewNotFound extends NotFound {
 
     private static final long serialVersionUID = 1L;
 
+    /** Creates a not-found failure with a user-facing message. */
     public ReviewNotFound(String message) {
         super("review.not-found", message);
     }

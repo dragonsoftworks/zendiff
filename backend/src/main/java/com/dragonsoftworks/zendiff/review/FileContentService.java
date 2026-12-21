@@ -21,6 +21,10 @@ public class FileContentService {
     private final ProviderAccess access;
     private final ContentFetcher fetcher;
 
+    /**
+     * Returns one side of a changed file, capped; binary and oversized files come back as such, not
+     * as text.
+     */
     public FileContentResponse content(
             PullRequestRef ref,
             String path,

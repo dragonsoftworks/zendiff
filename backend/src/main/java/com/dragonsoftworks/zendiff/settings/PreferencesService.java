@@ -20,12 +20,14 @@ public class PreferencesService {
     private final PreferencesMapper mapper;
     private final ApplicationEventPublisher events;
 
+    /** Returns the saved preferences, or the defaults when none were saved. */
     public PreferencesResponse get() {
         return rows.findFirstBy()
                 .map(mapper::toResponse)
                 .orElseGet(() -> new PreferencesResponse(ThemeChoice.DARK));
     }
 
+    /** Saves the preferences and returns them as stored. */
     @Transactional
     public PreferencesResponse save(PreferencesRequest request) {
         PreferencesRow row = rows.findFirstBy().orElseGet(PreferencesRow::new);

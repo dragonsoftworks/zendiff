@@ -43,6 +43,10 @@ public class ReviewService {
     private final ReviewMapper reviewMapper;
     private final ReviewStateService state;
 
+    /**
+     * Lists the open pull requests of the active connection; fails when none is active or the
+     * provider is unreachable.
+     */
     public List<PullRequestResponse> openPullRequests() {
         ProviderSession session = access.session();
         BoundedFanOut fanOut = new BoundedFanOut(LIST_FAN_OUT);

@@ -19,10 +19,12 @@ public record ConnectionCheck(Outcome outcome, String detail, @Nullable Duration
         UNREACHABLE
     }
 
+    /** Creates a check result with its outcome and a short, secret-free detail. */
     public ConnectionCheck(Outcome outcome, String detail) {
         this(outcome, detail, null);
     }
 
+    /** The result of a check that passed. */
     public static ConnectionCheck ok() {
         return new ConnectionCheck(Outcome.OK, "");
     }

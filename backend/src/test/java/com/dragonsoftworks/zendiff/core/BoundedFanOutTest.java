@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
@@ -107,7 +108,8 @@ class BoundedFanOutTest {
 
     @Test
     void joinWithoutForksReturnsAtOnce() {
-        new BoundedFanOut(1).join(IllegalStateException::new);
+        assertThatCode(() -> new BoundedFanOut(1).join(IllegalStateException::new))
+                .doesNotThrowAnyException();
     }
 
     @Test

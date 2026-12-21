@@ -29,6 +29,10 @@ public class ClientErrorService {
     private final Clock clock;
     private final ConcurrentMap<String, Window> windows = new ConcurrentHashMap<>();
 
+    /**
+     * Logs an error the frontend reports; throttled per client, so a flood is refused with a retry
+     * time.
+     */
     public void report(String client, ClientErrorRequest report) {
         Instant now = clock.instant();
         if (windows.size() > MAX_CLIENTS) {

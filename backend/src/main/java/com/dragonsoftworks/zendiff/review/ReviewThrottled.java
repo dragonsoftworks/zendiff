@@ -9,6 +9,7 @@ public class ReviewThrottled extends Throttled {
 
     private static final long serialVersionUID = 1L;
 
+    /** Creates a throttling failure; the caller may retry after the given time. */
     public ReviewThrottled(Duration retryAfter) {
         super("review.throttled", "Rate limited by provider", retryAfter);
     }

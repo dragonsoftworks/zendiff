@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class ClientErrorServiceTest {
         }
         service.report("other", report);
         now.set(now.get().plus(ClientErrorService.WINDOW));
-        service.report("client", report);
+        assertThatCode(() -> service.report("client", report)).doesNotThrowAnyException();
     }
 
     private static final class MutableClock extends Clock {

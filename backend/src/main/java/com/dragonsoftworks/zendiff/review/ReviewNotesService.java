@@ -23,10 +23,12 @@ public class ReviewNotesService {
     private final ActiveConnectionService connections;
     private final ReviewStateService state;
 
+    /** Marks a file of the pull request viewed or not viewed on the active connection. */
     public void setViewed(PullRequestRef ref, ViewedRequest request) {
         state.setViewed(connectionId(), ref, request.path(), request.objectId(), request.viewed());
     }
 
+    /** Returns the saved comment drafts of the pull request on the active connection. */
     public List<DraftResponse> drafts(PullRequestRef ref) {
         return state.drafts(connectionId(), ref);
     }

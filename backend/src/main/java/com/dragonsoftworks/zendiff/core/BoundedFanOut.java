@@ -27,6 +27,9 @@ public final class BoundedFanOut {
     private int activeWorkers;
     private int peakWorkers;
 
+    /**
+     * Creates a fan-out that runs at most {@code parallelism} tasks at once; below 1 is rejected.
+     */
     public BoundedFanOut(int parallelism) {
         if (parallelism < 1) {
             throw new IllegalArgumentException("parallelism must be at least 1");
