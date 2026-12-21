@@ -18,7 +18,8 @@ interface ReviewDraftRepository extends JpaRepository<ReviewDraft, UUID> {
             UUID connectionId, String repositoryId, long pullRequestId, String draftKey);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
             DELETE FROM ReviewDraft e
             WHERE e.connectionId = :connectionId
                 AND e.repositoryId = :repositoryId

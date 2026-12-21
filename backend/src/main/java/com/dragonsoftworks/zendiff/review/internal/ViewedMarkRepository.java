@@ -18,7 +18,8 @@ interface ViewedMarkRepository extends JpaRepository<ViewedMark, UUID> {
             UUID connectionId, String repositoryId, long pullRequestId, String path);
 
     @Modifying
-    @Query("""
+    @Query(
+            """
             DELETE FROM ViewedMark e
             WHERE e.connectionId = :connectionId
                 AND e.repositoryId = :repositoryId

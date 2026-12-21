@@ -40,8 +40,7 @@ public class ReviewStateService {
     public void setViewed(
             UUID connectionId, PullRequestRef ref, String path, String objectId, boolean mark) {
         if (!mark) {
-            viewed.removeMark(
-                    connectionId, ref.repositoryId(), ref.id(), path);
+            viewed.removeMark(connectionId, ref.repositoryId(), ref.id(), path);
             return;
         }
         String id = ObjectIds.normalize(objectId);
@@ -72,8 +71,7 @@ public class ReviewStateService {
     @Transactional
     public void saveDraft(UUID connectionId, PullRequestRef ref, String key, String body) {
         if (body.isBlank()) {
-            drafts.removeDraft(
-                    connectionId, ref.repositoryId(), ref.id(), key);
+            drafts.removeDraft(connectionId, ref.repositoryId(), ref.id(), key);
             return;
         }
         drafts.findByConnectionIdAndRepositoryIdAndPullRequestIdAndDraftKey(
