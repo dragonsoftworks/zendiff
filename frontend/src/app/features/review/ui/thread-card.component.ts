@@ -16,6 +16,7 @@ import { MatMenuModule } from "@angular/material/menu";
 import { CLOCK } from "../../../core/shell/sync-status";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
+import { LOCAL_ZONE } from "../../../shared/util/local-zone";
 import { formatRelativeTime } from "../../../shared/util/relative-time";
 import {
   ThreadStatus,
@@ -102,6 +103,7 @@ export class ThreadCardComponent {
   readonly retry = output<void>();
   readonly replyDraftChange = output<string>();
 
+  protected readonly zone = LOCAL_ZONE;
   protected readonly ThreadStatus = ThreadStatus;
   protected readonly statusLabel = statusText;
   protected readonly outdatedLabel = $localize`:@@review.threads.outdated:Outdated`;

@@ -7,7 +7,7 @@
         [source]="entry.body"
         [mentions]="mentions()"
       />
-      <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+      <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
         relativeTime(entry.createdAt)
       }}</span>
     }
@@ -46,7 +46,7 @@
           >
         }
         <span class="sep" aria-hidden="true">·</span>
-        <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+        <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
           relativeTime(entry.createdAt)
         }}</span>
       }
@@ -90,7 +90,7 @@
         @if (entry.role; as role) {
           <span class="badge role">{{ role }}</span>
         }
-        <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+        <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
           relativeTime(entry.createdAt)
         }}</span>
       }
@@ -165,7 +165,7 @@
               }
               <span
                 class="time"
-                [title]="item.comment.createdAt | date: 'medium'"
+                [title]="item.comment.createdAt | date: 'medium' : zone"
                 >{{ relativeTime(item.comment.createdAt) }}</span
               >
             </div>

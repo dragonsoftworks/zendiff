@@ -28,7 +28,7 @@ import { FooterStatus } from "./footer-status";
 import { ShortcutHints } from "./shortcut-hints";
 import { SyncIndicator } from "./sync-indicator.component";
 import { SyncStatus } from "./sync-status";
-import { Theme } from "./theme";
+import { Theme } from "../theme/theme";
 import { TopBar } from "./top-bar";
 import { IconComponent } from "../../shared/ui/icon/icon.component";
 
