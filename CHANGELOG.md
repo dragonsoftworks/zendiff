@@ -18,6 +18,7 @@ All notable changes to ZenDiff. The format follows [Keep a Changelog](https://ke
 - Azure DevOps group reviewer names drop their leading `[scope]\` prefix.
 - Files in a `docs` folder and root `LICENSE`, `CHANGELOG` and `NOTICE` files group under Other; app images stay under Application code.
 - The skipped-files note now uses proper singular/plural wording.
+- A background step that fails (such as announcing a theme change) is retried every minute instead of waiting for the next start, and finished steps no longer pile up in the local database.
 - The files sidebar marks renames with an icon instead of a Renamed badge.
 - Tooltips and focus rings follow the shared design guidelines; inbox filter toggles wrap instead of scrolling sideways.
 - Connections are saved last-write-wins; the app theme reaches the window after a save commits.
