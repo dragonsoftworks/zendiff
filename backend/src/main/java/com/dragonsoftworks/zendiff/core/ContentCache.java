@@ -1,9 +1,9 @@
-package com.dragonsoftworks.zendiff.review.internal;
+package com.dragonsoftworks.zendiff.core;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.util.function.Supplier;
 
@@ -11,7 +11,7 @@ import java.util.function.Supplier;
  * File bytes by key, bounded by total weight (bytes) and never invalidated: an object id or a
  * commit and path names immutable content.
  */
-@Component
+@Service
 public class ContentCache {
 
     static final long MAX_WEIGHT_BYTES = 64L * 1024 * 1024;
