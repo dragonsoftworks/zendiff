@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-273-g4ae5696; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-285-gfe637ae; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -10,7 +10,8 @@
 // on-container 12, focus 8, row edge 9; dark primary = step 11, container 3, on-container 12.
 // Roles beyond M3 are --dsw-* (bar, tag, row, focus, success, warning, danger, reading); an app adds its own --app-* tokens.
 // reading is the one type role M3 lacks: long-form prose (articles, docs, markdown bodies) at 19px; use `font: var(--dsw-reading)`. An app may override --dsw-reading-font only.
-// System fonts only: the desktop CSP blocks remote fonts and the app works offline.
+// code is the one type role for code (blocks, inline, diffs, editors): JetBrains Mono SemiBold 12px / 1.5, bundled same-origin; use `font: var(--dsw-code)`.
+// UI fonts are system fonts; the code font is bundled (the desktop CSP blocks remote fonts and the app works offline).
 $accents: (
   jade: (
     dark: (
@@ -129,6 +130,22 @@ $breakpoints: (
   medium: 37.5em,
   expanded: 52.5em,
 );
+
+// The code font, bundled by bin/preset into public/assets/fonts (woff2 + OFL.txt). The fallback face has the same 0.6em advance,
+// so text set before the font loads does not reflow.
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("Liberation Mono"), local("Cousine");
+  size-adjust: 100%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("/assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
+}
 
 @mixin from($class) {
   @if not map.has-key($breakpoints, $class) {
@@ -283,6 +300,13 @@ $breakpoints: (
   --dsw-reading-lead-size: 1.375rem;
   --dsw-reading-lead-line-height: 1.5;
   --dsw-reading-lead: var(--dsw-reading-weight) var(--dsw-reading-lead-size) / var(--dsw-reading-lead-line-height) var(--dsw-reading-font);
+
+  // Code type role: every code surface (blocks, inline code, diffs, editors) uses it; small enough that code fits, it soft-wraps and never scrolls sideways.
+  --dsw-code-font: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --dsw-code-size: 0.75rem;
+  --dsw-code-line-height: 1.5;
+  --dsw-code-weight: 600;
+  --dsw-code: var(--dsw-code-weight) var(--dsw-code-size) / var(--dsw-code-line-height) var(--dsw-code-font);
 
   // Roles beyond M3. AA contrast on surface in both schemes.
   --dsw-success: light-dark(#218358, #7fd68f);
