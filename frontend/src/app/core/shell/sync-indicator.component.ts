@@ -1,16 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   LOCALE_ID,
   computed,
   effect,
   inject,
-  signal,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { formatRelativeTime } from "../../shared/util/relative-time";
+import { tickingClock } from "../../shared/util/ticking-clock";
 import { CLOCK, SyncStatus } from "./sync-status";
 import { IconComponent } from "../../shared/ui/icon/icon.component";
 
@@ -43,7 +42,8 @@ export class SyncIndicator {
   protected readonly sync = inject(SyncStatus);
   private readonly clock = inject(CLOCK);
   private readonly locale = inject(LOCALE_ID);
-  private readonly now = signal(this.clock());
+  private readonly ticker = tickingClock(this.clock, TICK_MS);
+  private readonly now = this.ticker.now;
 
   protected readonly text = computed(() => {
     if (this.sync.refreshing()) {
@@ -70,12 +70,10 @@ export class SyncIndicator {
   });
 
   constructor() {
-    const timer = setInterval(() => this.now.set(this.clock()), TICK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
     // Reading the sync time again right after a reload keeps "now" fresh.
     effect(() => {
       this.sync.loadedAt();
-      this.now.set(this.clock());
+      this.ticker.refresh();
     });
   }
 }

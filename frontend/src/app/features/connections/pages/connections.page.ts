@@ -14,6 +14,7 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skeleton.component";
+import { openConnectionInbox } from "../../../core/connections/open-connection";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { inOverlay } from "../../../shared/util/overlay";
 import { AppError } from "../../../shared/util/app-error";
@@ -142,10 +143,7 @@ export class ConnectionsPage {
   protected async open(row: ConnectionRow): Promise<void> {
     this.openError.set(undefined);
     try {
-      if (!row.active) {
-        await this.switcher.activate(row.id);
-      }
-      await this.router.navigate(["/inbox"]);
+      await openConnectionInbox(this.switcher, this.router, row);
     } catch (error) {
       this.openError.set(AppError.from(error));
     }

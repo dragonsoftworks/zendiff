@@ -2,14 +2,12 @@ import { DatePipe } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   LOCALE_ID,
   computed,
   inject,
   input,
   linkedSignal,
   output,
-  signal,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatMenuModule } from "@angular/material/menu";
@@ -26,6 +24,7 @@ import {
   orderComments,
 } from "../data/threads";
 import type { CommentThreadView, CommentView } from "../data/threads";
+import { tickingClock } from "../../../shared/util/ticking-clock";
 import { CommentComposerComponent } from "./comment-composer.component";
 import { systemEventText } from "./system-event";
 
@@ -117,7 +116,7 @@ export class ThreadCardComponent {
 
   private readonly clock = inject(CLOCK);
   private readonly locale = inject(LOCALE_ID);
-  private readonly now = signal(this.clock());
+  private readonly now = tickingClock(this.clock, TICK_MS).now;
 
   protected readonly isSystem = computed(() => isSystemThread(this.thread()));
   protected readonly isPending = computed(() => this.thread().pending === true);
@@ -190,11 +189,6 @@ export class ThreadCardComponent {
       return previous.value;
     },
   });
-
-  constructor() {
-    const timer = setInterval(() => this.now.set(this.clock()), TICK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
-  }
 
   protected relativeTime(iso: string): string {
     return formatRelativeTime(Date.parse(iso), this.now(), this.locale);

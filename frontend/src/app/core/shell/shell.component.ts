@@ -23,6 +23,7 @@ import { ErrorMessageComponent } from "../../shared/ui/error-message.component";
 import { AppError } from "../../shared/util/app-error";
 import { LogoMark } from "./logo-mark.component";
 import { ConnectionSwitcher } from "../connections/connection-switcher";
+import { openConnectionInbox } from "../connections/open-connection";
 import type { SwitcherItem } from "../connections/connection-switcher";
 import { FooterStatus } from "./footer-status";
 import { ShortcutHints } from "./shortcut-hints";
@@ -176,10 +177,7 @@ export class ShellComponent {
       if (item.active && this.router.url.startsWith("/review")) {
         return;
       }
-      if (!item.active) {
-        await this.switcher.activate(item.id);
-      }
-      await this.router.navigate(["/inbox"]);
+      await openConnectionInbox(this.switcher, this.router, item);
     } catch (error) {
       this.switchError.set(AppError.from(error));
     }
