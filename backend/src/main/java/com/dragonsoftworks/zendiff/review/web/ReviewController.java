@@ -20,6 +20,8 @@ import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import lombok.RequiredArgsConstructor;
 
@@ -122,7 +124,7 @@ class ReviewController {
     void saveDraft(
             @PathVariable String repositoryId,
             @PathVariable long id,
-            @RequestParam String key,
+            @RequestParam @NotBlank @Size(max = 4096) String key,
             @Valid @RequestBody DraftRequest request) {
         notes.saveDraft(new PullRequestRef(repositoryId, id), key, request.body());
     }

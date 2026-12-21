@@ -171,7 +171,7 @@ public class ConnectionService {
                         : request.token().strip();
         verify(request.providerKind(), target, token);
         if (keepsToken) {
-            // storedTokenFor just read the secret, so it is set
+            // storedToken just read the secret, so it is set
             return mapper.toResponse(store.update(id, request, target), true);
         }
         String previous = readSecret(id).orElse(null);

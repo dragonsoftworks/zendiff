@@ -23,6 +23,7 @@ class ThemeAnnouncer {
 
     private final PreferencesService preferences;
     private final LaunchLines launchLines;
+    private WindowTheme lastAnnounced;
 
     @EventListener(ApplicationReadyEvent.class)
     void announce() {
@@ -31,10 +32,16 @@ class ThemeAnnouncer {
 
     @ApplicationModuleListener
     void on(ThemeChanged event) {
-        announce(event.theme());
+        // Read the latest committed theme, so a republished stale event cannot revert it.
+        announce(preferences.get().theme());
     }
 
-    private void announce(ThemeChoice theme) {
-        launchLines.theme(theme == ThemeChoice.LIGHT ? WindowTheme.LIGHT : WindowTheme.DARK);
+    private synchronized void announce(ThemeChoice theme) {
+        WindowTheme next = theme == ThemeChoice.LIGHT ? WindowTheme.LIGHT : WindowTheme.DARK;
+        if (next == lastAnnounced) {
+            return;
+        }
+        launchLines.theme(next);
+        lastAnnounced = next;
     }
 }

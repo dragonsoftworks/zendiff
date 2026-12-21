@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.settings.internal;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -28,9 +29,13 @@ class ThemeAnnouncerTest {
     }
 
     @Test
-    void announcesASavedThemeFromTheEvent() {
-        new ThemeAnnouncer(preferences, lines).on(new ThemeChanged(ThemeChoice.DARK));
+    void announcesTheLatestCommittedThemeInsteadOfStaleEvent() {
+        when(preferences.get()).thenReturn(new PreferencesResponse(ThemeChoice.DARK));
 
-        verify(lines).theme(WindowTheme.DARK);
+        ThemeAnnouncer announcer = new ThemeAnnouncer(preferences, lines);
+        announcer.on(new ThemeChanged(ThemeChoice.LIGHT));
+        announcer.on(new ThemeChanged(ThemeChoice.LIGHT));
+
+        verify(lines, times(1)).theme(WindowTheme.DARK);
     }
 }

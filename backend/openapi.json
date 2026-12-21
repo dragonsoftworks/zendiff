@@ -589,7 +589,9 @@
           "name" : "key",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 4096,
+            "minLength" : 0
           }
         } ],
         "requestBody" : {

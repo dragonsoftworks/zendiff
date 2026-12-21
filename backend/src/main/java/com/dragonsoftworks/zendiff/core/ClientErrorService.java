@@ -3,6 +3,7 @@ package com.dragonsoftworks.zendiff.core;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -36,7 +37,7 @@ public class ClientErrorService {
      * time.
      */
     public void report(String client, ClientErrorRequest report) {
-        Instant now = clock.instant();
+        Instant now = Instant.now(clock);
         if (windows.size() >= MAX_CLIENTS) {
             windows.values().removeIf(w -> !w.start().plus(WINDOW).isAfter(now));
             if (windows.size() >= MAX_CLIENTS && !windows.containsKey(client)) {
@@ -64,7 +65,7 @@ public class ClientErrorService {
                 oneLine(report.stack()));
     }
 
-    private static String oneLine(String text) {
+    private static String oneLine(@Nullable String text) {
         return Optional.ofNullable(text).map(t -> t.replaceAll("[\\r\\n\\t]+", " | ")).orElse("");
     }
 
