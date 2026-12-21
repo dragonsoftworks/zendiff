@@ -6,12 +6,18 @@ All notable changes to ZenDiff. The format follows [Keep a Changelog](https://ke
 
 ### Added
 - Inbox filter: `repo:` and `author:` qualifiers, a clickable repository tag, and a hint panel that lists the qualifiers with examples.
+- Copy code button on Markdown code blocks.
+- Syntax highlighting in Markdown code blocks and diffs using the shared design theme.
+- The review page now has the same interactive connection switcher as the inbox.
 - The connection form warns before you leave with unsaved edits.
 - Reviewer chips show their own status in a tooltip; the rename header shows git's rename form with the shared parts once.
 
 ### Changed
 - Faster typing in the inbox filter and smoother files pane on large pull requests: rows are prepared once, not on every keystroke.
-- Files in a `docs` folder group under Other; app images stay under Application code.
+- The desktop window starts hidden in dark mode behind a splash screen until the app is ready.
+- Azure DevOps group reviewer names drop their leading `[scope]\` prefix.
+- Files in a `docs` folder and root `LICENSE`, `CHANGELOG` and `NOTICE` files group under Other; app images stay under Application code.
+- The skipped-files note now uses proper singular/plural wording.
 - The files sidebar marks renames with an icon instead of a Renamed badge.
 - Tooltips and focus rings follow the shared design guidelines; inbox filter toggles wrap instead of scrolling sideways.
 - Connections are saved last-write-wins; the app theme reaches the window after a save commits.
