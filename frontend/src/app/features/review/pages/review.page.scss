@@ -9,10 +9,10 @@
 .pr-header {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-3);
+  gap: calc(var(--dsw-space-1) * 3);
   min-height: 3.25rem;
-  padding: calc(var(--dsw-space-2) + var(--dsw-space-1) / 2) var(--dsw-space-3)
-    var(--dsw-space-2) var(--dsw-space-2);
+  padding: calc(var(--dsw-space-1) * 1.5) var(--dsw-space-3)
+    calc(var(--dsw-space-1) * 1.5) var(--dsw-space-2);
   background: var(--mat-sys-surface-container-low);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
@@ -52,7 +52,7 @@
   gap: var(--dsw-space-2);
   min-height: 2.25rem;
   // With the bar's own space, the path lines up over the line numbers.
-  padding: 0 var(--dsw-space-3) 0 var(--dsw-space-1);
+  padding: 0 calc(var(--dsw-space-1) * 3) 0 calc(var(--dsw-space-1) * 1.5);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low);
 }

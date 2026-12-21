@@ -17,7 +17,7 @@
 
 .decision-main {
   height: 1.75rem;
-  padding: 0 var(--dsw-space-2);
+  padding: 0 calc(var(--dsw-space-1) * 2.5);
   font-size: var(--mat-sys-body-small-size);
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
@@ -25,7 +25,7 @@
 
 // Icon and text centred the same way as the header's Comment button.
 .decision-main svg {
-  margin-right: var(--dsw-space-1);
+  margin-right: calc(var(--dsw-space-1) * 1.5);
   vertical-align: middle;
 }
 
@@ -88,8 +88,8 @@
 .error-bar {
   display: inline-flex;
   align-items: center;
-  gap: var(--dsw-space-1);
-  padding: var(--dsw-space-1) var(--dsw-space-2);
+  gap: calc(var(--dsw-space-1) * 1.5);
+  padding: calc(var(--dsw-space-1) / 2) var(--dsw-space-2);
   border: 1px solid var(--dsw-danger);
   border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-error-container);
@@ -111,5 +111,5 @@
 }
 
 .decision-main svg {
-  margin-right: var(--dsw-space-1);
+  margin-right: calc(var(--dsw-space-1) * 1.5);
 }

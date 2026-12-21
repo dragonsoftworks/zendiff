@@ -8,9 +8,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--dsw-space-3);
+  gap: calc(var(--dsw-space-1) * 3);
   min-height: 2.5rem;
-  padding: 0 var(--dsw-space-3);
+  padding: 0 calc(var(--dsw-space-1) * 3);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   background: var(--dsw-bar-bg);
   color: var(--mat-sys-on-surface);
@@ -57,7 +57,7 @@
 
 .rename-arrow {
   flex: none;
-  margin: 0 var(--dsw-space-1);
+  margin: 0 calc(var(--dsw-space-1) * 1.5);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -71,11 +71,11 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  padding: 0 var(--dsw-space-1);
+  padding: calc(var(--dsw-space-1) * 0.25) calc(var(--dsw-space-1) * 1.5);
   border-radius: var(--mat-sys-corner-small);
   font-size: var(--mat-sys-label-small-size);
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.453488;
   white-space: nowrap;
   background: var(--dsw-tag-bg);
   color: var(--dsw-tag-fg);
@@ -103,7 +103,7 @@
   justify-content: flex-end;
   /* Room for "+1,234 −1,234": the slot never resizes between files. */
   min-width: 13ch;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) * 1.5);
   @include code-font;
   font-size: var(--mat-sys-body-small-size);
   font-variant-numeric: tabular-nums;
@@ -142,13 +142,13 @@
 .nav-group {
   display: inline-flex;
   align-items: center;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) / 2);
 }
 
 .nav-btn {
   min-width: 0;
   height: 1.75rem;
-  padding: 0 var(--dsw-space-1);
+  padding: 0 calc(var(--dsw-space-1) * 1.5);
   display: inline-flex;
   align-items: center;
   gap: var(--dsw-space-1);

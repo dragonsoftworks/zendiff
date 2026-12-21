@@ -10,7 +10,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--dsw-space-2);
-  padding: var(--dsw-space-6) var(--dsw-space-4);
+  padding: calc(var(--dsw-space-1) * 10) var(--dsw-space-4);
   text-align: center;
   color: var(--mat-sys-on-surface-variant);
 }
@@ -41,7 +41,7 @@
 .meta {
   display: inline-flex;
   align-items: center;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) * 1.5);
   margin: 0;
   @include code-font;
   font-size: var(--mat-sys-body-small-size);
@@ -61,7 +61,7 @@
   margin-top: var(--dsw-space-2);
   display: inline-flex;
   align-items: center;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) * 1.5);
 }
 
 .action-btn:focus-visible {
@@ -80,7 +80,7 @@
 }
 
 .error-details summary {
-  padding: var(--dsw-space-1) var(--dsw-space-2);
+  padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 2.5);
   font-size: var(--mat-sys-body-small-size);
   cursor: pointer;
   color: var(--mat-sys-on-surface-variant);
@@ -93,7 +93,7 @@
 
 .detail-body {
   margin: 0;
-  padding: var(--dsw-space-2);
+  padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 2.5);
   border-top: 1px solid var(--mat-sys-outline-variant);
   @include code-font;
   font-size: var(--mat-sys-label-small-size);

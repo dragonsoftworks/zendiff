@@ -16,7 +16,7 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) / 2);
   min-width: 0;
 }
 
@@ -24,7 +24,7 @@
 .line2 {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-1);
+  gap: calc(var(--dsw-space-1) * 1.5);
   min-width: 0;
   white-space: nowrap;
 }
@@ -50,12 +50,12 @@
 
 .badge.draft {
   flex: none;
-  padding: 0 var(--dsw-space-1);
+  padding: 0 calc(var(--dsw-space-1) * 1.5);
   border-radius: var(--mat-sys-corner-small);
   background: var(--dsw-tag-bg);
   color: var(--dsw-tag-fg);
   font: var(--mat-sys-label-small);
-  line-height: 1.64;
+  line-height: 1.636364;
 }
 
 .line2 {
@@ -83,7 +83,7 @@
 }
 
 .reviewer {
-  margin-right: var(--dsw-space-2);
+  margin-right: calc(var(--dsw-space-1) * 2.5);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -136,15 +136,15 @@
 
 .mode-btn {
   height: 1.75rem;
-  padding: 0 var(--dsw-space-2);
+  padding: 0 calc(var(--dsw-space-1) * 2.5);
   border: 0;
   border-right: 1px solid var(--mat-sys-outline-variant);
   background: transparent;
   color: var(--mat-sys-on-surface-variant);
   font-family: inherit;
-  font-size: var(--mat-sys-label-medium-size);
+  font-size: var(--mat-sys-body-small-size);
   font-weight: 500;
-  line-height: var(--mat-sys-label-medium-line-height);
+  line-height: var(--mat-sys-body-small-line-height);
   cursor: pointer;
   white-space: nowrap;
   transition:
