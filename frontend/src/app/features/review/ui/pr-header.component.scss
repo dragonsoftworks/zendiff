@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--dsw-space-3);
   min-width: 0;
 }
 
@@ -16,7 +16,7 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--dsw-space-1);
   min-width: 0;
 }
 
@@ -24,7 +24,7 @@
 .line2 {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--dsw-space-1);
   min-width: 0;
   white-space: nowrap;
 }
@@ -32,7 +32,7 @@
 .pr-id {
   flex: none;
   color: var(--mat-sys-on-surface-variant);
-  font-size: 13px;
+  font-size: var(--mat-sys-body-medium-size);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -42,25 +42,25 @@
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--mat-sys-on-surface);
-  font-size: 14px;
+  font-size: var(--mat-sys-title-small-size);
   font-weight: 600;
-  line-height: 20px;
+  line-height: var(--mat-sys-title-small-line-height);
 }
 
 .badge.draft {
   flex: none;
-  padding: 0 6px;
+  padding: 0 var(--dsw-space-1);
   border-radius: var(--mat-sys-corner-small);
   background: var(--dsw-tag-bg);
   color: var(--dsw-tag-fg);
   font: var(--mat-sys-label-small);
-  line-height: 18px;
+  line-height: 1.64;
 }
 
 .line2 {
   color: var(--mat-sys-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--mat-sys-body-small-size);
+  line-height: var(--mat-sys-body-small-line-height);
 }
 
 .author {
@@ -82,7 +82,7 @@
 }
 
 .reviewer {
-  margin-right: 10px;
+  margin-right: var(--dsw-space-2);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -95,8 +95,8 @@
 }
 
 .reviewer svg {
-  margin-right: 4px;
-  vertical-align: -2px;
+  margin-right: var(--dsw-space-1);
+  vertical-align: -0.125rem;
 }
 
 .tone-success svg {
@@ -119,7 +119,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsw-space-2);
 }
 
 .open-link {
@@ -134,16 +134,16 @@
 }
 
 .mode-btn {
-  height: 28px;
-  padding: 0 10px;
+  height: 1.75rem;
+  padding: 0 var(--dsw-space-2);
   border: 0;
   border-right: 1px solid var(--mat-sys-outline-variant);
   background: transparent;
   color: var(--mat-sys-on-surface-variant);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--mat-sys-label-medium-size);
   font-weight: 500;
-  line-height: 16px;
+  line-height: var(--mat-sys-label-medium-line-height);
   cursor: pointer;
   white-space: nowrap;
   transition:

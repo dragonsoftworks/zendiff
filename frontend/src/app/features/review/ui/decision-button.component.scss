@@ -7,7 +7,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsw-space-2);
 }
 
 .decision-split {
@@ -16,23 +16,23 @@
 }
 
 .decision-main {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
+  height: 1.75rem;
+  padding: 0 var(--dsw-space-2);
+  font-size: var(--mat-sys-body-small-size);
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
 }
 
 // Icon and text centred the same way as the header's Comment button.
 .decision-main svg {
-  margin-right: 6px;
+  margin-right: var(--dsw-space-1);
   vertical-align: middle;
 }
 
 .decision-toggle {
-  min-width: 28px;
-  width: 28px;
-  height: 28px;
+  min-width: 1.75rem;
+  width: 1.75rem;
+  height: 1.75rem;
   padding: 0;
   border-left: 0;
   border-top-left-radius: 0;
@@ -61,8 +61,8 @@
 .menu-option {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-width: 180px;
+  gap: var(--dsw-space-2);
+  min-width: 11.25rem;
 }
 
 .menu-label {
@@ -80,7 +80,7 @@
 }
 
 .pending-badge {
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
   color: var(--mat-sys-on-surface-variant);
   white-space: nowrap;
 }
@@ -88,28 +88,28 @@
 .error-bar {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
+  gap: var(--dsw-space-1);
+  padding: var(--dsw-space-1) var(--dsw-space-2);
   border: 1px solid var(--dsw-danger);
   border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
   white-space: nowrap;
 }
 
 .error-msg {
-  max-width: 240px;
+  max-width: 15rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .retry-btn {
-  height: 24px;
-  padding: 0 8px;
-  font-size: 12px;
+  height: 1.5rem;
+  padding: 0 var(--dsw-space-2);
+  font-size: var(--mat-sys-body-small-size);
 }
 
 .decision-main svg {
-  margin-right: 6px;
+  margin-right: var(--dsw-space-1);
 }
