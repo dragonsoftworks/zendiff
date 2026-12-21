@@ -1,5 +1,6 @@
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
 import { ReviewDecision } from "../data/review.facade";
+import { reviewerLabel } from "../data/review-page.model";
 import { createPrHeader, makePrDetail } from "./pr-header.testing";
 
 describe("PrHeaderComponent actions", () => {
@@ -76,6 +77,32 @@ describe("PrHeaderComponent reviewers", () => {
     expect(h.root.querySelector(".reviewer")?.classList).toContain("required");
   });
 
+  it("gives each chip its own status label and no group tooltip", () => {
+    const h = createPrHeader({
+      pullRequest: makePrDetail({
+        reviewers: [
+          {
+            identity: person("1", "[Harbor]\\Platform Team"),
+            decision: ReviewDecision.RESET,
+            isRequired: true,
+          },
+          { identity: person("2", "Ann"), decision: ReviewDecision.APPROVE },
+        ],
+      }),
+    });
+
+    const chips = h.root.querySelectorAll(".reviewer");
+    expect(chips[0]?.getAttribute("aria-label")).toBe(
+      "Platform Team: Not voted · required",
+    );
+    expect(chips[0]?.textContent).toContain("Platform Team");
+    expect(chips[1]?.getAttribute("aria-label")).toBe("Ann: Approved");
+    expect(chips[0]?.getAttribute("tabindex")).toBe("0");
+    expect(h.root.querySelector(".reviewers")?.hasAttribute("mattooltip")).toBe(
+      false,
+    );
+  });
+
   it("appends nothing without reviewers", () => {
     const h = createPrHeader();
 
@@ -94,5 +121,16 @@ describe("PrHeaderComponent open link", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(anchorClick).toHaveBeenCalledTimes(1);
     anchorClick.mockRestore();
+  });
+});
+
+describe("reviewerLabel", () => {
+  it("strips a leading bracket scope only", () => {
+    expect(reviewerLabel("[Harbor Platform]\\Platform Team")).toBe(
+      "Platform Team",
+    );
+    expect(reviewerLabel("Sam Maintainer")).toBe("Sam Maintainer");
+    expect(reviewerLabel("Team [x]\\y")).toBe("Team [x]\\y");
+    expect(reviewerLabel("[Scope]\\")).toBe("[Scope]\\");
   });
 });
