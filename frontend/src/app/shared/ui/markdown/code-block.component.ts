@@ -46,7 +46,14 @@ const COPIED_MS = 2000;
       position: absolute;
       top: var(--dsw-space-1);
       right: var(--dsw-space-1);
+      --mat-icon-button-state-layer-size: var(--dsw-space-4);
+      --mat-icon-button-icon-size: 1rem;
+      width: var(--dsw-space-4);
+      height: var(--dsw-space-4);
       color: var(--mat-sys-on-surface-variant);
+    }
+    .copy:hover {
+      background: var(--mat-sys-surface-container-highest);
     }
     .sr-only {
       position: absolute;
