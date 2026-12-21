@@ -176,8 +176,9 @@ export class CodeBlockComponent {
         return;
       }
       this.lines.set(parseColorizedLines(html));
-    } catch {
+    } catch (e: unknown) {
       // Keep plain text when Monaco fails to load or colorize.
+      console.warn("Code highlighting failed; showing plain text", e);
     }
   }
 
