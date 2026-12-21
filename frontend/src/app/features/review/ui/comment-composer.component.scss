@@ -5,7 +5,7 @@
 .composer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dsw-space-2);
 }
 
 .field {
@@ -14,21 +14,21 @@
 
 textarea {
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--mat-sys-body-medium-size);
   line-height: 1.5;
   resize: vertical;
-  min-height: 64px;
+  min-height: 4rem;
 }
 
 .actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--dsw-space-3);
 }
 
 .hint {
-  font-size: 11px;
+  font-size: var(--mat-sys-label-small-size);
   color: var(--mat-sys-on-surface-variant);
   white-space: nowrap;
 }
@@ -36,7 +36,7 @@ textarea {
 .buttons {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsw-space-2);
 }
 
 .send-wrap {
@@ -45,6 +45,6 @@ textarea {
 
 .offline-note {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
   color: var(--dsw-warning);
 }

@@ -9,18 +9,18 @@
   border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
-  font-size: 13px;
+  font-size: var(--mat-sys-body-medium-size);
 }
 
 .thread.system {
   flex-direction: row;
   align-items: baseline;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: var(--dsw-space-1);
+  padding: var(--dsw-space-1) var(--dsw-space-2);
   background: transparent;
   border-style: dashed;
   color: var(--mat-sys-on-surface-variant);
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
 }
 
 .system-icon {
@@ -31,21 +31,21 @@
 .system-body {
   min-width: 0;
   color: var(--mat-sys-on-surface-variant);
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
 }
 
 .summary-toggle {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--dsw-space-1);
   width: 100%;
-  padding: 6px 10px;
+  padding: var(--dsw-space-1) var(--dsw-space-2);
   border: 0;
   border-radius: var(--mat-sys-corner-small);
   background: transparent;
   color: var(--mat-sys-on-surface-variant);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
   text-align: left;
   cursor: pointer;
   transition: background-color 120ms ease;
@@ -72,8 +72,8 @@
 .header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--dsw-space-2);
+  padding: var(--dsw-space-2) var(--dsw-space-3);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container);
 }
@@ -82,12 +82,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
   border-radius: var(--mat-sys-corner-small);
   background: var(--dsw-tag-bg);
   color: var(--dsw-tag-fg);
-  font-size: 11px;
+  font-size: var(--mat-sys-label-small-size);
   font-weight: 600;
   flex: none;
 }
@@ -99,7 +99,7 @@
 }
 
 .time {
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
   color: var(--mat-sys-on-surface-variant);
   white-space: nowrap;
 }
@@ -109,11 +109,11 @@
 }
 
 .badge {
-  padding: 1px 6px;
+  padding: 0 var(--dsw-space-1);
   border-radius: var(--mat-sys-corner-small);
-  font-size: 11px;
+  font-size: var(--mat-sys-label-small-size);
   font-weight: 500;
-  line-height: 16px;
+  line-height: 1.45;
 }
 
 .badge.role {
@@ -133,49 +133,49 @@
 }
 
 .status-trigger {
-  height: 26px;
-  padding: 0 8px;
-  font-size: 12px;
+  height: 1.625rem;
+  padding: 0 var(--dsw-space-2);
+  font-size: var(--mat-sys-body-small-size);
 }
 
 .menu-option {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-width: 100px;
+  gap: var(--dsw-space-3);
+  min-width: 6.25rem;
 }
 
 .comments {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--dsw-space-2);
+  padding: var(--dsw-space-2) var(--dsw-space-3);
 }
 
 .comment.reply {
-  margin-left: 16px;
-  padding-left: 12px;
+  margin-left: var(--dsw-space-3);
+  padding-left: var(--dsw-space-3);
   border-left: 2px solid var(--mat-sys-outline-variant);
 }
 
 .comment-meta {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-  font-size: 12px;
+  gap: var(--dsw-space-1);
+  margin-bottom: var(--dsw-space-1);
+  font-size: var(--mat-sys-body-small-size);
 }
 
 .error-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: var(--dsw-space-2);
+  padding: var(--dsw-space-1) var(--dsw-space-3);
   border-top: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
 }
 
 .error-msg {
@@ -183,13 +183,13 @@
 }
 
 .footer {
-  padding: 8px 12px;
+  padding: var(--dsw-space-2) var(--dsw-space-3);
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
 
 .reply-trigger {
-  height: 28px;
-  font-size: 12px;
+  height: 1.75rem;
+  font-size: var(--mat-sys-body-small-size);
 }
 
 .chevron {
