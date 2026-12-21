@@ -26,6 +26,7 @@ import {
 } from "../data/threads";
 import type { CommentThreadView, CommentView } from "../data/threads";
 import { CommentComposerComponent } from "./comment-composer.component";
+import { systemEventText } from "./system-event";
 
 /** How often relative comment timestamps refresh. */
 const TICK_MS = 30_000;
@@ -122,6 +123,9 @@ export class ThreadCardComponent {
   );
   protected readonly rootComment = computed<CommentView | undefined>(
     () => this.orderedComments()[0]?.comment,
+  );
+  protected readonly systemText = computed(() =>
+    systemEventText(this.rootComment()?.body ?? ""),
   );
   protected readonly rootInitials = computed(() =>
     initialsOf(this.rootComment()?.author.displayName ?? ""),

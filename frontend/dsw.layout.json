@@ -2,7 +2,7 @@
   "baseUrl": "http://localhost:4200",
   "routes": [
     "/inbox",
-    "/review/33333333-4444-5555-6666-777777777777/42",
+    "/review/e32d244a-7c78-411d-883c-500047d30cba/318",
     "/connections",
     "/connections/new"
   ],
@@ -16,7 +16,7 @@
   ],
   "frames": {
     "review": [
-      "/review/33333333-4444-5555-6666-777777777777/42"
+      "/review/e32d244a-7c78-411d-883c-500047d30cba/318"
     ]
   },
   "still": [
