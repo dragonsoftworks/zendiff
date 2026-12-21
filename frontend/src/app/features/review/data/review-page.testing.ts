@@ -16,7 +16,7 @@ import type {
   PullRequestReviewResponse,
   RevisionResponse,
 } from "../../../api";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { CLOCK } from "../../../core/shell/sync-status";
 import { ReviewPageContent } from "./review-page-content.facade";
 import { ReviewPageThreads } from "./review-page-threads.facade";

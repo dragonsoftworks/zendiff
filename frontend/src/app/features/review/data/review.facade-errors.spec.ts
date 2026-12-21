@@ -2,7 +2,7 @@ import { ApplicationRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Subject, firstValueFrom, of, throwError } from "rxjs";
 import { ReviewService } from "../../../api";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { AppError } from "../../../shared/util/app-error";
 import {
   PULL_REQUEST_SOURCE,

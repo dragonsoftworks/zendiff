@@ -3,7 +3,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { ConnectionsFacade } from "../data/connections.facade";
 import { ConnectionsPage } from "./connections.page";
 

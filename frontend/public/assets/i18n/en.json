@@ -1,6 +1,7 @@
 {
   "locale": "en-US",
   "translations": {
+    "core.unsavedChanges.confirm": "You have unsaved changes. Leave without saving?",
     "restart.title": "Please restart the app",
     "restart.body": " The app lost its connection to its engine. Close it and open it again. ",
     "shell.logo": "ZenDiff",

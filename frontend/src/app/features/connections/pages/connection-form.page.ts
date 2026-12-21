@@ -1,5 +1,5 @@
 import { UnsavedChanges } from "../../../core/forms/unsaved-changes";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { inOverlay } from "../../../shared/util/overlay";
 import { Location } from "@angular/common";
 import {

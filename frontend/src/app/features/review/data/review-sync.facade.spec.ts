@@ -1,7 +1,7 @@
 import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Subject, of, throwError } from "rxjs";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { CLOCK } from "../../../core/shell/sync-status";
 import { AppError } from "../../../shared/util/app-error";
 import type { PullRequest } from "./review.model";

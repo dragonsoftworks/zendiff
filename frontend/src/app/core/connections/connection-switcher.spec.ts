@@ -4,7 +4,7 @@ import { of, throwError } from "rxjs";
 import type { Observable } from "rxjs";
 import { ConnectionsService, ProviderKind } from "../../api";
 import { ConnectionSwitcher } from "./connection-switcher";
-import { SyncStatus } from "./sync-status";
+import { SyncStatus } from "../shell/sync-status";
 
 function setup(
   listFn: () => Observable<

@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { of } from "rxjs";
 import { provideRouter } from "@angular/router";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { DiffEditorComponent } from "../../../shared/ui/diff-editor/diff-editor.component";
 import { MonacoLoader } from "../../../shared/ui/diff-editor/monaco-loader";
 import { switcherStub } from "../data/review.testing";

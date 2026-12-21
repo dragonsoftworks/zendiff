@@ -1,4 +1,4 @@
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { Location } from "@angular/common";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";

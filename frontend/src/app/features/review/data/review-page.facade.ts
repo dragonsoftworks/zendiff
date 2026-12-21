@@ -18,7 +18,7 @@ import type {
   ReviewDecision,
   RevisionResponse,
 } from "../../../api";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { AppError } from "../../../shared/util/app-error";
 import {
   filterIndexed,

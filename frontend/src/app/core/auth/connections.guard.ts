@@ -1,7 +1,7 @@
 import { inject } from "@angular/core";
 import type { CanMatchFn, UrlSegment } from "@angular/router";
 import { Router } from "@angular/router";
-import { ConnectionSwitcher } from "../shell/connection-switcher";
+import { ConnectionSwitcher } from "../connections/connection-switcher";
 
 function isNewConnection(segments: UrlSegment[]): boolean {
   return (

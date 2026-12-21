@@ -4,7 +4,7 @@ import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { of } from "rxjs";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { PULL_REQUEST_SOURCE, ReviewDecision } from "../data/review.facade";
 import type { PullRequest } from "../data/review.facade";
 import { InboxPage } from "./inbox.page";

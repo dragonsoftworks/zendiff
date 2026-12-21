@@ -14,7 +14,7 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skeleton.component";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { inOverlay } from "../../../shared/util/overlay";
 import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionRow } from "../data/connections.facade";

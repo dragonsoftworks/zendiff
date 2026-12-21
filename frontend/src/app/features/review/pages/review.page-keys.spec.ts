@@ -2,7 +2,7 @@ import { signal } from "@angular/core";
 import { By } from "@angular/platform-browser";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { switcherStub } from "../data/review.testing";
 import {
   apiStub,
