@@ -1,6 +1,5 @@
 package com.dragonsoftworks.zendiff.connections.internal;
 
-import com.dragonsoftworks.zendiff.connections.ConnectionConflict;
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
 import com.dragonsoftworks.zendiff.connections.ConnectionNotFound;
 import com.dragonsoftworks.zendiff.connections.ConnectionUpdateRequest;
@@ -57,9 +56,6 @@ public class ConnectionRowService {
     @Transactional
     public ConnectionRow update(UUID id, ConnectionUpdateRequest request, ConnectionTarget target) {
         var connection = find(id);
-        if (!connection.getVersion().equals(request.version())) {
-            throw new ConnectionConflict();
-        }
         connection.update(
                 nameOrDefault(request.name(), target),
                 request.providerKind(),

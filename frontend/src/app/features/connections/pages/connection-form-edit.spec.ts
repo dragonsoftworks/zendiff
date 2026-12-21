@@ -141,7 +141,7 @@ describe("ConnectionFormPage edit", () => {
     ];
     expect(id).toBe("c1");
     expect(request).not.toHaveProperty("token");
-    expect(request["version"]).toBe(3);
+    expect(request).not.toHaveProperty("version");
   });
 
   it("sends a newly typed token and omits blank name", async () => {

@@ -9,7 +9,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.dragonsoftworks.zendiff.connections.ConnectionConflict;
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
 import com.dragonsoftworks.zendiff.connections.ConnectionInvalid;
 import com.dragonsoftworks.zendiff.connections.ConnectionNotFound;
@@ -38,7 +37,7 @@ class ConnectionWebUpdateTest {
 
     private static final String UPDATE_BODY =
             """
-            {"providerKind":"azure-devops","serverUrl":"https://dev.azure.com/acme","project":"Web","token":"","version":3}
+            {"providerKind":"azure-devops","serverUrl":"https://dev.azure.com/acme","project":"Web","token":""}
             """;
 
     @Autowired private MockMvcTester mvc;
@@ -71,7 +70,7 @@ class ConnectionWebUpdateTest {
                         withToken(mvc.put().uri("/api/connections/{id}", UUID.randomUUID()))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"providerKind\":\"azure-devops\",\"serverUrl\":\"http://dev.azure.com/acme\",\"project\":\"P\",\"token\":\"\",\"version\":0}"))
+                                        "{\"providerKind\":\"azure-devops\",\"serverUrl\":\"http://dev.azure.com/acme\",\"project\":\"P\",\"token\":\"\"}"))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyText()
                 .contains("\"field\":\"serverUrl\"");
@@ -94,39 +93,18 @@ class ConnectionWebUpdateTest {
     }
 
     @Test
-    void updateWithoutVersionOrWithOversizedFieldIs400() {
+    void updateWithOversizedFieldIs400() {
         UUID id = UUID.randomUUID();
         assertThat(
                         withToken(mvc.put().uri("/api/connections/{id}", id))
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
-                                        "{\"providerKind\":\"azure-devops\",\"serverUrl\":\"https://x.test/o\",\"project\":\"P\"}"))
-                .hasStatus(HttpStatus.BAD_REQUEST)
-                .bodyText()
-                .contains("\"field\":\"version\"");
-        assertThat(
-                        withToken(mvc.put().uri("/api/connections/{id}", id))
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(
-                                        "{\"providerKind\":\"azure-devops\",\"serverUrl\":\"https://x.test/o\",\"project\":\"%s\",\"version\":1}"
+                                        "{\"providerKind\":\"azure-devops\",\"serverUrl\":\"https://x.test/o\",\"project\":\"%s\"}"
                                                 .formatted("p".repeat(257))))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyText()
                 .contains("\"field\":\"project\"");
         verifyNoInteractions(connections);
-    }
-
-    @Test
-    void updateStaleVersionIs409() {
-        UUID id = UUID.randomUUID();
-        when(connections.update(eq(id), any(ConnectionUpdateRequest.class)))
-                .thenThrow(new ConnectionConflict());
-
-        assertThat(
-                        withToken(mvc.put().uri("/api/connections/{id}", id))
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(UPDATE_BODY))
-                .hasStatus(HttpStatus.CONFLICT);
     }
 
     @Test
@@ -171,7 +149,7 @@ class ConnectionWebUpdateTest {
                         ProviderKind.AZURE_DEVOPS, "https://x.test/o", "P", "pat-123", null);
         var update =
                 new ConnectionUpdateRequest(
-                        ProviderKind.AZURE_DEVOPS, "https://x.test/o", "P", "pat-123", null, 1L);
+                        ProviderKind.AZURE_DEVOPS, "https://x.test/o", "P", "pat-123", null);
         assertThat(create.toString()).doesNotContain("pat-123");
         assertThat(update.toString()).doesNotContain("pat-123");
     }

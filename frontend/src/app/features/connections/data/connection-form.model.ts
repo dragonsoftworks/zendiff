@@ -123,12 +123,11 @@ export function createRequest(values: FormValues) {
 }
 
 /** The update request; the token is sent only when typed. */
-export function updateRequest(values: FormValues, saved: ConnectionResponse) {
+export function updateRequest(values: FormValues) {
   const token = values.token.trim();
   return {
     ...baseRequest(values),
     ...(token ? { token } : {}),
-    version: saved.version,
   };
 }
 

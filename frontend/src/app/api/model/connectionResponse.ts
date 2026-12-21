@@ -18,7 +18,6 @@ export interface ConnectionResponse {
     providerKind: ProviderKind;
     secretSet: boolean;
     serverUrl: string;
-    version: number;
 }
 
 

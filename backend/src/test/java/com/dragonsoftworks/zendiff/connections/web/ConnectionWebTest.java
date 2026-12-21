@@ -64,8 +64,7 @@ class ConnectionWebTest {
                 "https://dev.azure.com/acme",
                 "Web",
                 active,
-                true,
-                0L);
+                true);
     }
 
     @Test

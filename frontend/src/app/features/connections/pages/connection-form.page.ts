@@ -349,7 +349,7 @@ export class ConnectionFormPage {
     const connection = this.saved();
     const values = this.form.getRawValue();
     return connection
-      ? this.facade.update(connection.id, updateRequest(values, connection))
+      ? this.facade.update(connection.id, updateRequest(values))
       : this.facade.create(createRequest(values));
   }
 

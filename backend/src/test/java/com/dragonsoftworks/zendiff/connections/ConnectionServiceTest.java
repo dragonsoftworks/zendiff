@@ -44,13 +44,12 @@ class ConnectionServiceTest {
         return new ConnectionCreateRequest(ProviderKind.AZURE_DEVOPS, URL, "Web", "pat", null);
     }
 
-    static ConnectionUpdateRequest update(String token, String url, long version) {
-        return new ConnectionUpdateRequest(
-                ProviderKind.AZURE_DEVOPS, url, "Web", token, null, version);
+    static ConnectionUpdateRequest update(String token, String url) {
+        return new ConnectionUpdateRequest(ProviderKind.AZURE_DEVOPS, url, "Web", token, null);
     }
 
     static ConnectionRow saved(UUID id, String url) {
-        return new ConnectionRow(id, "n", ProviderKind.AZURE_DEVOPS, url, "Web", true, 0L);
+        return new ConnectionRow(id, "n", ProviderKind.AZURE_DEVOPS, url, "Web", true);
     }
 
     @Test
@@ -114,7 +113,7 @@ class ConnectionServiceTest {
         when(rows.get(id)).thenReturn(saved(id, URL));
         when(rows.update(any(), any(), any())).thenReturn(saved(id, URL));
 
-        service.update(id, update("  new\r\n", URL, 0));
+        service.update(id, update("  new\r\n", URL));
 
         assertThat(provider.lastSecret.get()).isEqualTo("new");
         assertThat(secrets.data).containsEntry("connection." + id, "new");
@@ -123,7 +122,7 @@ class ConnectionServiceTest {
     @Test
     void createRetriesInactiveWhenFirstActiveInsertRaces() {
         UUID id = UUID.randomUUID();
-        var inactive = new ConnectionRow(id, "n", ProviderKind.AZURE_DEVOPS, URL, "Web", false, 0L);
+        var inactive = new ConnectionRow(id, "n", ProviderKind.AZURE_DEVOPS, URL, "Web", false);
         when(rows.create(any(), eq(new ConnectionTarget(URL, "Web")), eq(true)))
                 .thenThrow(
                         new DataIntegrityViolationException(
@@ -193,8 +192,8 @@ class ConnectionServiceTest {
         when(rows.update(any(), any(), any())).thenReturn(saved(id, URL));
 
         assertThat(svc.create(create()).secretSet()).isTrue();
-        assertThat(svc.update(id, update("new", URL, 0)).secretSet()).isTrue();
-        assertThat(svc.update(id, update("", URL, 0)).secretSet()).isTrue();
+        assertThat(svc.update(id, update("new", URL)).secretSet()).isTrue();
+        assertThat(svc.update(id, update("", URL)).secretSet()).isTrue();
 
         assertThat(spy.isSetCalls).isZero();
     }
@@ -206,7 +205,7 @@ class ConnectionServiceTest {
         when(rows.update(any(), any(), any())).thenReturn(saved(id, URL));
         secrets.data.put("connection." + id, "stored");
 
-        service.update(id, update("", URL + "/", 0L));
+        service.update(id, update("", URL + "/"));
 
         assertThat(provider.lastSecret.get()).isEqualTo("stored");
         verify(rows).update(any(), any(), eq(new ConnectionTarget(URL, "Web")));
@@ -218,7 +217,7 @@ class ConnectionServiceTest {
         when(rows.get(id)).thenReturn(saved(id, "https://other.example/acme"));
 
         for (String token : new String[] {null, "", "  "}) {
-            assertThatThrownBy(() -> service.update(id, update(token, URL, 0L)))
+            assertThatThrownBy(() -> service.update(id, update(token, URL)))
                     .isInstanceOfSatisfying(
                             ConnectionInvalid.class,
                             e -> {
@@ -236,7 +235,7 @@ class ConnectionServiceTest {
         when(rows.get(id)).thenReturn(saved(id, URL));
         when(rows.update(any(), any(), any())).thenReturn(saved(id, URL));
 
-        service.update(id, update("fresh", URL, 0L));
+        service.update(id, update("fresh", URL));
 
         assertThat(provider.lastSecret.get()).isEqualTo("fresh");
         assertThat(secrets.data).containsEntry("connection." + id, "fresh");
@@ -247,22 +246,11 @@ class ConnectionServiceTest {
         UUID id = UUID.randomUUID();
         when(rows.get(id)).thenReturn(saved(id, URL));
 
-        assertThatThrownBy(() -> service.update(id, update(null, URL, 0L)))
+        assertThatThrownBy(() -> service.update(id, update(null, URL)))
                 .isInstanceOfSatisfying(
                         ConnectionInvalid.class,
                         e -> assertThat(e.getCode()).isEqualTo("connections.token-required"));
         assertThat(provider.calls.get()).isZero();
-    }
-
-    @Test
-    void staleVersionIsRejectedBeforeAnyProviderCall() {
-        UUID id = UUID.randomUUID();
-        when(rows.get(id)).thenReturn(saved(id, URL));
-
-        assertThatThrownBy(() -> service.update(id, update("fresh", URL, 7L)))
-                .isInstanceOf(ConnectionConflict.class);
-        assertThat(provider.calls.get()).isZero();
-        verify(rows, never()).update(any(), any(), any());
     }
 
     @Test
@@ -271,7 +259,7 @@ class ConnectionServiceTest {
         when(rows.get(id)).thenReturn(saved(id, URL));
         provider.outcome.set(Outcome.UNAUTHORIZED);
 
-        assertThatThrownBy(() -> service.update(id, update("x", URL, 0L)))
+        assertThatThrownBy(() -> service.update(id, update("x", URL)))
                 .isInstanceOf(ConnectionForbidden.class);
         verify(rows, never()).update(any(), any(), any());
     }

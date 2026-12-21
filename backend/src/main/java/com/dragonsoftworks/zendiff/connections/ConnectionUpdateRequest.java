@@ -15,18 +15,11 @@ public record ConnectionUpdateRequest(
         @NotBlank @Size(max = 2048) @Pattern(regexp = "(?i)https://\\S+") String serverUrl,
         @NotBlank @Size(max = 256) String project,
         @Nullable @Size(max = 1024) String token,
-        @Nullable @Size(max = 100) String name,
-        @NotNull Long version) {
+        @Nullable @Size(max = 100) String name) {
 
     @Override
     public String toString() {
-        return "ConnectionUpdateRequest[providerKind=%s, serverUrl=%s, project=%s, token=%s, name=%s, version=%s]"
-                .formatted(
-                        providerKind,
-                        serverUrl,
-                        project,
-                        token == null ? null : "***",
-                        name,
-                        version);
+        return "ConnectionUpdateRequest[providerKind=%s, serverUrl=%s, project=%s, token=%s, name=%s]"
+                .formatted(providerKind, serverUrl, project, token == null ? null : "***", name);
     }
 }

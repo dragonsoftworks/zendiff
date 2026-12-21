@@ -53,7 +53,6 @@ export function savedConnection(
     project: "Core",
     secretSet: true,
     active: true,
-    version: 3,
     ...overrides,
   };
 }

@@ -71,28 +71,11 @@ class ConnectionModuleTest {
                                 saved.serverUrl(),
                                 "Other",
                                 "",
-                                "Renamed",
-                                saved.version()));
+                                "Renamed"));
 
         assertThat(updated.project()).isEqualTo("Other");
         assertThat(updated.name()).isEqualTo("Renamed");
         assertThat(secrets.get("connection." + saved.id())).contains("keep-me");
-    }
-
-    @Test
-    void staleVersionConflicts() {
-        var saved = add("t");
-        assertThatThrownBy(() ->
-                        service.update(
-                                saved.id(),
-                                new ConnectionUpdateRequest(
-                                        ProviderKind.AZURE_DEVOPS,
-                                        saved.serverUrl(),
-                                        "P",
-                                        null,
-                                        null,
-                                        99L)))
-                .isInstanceOf(ConnectionConflict.class);
     }
 
     @Test
@@ -190,12 +173,7 @@ class ConnectionModuleTest {
         service.update(
                 saved.id(),
                 new ConnectionUpdateRequest(
-                        ProviderKind.AZURE_DEVOPS,
-                        saved.serverUrl(),
-                        "P",
-                        "new",
-                        null,
-                        saved.version()));
+                        ProviderKind.AZURE_DEVOPS, saved.serverUrl(), "P", "new", null));
 
         assertThat(secrets.get("connection." + saved.id())).contains("new");
     }

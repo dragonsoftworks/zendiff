@@ -160,9 +160,6 @@ public class ConnectionService {
      */
     public ConnectionResponse update(UUID id, ConnectionUpdateRequest request) {
         var current = store.get(id);
-        if (!current.version().equals(request.version())) {
-            throw new ConnectionConflict();
-        }
         var target = new ConnectionTarget(request.serverUrl(), request.project());
         boolean keepsToken = request.token() == null || request.token().isBlank();
         String token =
@@ -176,7 +173,7 @@ public class ConnectionService {
         storeSecret(id, token);
         try {
             return mapper.toResponse(store.update(id, request, target), true);
-        } catch (ConnectionConflict | ConnectionNotFound | DataAccessException e) {
+        } catch (ConnectionNotFound | DataAccessException e) {
             restoreSecret(id, previous, e);
             throw e;
         }
