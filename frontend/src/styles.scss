@@ -4,7 +4,6 @@
 // House theme (graphite + jade, light class on html) comes from dsw.theme; only ZenDiff's own tokens live here.
 html {
   @include dsw.theme();
-  scrollbar-gutter: stable;
 }
 
 // ZenDiff's own tokens. --app-diff-* are plain per-scheme values, not light-dark(): the diff
