@@ -65,12 +65,6 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
             <span class="connection-content">
               <svg appIcon name="plug" [size]="16"></svg>
               <span class="name">{{ name }}</span>
-              <svg
-                appIcon
-                name="chevron-down"
-                class="chevron hidden"
-                [size]="16"
-              ></svg>
             </span>
           </button>
         } @else {
@@ -196,7 +190,11 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       white-space: nowrap;
     }
     // The Inbox's connection button and review's disabled label share the exact same box.
+    // Spacing rule, used for both bar gaps: logo → plug and name → back arrow are each
+    // the bar gap (--dsw-space-3) plus the button's horizontal inset. The inset is set
+    // explicitly here, to the same 3 × space-1 Material already uses, so it can be read back.
     .connection {
+      --mat-button-text-horizontal-padding: calc(var(--dsw-space-1) * 3);
       min-width: 0;
       white-space: nowrap;
       --mat-button-text-label-text-color: var(--mat-sys-on-surface);
@@ -226,9 +224,6 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       margin-left: calc(var(--dsw-space-1) / 2);
       color: var(--mat-sys-on-surface-variant);
     }
-    .chevron.hidden {
-      visibility: hidden;
-    }
     .check {
       display: inline-block;
       width: 16px;
@@ -250,10 +245,13 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       gap: 8px;
       color: var(--mat-sys-primary);
     }
+    // Left padding is the hover inset only: the negative margin cancels it, so the arrow
+    // sits one bar gap plus the connection button's inset after the name (same rule as logo → plug).
     .back-link {
       display: inline-flex;
       align-items: center;
       gap: calc(var(--dsw-space-1) * 1.5);
+      margin-left: calc(-1 * var(--dsw-space-1) * 1.5);
       padding: calc(var(--dsw-space-1) / 2) calc(var(--dsw-space-1) * 1.5);
       border-radius: var(--mat-sys-corner-small);
       color: var(--mat-sys-on-surface-variant);
