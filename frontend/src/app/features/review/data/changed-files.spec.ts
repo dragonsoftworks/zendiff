@@ -49,6 +49,15 @@ describe("classify", () => {
     ".github/workflows/ci.yml",
     ".github/CODEOWNERS",
     "x/.github/a.md",
+    "README.md",
+    "docs/guide.markdown",
+    "docs/manual.adoc",
+    "docs/index.rst",
+    "notes.txt",
+    "LICENSE",
+    "sub/license",
+    "CHANGELOG",
+    "docs/Notice",
   ])("%s is other", (p) => expect(classify(p)).toBe(FileClass.Other));
 
   it.each([
@@ -56,6 +65,7 @@ describe("classify", () => {
     "src/contest.ts",
     "src/latest/a.ts",
     "src/Tester.java",
+    "src/LICENSE.java",
   ])("%s is app", (p) => expect(classify(p)).toBe(FileClass.App));
 
   it("test wins over other", () => {
