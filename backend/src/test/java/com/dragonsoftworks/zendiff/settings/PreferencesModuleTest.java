@@ -1,6 +1,7 @@
 package com.dragonsoftworks.zendiff.settings;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
 import com.dragonsoftworks.zendiff.core.LaunchLines;
@@ -35,8 +36,8 @@ class PreferencesModuleTest {
     }
 
     @Test
-    void saveAnnouncesTheThemeToTauri() {
+    void saveAnnouncesTheThemeToTauriAfterTheCommit() {
         preferences.save(new PreferencesRequest(ThemeChoice.LIGHT));
-        verify(launchLines).theme(WindowTheme.LIGHT);
+        verify(launchLines, timeout(5000)).theme(WindowTheme.LIGHT);
     }
 }

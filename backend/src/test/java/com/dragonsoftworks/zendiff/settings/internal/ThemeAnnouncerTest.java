@@ -8,6 +8,7 @@ import com.dragonsoftworks.zendiff.core.LaunchLines;
 import com.dragonsoftworks.zendiff.core.WindowTheme;
 import com.dragonsoftworks.zendiff.settings.PreferencesResponse;
 import com.dragonsoftworks.zendiff.settings.PreferencesService;
+import com.dragonsoftworks.zendiff.settings.ThemeChanged;
 import com.dragonsoftworks.zendiff.settings.ThemeChoice;
 
 import org.junit.jupiter.api.Test;
@@ -24,5 +25,12 @@ class ThemeAnnouncerTest {
         new ThemeAnnouncer(preferences, lines).announce();
 
         verify(lines).theme(WindowTheme.LIGHT);
+    }
+
+    @Test
+    void announcesASavedThemeFromTheEvent() {
+        new ThemeAnnouncer(preferences, lines).on(new ThemeChanged(ThemeChoice.DARK));
+
+        verify(lines).theme(WindowTheme.DARK);
     }
 }
