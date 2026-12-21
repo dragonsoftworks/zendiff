@@ -183,7 +183,10 @@ class AzureDevOpsHttp {
                     bytes.length,
                     null);
         } catch (StatusFailure failure) {
-            log.debug("Azure DevOps request failed with status {}", failure.status());
+            log.debug(
+                    "Azure DevOps request failed with status {}: {}",
+                    failure.status(),
+                    failure.message());
             return new RawResponse(failure.status(), null, "", 0, failure.retryAfter());
         }
     }
