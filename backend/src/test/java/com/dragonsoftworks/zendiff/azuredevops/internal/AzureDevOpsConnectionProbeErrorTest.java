@@ -36,7 +36,7 @@ class AzureDevOpsConnectionProbeErrorTest {
     @BeforeEach
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
-        AzureDevOpsTransport.configure(builder);
+        AzureDevOpsTransport.configure(builder, AzureDevOpsTestSupport.JSON);
         server = MockRestServiceServer.bindTo(builder).build();
         probe =
                 new AzureDevOpsConnectionProbe(

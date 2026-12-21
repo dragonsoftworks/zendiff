@@ -11,5 +11,4 @@ public record ConnectionRow(
         ProviderKind providerKind,
         String serverUrl,
         String project,
-        boolean active,
-        Long version) {}
+        boolean active) {}

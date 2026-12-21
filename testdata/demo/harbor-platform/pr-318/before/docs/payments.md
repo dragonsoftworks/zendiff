@@ -1,0 +1,16 @@
+# Payments
+
+## Capture
+
+`POST /api/payments/{id}/capture` captures an authorised payment at the gateway.
+
+| Field      | Type    | Notes                          |
+|------------|---------|--------------------------------|
+| `amount`   | integer | Minor units, at most the authorised amount |
+| `currency` | string  | ISO 4217                       |
+
+Captures cannot be undone; use a refund instead.
+
+## Void
+
+`POST /api/payments/{id}/void` releases an authorisation that was not captured.

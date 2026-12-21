@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import { CodeBlockComponent } from "./code-block.component";
 import { MarkdownTag } from "./markdown-render";
 import type { MarkdownNode } from "./markdown-render";
 
 @Component({
   selector: "app-markdown-nodes",
+  imports: [CodeBlockComponent],
   template: `
     @for (node of nodes(); track $index) {
       @switch (node.tag) {
@@ -44,7 +46,7 @@ import type { MarkdownNode } from "./markdown-render";
           <code><app-markdown-nodes [nodes]="node.children" /></code>
         }
         @case (Tag.Pre) {
-          <pre><app-markdown-nodes [nodes]="node.children" /></pre>
+          <app-code-block [text]="plainText(node)" [language]="node.language" />
         }
         @case (Tag.Blockquote) {
           <blockquote>
@@ -122,4 +124,10 @@ import type { MarkdownNode } from "./markdown-render";
 export class MarkdownNodesComponent {
   readonly nodes = input.required<readonly MarkdownNode[]>();
   protected readonly Tag = MarkdownTag;
+
+  protected plainText(node: MarkdownNode): string {
+    return (
+      (node.text ?? "") + node.children.map((c) => this.plainText(c)).join("")
+    );
+  }
 }

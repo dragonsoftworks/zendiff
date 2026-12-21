@@ -282,6 +282,25 @@ class ReviewControllerWebTest {
     }
 
     @Test
+    void putDraftWithBlankOrOversizedKeyIs400() {
+        assertThat(
+                        withToken(
+                                mvc.put()
+                                        .uri(BASE + "/drafts?key={key}", "   ")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"body\":\"x\"}")))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(
+                        withToken(
+                                mvc.put()
+                                        .uri(BASE + "/drafts?key={key}", "a".repeat(4097))
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"body\":\"x\"}")))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        verifyNoInteractions(notes);
+    }
+
+    @Test
     void anInvalidDraftKeyFromTheServiceIs422() {
         org.mockito.Mockito.doThrow(new ReviewInvalid("review.invalid-draft-key", "Bad key", "key"))
                 .when(notes)

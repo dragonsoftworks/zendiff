@@ -1,5 +1,5 @@
 import {
-  CODE_FONT_FAMILY,
+  codeFontFamily,
   diffEditorOptions,
   originalSideOptions,
 } from "./diff-editor-options";
@@ -18,10 +18,16 @@ describe("diffEditorOptions", () => {
     });
   });
 
-  it("draws code in the bundled font, with the system stack as fallback", () => {
-    expect(options.fontFamily).toBe(CODE_FONT_FAMILY);
-    expect(CODE_FONT_FAMILY.startsWith('"JetBrains Mono", ')).toBe(true);
-    expect(CODE_FONT_FAMILY).toContain("monospace");
+  it("draws code in the DSW code font token", () => {
+    document.documentElement.style.setProperty(
+      "--dsw-code-font",
+      '"JetBrains Mono", monospace',
+    );
+    expect(codeFontFamily()).toBe('"JetBrains Mono", monospace');
+    expect(diffEditorOptions({ sideBySide: true }).fontFamily).toBe(
+      codeFontFamily(),
+    );
+    document.documentElement.style.removeProperty("--dsw-code-font");
   });
 
   it("never joins characters into ligatures", () => {

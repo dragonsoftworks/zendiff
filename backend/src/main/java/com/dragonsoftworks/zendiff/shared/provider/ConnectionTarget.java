@@ -39,7 +39,9 @@ public record ConnectionTarget(@Nullable String serverUrl, @Nullable String proj
                 return path.substring(path.lastIndexOf('/') + 1);
             }
             return uri.getHost() == null ? serverUrl : uri.getHost();
-        } catch (IllegalArgumentException e) {
+            // A server URL that is not a URI has no organization segment; the raw value is the
+            // label.
+        } catch (IllegalArgumentException ignored) {
             return serverUrl;
         }
     }

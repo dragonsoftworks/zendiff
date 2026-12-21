@@ -1,0 +1,207 @@
+[
+  {
+    "id": 10001,
+    "publishedDate": "now-P2D",
+    "lastUpdatedDate": "now-PT39H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Spreadsheet apps interpret a leading `=` as a formula. Should `escape` prefix those cells with a single quote?",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "Good point (CSV injection). Added in the follow-up commit.",
+        "publishedDate": "now-PT40H",
+        "lastUpdatedDate": "now-PT40H",
+        "lastContentUpdatedDate": "now-PT40H",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 3,
+        "parentCommentId": 2,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Thanks.",
+        "publishedDate": "now-PT39H",
+        "lastUpdatedDate": "now-PT39H",
+        "lastContentUpdatedDate": "now-PT39H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/app/audit/csv.ts",
+      "rightFileStart": {
+        "line": 2,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 2,
+        "offset": 47
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 1
+      },
+      "changeTrackingId": 3
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "fixed"
+  },
+  {
+    "id": 10002,
+    "publishedDate": "now-P1D",
+    "lastUpdatedDate": "now-P1D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Hannah Müller",
+          "id": "4ce998e0-8bca-4159-8288-b0f9795c6063",
+          "uniqueName": "hannah.mueller@northwind.example",
+          "descriptor": "aad.675dc611bafb0b7348dd3baf",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=4ce998e0-8bca-4159-8288-b0f9795c6063"
+        },
+        "content": "The date in the file name uses UTC, so after 23:00 local it shows tomorrow. Fine for audit exports?",
+        "publishedDate": "now-P1D",
+        "lastUpdatedDate": "now-P1D",
+        "lastContentUpdatedDate": "now-P1D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "Yes, audit logs are UTC everywhere.",
+        "publishedDate": "now-P1D",
+        "lastUpdatedDate": "now-P1D",
+        "lastContentUpdatedDate": "now-P1D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/app/audit/audit-log.component.ts",
+      "rightFileStart": {
+        "line": 19,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 19,
+        "offset": 78
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 1
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "closed"
+  },
+  {
+    "id": 10003,
+    "publishedDate": "now-PT20H",
+    "lastUpdatedDate": "now-PT20H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Alex Reviewer voted 10",
+        "publishedDate": "now-PT20H",
+        "lastUpdatedDate": "now-PT20H",
+        "lastContentUpdatedDate": "now-PT20H",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  },
+  {
+    "id": 10004,
+    "publishedDate": "now-PT18H",
+    "lastUpdatedDate": "now-PT18H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Dana Developer voted 10",
+        "publishedDate": "now-PT18H",
+        "lastUpdatedDate": "now-PT18H",
+        "lastContentUpdatedDate": "now-PT18H",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

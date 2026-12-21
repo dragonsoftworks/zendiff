@@ -12,6 +12,7 @@ public final class PullRequestProviders {
 
     private PullRequestProviders() {}
 
+    /** The provider registered for the kind, or empty when none is. */
     public static Optional<PullRequestProvider> find(
             List<PullRequestProvider> providers, ProviderKind kind) {
         return providers.stream().filter(p -> p.kind() == kind).findFirst();

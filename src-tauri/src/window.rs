@@ -3,11 +3,18 @@
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
+use tauri::webview::PageLoadEvent;
+use tauri::window::Color;
 use tauri::{AppHandle, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 
-/// Builds the main window on the splash page with the launch token injected.
+/// The dark surface of the theme (`--mat-sys-surface` in `dsw.theme.scss`, dark first). The window
+/// paints this before the first page, and the splash page uses the same colour (`splash/splash.html`).
+const SURFACE_DARK: Color = Color(0x08, 0x09, 0x0a, 0xff);
+
+/// Builds the main window hidden, on the splash page with the launch token injected. It is shown
+/// when the first page has finished loading, so it never flashes white before the first paint.
 pub(crate) fn create(
     app: &AppHandle,
     port: &Arc<OnceLock<u16>>,
@@ -17,8 +24,17 @@ pub(crate) fn create(
         .title(app.package_info().name.clone())
         .inner_size(1200.0, 800.0)
         .min_inner_size(900.0, 600.0)
+        .visible(false)
+        .background_color(SURFACE_DARK)
         .initialization_script(format!("window.__APP_TOKEN__ = {token:?};"))
         .on_navigation(navigation_guard(app.clone(), Arc::clone(port)))
+        .on_page_load(|window, payload| {
+            if payload.event() == PageLoadEvent::Finished {
+                if let Err(err) = window.show() {
+                    eprintln!("failed to show main window: {err}");
+                }
+            }
+        })
         .build()
 }
 
@@ -55,7 +71,9 @@ fn navigation_guard(app: AppHandle, port: Arc<OnceLock<u16>>) -> impl Fn(&Url) -
             return true;
         }
         if opens_in_browser(url) {
-            let _ = app.opener().open_url(url.as_str(), None::<&str>);
+            if let Err(err) = app.opener().open_url(url.as_str(), None::<&str>) {
+                eprintln!("failed to open external URL: {err}");
+            }
         } else if cfg!(debug_assertions) {
             eprintln!(
                 "blocked navigation with disallowed scheme: {}",

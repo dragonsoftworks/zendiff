@@ -3,6 +3,7 @@ export * from './apiProblem';
 export * from './apiProblemErrorsInner';
 export * from './capabilities';
 export * from './changeKind';
+export * from './clientErrorRequest';
 export * from './commentResponse';
 export * from './commentThreadResponse';
 export * from './connectionCreateRequest';

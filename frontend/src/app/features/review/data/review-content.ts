@@ -2,6 +2,7 @@
 import { ChangeKind, FileContentKind } from "../../../api";
 import type { FileContentResponse, RevisionResponse } from "../../../api";
 import type { FileChange } from "./changed-files";
+import type { AppError } from "../../../shared/util/app-error";
 import { ContentStatus } from "./review-page.model";
 
 /** One side of a file at a commit; `objectId` is preferred by the backend when present. */
@@ -22,6 +23,8 @@ export interface FileView {
   /** Identifies the content (path and object ids): the diff editor's model cache key. */
   readonly key: string;
   readonly status: ContentStatus;
+  /** Why the load failed, when `status` is Failed. */
+  readonly error?: AppError | undefined;
   readonly original: string;
   readonly modified: string;
   readonly sizeBytes: number;
@@ -38,9 +41,10 @@ export const loadingView = (path: string): FileView => ({
   lineCount: 0,
 });
 
-export const failedView = (path: string): FileView => ({
+export const failedView = (path: string, error?: AppError): FileView => ({
   ...loadingView(path),
   status: ContentStatus.Failed,
+  error,
 });
 
 /** Original at the base, modified at the head of `revision`; none for the side an add or delete lacks. */
@@ -81,8 +85,12 @@ export interface ContentCache {
   load(ref: ContentRef, full?: boolean): Promise<FileContentResponse>;
 }
 
+/** Most contents kept at once; the least recently used one is dropped beyond it. */
+export const MAX_CACHED_CONTENTS = 200;
+
 export function createContentCache(
   fetchOne: (ref: ContentRef, full: boolean) => Promise<FileContentResponse>,
+  maxEntries: number = MAX_CACHED_CONTENTS,
 ): ContentCache {
   const entries = new Map<string, Promise<FileContentResponse>>();
   const arrived = new Set<string>();
@@ -92,10 +100,20 @@ export function createContentCache(
     load(ref, full = false) {
       const key = keyOf(ref);
       const cached = entries.get(key);
-      if (cached !== undefined && !full) return cached;
+      if (cached !== undefined && !full) {
+        entries.delete(key);
+        entries.set(key, cached);
+        return cached;
+      }
       const pending = fetchOne(ref, full);
+      entries.delete(key);
       entries.set(key, pending);
       arrived.delete(key);
+      for (const oldest of entries.keys()) {
+        if (entries.size <= maxEntries) break;
+        entries.delete(oldest);
+        arrived.delete(oldest);
+      }
       pending.then(
         () => {
           if (entries.get(key) === pending) arrived.add(key);

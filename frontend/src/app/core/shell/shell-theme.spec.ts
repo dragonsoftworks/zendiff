@@ -2,8 +2,8 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { of } from "rxjs";
 import { SettingsService, ThemeChoice } from "../../api";
-import { ConnectionSwitcher } from "./connection-switcher";
-import { shellSwitcherStub } from "./connection-switcher.testing";
+import { ConnectionSwitcher } from "../connections/connection-switcher";
+import { shellSwitcherStub } from "../connections/connection-switcher.testing";
 import { ShellComponent } from "./shell.component";
 
 describe("ShellComponent theme switch", () => {

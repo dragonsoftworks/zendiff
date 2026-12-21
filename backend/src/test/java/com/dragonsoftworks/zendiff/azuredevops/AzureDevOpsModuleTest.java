@@ -2,6 +2,7 @@ package com.dragonsoftworks.zendiff.azuredevops;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsService;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 

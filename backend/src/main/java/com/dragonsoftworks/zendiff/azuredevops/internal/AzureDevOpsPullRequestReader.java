@@ -18,7 +18,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
@@ -97,9 +96,7 @@ class AzureDevOpsPullRequestReader {
      */
     PullRequestDetail detail(ConnectionTarget target, String secret, PullRequestRef ref) {
         ValidatedTarget valid = AzureDevOpsHttp.requireValid(target, secret);
-        if (!AzureDevOpsHttp.isSafeSegment(ref.repositoryId())) {
-            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid repository id");
-        }
+        AzureDevOpsHttp.requireSafeRepositoryId(ref.repositoryId());
         String body =
                 http.text(
                         valid,
@@ -196,12 +193,12 @@ class AzureDevOpsPullRequestReader {
     private List<AdoPullRequest> parse(String body, String host) {
         PullRequestList list;
         try {
-            list = json.readValue(body, PullRequestList.class);
-        } catch (JacksonException e) {
-            log.debug("Azure DevOps pull requests response was not valid JSON on {}", host);
-            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid pull requests JSON", e);
+            list = AzureDevOpsHttp.parse(json, body, PullRequestList.class, "pull requests");
+        } catch (ProviderFailure e) {
+            log.debug("Azure DevOps pull requests response was not valid JSON on {}", host, e);
+            throw e;
         }
-        if (list == null || list.value() == null) {
+        if (list.value() == null) {
             throw new ProviderFailure(Outcome.UNREACHABLE, "invalid pull requests JSON");
         }
         list.value()

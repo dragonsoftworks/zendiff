@@ -50,6 +50,16 @@ export const ICONS = {
     { tag: "circle", attrs: { cx: "12", cy: "12", r: "10" } },
     { tag: "path", attrs: { d: "M12 6v6l4 2" } },
   ],
+  copy: [
+    {
+      tag: "rect",
+      attrs: { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2" },
+    },
+    {
+      tag: "path",
+      attrs: { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" },
+    },
+  ],
   "external-link": [
     { tag: "path", attrs: { d: "M15 3h6v6" } },
     { tag: "path", attrs: { d: "M10 14 21 3" } },

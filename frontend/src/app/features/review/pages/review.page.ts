@@ -29,6 +29,7 @@ import { ErrorMessageComponent } from "../../../shared/ui/error-message.componen
 import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
 import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
+import { errorText } from "../../../shared/util/error-text";
 import { inOverlay } from "../../../shared/util/overlay";
 import { ChangeKind, isViewed } from "../data/changed-files";
 import type { FileChange } from "../data/changed-files";
@@ -220,13 +221,23 @@ export class ReviewPage {
       lineCount: view.lineCount,
     };
   });
+  protected failureText(view: FileView): string {
+    const e = view.error;
+    return e === undefined
+      ? this.loadFailedText
+      : errorText(e.code, e.message, e.requiredScopes);
+  }
+
   protected readonly loadFailedText = $localize`:@@review.file.failed:The file could not be loaded.`;
   constructor() {
     registerReviewShell(this.facade, () => this.reload());
-    // Warm Monaco so the first file does not wait for its import.
+    // Warm Monaco so the first file does not wait for its import. A failed warm-up is logged;
+    // the diff editor loads Monaco itself and shows that failure to the user.
     inject(MonacoLoader)
       .load()
-      .catch(() => undefined);
+      .catch((e: unknown) =>
+        console.warn("Monaco warm-up failed; the diff editor will retry", e),
+      );
     effect(() => {
       const pane = this.filesPane();
       if (

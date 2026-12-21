@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/pom.xml"
+  },
+  {
+    "id": 2,
+    "type": "edit",
+    "path": "/frontend/pnpm-lock.yaml"
+  },
+  {
+    "id": 3,
+    "type": "edit",
+    "path": "/docs/upgrade.md"
+  }
+]

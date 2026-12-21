@@ -1,0 +1,72 @@
+{
+  "pullRequestId": 350,
+  "codeReviewId": 350,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Wei Zhang",
+    "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+    "uniqueName": "wei.zhang@northwind.example",
+    "descriptor": "aad.8fa8838ab83387ae867845f5",
+    "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+  },
+  "creationDate": "now-P14D",
+  "title": "Cache layer for product catalog (Redis)",
+  "isDraft": false,
+  "sourceRefName": "refs/heads/feat/catalog-cache",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "supportsIterations": true,
+  "repository": {
+    "id": "e32d244a-7c78-411d-883c-500047d30cba",
+    "name": "harbor-api",
+    "project": {
+      "id": "b8a289a4-096f-4ef2-88da-17bfb8ee40b9",
+      "name": "Harbor Platform"
+    }
+  },
+  "reviewers": [
+    {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+      "vote": 0,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Dana Developer",
+      "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "uniqueName": "dana.developer@northwind.example",
+      "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "vote": 5,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Tomás Ibarra",
+      "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+      "uniqueName": "tomas.ibarra@northwind.example",
+      "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+      "vote": -5,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "[Harbor Platform]\\Platform Team",
+      "id": "a50dc506-ec0d-4da4-8550-2f11a2155eef",
+      "isContainer": true,
+      "uniqueName": "vstfs:///Classification/TeamProject/x\\Platform Team",
+      "vote": 0,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    }
+  ]
+}

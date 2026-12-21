@@ -43,7 +43,10 @@
                 "bundleName": "monaco",
                 "inject": false
               }
-            ]
+            ],
+            "define": {
+              "APP_BUILD_VERSION": "\"1.1.0\""
+            }
           },
           "configurations": {
             "production": {
@@ -72,7 +75,10 @@
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "define": {
+                "APP_BUILD_VERSION": "\"dev\""
+              }
             }
           },
           "defaultConfiguration": "production"

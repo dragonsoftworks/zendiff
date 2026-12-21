@@ -70,3 +70,24 @@ describe("FileHeaderBarComponent controls", () => {
     expect(h.statsText()).toEqual([]);
   });
 });
+
+describe("FileHeaderBarComponent rename path", () => {
+  it("shows git's rename form and keeps the badge", () => {
+    TestBed.configureTestingModule({});
+    const h = createFileHeaderBar({
+      file: {
+        kind: ChangeKind.RENAME,
+        path: "/src/billing/Invoice.java",
+        oldPath: "/src/invoicing/Invoice.java",
+      },
+    });
+    expect(h.pathText().replace(/\s+/g, "")).toBe(
+      "src/{invoicing→billing}/Invoice.java",
+    );
+    expect(
+      (h.fixture.nativeElement as HTMLElement).querySelector(
+        "app-renamed-badge",
+      ),
+    ).not.toBeNull();
+  });
+});

@@ -7,6 +7,7 @@ import {
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatMenuModule } from "@angular/material/menu";
+import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import type { IconName } from "../../../shared/ui/icon/icons";
 import { ReviewDecision } from "../data/review.facade";
@@ -98,8 +99,6 @@ function decisionTone(decision: ReviewDecision | undefined): string {
  * Lists only the provider's `decisionOptions`, shows optimistic pending and failed/Retry states,
  * and marks the currently active decision in the menu.
  */
-import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
-
 @Component({
   selector: "app-decision-button",
   imports: [TokenLinkComponent, IconComponent, MatButtonModule, MatMenuModule],

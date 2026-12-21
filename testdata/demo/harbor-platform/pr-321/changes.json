@@ -1,0 +1,332 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/src/app/dashboard/user-list/user-list.component.ts"
+  },
+  {
+    "id": 2,
+    "type": "edit",
+    "path": "/src/app/dashboard/user-detail/user-detail.component.ts"
+  },
+  {
+    "id": 3,
+    "type": "edit",
+    "path": "/src/app/dashboard/user-form/user-form.component.ts"
+  },
+  {
+    "id": 4,
+    "type": "edit",
+    "path": "/src/app/dashboard/role-picker/role-picker.component.ts"
+  },
+  {
+    "id": 5,
+    "type": "edit",
+    "path": "/src/app/dashboard/team-card/team-card.component.ts"
+  },
+  {
+    "id": 6,
+    "type": "edit",
+    "path": "/src/app/dashboard/team-members/team-members.component.ts"
+  },
+  {
+    "id": 7,
+    "type": "edit",
+    "path": "/src/app/dashboard/project-header/project-header.component.ts"
+  },
+  {
+    "id": 8,
+    "type": "edit",
+    "path": "/src/app/dashboard/project-switcher/project-switcher.component.ts"
+  },
+  {
+    "id": 9,
+    "type": "edit",
+    "path": "/src/app/dashboard/activity-feed/activity-feed.component.ts"
+  },
+  {
+    "id": 10,
+    "type": "edit",
+    "path": "/src/app/dashboard/activity-filter/activity-filter.component.ts"
+  },
+  {
+    "id": 11,
+    "type": "edit",
+    "path": "/src/app/dashboard/billing-summary/billing-summary.component.ts"
+  },
+  {
+    "id": 12,
+    "type": "edit",
+    "path": "/src/app/dashboard/invoice-table/invoice-table.component.ts"
+  },
+  {
+    "id": 13,
+    "type": "edit",
+    "path": "/src/app/dashboard/invoice-row/invoice-row.component.ts"
+  },
+  {
+    "id": 14,
+    "type": "edit",
+    "path": "/src/app/dashboard/payment-method/payment-method.component.ts"
+  },
+  {
+    "id": 15,
+    "type": "edit",
+    "path": "/src/app/dashboard/plan-selector/plan-selector.component.ts"
+  },
+  {
+    "id": 16,
+    "type": "edit",
+    "path": "/src/app/dashboard/usage-chart/usage-chart.component.ts"
+  },
+  {
+    "id": 17,
+    "type": "edit",
+    "path": "/src/app/dashboard/usage-legend/usage-legend.component.ts"
+  },
+  {
+    "id": 18,
+    "type": "edit",
+    "path": "/src/app/dashboard/quota-bar/quota-bar.component.ts"
+  },
+  {
+    "id": 19,
+    "type": "edit",
+    "path": "/src/app/dashboard/notification-bell/notification-bell.component.ts"
+  },
+  {
+    "id": 20,
+    "type": "edit",
+    "path": "/src/app/dashboard/notification-list/notification-list.component.ts"
+  },
+  {
+    "id": 21,
+    "type": "edit",
+    "path": "/src/app/dashboard/search-box/search-box.component.ts"
+  },
+  {
+    "id": 22,
+    "type": "edit",
+    "path": "/src/app/dashboard/search-results/search-results.component.ts"
+  },
+  {
+    "id": 23,
+    "type": "edit",
+    "path": "/src/app/dashboard/breadcrumbs/breadcrumbs.component.ts"
+  },
+  {
+    "id": 24,
+    "type": "edit",
+    "path": "/src/app/dashboard/sidebar-nav/sidebar-nav.component.ts"
+  },
+  {
+    "id": 25,
+    "type": "edit",
+    "path": "/src/app/dashboard/sidebar-footer/sidebar-footer.component.ts"
+  },
+  {
+    "id": 26,
+    "type": "edit",
+    "path": "/src/app/dashboard/topbar/topbar.component.ts"
+  },
+  {
+    "id": 27,
+    "type": "edit",
+    "path": "/src/app/dashboard/avatar/avatar.component.ts"
+  },
+  {
+    "id": 28,
+    "type": "edit",
+    "path": "/src/app/dashboard/avatar-stack/avatar-stack.component.ts"
+  },
+  {
+    "id": 29,
+    "type": "edit",
+    "path": "/src/app/dashboard/empty-state/empty-state.component.ts"
+  },
+  {
+    "id": 30,
+    "type": "edit",
+    "path": "/src/app/dashboard/error-banner/error-banner.component.ts"
+  },
+  {
+    "id": 31,
+    "type": "edit",
+    "path": "/src/app/dashboard/toast-host/toast-host.component.ts"
+  },
+  {
+    "id": 32,
+    "type": "edit",
+    "path": "/src/app/dashboard/confirm-dialog/confirm-dialog.component.ts"
+  },
+  {
+    "id": 33,
+    "type": "edit",
+    "path": "/src/app/dashboard/date-range/date-range.component.ts"
+  },
+  {
+    "id": 34,
+    "type": "edit",
+    "path": "/src/app/dashboard/file-drop/file-drop.component.ts"
+  },
+  {
+    "id": 35,
+    "type": "edit",
+    "path": "/src/app/dashboard/file-list/file-list.component.ts"
+  },
+  {
+    "id": 36,
+    "type": "edit",
+    "path": "/src/app/dashboard/tag-input/tag-input.component.ts"
+  },
+  {
+    "id": 37,
+    "type": "edit",
+    "path": "/src/app/dashboard/tag-chip/tag-chip.component.ts"
+  },
+  {
+    "id": 38,
+    "type": "edit",
+    "path": "/src/app/dashboard/status-badge/status-badge.component.ts"
+  },
+  {
+    "id": 39,
+    "type": "edit",
+    "path": "/src/app/dashboard/kpi-tile/kpi-tile.component.ts"
+  },
+  {
+    "id": 40,
+    "type": "edit",
+    "path": "/src/app/dashboard/kpi-grid/kpi-grid.component.ts"
+  },
+  {
+    "id": 41,
+    "type": "edit",
+    "path": "/src/app/dashboard/audit-table/audit-table.component.ts"
+  },
+  {
+    "id": 42,
+    "type": "edit",
+    "path": "/src/app/dashboard/audit-filter/audit-filter.component.ts"
+  },
+  {
+    "id": 43,
+    "type": "edit",
+    "path": "/src/app/dashboard/api-key-list/api-key-list.component.ts"
+  },
+  {
+    "id": 44,
+    "type": "edit",
+    "path": "/src/app/dashboard/api-key-form/api-key-form.component.ts"
+  },
+  {
+    "id": 45,
+    "type": "edit",
+    "path": "/src/app/dashboard/webhook-list/webhook-list.component.ts"
+  },
+  {
+    "id": 46,
+    "type": "edit",
+    "path": "/src/app/dashboard/webhook-form/webhook-form.component.ts"
+  },
+  {
+    "id": 47,
+    "type": "edit",
+    "path": "/src/app/dashboard/settings-general/settings-general.component.ts"
+  },
+  {
+    "id": 48,
+    "type": "edit",
+    "path": "/src/app/dashboard/settings-security/settings-security.component.ts"
+  },
+  {
+    "id": 49,
+    "type": "edit",
+    "path": "/src/app/dashboard/settings-profile/settings-profile.component.ts"
+  },
+  {
+    "id": 50,
+    "type": "edit",
+    "path": "/src/app/dashboard/onboarding-steps/onboarding-steps.component.ts"
+  },
+  {
+    "id": 51,
+    "type": "edit",
+    "path": "/src/app/dashboard/onboarding-welcome/onboarding-welcome.component.ts"
+  },
+  {
+    "id": 52,
+    "type": "edit",
+    "path": "/src/app/dashboard/help-menu/help-menu.component.ts"
+  },
+  {
+    "id": 53,
+    "type": "edit",
+    "path": "/src/app/dashboard/shortcut-sheet/shortcut-sheet.component.ts"
+  },
+  {
+    "id": 54,
+    "type": "edit",
+    "path": "/src/app/dashboard/theme-toggle/theme-toggle.component.ts"
+  },
+  {
+    "id": 55,
+    "type": "edit",
+    "path": "/src/app/dashboard/locale-picker/locale-picker.component.ts"
+  },
+  {
+    "id": 56,
+    "type": "edit",
+    "path": "/src/app/dashboard/pagination/pagination.component.ts"
+  },
+  {
+    "id": 57,
+    "type": "edit",
+    "path": "/src/app/dashboard/sort-header/sort-header.component.ts"
+  },
+  {
+    "id": 58,
+    "type": "edit",
+    "path": "/src/app/dashboard/column-picker/column-picker.component.ts"
+  },
+  {
+    "id": 59,
+    "type": "edit",
+    "path": "/src/app/dashboard/export-menu/export-menu.component.ts"
+  },
+  {
+    "id": 60,
+    "type": "edit",
+    "path": "/src/app/dashboard/import-wizard/import-wizard.component.ts"
+  },
+  {
+    "id": 61,
+    "type": "edit",
+    "path": "/src/app/dashboard/import-preview/import-preview.component.ts"
+  },
+  {
+    "id": 62,
+    "type": "edit",
+    "path": "/src/app/dashboard/dashboard-page/dashboard-page.component.ts"
+  },
+  {
+    "id": 63,
+    "type": "edit",
+    "path": "/src/app/app.routes.ts"
+  },
+  {
+    "id": 64,
+    "type": "delete",
+    "path": "/src/app/dashboard/user-list/user-list.module.ts"
+  },
+  {
+    "id": 65,
+    "type": "delete",
+    "path": "/src/app/dashboard/team-card/team-card.module.ts"
+  },
+  {
+    "id": 66,
+    "type": "delete",
+    "path": "/src/app/dashboard/invoice-table/invoice-table.module.ts"
+  }
+]

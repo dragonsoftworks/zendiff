@@ -27,9 +27,7 @@ class AzureDevOpsContentReader {
 
     byte[] content(ConnectionTarget target, String secret, PullRequestRef ref, ContentKey key) {
         ValidatedTarget valid = AzureDevOpsHttp.requireValid(target, secret);
-        if (!AzureDevOpsHttp.isSafeSegment(ref.repositoryId())) {
-            throw new ProviderFailure(Outcome.UNREACHABLE, "invalid repository id");
-        }
+        AzureDevOpsHttp.requireSafeRepositoryId(ref.repositoryId());
         String repo = ref.repositoryId();
         if (key.objectId() != null) {
             if (!HEX.matcher(key.objectId()).matches()) {

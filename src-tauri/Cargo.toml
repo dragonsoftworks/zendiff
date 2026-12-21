@@ -1,6 +1,6 @@
 [package]
 name = "zendiff"
-version = "1.1.0"
+version = "1.2.0"
 description = "ZenDiff desktop shell"
 edition = "2021"
 publish = false
@@ -25,3 +25,5 @@ unsafe_code = "forbid"
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+let_underscore_must_use = "deny"
+unused_result_ok = "deny"

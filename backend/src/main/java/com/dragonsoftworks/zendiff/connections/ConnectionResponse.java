@@ -12,5 +12,4 @@ public record ConnectionResponse(
         String serverUrl,
         String project,
         boolean active,
-        boolean secretSet,
-        long version) {}
+        boolean secretSet) {}

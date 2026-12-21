@@ -97,8 +97,7 @@ const submit = async (s: EditSetup) => {
   const before = s.facade.update.mock.results.length;
   (s.el.querySelector("button.save") as HTMLButtonElement).click();
   const updated = s.facade.update.mock.results[before]?.value as
-    | Promise<unknown>
-    | undefined;
+    Promise<unknown> | undefined;
   await updated?.catch(() => undefined);
   await settle(s);
 };
@@ -108,13 +107,11 @@ const clickDelete = async (s: EditSetup) => {
   const beforeList = s.facade.list.mock.results.length;
   (s.el.querySelector("button.delete") as HTMLButtonElement).click();
   const removed = s.facade.remove.mock.results[beforeRemove]?.value as
-    | Promise<unknown>
-    | undefined;
+    Promise<unknown> | undefined;
   await removed?.catch(() => undefined);
   await settle(s);
   const listed = s.facade.list.mock.results[beforeList]?.value as
-    | Promise<unknown>
-    | undefined;
+    Promise<unknown> | undefined;
   await listed?.catch(() => undefined);
   await settle(s);
 };
@@ -144,7 +141,7 @@ describe("ConnectionFormPage edit", () => {
     ];
     expect(id).toBe("c1");
     expect(request).not.toHaveProperty("token");
-    expect(request["version"]).toBe(3);
+    expect(request).not.toHaveProperty("version");
   });
 
   it("sends a newly typed token and omits blank name", async () => {
@@ -237,13 +234,11 @@ describe("ConnectionFormPage delete", () => {
     s.fixture.componentRef.setInput("id", "c2");
     await settle(s);
     const listed = s.facade.list.mock.results[beforeList]?.value as
-      | Promise<unknown>
-      | undefined;
+      Promise<unknown> | undefined;
     await listed?.catch(() => undefined);
     await settle(s);
     const fetched = s.facade.get.mock.results[beforeGet]?.value as
-      | Promise<unknown>
-      | undefined;
+      Promise<unknown> | undefined;
     await fetched?.catch(() => undefined);
     await settle(s);
     expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
@@ -285,7 +280,6 @@ describe("ConnectionFormPage keys and top bar", () => {
 
   it("keeps the connection switcher menu, not a fixed label, and restores the bar on destroy", async () => {
     const s = await setup();
-    expect(TestBed.inject(TopBar).connection()).toBeUndefined();
     expect(TestBed.inject(TopBar).bare()).toBe(false);
     TestBed.inject(TopBar).setBare(true);
     s.fixture.destroy();

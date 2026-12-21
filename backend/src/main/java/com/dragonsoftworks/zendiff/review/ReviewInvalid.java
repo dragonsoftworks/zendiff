@@ -9,6 +9,7 @@ public class ReviewInvalid extends Invalid {
 
     private static final long serialVersionUID = 1L;
 
+    /** Creates a rejection of a bad request, naming the offending field when there is one. */
     public ReviewInvalid(String code, String message, @Nullable String field) {
         super(code, message, field);
     }

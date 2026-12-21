@@ -15,8 +15,11 @@ export {
   QUICK_FILTERS,
   QuickFilter,
   ReviewDecision,
+  parsePullRequestFilter,
+  setRepoFilter,
 } from "./review.model";
 export type {
+  ParsedPullRequestFilter,
   PullRequest,
   PullRequestDetailResponse,
   PullRequestRow,

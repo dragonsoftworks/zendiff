@@ -14,10 +14,11 @@ import java.time.Clock;
 class AzureDevOpsConfig {
 
     @Bean
-    RestClientHttpServiceGroupConfigurer azureDevOpsGroupConfigurer() {
+    RestClientHttpServiceGroupConfigurer azureDevOpsGroupConfigurer(JsonMapper json) {
         return groups ->
                 groups.filterByName(AzureDevOpsTransport.GROUP)
-                        .forEachClient((group, builder) -> AzureDevOpsTransport.configure(builder));
+                        .forEachClient(
+                                (group, builder) -> AzureDevOpsTransport.configure(builder, json));
     }
 
     @Bean

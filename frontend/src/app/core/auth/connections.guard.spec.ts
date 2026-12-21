@@ -3,7 +3,7 @@ import type { Route } from "@angular/router";
 import { Router, UrlSegment } from "@angular/router";
 import { of, throwError } from "rxjs";
 import { ConnectionsService } from "../../api";
-import { ConnectionSwitcher } from "../shell/connection-switcher";
+import { ConnectionSwitcher } from "../connections/connection-switcher";
 import {
   firstRunConnectionGuard,
   noConnectionGuard,

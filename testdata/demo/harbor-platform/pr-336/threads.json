@@ -1,0 +1,190 @@
+[
+  {
+    "id": 7001,
+    "publishedDate": "now-P4D",
+    "lastUpdatedDate": "now-P4D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "This opens 5432 to **0.0.0.0/0** on the replica security group. That cannot go in; the whole point of the reporting VPC range is to avoid it.",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Hannah Müller",
+          "id": "4ce998e0-8bca-4159-8288-b0f9795c6063",
+          "uniqueName": "hannah.mueller@northwind.example",
+          "descriptor": "aad.675dc611bafb0b7348dd3baf",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=4ce998e0-8bca-4159-8288-b0f9795c6063"
+        },
+        "content": "Leftover from testing, sorry. Removing it now.",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 3,
+        "parentCommentId": 2,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "Please also add a `description` on the ingress rule so the audit tool shows why it exists.",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/modules/database/main.tf",
+      "rightFileStart": {
+        "line": 30,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 30,
+        "offset": 48
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 1
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 7002,
+    "publishedDate": "now-P3D",
+    "lastUpdatedDate": "now-P3D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Tomás Ibarra",
+          "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+          "uniqueName": "tomas.ibarra@northwind.example",
+          "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+        },
+        "content": "Lag of 120 s for 10 minutes might be too tight during the nightly batch. What does staging look like at 02:00?",
+        "publishedDate": "now-P3D",
+        "lastUpdatedDate": "now-P3D",
+        "lastContentUpdatedDate": "now-P3D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/monitoring/alerts/database.yml",
+      "rightFileStart": {
+        "line": 12,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 12,
+        "offset": 69
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 1
+      },
+      "changeTrackingId": 2
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 7003,
+    "publishedDate": "now-P4D",
+    "lastUpdatedDate": "now-P4D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "Sam Maintainer voted -10",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  },
+  {
+    "id": 7004,
+    "publishedDate": "now-P3D",
+    "lastUpdatedDate": "now-P3D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Tomás Ibarra",
+          "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+          "uniqueName": "tomas.ibarra@northwind.example",
+          "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+        },
+        "content": "Tomás Ibarra voted 10",
+        "publishedDate": "now-P3D",
+        "lastUpdatedDate": "now-P3D",
+        "lastContentUpdatedDate": "now-P3D",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

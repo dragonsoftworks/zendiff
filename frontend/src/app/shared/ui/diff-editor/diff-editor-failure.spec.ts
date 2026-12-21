@@ -5,6 +5,7 @@ vi.mock("monaco-editor/editor/editor.api.js", () => {
   throw new Error("monaco failed to load");
 });
 vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
+vi.mock("monaco-editor/languages/features/json/register.js", () => ({}));
 
 describe("DiffEditorComponent when Monaco fails to load", () => {
   it("shows the error alert instead of the editor", async () => {

@@ -31,6 +31,8 @@ export interface HeaderCounts {
 export type ViewedMarks = ReadonlyMap<string, string>;
 
 const TEST_DIRS = ["/test/", "/tests/", "/__tests__/", "/spec/"];
+/** Documentation folders: everything in them (text, images, diagrams) is Other. */
+const DOC_DIRS = ["/docs/", "/doc/"];
 const TEST_NAME = /(?:Tests?\.[^.]|\.(?:test|spec)\.|_test\.|^test_[^.]*\.)/;
 const OTHER_NAMES = new Set([
   "pom.xml",
@@ -44,7 +46,19 @@ const OTHER_NAMES = new Set([
   "gemfile.lock",
   "poetry.lock",
   "go.sum",
+  "license",
+  "changelog",
+  "notice",
 ]);
+const OTHER_EXTS = [
+  ".yml",
+  ".yaml",
+  ".md",
+  ".markdown",
+  ".adoc",
+  ".rst",
+  ".txt",
+];
 const GENERATED_NAMES = new Set([
   "package-lock.json",
   "yarn.lock",
@@ -69,8 +83,8 @@ export function classify(path: string): FileClass {
   const lower = name.toLowerCase();
   if (
     OTHER_NAMES.has(lower) ||
-    lower.endsWith(".yml") ||
-    lower.endsWith(".yaml") ||
+    OTHER_EXTS.some((ext) => lower.endsWith(ext)) ||
+    DOC_DIRS.some((d) => slashed.includes(d)) ||
     lower.startsWith(".github/") ||
     path.startsWith(".github/") ||
     slashed.includes("/.github/")

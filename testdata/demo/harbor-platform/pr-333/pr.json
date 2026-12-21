@@ -1,0 +1,51 @@
+{
+  "pullRequestId": 333,
+  "codeReviewId": 333,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Alex Reviewer",
+    "id": "11111111-2222-3333-4444-555555555555",
+    "uniqueName": "alex.reviewer@northwind.example",
+    "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+    "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+  },
+  "creationDate": "now-PT5H",
+  "title": "Add brand assets and update onboarding docs",
+  "isDraft": false,
+  "sourceRefName": "refs/heads/chore/onboarding-art",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "supportsIterations": true,
+  "repository": {
+    "id": "1b7f1060-b0c7-45cd-8689-eeca967917f6",
+    "name": "harbor-web",
+    "project": {
+      "id": "b8a289a4-096f-4ef2-88da-17bfb8ee40b9",
+      "name": "Harbor Platform"
+    }
+  },
+  "reviewers": [
+    {
+      "displayName": "Wei Zhang",
+      "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+      "uniqueName": "wei.zhang@northwind.example",
+      "descriptor": "aad.8fa8838ab83387ae867845f5",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93",
+      "vote": 0,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Hannah Müller",
+      "id": "4ce998e0-8bca-4159-8288-b0f9795c6063",
+      "uniqueName": "hannah.mueller@northwind.example",
+      "descriptor": "aad.675dc611bafb0b7348dd3baf",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=4ce998e0-8bca-4159-8288-b0f9795c6063",
+      "vote": 0,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    }
+  ]
+}

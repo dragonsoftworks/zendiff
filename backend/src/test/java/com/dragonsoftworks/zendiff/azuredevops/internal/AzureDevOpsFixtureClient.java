@@ -32,6 +32,10 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class AzureDevOpsFixtureClient {
 
     private static final int FIXTURE_PAGE_SIZE = 2;
+
+    /** The inbox fixture's draft pull request: its detail is the draft variant. */
+    private static final long DRAFT_PULL_REQUEST_ID = 41;
+
     private static final long PR_WITH_MIXED_THREADS = 42L;
     private static final Limits FIXTURE_LIMITS =
             new Limits(
@@ -199,7 +203,10 @@ public final class AzureDevOpsFixtureClient {
                 String apiVersion,
                 String authorization,
                 int maxBodyBytes) {
-            return respondOrFail("pull-request-detail.json");
+            return respondOrFail(
+                    pullRequestId == DRAFT_PULL_REQUEST_ID
+                            ? "pull-request-detail-draft.json"
+                            : "pull-request-detail.json");
         }
 
         @Override

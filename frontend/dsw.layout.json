@@ -1,0 +1,28 @@
+{
+  "baseUrl": "http://localhost:4200",
+  "routes": [
+    "/inbox",
+    "/review/e32d244a-7c78-411d-883c-500047d30cba/318",
+    "/connections",
+    "/connections/new"
+  ],
+  "main": "main",
+  "heading": "h1",
+  "root": "app-root",
+  "ready": "main h1",
+  "widths": [
+    900,
+    1280
+  ],
+  "frames": {
+    "review": [
+      "/review/e32d244a-7c78-411d-883c-500047d30cba/318"
+    ]
+  },
+  "still": [
+    ".topbar .logo",
+    ".topbar .connection svg",
+    ".topbar .connection .name",
+    ".topbar .theme"
+  ]
+}

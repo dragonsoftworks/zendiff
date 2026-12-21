@@ -341,10 +341,7 @@ export function isInteractiveTarget(
 }
 
 /** True when `event` matches the binding's key and modifier requirements. */
-export function matchesBinding(
-  event: KeyboardEvent,
-  binding: KeyBinding,
-): boolean {
+function matchesBinding(event: KeyboardEvent, binding: KeyBinding): boolean {
   const mod = binding.mod ?? KeyMod.Plain;
   if (mod === KeyMod.Primary) {
     if (event.altKey || (!event.metaKey && !event.ctrlKey)) {

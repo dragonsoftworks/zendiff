@@ -5,10 +5,12 @@ public class SecretStoreException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
+    /** Creates a keychain failure that keeps its cause. */
     public SecretStoreException(String message, Throwable cause) {
         super(message, cause);
     }
 
+    /** Creates a keychain failure. */
     public SecretStoreException(String message) {
         super(message);
     }

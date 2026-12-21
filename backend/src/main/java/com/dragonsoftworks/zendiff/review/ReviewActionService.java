@@ -22,6 +22,7 @@ public class ReviewActionService {
     private final ProviderAccess access;
     private final ReviewMapper mapper;
 
+    /** Opens a comment thread on the pull request; fails when the provider refuses. */
     public CommentThreadResponse createThread(PullRequestRef ref, NewThreadRequest request) {
         ProviderSession session = access.session();
         var newThread =
@@ -42,6 +43,9 @@ public class ReviewActionService {
                                                 newThread)));
     }
 
+    /**
+     * Adds a reply to an existing thread; fails when the thread is unknown or the provider refuses.
+     */
     public CommentResponse reply(PullRequestRef ref, String threadId, ReplyRequest request) {
         ProviderSession session = access.session();
         return mapper.toResponse(

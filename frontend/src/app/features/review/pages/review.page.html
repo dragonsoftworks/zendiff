@@ -48,6 +48,7 @@
 >
   <app-files-pane
     paneStart
+    data-layout-rail
     #filesPane
     [loading]="loadingSkeleton()"
     [filterText]="facade.filterText()"
@@ -185,7 +186,7 @@
         } @case (ContentStatus.Failed) {
         <app-file-placeholder
           [changeKind]="file.kind"
-          [error]="loadFailedText"
+          [error]="failureText(view)"
           (retry)="retryFile()"
         />
         } @default {

@@ -54,11 +54,13 @@ describe("ChangedFileRowComponent", () => {
     });
     expect(renamed.nameText()).toBe("new.ts");
     expect(renamed.titleText()).toBe("src/old.ts → src/new.ts");
+    expect(renamed.host.querySelector("app-renamed-badge")).toBeNull();
 
     const modified = createChangedFileRow({
       file: { kind: ChangeKind.MODIFY, path: "src/a.ts" },
     });
     expect(modified.titleText()).toBe("src/a.ts");
+    expect(modified.host.querySelector("app-renamed-badge")).toBeNull();
   });
 });
 

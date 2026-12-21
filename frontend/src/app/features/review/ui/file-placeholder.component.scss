@@ -1,4 +1,4 @@
-@use "../../../shared/ui/code-font" as *;
+@use "../../../../../dsw.theme" as dsw;
 
 :host {
   display: block;
@@ -9,8 +9,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 40px 24px;
+  gap: var(--dsw-space-2);
+  padding: calc(var(--dsw-space-1) * 10) var(--dsw-space-4);
   text-align: center;
   color: var(--mat-sys-on-surface-variant);
 }
@@ -33,35 +33,35 @@
 
 .title {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--mat-sys-title-small-size);
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   color: var(--mat-sys-on-surface);
 }
 
 .meta {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--dsw-space-1) * 1.5);
   margin: 0;
-  @include code-font;
-  font-size: 12px;
+  @include dsw.code-type;
+  font-size: var(--mat-sys-body-small-size);
   font-variant-numeric: tabular-nums;
   color: var(--mat-sys-on-surface-variant);
 }
 
 .detail {
-  max-width: 420px;
+  max-width: 26.25rem;
   margin: 0;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--mat-sys-body-small-size);
+  line-height: 1.5;
   color: var(--mat-sys-on-surface-variant);
 }
 
 .action-btn {
-  margin-top: 8px;
+  margin-top: var(--dsw-space-2);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--dsw-space-1) * 1.5);
 }
 
 .action-btn:focus-visible {
@@ -70,9 +70,9 @@
 }
 
 .error-details {
-  max-width: 480px;
+  max-width: 30rem;
   width: 100%;
-  margin-top: 4px;
+  margin-top: var(--dsw-space-1);
   text-align: left;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-small);
@@ -80,8 +80,8 @@
 }
 
 .error-details summary {
-  padding: 6px 10px;
-  font-size: 12px;
+  padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 2.5);
+  font-size: var(--mat-sys-body-small-size);
   cursor: pointer;
   color: var(--mat-sys-on-surface-variant);
 }
@@ -93,10 +93,10 @@
 
 .detail-body {
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 2.5);
   border-top: 1px solid var(--mat-sys-outline-variant);
-  @include code-font;
-  font-size: 11px;
+  @include dsw.code-type;
+  font-size: var(--mat-sys-label-small-size);
   white-space: pre-wrap;
   word-break: break-word;
   color: var(--mat-sys-on-surface-variant);
@@ -105,13 +105,13 @@
 .skeleton {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: min(360px, 100%);
-  margin-bottom: 8px;
+  gap: var(--dsw-space-2);
+  width: min(22.5rem, 100%);
+  margin-bottom: var(--dsw-space-2);
 }
 
 .skeleton-line {
-  height: 10px;
+  height: 0.625rem;
   border-radius: var(--mat-sys-corner-small);
   background: var(--mat-sys-surface-container-high);
 }

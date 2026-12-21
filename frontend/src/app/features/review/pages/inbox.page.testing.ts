@@ -4,7 +4,7 @@ import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { of } from "rxjs";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import {
   PULL_REQUEST_SOURCE,

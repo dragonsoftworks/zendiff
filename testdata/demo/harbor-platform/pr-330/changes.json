@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1,
+    "type": "edit, rename",
+    "path": "/src/main/java/com/northwind/harbor/invoicing/InvoiceService.java",
+    "originalPath": "/src/main/java/com/northwind/harbor/billing/InvoiceService.java"
+  },
+  {
+    "id": 2,
+    "type": "edit, rename",
+    "path": "/src/main/java/com/northwind/harbor/invoicing/InvoiceRepository.java",
+    "originalPath": "/src/main/java/com/northwind/harbor/billing/InvoiceRepository.java"
+  },
+  {
+    "id": 3,
+    "type": "edit, rename",
+    "path": "/src/main/java/com/northwind/harbor/invoicing/InvoiceController.java",
+    "originalPath": "/src/main/java/com/northwind/harbor/billing/InvoiceController.java"
+  },
+  {
+    "id": 4,
+    "type": "edit, rename",
+    "path": "/src/main/java/com/northwind/harbor/invoicing/InvoiceMapper.java",
+    "originalPath": "/src/main/java/com/northwind/harbor/billing/InvoiceMapper.java"
+  },
+  {
+    "id": 5,
+    "type": "edit, rename",
+    "path": "/src/main/java/com/northwind/harbor/invoicing/InvoicePdfRenderer.java",
+    "originalPath": "/src/main/java/com/northwind/harbor/billing/InvoicePdfRenderer.java"
+  },
+  {
+    "id": 6,
+    "type": "edit, rename",
+    "path": "/src/main/java/com/northwind/harbor/invoicing/InvoiceNumberGenerator.java",
+    "originalPath": "/src/main/java/com/northwind/harbor/billing/InvoiceNumberGenerator.java"
+  },
+  {
+    "id": 7,
+    "type": "edit, rename",
+    "path": "/src/test/java/com/northwind/harbor/invoicing/InvoiceServiceTest.java",
+    "originalPath": "/src/test/java/com/northwind/harbor/billing/InvoiceServiceTest.java"
+  },
+  {
+    "id": 8,
+    "type": "edit, rename",
+    "path": "/src/test/java/com/northwind/harbor/invoicing/InvoiceNumberGeneratorTest.java",
+    "originalPath": "/src/test/java/com/northwind/harbor/billing/InvoiceNumberGeneratorTest.java"
+  },
+  {
+    "id": 9,
+    "type": "delete",
+    "path": "/src/main/java/com/northwind/harbor/billing/LegacyInvoiceExporter.java"
+  },
+  {
+    "id": 10,
+    "type": "delete",
+    "path": "/src/main/resources/templates/billing/invoice-v1.ftl"
+  },
+  {
+    "id": 11,
+    "type": "add",
+    "path": "/src/main/resources/templates/invoicing/invoice.ftl"
+  },
+  {
+    "id": 12,
+    "type": "rename",
+    "path": "/src/main/resources/templates/invoicing/footer.ftl",
+    "originalPath": "/src/main/resources/templates/billing/footer.ftl"
+  },
+  {
+    "id": 13,
+    "type": "edit",
+    "path": "/src/main/resources/application.yml"
+  },
+  {
+    "id": 14,
+    "type": "edit, rename",
+    "path": "/docs/invoicing.md",
+    "originalPath": "/docs/billing.md"
+  }
+]

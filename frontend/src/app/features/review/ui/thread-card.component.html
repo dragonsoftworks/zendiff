@@ -2,12 +2,8 @@
   <article class="thread system" data-system="true">
     <svg appIcon name="clock" [size]="12" class="system-icon"></svg>
     @if (rootComment(); as entry) {
-      <app-markdown
-        class="system-body"
-        [source]="entry.body"
-        [mentions]="mentions()"
-      />
-      <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+      <span class="system-body">{{ systemText() }}</span>
+      <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
         relativeTime(entry.createdAt)
       }}</span>
     }
@@ -46,7 +42,7 @@
           >
         }
         <span class="sep" aria-hidden="true">·</span>
-        <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+        <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
           relativeTime(entry.createdAt)
         }}</span>
       }
@@ -90,7 +86,7 @@
         @if (entry.role; as role) {
           <span class="badge role">{{ role }}</span>
         }
-        <span class="time" [title]="entry.createdAt | date: 'medium'">{{
+        <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
           relativeTime(entry.createdAt)
         }}</span>
       }
@@ -165,12 +161,15 @@
               }
               <span
                 class="time"
-                [title]="item.comment.createdAt | date: 'medium'"
+                [title]="item.comment.createdAt | date: 'medium' : zone"
                 >{{ relativeTime(item.comment.createdAt) }}</span
               >
             </div>
           }
-          <app-markdown [source]="item.comment.body" [mentions]="mentions()" />
+          <app-markdown
+            [source]="item.comment.body"
+            [extensions]="markdownExtensions()"
+          />
         </div>
       }
     </div>

@@ -4,7 +4,7 @@ import type { ComponentFixture } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { Subject, of, throwError } from "rxjs";
 import type { Observable } from "rxjs";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
 import {
@@ -53,8 +53,7 @@ function setup(
     activeName?: string;
     activeProviderName?: string;
     activeConnection?:
-      | { id: string; name: string; active: boolean }
-      | undefined;
+      { id: string; name: string; active: boolean } | undefined;
   },
 ): {
   fixture: ComponentFixture<InboxPage>;

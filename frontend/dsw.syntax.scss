@@ -1,0 +1,65 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-296-g9084875; do not edit, rerun bin/preset.
+// Syntax highlighting for rendered documents (highlight.js public output classes; blueprints/angular.md section 9).
+// Uses the --dsw-syntax-* palette from dsw.theme.scss so rendered code matches editor themes.
+.hljs-keyword {
+  color: var(--dsw-syntax-keyword);
+}
+
+.hljs-string {
+  color: var(--dsw-syntax-string);
+}
+
+.hljs-number {
+  color: var(--dsw-syntax-number);
+}
+
+.hljs-comment {
+  color: var(--dsw-syntax-comment);
+  font-style: normal;
+}
+
+.hljs-title.class_,
+.hljs-built_in {
+  color: var(--dsw-syntax-type);
+}
+
+.hljs-title.function_ {
+  color: var(--dsw-syntax-function);
+}
+
+.hljs-variable {
+  color: var(--dsw-syntax-variable);
+}
+
+.hljs-literal {
+  color: var(--dsw-syntax-constant);
+}
+
+.hljs-tag,
+.hljs-name {
+  color: var(--dsw-syntax-tag);
+}
+
+.hljs-attr {
+  color: var(--dsw-syntax-attribute);
+}
+
+.hljs-meta {
+  color: var(--dsw-syntax-meta);
+}
+
+.hljs-deletion {
+  color: var(--dsw-syntax-deleted);
+}
+
+.hljs-addition {
+  color: var(--dsw-syntax-inserted);
+}
+
+.hljs-punctuation {
+  color: var(--dsw-syntax-punctuation);
+}
+
+.hljs-operator {
+  color: var(--dsw-syntax-operator);
+}

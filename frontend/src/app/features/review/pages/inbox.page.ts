@@ -9,30 +9,36 @@ import {
   Component,
   DestroyRef,
   afterRenderEffect,
+  ElementRef,
   computed,
   inject,
+  signal,
   viewChild,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatTooltip } from "@angular/material/tooltip";
 import { MatInputModule } from "@angular/material/input";
 import { Router } from "@angular/router";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
+import { HintPanelComponent } from "../../../shared/ui/hint-panel/hint-panel.component";
+import type { HintItem } from "../../../shared/ui/hint-panel/hint-panel.component";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skeleton.component";
 import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { isApplePlatform } from "../../../shared/util/platform";
 import type { QuickFilter } from "../data/review.facade";
-import { ReviewFacade } from "../data/review.facade";
+import { ReviewFacade, setRepoFilter } from "../data/review.facade";
 import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
+import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** Height in px of one list row; the viewport and the row style must agree. */
-const ROW_HEIGHT = 44;
+const ROW_HEIGHT = 52;
 
 /** What the list area shows; a failed first load shows only the banner above it. */
 enum ListView {
@@ -46,6 +52,8 @@ enum ListView {
 @Component({
   selector: "app-inbox-page",
   imports: [
+    DraftBadgeComponent,
+    MatTooltip,
     IconComponent,
     DecimalPipe,
     ErrorMessageComponent,
@@ -55,6 +63,7 @@ enum ListView {
     MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
+    HintPanelComponent,
     RowSkeletonComponent,
   ],
   templateUrl: "./inbox.page.html",
@@ -73,6 +82,35 @@ export class InboxPage {
   protected readonly rowHeight = ROW_HEIGHT;
   protected readonly DecisionIcon = MyDecisionIcon;
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
+  protected readonly hintHeading = $localize`:@@inbox.hint.heading:Narrow the list with`;
+  protected readonly hintItems: readonly HintItem[] = [
+    {
+      code: "repo:",
+      insert: "repo:",
+      text: $localize`:@@inbox.hint.repo:Only this repo`,
+      example: "repo:harbor-api",
+    },
+    {
+      code: "author:",
+      insert: "author:",
+      text: $localize`:@@inbox.hint.author:Only this author`,
+      example: "author:dana",
+    },
+    {
+      code: '"…"',
+      insert: '"',
+      text: $localize`:@@inbox.hint.quote:Quote names with spaces`,
+      example: 'author:"Dana Dev"',
+    },
+  ];
+  protected readonly hintOpen = signal(false);
+  private readonly field = viewChild.required("field", { read: ElementRef });
+  private readonly hint = viewChild.required(HintPanelComponent);
+  private readonly filterInput =
+    viewChild.required<ElementRef<HTMLInputElement>>("filterInput");
+  protected readonly fieldElement = computed(
+    (): Element => this.field().nativeElement,
+  );
   protected readonly text = this.facade.text;
   protected readonly quick = this.facade.quick;
   protected readonly quickFilters = this.facade.quickFilters;
@@ -174,13 +212,62 @@ export class InboxPage {
     openExternalUrl(url);
   }
 
+  /** Sets `repo:` in the filter without opening the row or moving focus. */
+  protected onFilterRepo(event: Event, repo: string): void {
+    event.stopPropagation();
+    this.facade.setText(setRepoFilter(this.facade.text(), repo));
+  }
+
   protected trackId(_index: number, pr: { id: number }): number {
     return pr.id;
   }
 
   protected onText(event: Event): void {
+    this.hintOpen.set(false);
     if (event.target instanceof HTMLInputElement)
       this.facade.setText(event.target.value);
+  }
+
+  /** The hints show only while the filter is empty. */
+  protected openHint(): void {
+    this.hintOpen.set(this.facade.text() === "");
+  }
+
+  protected onFilterBlur(event: FocusEvent): void {
+    if (!this.hint().contains(event.relatedTarget)) {
+      this.hintOpen.set(false);
+    }
+  }
+
+  protected onFilterKey(event: KeyboardEvent): void {
+    if (!this.hintOpen()) return;
+    if (event.key === "Tab" && !event.shiftKey) {
+      this.hint().focusFirst();
+      event.preventDefault();
+    } else if (event.key === "Escape") {
+      this.hintOpen.set(false);
+      event.preventDefault();
+    }
+  }
+
+  protected onHintPicked(item: HintItem): void {
+    const text = this.facade.text();
+    const gap = text === "" || text.endsWith(" ") ? "" : " ";
+    this.facade.setText(`${text}${gap}${item.insert}`);
+    this.closeHint(true);
+  }
+
+  protected onHintDismissed(event: { readonly refocus: boolean }): void {
+    this.closeHint(event.refocus);
+  }
+
+  private closeHint(refocus: boolean): void {
+    if (refocus) {
+      const input = this.filterInput().nativeElement;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+    this.hintOpen.set(false);
   }
 
   protected onQuick(value: QuickFilter): void {

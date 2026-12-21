@@ -2,20 +2,20 @@ import { DatePipe } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   LOCALE_ID,
   computed,
   inject,
   input,
   linkedSignal,
   output,
-  signal,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatMenuModule } from "@angular/material/menu";
 import { CLOCK } from "../../../core/shell/sync-status";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { adoMentionExtension } from "./ado-mention";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
+import { LOCAL_ZONE } from "../../../shared/util/local-zone";
 import { formatRelativeTime } from "../../../shared/util/relative-time";
 import {
   ThreadStatus,
@@ -24,7 +24,9 @@ import {
   orderComments,
 } from "../data/threads";
 import type { CommentThreadView, CommentView } from "../data/threads";
+import { tickingClock } from "../../../shared/util/ticking-clock";
 import { CommentComposerComponent } from "./comment-composer.component";
+import { systemEventText } from "./system-event";
 
 /** How often relative comment timestamps refresh. */
 const TICK_MS = 30_000;
@@ -94,6 +96,9 @@ export class ThreadCardComponent {
   );
   readonly outdated = input(false);
   readonly mentions = input<Readonly<Record<string, string>>>();
+  protected readonly markdownExtensions = computed(() => [
+    adoMentionExtension(this.mentions()),
+  ]);
   readonly offline = input(false);
   readonly replyDraft = input("");
 
@@ -102,6 +107,7 @@ export class ThreadCardComponent {
   readonly retry = output<void>();
   readonly replyDraftChange = output<string>();
 
+  protected readonly zone = LOCAL_ZONE;
   protected readonly ThreadStatus = ThreadStatus;
   protected readonly statusLabel = statusText;
   protected readonly outdatedLabel = $localize`:@@review.threads.outdated:Outdated`;
@@ -110,7 +116,7 @@ export class ThreadCardComponent {
 
   private readonly clock = inject(CLOCK);
   private readonly locale = inject(LOCALE_ID);
-  private readonly now = signal(this.clock());
+  private readonly now = tickingClock(this.clock, TICK_MS).now;
 
   protected readonly isSystem = computed(() => isSystemThread(this.thread()));
   protected readonly isPending = computed(() => this.thread().pending === true);
@@ -120,6 +126,9 @@ export class ThreadCardComponent {
   );
   protected readonly rootComment = computed<CommentView | undefined>(
     () => this.orderedComments()[0]?.comment,
+  );
+  protected readonly systemText = computed(() =>
+    systemEventText(this.rootComment()?.body ?? ""),
   );
   protected readonly rootInitials = computed(() =>
     initialsOf(this.rootComment()?.author.displayName ?? ""),
@@ -180,11 +189,6 @@ export class ThreadCardComponent {
       return previous.value;
     },
   });
-
-  constructor() {
-    const timer = setInterval(() => this.now.set(this.clock()), TICK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
-  }
 
   protected relativeTime(iso: string): string {
     return formatRelativeTime(Date.parse(iso), this.now(), this.locale);

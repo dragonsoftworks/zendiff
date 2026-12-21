@@ -6,6 +6,7 @@ server:
   address: 127.0.0.1
   port: 0
   forward-headers-strategy: none
+  shutdown: graceful
   compression:
     enabled: false
   tomcat:
@@ -50,7 +51,10 @@ spring:
     out-of-order: false
   modulith:
     events:
+      completion-mode: delete # completed rows do not pile up
       republish-outstanding-events-on-restart: true
+      staleness:
+        processing: 10m # a publication stuck in processing is marked failed; core's DswEventResubmission reruns it
   data:
     web:
       pageable:

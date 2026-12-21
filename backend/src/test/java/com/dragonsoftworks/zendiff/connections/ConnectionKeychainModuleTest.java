@@ -75,31 +75,11 @@ class ConnectionKeychainModuleTest {
                                     "https://elsewhere.example/org",
                                     "P",
                                     "new",
-                                    null,
-                                    saved.version())));
+                                    null)));
         } finally {
             store.broken.set(false);
         }
         assertThat(service.get(saved.id()).serverUrl()).isEqualTo(saved.serverUrl());
-        assertThat(secrets.get("connection." + saved.id())).contains("old");
-    }
-
-    @Test
-    void staleVersionWithNewTokenRestoresThePreviousToken() {
-        var saved = add("old");
-
-        assertThatThrownBy(() ->
-                        service.update(
-                                saved.id(),
-                                new ConnectionUpdateRequest(
-                                        ProviderKind.AZURE_DEVOPS,
-                                        saved.serverUrl(),
-                                        "P",
-                                        "new",
-                                        null,
-                                        99L)))
-                .isInstanceOf(ConnectionConflict.class);
-
         assertThat(secrets.get("connection." + saved.id())).contains("old");
     }
 

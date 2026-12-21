@@ -3,8 +3,8 @@ import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { AppError } from "../../shared/util/app-error";
 import { FooterStatus } from "./footer-status";
-import { ConnectionSwitcher } from "./connection-switcher";
-import { shellSwitcherStub } from "./connection-switcher.testing";
+import { ConnectionSwitcher } from "../connections/connection-switcher";
+import { shellSwitcherStub } from "../connections/connection-switcher.testing";
 import { ShellComponent } from "./shell.component";
 import { ShortcutHints } from "./shortcut-hints";
 import { SyncStatus } from "./sync-status";
@@ -140,40 +140,38 @@ describe("ShellComponent connection menu", () => {
   });
 });
 
+function setup() {
+  const activate = vi.fn(() => Promise.resolve());
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([]),
+      {
+        provide: ConnectionSwitcher,
+        useValue: shellSwitcherStub({
+          items: () => [
+            { id: "a", name: "Work", active: false },
+            { id: "b", name: "Home", active: true },
+          ],
+          activeName: () => "Home",
+          activate,
+        }),
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(ShellComponent);
+  fixture.detectChanges();
+  (
+    fixture.nativeElement.querySelector("button.connection") as HTMLElement
+  ).click();
+  fixture.detectChanges();
+  return { fixture, activate };
+}
+
+function menuItems(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("[mat-menu-item]"));
+}
+
 describe("ShellComponent connection pick", () => {
-  function setup() {
-    const activate = vi.fn(() => Promise.resolve());
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        {
-          provide: ConnectionSwitcher,
-          useValue: shellSwitcherStub({
-            items: () => [
-              { id: "a", name: "Work", active: false },
-              { id: "b", name: "Home", active: true },
-            ],
-            activeName: () => "Home",
-            activate,
-          }),
-        },
-      ],
-    });
-    const fixture = TestBed.createComponent(ShellComponent);
-    fixture.detectChanges();
-    (
-      fixture.nativeElement.querySelector("button.connection") as HTMLElement
-    ).click();
-    fixture.detectChanges();
-    return { fixture, activate };
-  }
-
-  function menuItems(): HTMLElement[] {
-    return Array.from(
-      document.querySelectorAll<HTMLElement>("[mat-menu-item]"),
-    );
-  }
-
   it("activates the picked connection and opens its inbox", async () => {
     const { fixture, activate } = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
@@ -189,6 +187,30 @@ describe("ShellComponent connection pick", () => {
     menuItems()[1]?.click();
     await fixture.whenStable();
     expect(activate).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(["/inbox"]);
+  });
+});
+
+describe("ShellComponent connection pick in review", () => {
+  it("does nothing when the current connection is picked in review", async () => {
+    const { fixture, activate } = setup();
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, "url", "get").mockReturnValue("/review/b/42");
+    const navigate = vi.spyOn(router, "navigate");
+    menuItems()[1]?.click();
+    await fixture.whenStable();
+    expect(activate).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("opens the other connection's inbox when picked in review", async () => {
+    const { fixture, activate } = setup();
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, "url", "get").mockReturnValue("/review/b/42");
+    const navigate = vi.spyOn(router, "navigate");
+    menuItems()[0]?.click();
+    await fixture.whenStable();
+    expect(activate).toHaveBeenCalledWith("a");
     expect(navigate).toHaveBeenCalledWith(["/inbox"]);
   });
 

@@ -16,7 +16,6 @@ export interface ConnectionUpdateRequest {
     providerKind: ProviderKind;
     serverUrl: string;
     token?: string;
-    version: number;
 }
 
 

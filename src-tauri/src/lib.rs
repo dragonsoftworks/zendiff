@@ -19,7 +19,9 @@ pub fn run() {
         // Registered first: a second launch focuses the running window and exits.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_focus();
+                if let Err(err) = window.set_focus() {
+                    eprintln!("failed to focus main window: {err}");
+                }
             }
         }))
         .plugin(tauri_plugin_opener::init())

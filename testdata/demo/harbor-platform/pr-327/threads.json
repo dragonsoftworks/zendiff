@@ -1,0 +1,428 @@
+[
+  {
+    "id": 3001,
+    "publishedDate": "now-P5D",
+    "lastUpdatedDate": "now-PT28H",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "The strategy swallows the `period`. If a statement line belongs to the next month (cut-off) we lose the information that decides between EXACT and LATE. Can the strategy see the period?",
+        "publishedDate": "now-P5D",
+        "lastUpdatedDate": "now-P5D",
+        "lastContentUpdatedDate": "now-P5D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "The cut-off logic lives in `statements.findLines`, it already widens the window by two days. The strategy only sees what is relevant.",
+        "publishedDate": "now-P5D",
+        "lastUpdatedDate": "now-P5D",
+        "lastContentUpdatedDate": "now-P5D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 3,
+        "parentCommentId": 2,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "It widens by two *bank* days. Weekends and holidays are not covered, I have seen a line from Monday 3rd belong to the 29th.",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 4,
+        "parentCommentId": 3,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "True. Then the window must be a business-day calculation. That is a separate fix though, right?",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 5,
+        "parentCommentId": 4,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "Separate fix, yes, but then I want a test that documents the current behaviour so we notice when it changes.",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 6,
+        "parentCommentId": 5,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Added `cutOffBehaviourIsDocumented` in the regression test, marked with the ticket.",
+        "publishedDate": "now-P3D",
+        "lastUpdatedDate": "now-P3D",
+        "lastContentUpdatedDate": "now-P3D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 7,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Looking at the test: it asserts on `matches.size()` only. Could it also assert which line went into which match? Otherwise a swap of two lines would pass.",
+        "publishedDate": "now-P3D",
+        "lastUpdatedDate": "now-P3D",
+        "lastContentUpdatedDate": "now-P3D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 8,
+        "parentCommentId": 7,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Fair, switching to `containsExactlyInAnyOrder` with the pairs.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 9,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Sam Maintainer",
+          "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+          "uniqueName": "sam.maintainer@northwind.example",
+          "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543"
+        },
+        "content": "Thanks. Still waiting until the business-day ticket exists, I set my vote to \"wait for author\" so it does not slip.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 10,
+        "parentCommentId": 9,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Ticket: HRB-2322, linked in the description.",
+        "publishedDate": "now-P2D",
+        "lastUpdatedDate": "now-P2D",
+        "lastContentUpdatedDate": "now-P2D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 11,
+        "parentCommentId": 10,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Can you also mention in the Javadoc of `MatchingStrategy` that implementations must be stateless? The service is a singleton.",
+        "publishedDate": "now-PT30H",
+        "lastUpdatedDate": "now-PT30H",
+        "lastContentUpdatedDate": "now-PT30H",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 12,
+        "parentCommentId": 11,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Will do in the next push.",
+        "publishedDate": "now-PT28H",
+        "lastUpdatedDate": "now-PT28H",
+        "lastContentUpdatedDate": "now-PT28H",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/ledger/LedgerReconciliationService.java",
+      "rightFileStart": {
+        "line": 57,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 57,
+        "offset": 70
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 3002,
+    "publishedDate": "now-P5D",
+    "lastUpdatedDate": "now-P5D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Why four decimals here? Everything else in the report is two.",
+        "publishedDate": "now-P5D",
+        "lastUpdatedDate": "now-P5D",
+        "lastContentUpdatedDate": "now-P5D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "The monthly report sums the credits before rounding; with two decimals we were off by a cent on 3 of 40 tenants.",
+        "publishedDate": "now-P5D",
+        "lastUpdatedDate": "now-P5D",
+        "lastContentUpdatedDate": "now-P5D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/ledger/LedgerReconciliationService.java",
+      "rightFileStart": {
+        "line": 305,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 305,
+        "offset": 54
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 3003,
+    "publishedDate": "now-P5D",
+    "lastUpdatedDate": "now-P5D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Left side: the old zero-amount rule was stricter, was that intended?",
+        "publishedDate": "now-P5D",
+        "lastUpdatedDate": "now-P5D",
+        "lastContentUpdatedDate": "now-P5D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Yes, voided entries legitimately have 0.",
+        "publishedDate": "now-P5D",
+        "lastUpdatedDate": "now-P5D",
+        "lastContentUpdatedDate": "now-P5D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/ledger/LedgerReconciliationService.java",
+      "leftFileStart": {
+        "line": 87,
+        "offset": 1
+      },
+      "leftFileEnd": {
+        "line": 87,
+        "offset": 44
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "fixed"
+  },
+  {
+    "id": 3004,
+    "publishedDate": "now-P4D",
+    "lastUpdatedDate": "now-P4D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Could we use `EnumMap` via an import instead of the fully qualified name?",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Will fix when the file is split, the follow-up PR removes this method.",
+        "publishedDate": "now-P4D",
+        "lastUpdatedDate": "now-P4D",
+        "lastContentUpdatedDate": "now-P4D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/ledger/LedgerReconciliationService.java",
+      "rightFileStart": {
+        "line": 1003,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 1003,
+        "offset": 83
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 1
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "wontFix"
+  }
+]

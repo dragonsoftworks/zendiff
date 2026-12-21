@@ -22,13 +22,14 @@ import { filter } from "rxjs";
 import { ErrorMessageComponent } from "../../shared/ui/error-message.component";
 import { AppError } from "../../shared/util/app-error";
 import { LogoMark } from "./logo-mark.component";
-import { ConnectionSwitcher } from "./connection-switcher";
-import type { SwitcherItem } from "./connection-switcher";
+import { ConnectionSwitcher } from "../connections/connection-switcher";
+import { openConnectionInbox } from "../connections/open-connection";
+import type { SwitcherItem } from "../connections/connection-switcher";
 import { FooterStatus } from "./footer-status";
 import { ShortcutHints } from "./shortcut-hints";
 import { SyncIndicator } from "./sync-indicator.component";
 import { SyncStatus } from "./sync-status";
-import { Theme } from "./theme";
+import { Theme } from "../theme/theme";
 import { TopBar } from "./top-bar";
 import { IconComponent } from "../../shared/ui/icon/icon.component";
 
@@ -54,57 +55,45 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
         <span i18n="@@shell.logo">ZenDiff</span>
       </strong>
       @if (!topBar.bare()) {
-        @if (topBar.connection(); as name) {
-          <span class="connection label">
+        <button
+          mat-button
+          type="button"
+          class="connection"
+          [matMenuTriggerFor]="connectionMenu"
+          [attr.aria-label]="switcher.activeName() || connectionLabel"
+        >
+          <span class="connection-content">
             <svg appIcon name="plug" [size]="16"></svg>
-            <span>{{ name }}</span>
+            <span class="name">{{ switcher.activeName() }}</span>
+            <svg appIcon name="chevron-down" class="chevron" [size]="16"></svg>
           </span>
-        } @else {
-          <button
-            mat-button
-            type="button"
-            class="connection"
-            [matMenuTriggerFor]="connectionMenu"
-            [attr.aria-label]="switcher.activeName() || connectionLabel"
-          >
-            <span class="connection-content">
-              <svg appIcon name="plug" [size]="16"></svg>
-              <span class="name">{{ switcher.activeName() }}</span>
-              <svg
-                appIcon
-                name="chevron-down"
-                class="chevron"
-                [size]="16"
-              ></svg>
-            </span>
-          </button>
-          <mat-menu #connectionMenu="matMenu">
-            @for (item of switcher.items(); track item.id) {
-              <button
-                mat-menu-item
-                type="button"
-                class="item"
-                (click)="pick(item)"
-              >
-                <span class="check">
-                  @if (item.active) {
-                    <svg appIcon name="check" [size]="16"></svg>
-                  }
-                </span>
-                <span>{{ item.name }}</span>
-              </button>
-            }
-            <mat-divider />
-            <a mat-menu-item routerLink="/connections/new" class="add">
-              <span class="check"></span>
-              <span i18n="@@shell.connection.add">Add connection…</span>
-            </a>
-            <a mat-menu-item routerLink="/connections" class="manage">
-              <span class="check"></span>
-              <span i18n="@@shell.connection.manage">Manage connections…</span>
-            </a>
-          </mat-menu>
-        }
+        </button>
+        <mat-menu #connectionMenu="matMenu">
+          @for (item of switcher.items(); track item.id) {
+            <button
+              mat-menu-item
+              type="button"
+              class="item"
+              (click)="pick(item)"
+            >
+              <span class="check">
+                @if (item.active) {
+                  <svg appIcon name="check" [size]="16"></svg>
+                }
+              </span>
+              <span>{{ item.name }}</span>
+            </button>
+          }
+          <mat-divider />
+          <a mat-menu-item routerLink="/connections/new" class="add">
+            <span class="check"></span>
+            <span i18n="@@shell.connection.add">Add connection…</span>
+          </a>
+          <a mat-menu-item routerLink="/connections" class="manage">
+            <span class="check"></span>
+            <span i18n="@@shell.connection.manage">Manage connections…</span>
+          </a>
+        </mat-menu>
       }
       <!-- After the logo and connection, so neither moves when a page adds it. -->
       @if (topBar.back(); as back) {
@@ -145,131 +134,7 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       <span class="hints">{{ hints.hints() }}</span>
     </footer>
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      background: var(--mat-sys-surface);
-      color: var(--mat-sys-on-surface);
-    }
-    .topbar,
-    .footer {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 4px 16px;
-      background: var(--dsw-bar-bg);
-      font: var(--mat-sys-body-medium);
-    }
-    .topbar {
-      box-shadow: 0 1px 0 var(--dsw-bar-top-line);
-    }
-    .footer {
-      min-height: 24px;
-      border-top: 1px solid var(--dsw-bar-border);
-      font: var(--mat-sys-body-small);
-    }
-    .status {
-      overflow: hidden;
-      color: var(--mat-sys-on-surface-variant);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .hints {
-      gap: 6px;
-      --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
-      white-space: nowrap;
-    }
-    // The Inbox's connection button reads like the review's plain label.
-    .connection {
-      gap: 6px;
-      white-space: nowrap;
-      --mat-button-text-label-text-color: var(--mat-sys-on-surface);
-      --mat-button-text-label-text-weight: 400;
-      --mat-button-text-label-text-tracking: normal;
-    }
-    // Material wraps button content in its own label, so the row is laid out here:
-    // icons centred on the text, the chevron a clear step after the name.
-    .connection-content,
-    .connection.label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .connection-content {
-      vertical-align: middle;
-    }
-    .chevron {
-      flex: none;
-      margin-left: 2px;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    // The plain label starts its icon where the Inbox's connection button does.
-    .connection.label {
-      padding-left: 12px;
-    }
-    .check {
-      display: inline-block;
-      width: 16px;
-      margin-right: 8px;
-      vertical-align: middle;
-    }
-    button[mat-icon-button],
-    a[mat-icon-button] {
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .logo {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--mat-sys-primary);
-    }
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 2px 6px;
-      border-radius: var(--mat-sys-corner-small);
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-medium);
-      text-decoration: none;
-      white-space: nowrap;
-
-      &:hover {
-        background: var(--dsw-row-hover);
-        color: var(--mat-sys-on-surface);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--dsw-focus);
-        outline-offset: 1px;
-      }
-
-      kbd {
-        padding: 0 4px;
-        border: 1px solid var(--mat-sys-outline);
-        border-radius: var(--mat-sys-corner-small);
-        color: var(--mat-sys-on-surface-variant);
-        font: var(--mat-sys-label-small);
-      }
-    }
-    .spacer {
-      flex: 1;
-    }
-    .switch-error {
-      padding: 4px 16px;
-      border-bottom: 1px solid var(--dsw-danger);
-      font: var(--mat-sys-body-small);
-    }
-    main {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-height: 0;
-      overflow: auto;
-    }
-  `,
+  styleUrl: "./shell.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShellComponent {
@@ -309,10 +174,10 @@ export class ShellComponent {
   protected async pick(item: SwitcherItem): Promise<void> {
     this.switchError.set(undefined);
     try {
-      if (!item.active) {
-        await this.switcher.activate(item.id);
+      if (item.active && this.router.url.startsWith("/review")) {
+        return;
       }
-      await this.router.navigate(["/inbox"]);
+      await openConnectionInbox(this.switcher, this.router, item);
     } catch (error) {
       this.switchError.set(AppError.from(error));
     }

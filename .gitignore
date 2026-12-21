@@ -17,12 +17,21 @@ src-tauri/gen/
 
 # >>> dsw-guidelines: installed by bin/preset, never committed
 .githooks/pre-commit
+backend/src/test/java/com/dragonsoftworks/zendiff/DswAdviceSupport.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswApiSupport.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswArchitectureTest.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswCacheSupport.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswCatchSupport.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswCodingRulesTest.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswConfigTest.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswDesktopRulesTest.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswFoundationSupport.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswJavaTokens.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswPersistenceRulesTest.java
 backend/src/test/java/com/dragonsoftworks/zendiff/DswSupport.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswTenancyRulesTest.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswTenancySupport.java
+backend/src/test/java/com/dragonsoftworks/zendiff/DswWebRulesTest.java
 docs/angular.md
 docs/desktop.md
 docs/spring.md
@@ -31,7 +40,9 @@ frontend/dsw.desktop.eslint.js
 frontend/dsw.eslint.js
 frontend/dsw.guardrails.js
 frontend/dsw.i18n-check.mjs
+frontend/dsw.layout.mjs
 frontend/dsw.spec-exists.mjs
+frontend/dsw.stylelint.js
 src-tauri/rustfmt.toml
 CLAUDE.md
 CLAUDE.local.md

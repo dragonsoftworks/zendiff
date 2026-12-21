@@ -37,6 +37,7 @@ export enum MarkdownTag {
 export interface MarkdownNode {
   readonly tag: MarkdownTag;
   readonly text?: string;
+  readonly language?: string;
   readonly href?: string;
   readonly rel?: string;
   readonly checked?: boolean;
@@ -83,6 +84,7 @@ const ALLOWED_ATTR = [
   "disabled",
   "align",
   "start",
+  "class",
 ];
 
 const URI_SAFE_ATTR = ["align", "type", "start", "rel", "checked", "disabled"];
@@ -131,9 +133,6 @@ const TAG_MAP: Readonly<Record<string, MarkdownTag>> = {
   BR: MarkdownTag.Br,
 };
 
-const MENTION_RE =
-  /^@<([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})>/;
-
 const HTML_ESCAPES: Readonly<Record<string, string>> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -148,42 +147,46 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
 }
 
-function createMentionExtension(
-  mentions: Readonly<Record<string, string>> | undefined,
+/**
+ * Provider-agnostic inline syntax plugged into markdown rendering (for example
+ * a mention format). The owner of the syntax supplies it through the
+ * `extensions` input of `app-markdown`; shared code knows no provider format.
+ */
+export interface MarkdownInlineExtension {
+  /** Unique token name. */
+  readonly name: string;
+  /** Literal text every match starts with; lets the parser find candidates fast. */
+  readonly trigger: string;
+  /** Must be anchored with `^`: it is tested against the source at a candidate position. */
+  readonly pattern: RegExp;
+  /** Plain text shown for a match; escaped by the renderer. Return the raw match to keep it as is. */
+  readonly render: (match: RegExpExecArray) => string;
+}
+
+function createInlineExtension(
+  ext: MarkdownInlineExtension,
 ): TokenizerAndRendererExtension {
   return {
-    name: "adoMention",
+    name: ext.name,
     level: "inline",
     start(src: string): number {
-      return src.indexOf("@<");
+      return src.indexOf(ext.trigger);
     },
     tokenizer(src: string) {
-      const match = MENTION_RE.exec(src);
-      if (!match || !match[1]) {
-        return undefined;
-      }
-      return {
-        type: "adoMention",
-        raw: match[0],
-        id: match[1].toLowerCase(),
-      };
+      const match = ext.pattern.exec(src);
+      return match ? { type: ext.name, raw: match[0], match } : undefined;
     },
     renderer(token): string {
-      const id = String(token["id"] ?? "");
-      if (mentions && Object.hasOwn(mentions, id)) {
-        const displayName = mentions[id];
-        if (displayName) {
-          return escapeHtml(`@${displayName}`);
-        }
-      }
-      return escapeHtml(token.raw);
+      // The tokenizer re-matches the raw text: no state is carried on the token.
+      const match = ext.pattern.exec(token.raw);
+      return escapeHtml(match ? ext.render(match) : token.raw);
     },
   };
 }
 
 function parseMarkdownHtml(
   source: string,
-  mentions: Readonly<Record<string, string>> | undefined,
+  extensions: readonly MarkdownInlineExtension[],
 ): string {
   const marked = new Marked({
     gfm: true,
@@ -194,7 +197,7 @@ function parseMarkdownHtml(
         return escapeHtml(token.text);
       },
     },
-    extensions: [createMentionExtension(mentions)],
+    extensions: extensions.map(createInlineExtension),
   });
   const output = marked.parse(source, { async: false });
   return typeof output === "string" ? output : "";
@@ -277,6 +280,17 @@ function buildNode(
       ? { tag, align: rawAlign, children }
       : { tag, children };
   }
+  if (tag === MarkdownTag.Pre) {
+    // The fence's closing newline is not part of the code: keeping it renders an empty last line.
+    const first = el.firstElementChild;
+    const cls =
+      first?.tagName === "CODE" ? (first.getAttribute("class") ?? "") : "";
+    const language = /(?:^|\s)language-([^\s]+)/i.exec(cls)?.[1];
+    const trimmed = withoutTrailingNewline(children);
+    return language
+      ? { tag, language, children: trimmed }
+      : { tag, children: trimmed };
+  }
   if (tag === MarkdownTag.Ol) {
     const rawStart = el.getAttribute("start");
     const parsed = rawStart !== null ? Number.parseInt(rawStart, 10) : NaN;
@@ -285,6 +299,30 @@ function buildNode(
       : { tag, children };
   }
   return { tag, children };
+}
+
+/** Drops exactly one trailing "\n" from the last text leaf of a node list. */
+function withoutTrailingNewline(
+  nodes: readonly MarkdownNode[],
+): readonly MarkdownNode[] {
+  const last = nodes.at(-1);
+  if (last === undefined) {
+    return nodes;
+  }
+  if (last.tag === MarkdownTag.Text) {
+    const text = last.text ?? "";
+    if (!text.endsWith("\n")) {
+      return nodes;
+    }
+    const trimmed = text.slice(0, -1);
+    return trimmed.length > 0
+      ? [...nodes.slice(0, -1), { ...last, text: trimmed }]
+      : nodes.slice(0, -1);
+  }
+  const inner = withoutTrailingNewline(last.children);
+  return inner === last.children
+    ? nodes
+    : [...nodes.slice(0, -1), { ...last, children: inner }];
 }
 
 function convertChildren(parent: Node): readonly MarkdownNode[] {
@@ -309,12 +347,12 @@ function convertChildren(parent: Node): readonly MarkdownNode[] {
  */
 export function renderMarkdownNodes(
   source: string,
-  mentions?: Readonly<Record<string, string>>,
+  extensions: readonly MarkdownInlineExtension[] = [],
 ): readonly MarkdownNode[] {
   if (!source) {
     return [];
   }
-  const rawHtml = parseMarkdownHtml(source, mentions);
+  const rawHtml = parseMarkdownHtml(source, extensions);
   const fragment = purifier.sanitize(rawHtml, {
     ALLOWED_TAGS,
     ALLOWED_ATTR,
@@ -326,5 +364,24 @@ export function renderMarkdownNodes(
     FORBID_CONTENTS,
     RETURN_DOM_FRAGMENT: true,
   });
+  return fragmentNodes(fragment, source);
+}
+
+/**
+ * The nodes of a sanitized fragment. DOMPurify returns null when it cannot parse the input; the
+ * source is then shown as plain text, so the reader still sees it and no markup gets through.
+ */
+export function fragmentNodes(
+  fragment: DocumentFragment | null,
+  source: string,
+): readonly MarkdownNode[] {
+  if (fragment === null) {
+    return [
+      {
+        tag: MarkdownTag.P,
+        children: [{ tag: MarkdownTag.Text, text: source, children: [] }],
+      },
+    ];
+  }
   return convertChildren(fragment);
 }

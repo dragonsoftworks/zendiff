@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "Bump dependencies",
+    "author": {
+      "displayName": "Jonas Berg",
+      "id": "a7d9f1ad-b98d-45f7-8ddd-524fa321dae0",
+      "uniqueName": "jonas.berg@northwind.example",
+      "descriptor": "aad.35a2c6fae61f8077aab61faa",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=a7d9f1ad-b98d-45f7-8ddd-524fa321dae0"
+    },
+    "createdDate": "now-P12D",
+    "updatedDate": "now-P12D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "9f03cddd1a811c37c1b1b2546a31b9c0ff13823a"
+    },
+    "targetRefCommit": {
+      "commitId": "81d0bbfab7cdc7a16c36f96e18bdcb51f82b3ee3"
+    },
+    "commonRefCommit": {
+      "commitId": "81d0bbfab7cdc7a16c36f96e18bdcb51f82b3ee3"
+    },
+    "commits": [
+      {
+        "commitId": "9f03cddd1a811c37c1b1b2546a31b9c0ff13823a",
+        "comment": "Bump dependencies",
+        "author": {
+          "name": "Jonas Berg",
+          "email": "jonas.berg@northwind.example"
+        }
+      }
+    ]
+  }
+]

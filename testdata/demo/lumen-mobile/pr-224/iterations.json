@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "description": "Token bucket per user",
+    "author": {
+      "displayName": "Inês Carvalho",
+      "id": "c632fd63-bd2f-4b31-8a85-be7fffa57701",
+      "uniqueName": "ines.carvalho@lumen.example",
+      "descriptor": "aad.fd8db66f2f05d9b8731c71ba",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c632fd63-bd2f-4b31-8a85-be7fffa57701"
+    },
+    "createdDate": "now-PT7H",
+    "updatedDate": "now-PT7H",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "8271e46603d2c67672aa6937b70606b6cf83e871"
+    },
+    "targetRefCommit": {
+      "commitId": "73466d792dfafc63f989ff44f98650dad61825b1"
+    },
+    "commonRefCommit": {
+      "commitId": "73466d792dfafc63f989ff44f98650dad61825b1"
+    },
+    "commits": [
+      {
+        "commitId": "8271e46603d2c67672aa6937b70606b6cf83e871",
+        "comment": "Token bucket per user",
+        "author": {
+          "name": "Inês Carvalho",
+          "email": "ines.carvalho@lumen.example"
+        }
+      }
+    ]
+  }
+]

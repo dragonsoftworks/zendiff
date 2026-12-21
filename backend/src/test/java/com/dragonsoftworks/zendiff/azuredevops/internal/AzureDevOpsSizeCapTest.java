@@ -49,7 +49,7 @@ class AzureDevOpsSizeCapTest {
     @BeforeEach
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
-        AzureDevOpsTransport.configure(builder);
+        AzureDevOpsTransport.configure(builder, AzureDevOpsTestSupport.JSON);
         server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
         http = new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC());
         JsonMapper json = JsonMapper.builder().build();

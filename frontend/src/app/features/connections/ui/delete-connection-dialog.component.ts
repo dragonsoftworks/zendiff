@@ -35,12 +35,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
       </button>
     </mat-dialog-actions>
   `,
-  styles: `
-    .delete {
-      --mat-button-filled-container-color: var(--dsw-danger);
-      --mat-button-filled-label-text-color: var(--mat-sys-surface);
-    }
-  `,
+  styleUrl: "./delete-connection-dialog.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeleteConnectionDialogComponent {

@@ -1,7 +1,7 @@
 package com.dragonsoftworks.zendiff.review;
 
-import com.dragonsoftworks.zendiff.review.internal.ContentCache;
 import com.dragonsoftworks.zendiff.review.internal.ContentClassifier;
+import com.dragonsoftworks.zendiff.review.internal.ContentFetcher;
 import com.dragonsoftworks.zendiff.review.internal.ObjectIds;
 import com.dragonsoftworks.zendiff.review.internal.ProviderAccess;
 import com.dragonsoftworks.zendiff.review.internal.ProviderSession;
@@ -19,8 +19,12 @@ import org.springframework.stereotype.Service;
 public class FileContentService {
 
     private final ProviderAccess access;
-    private final ContentCache cache;
+    private final ContentFetcher fetcher;
 
+    /**
+     * Returns one side of a changed file, capped; binary and oversized files come back as such, not
+     * as text.
+     */
     public FileContentResponse content(
             PullRequestRef ref,
             String path,
@@ -33,17 +37,7 @@ public class FileContentService {
         var key = new ContentKey(path, normalized, commit);
         byte[] bytes =
                 access.call(
-                        session,
-                        () ->
-                                cache.get(
-                                        cacheKey(session, key),
-                                        () ->
-                                                session.provider()
-                                                        .content(
-                                                                session.target(),
-                                                                session.secret(),
-                                                                ref,
-                                                                key)));
+                        session, () -> fetcher.fetch(cacheKey(session, key), session, ref, key));
         return ContentClassifier.classify(path, bytes, full);
     }
 

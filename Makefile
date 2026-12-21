@@ -19,7 +19,7 @@ endif
 comma := ,
 JLINK_EXTRA := $(if $(shell java --list-modules 2>/dev/null | grep '^jdk.crypto.mscapi@'),$(comma)jdk.crypto.mscapi)
 
-.PHONY: check ci hooks frontend backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot
+.PHONY: layout check ci hooks frontend backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot demo
 
 check: hooks frontend backend coverage-floor dsw
 
@@ -28,7 +28,28 @@ ci: frontend backend coverage-floor
 
 # 0. Git pre-commit hook (.githooks/pre-commit, from bin/preset): per-change gates on staged files. Safe to rerun; skipped outside git.
 hooks:
-	@if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks && git config dsw.root "$(DSW)"; fi
+	@missing=""; \
+	if [ ! -f .githooks/pre-commit ]; then missing="$$missing .githooks/pre-commit"; fi; \
+	app="$$(grep -rl --include='*.java' '^@SpringBootApplication' backend/src/main/java 2>/dev/null | head -n 1 || true)"; \
+	if [ -n "$$app" ]; then \
+		pkg="$$(sed -n 's/^package \(.*\);.*/\1/p' "$$app" | head -n 1)"; \
+		tdir="backend/src/test/java/$$(echo "$$pkg" | tr . /)"; \
+		if [ -d "$(DSW)/presets/spring" ]; then \
+			for f in "$(DSW)"/presets/spring/Dsw*Test.java "$(DSW)"/presets/desktop/Dsw*Test.java; do \
+				[ -f "$$f" ] || continue; \
+				name="$$(basename "$$f")"; \
+				[ "$$name" = DswTenantIndexTest.java ] && continue; \
+				[ -f "$$tdir/$$name" ] || missing="$$missing $$tdir/$$name"; \
+			done; \
+		elif [ -z "$$(find "$$tdir" -maxdepth 1 -name 'Dsw*Test.java' 2>/dev/null | head -n 1)" ]; then \
+			missing="$$missing $$tdir/Dsw*Test.java"; \
+		fi; \
+	fi; \
+	if [ -n "$$missing" ]; then \
+		echo "hooks: missing preset files:$$missing — run: $(DSW)/bin/preset desktop ." >&2; \
+		exit 1; \
+	fi; \
+	if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks && git config dsw.root "$(DSW)"; fi
 
 # 1. Frontend: install, regenerate the client and diff, lint, test, translation ids, build.
 frontend:
@@ -43,13 +64,30 @@ backend:
 	@test -z "$$(git diff --name-only -- backend/openapi.json; git ls-files --others --exclude-standard -- backend/openapi.json)" || \
 		{ git diff -- backend/openapi.json; echo "stale spec: commit backend/openapi.json and rerun npm run api"; exit 1; }
 
+# Demo: the backend on the test classpath with fixture data (no network, no keychain, throwaway data dir) on port $(PORT); pair with the frontend dev server (npm start).
+PORT ?= 8080
+FEPORT ?= 4200
+demo:
+	@d=$$(mktemp -d) && mkdir -p $$d/logs && cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR=$$d APP_LOG_DIR=$$d/logs ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)
+
+# Alignment and symmetry (angular.md section 9): needs Chrome; starts the demo (PORT) and the dev server (FEPORT), checks frontend/dsw.layout.json, stops both. Not part of make check.
+layout:
+	@set -e; tmp="$$(mktemp -d)"; mkdir -p "$$tmp/logs"; \
+	sed 's#"target": *"http://127.0.0.1:[0-9]*"#"target": "http://127.0.0.1:$(PORT)"#' frontend/proxy.conf.json >"$$tmp/proxy.json"; \
+	sed 's#localhost:[0-9]*#localhost:$(FEPORT)#' frontend/dsw.layout.json >"$$tmp/layout.json"; \
+	(cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR="$$tmp" APP_LOG_DIR="$$tmp/logs" exec ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)) & be=$$!; \
+	(cd frontend && exec env -u PORT node_modules/.bin/ng serve --proxy-config "$$tmp/proxy.json" --port $(FEPORT)) & fe=$$!; \
+	trap 'pkill -P $$be 2>/dev/null; pkill -P $$fe 2>/dev/null; kill $$be $$fe 2>/dev/null; rm -rf "$$tmp"' EXIT; \
+	for i in $$(seq 1 180); do curl -sf -o /dev/null http://localhost:$(FEPORT)/ && curl -s -o /dev/null http://localhost:$(PORT)/ && break; sleep 1; done; \
+	cd frontend && node dsw.layout.mjs "$$tmp/layout.json"
+
 # 2b. Coverage floor (spring.md and angular.md section 7): 80% of lines per module, backend and frontend.
 coverage-floor:
 	cd frontend && node dsw.coverage.mjs
 
-# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks; --osv adds the lockfile CVE scan.
+# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks; --osv adds the lockfile CVE scan, --latest checks direct deps against latest stable releases.
 dsw:
-	"$(DSW)/bin/check" --osv .
+	"$(DSW)/bin/check" --osv --latest .
 
 # Coverage reports with links (the 80% floor runs in make check as coverage-floor).
 coverage:
@@ -63,7 +101,7 @@ desktop-resources: desktop-frontend desktop-jre desktop-aot
 
 # Frontend build used by desktop-resources (CI runs it once in its own step before desktop-jre).
 desktop-frontend:
-	cd frontend && npm ci && npm run build
+	cd frontend && npm ci && npx ng build --define "APP_BUILD_VERSION=$$(node -p "JSON.stringify(require('../src-tauri/tauri.conf.json').version)")"
 
 # Jar, extract, jlink, natives. CI signs between this and desktop-aot (a changed jar drops the cache).
 # Strip module-info.class into a temp copy so jdeps scans all app/lib jars (including ServiceLoader ones)

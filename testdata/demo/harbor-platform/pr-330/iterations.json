@@ -1,0 +1,70 @@
+[
+  {
+    "id": 1,
+    "description": "Rename package and types",
+    "author": {
+      "displayName": "Tomás Ibarra",
+      "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+      "uniqueName": "tomas.ibarra@northwind.example",
+      "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+    },
+    "createdDate": "now-P8D",
+    "updatedDate": "now-P8D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "36b5b874442e3fe26a9b8810df91b1a234980787"
+    },
+    "targetRefCommit": {
+      "commitId": "7b78c1d89f6aff10d59d2c388acc241f635729a2"
+    },
+    "commonRefCommit": {
+      "commitId": "7b78c1d89f6aff10d59d2c388acc241f635729a2"
+    },
+    "commits": [
+      {
+        "commitId": "36b5b874442e3fe26a9b8810df91b1a234980787",
+        "comment": "Rename package and types",
+        "author": {
+          "name": "Tomás Ibarra",
+          "email": "tomas.ibarra@northwind.example"
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "description": "Fix imports in tests",
+    "author": {
+      "displayName": "Tomás Ibarra",
+      "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+      "uniqueName": "tomas.ibarra@northwind.example",
+      "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+    },
+    "createdDate": "now-P7D",
+    "updatedDate": "now-P7D",
+    "reason": "push",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "1fec20b864e6b60d78c3c3a3bf0741edcff69008"
+    },
+    "targetRefCommit": {
+      "commitId": "7b78c1d89f6aff10d59d2c388acc241f635729a2"
+    },
+    "commonRefCommit": {
+      "commitId": "7b78c1d89f6aff10d59d2c388acc241f635729a2"
+    },
+    "commits": [
+      {
+        "commitId": "1fec20b864e6b60d78c3c3a3bf0741edcff69008",
+        "comment": "Fix imports in tests",
+        "author": {
+          "name": "Tomás Ibarra",
+          "email": "tomas.ibarra@northwind.example"
+        }
+      }
+    ]
+  }
+]

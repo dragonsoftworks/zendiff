@@ -1,0 +1,12 @@
+:host {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.draft {
+  padding: 0 calc(var(--dsw-space-1) * 1.5);
+  border-radius: var(--mat-sys-corner-small);
+  background: var(--dsw-tag-bg);
+  color: var(--dsw-tag-fg);
+  font: var(--mat-sys-label-small);
+}

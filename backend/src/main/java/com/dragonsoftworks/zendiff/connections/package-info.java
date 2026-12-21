@@ -1,4 +1,4 @@
-/** Connections module: provider connections and their keychain secrets (FR-3, FR-4, FR-4a). */
+/** Connections module: provider connections and their keychain secrets. */
 @ApplicationModule(allowedDependencies = {"shared::provider"})
 package com.dragonsoftworks.zendiff.connections;
 

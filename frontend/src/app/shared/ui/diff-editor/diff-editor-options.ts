@@ -19,9 +19,12 @@ const HIDE_UNCHANGED_REGIONS = {
   revealLineCount: 20,
 } as const;
 
-/** The bundled code font first (see styles.scss), the system monospace stack as fallback. */
-export const CODE_FONT_FAMILY =
-  '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+/** The DSW code font token (`--dsw-code-font`, bundled font first, system monospace as fallback). */
+export function codeFontFamily(): string {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue("--dsw-code-font")
+    .trim();
+}
 
 /** SemiBold: owner's choice, Regular reads too thin; bold tokens get the ExtraBold face (styles.scss). */
 export const CODE_FONT_WEIGHT = "600";
@@ -52,7 +55,7 @@ export function diffEditorOptions(
     renderMarginRevertIcon: false,
     renderGutterMenu: false,
     glyphMargin: true,
-    fontFamily: CODE_FONT_FAMILY,
+    fontFamily: codeFontFamily(),
     fontLigatures: false,
     fontWeight: CODE_FONT_WEIGHT,
     fontSize: 12,

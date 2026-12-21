@@ -26,22 +26,7 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
       </svg:g>
     </svg:g>
   `,
-  styles: `
-    :host {
-      flex: none;
-    }
-    .add {
-      fill: var(--app-logo-add);
-      stroke: var(--app-logo-add);
-    }
-    .remove {
-      fill: var(--app-logo-remove);
-      stroke: var(--app-logo-remove);
-    }
-    .cut {
-      stroke: var(--app-logo-cut);
-    }
-  `,
+  styleUrl: "./logo-mark.component.scss",
   host: {
     viewBox: "170 170 684 684",
     width: "20",

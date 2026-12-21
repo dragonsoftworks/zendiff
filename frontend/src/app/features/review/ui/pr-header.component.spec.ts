@@ -1,5 +1,6 @@
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
 import { ReviewDecision } from "../data/review.facade";
+import { reviewerLabel } from "../data/review-page.model";
 import { createPrHeader, makePrDetail } from "./pr-header.testing";
 
 describe("PrHeaderComponent actions", () => {
@@ -41,13 +42,13 @@ describe("PrHeaderComponent actions", () => {
   });
 });
 
-describe("PrHeaderComponent reviewers", () => {
-  const person = (id: string, displayName: string) => ({
-    id,
-    displayName,
-    isGroup: false,
-  });
+const person = (id: string, displayName: string) => ({
+  id,
+  displayName,
+  isGroup: false,
+});
 
+describe("PrHeaderComponent reviewers", () => {
   it("describes every vote and the required flag in the aria-label, ordered", () => {
     const h = createPrHeader({
       pullRequest: makePrDetail({
@@ -69,13 +70,44 @@ describe("PrHeaderComponent reviewers", () => {
     });
 
     const el = h.root.querySelector(".reviewers");
+    expect(el?.tagName).toBe("UL");
     expect(el?.getAttribute("aria-label")).toBe(
       "Bob rejected (required); Di is waiting for the author; Cy approved with suggestions; Ann approved; Ed has not voted",
     );
-    expect(h.root.querySelectorAll(".reviewer")).toHaveLength(5);
+    expect(h.root.querySelectorAll("li.reviewer")).toHaveLength(5);
     expect(h.root.querySelector(".reviewer")?.classList).toContain("required");
   });
+});
 
+describe("PrHeaderComponent reviewer chips", () => {
+  it("gives each chip its own status label and no group tooltip", () => {
+    const h = createPrHeader({
+      pullRequest: makePrDetail({
+        reviewers: [
+          {
+            identity: person("1", "[Harbor]\\Platform Team"),
+            decision: ReviewDecision.RESET,
+            isRequired: true,
+          },
+          { identity: person("2", "Ann"), decision: ReviewDecision.APPROVE },
+        ],
+      }),
+    });
+
+    const chips = h.root.querySelectorAll(".reviewer");
+    expect(chips[0]?.getAttribute("aria-label")).toBe(
+      "Platform Team: Not voted · required",
+    );
+    expect(chips[0]?.textContent).toContain("Platform Team");
+    expect(chips[1]?.getAttribute("aria-label")).toBe("Ann: Approved");
+    expect(chips[0]?.getAttribute("tabindex")).toBe("0");
+    expect(h.root.querySelector(".reviewers")?.hasAttribute("mattooltip")).toBe(
+      false,
+    );
+  });
+});
+
+describe("PrHeaderComponent without reviewers", () => {
   it("appends nothing without reviewers", () => {
     const h = createPrHeader();
 
@@ -94,5 +126,16 @@ describe("PrHeaderComponent open link", () => {
     expect(event.defaultPrevented).toBe(true);
     expect(anchorClick).toHaveBeenCalledTimes(1);
     anchorClick.mockRestore();
+  });
+});
+
+describe("reviewerLabel", () => {
+  it("strips a leading bracket scope only", () => {
+    expect(reviewerLabel("[Harbor Platform]\\Platform Team")).toBe(
+      "Platform Team",
+    );
+    expect(reviewerLabel("Sam Maintainer")).toBe("Sam Maintainer");
+    expect(reviewerLabel("Team [x]\\y")).toBe("Team [x]\\y");
+    expect(reviewerLabel("[Scope]\\")).toBe("[Scope]\\");
   });
 });

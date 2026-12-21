@@ -1,0 +1,26 @@
+.group + .group {
+  margin-top: calc(var(--dsw-space-1) * 4);
+}
+.group-title {
+  margin: 0 0 calc(var(--dsw-space-1) * 2);
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+.grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: calc(var(--dsw-space-1) * 2) calc(var(--dsw-space-1) * 5);
+  margin: 0;
+  align-items: center;
+}
+dt,
+dd {
+  margin: 0;
+}
+kbd {
+  padding: calc(var(--dsw-space-1) * 0.5) calc(var(--dsw-space-1) * 1.5);
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}

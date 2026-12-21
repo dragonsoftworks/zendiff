@@ -1,7 +1,7 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
@@ -68,7 +68,7 @@ describe("ReviewPage", () => {
     expect(api.reviewGet).toHaveBeenCalledWith("r1", 42);
   });
 
-  it("registers the top-bar back link, plain connection label, hints and footer and clears them on destroy", async () => {
+  it("registers the top-bar back link, hints and footer and clears them on destroy", async () => {
     const base = reviewResponse();
     const { fixture, topBar, hints, footer } = await setup({
       ...base,
@@ -85,13 +85,11 @@ describe("ReviewPage", () => {
       shortcut: "Esc",
       route: "/inbox",
     });
-    expect(topBar.connection()).toBe("Acme");
     expect(hints.hints()).toContain("Esc Back");
     expect(footer.text()).toBe("Draft · 3 open threads · 1 resolved");
 
     fixture.destroy();
     expect(topBar.back()).toBeUndefined();
-    expect(topBar.connection()).toBeUndefined();
     expect(hints.hints()).toBe("");
     expect(footer.text()).toBe("");
   });

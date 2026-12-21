@@ -68,7 +68,12 @@ describe("FilesPaneComponent", () => {
     h.fixture.componentRef.setInput("skippedFiles", 2);
     h.fixture.detectChanges();
     expect(h.root.querySelector(".files-skipped")?.textContent).toContain(
-      "2 entries",
+      "2 changes could not be listed",
+    );
+    h.fixture.componentRef.setInput("skippedFiles", 1);
+    h.fixture.detectChanges();
+    expect(h.root.querySelector(".files-skipped")?.textContent).toContain(
+      "1 change could not be listed",
     );
   });
 

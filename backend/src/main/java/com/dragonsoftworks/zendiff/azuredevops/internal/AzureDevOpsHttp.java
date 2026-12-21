@@ -183,7 +183,10 @@ class AzureDevOpsHttp {
                     bytes.length,
                     null);
         } catch (StatusFailure failure) {
-            log.debug("Azure DevOps request failed with status {}", failure.status());
+            log.debug(
+                    "Azure DevOps request failed with status {}: {}",
+                    failure.status(),
+                    failure.message());
             return new RawResponse(failure.status(), null, "", 0, failure.retryAfter());
         }
     }
@@ -241,7 +244,9 @@ class AzureDevOpsHttp {
             return seconds >= 0
                     ? Optional.of(Duration.ofSeconds(Math.min(seconds, MAX_RETRY_SECONDS)))
                     : Optional.empty();
-        } catch (NumberFormatException e) {
+            // A Retry-After that is not whole seconds may be an HTTP date; the caller tries that
+            // next.
+        } catch (NumberFormatException ignored) {
             return Optional.empty();
         }
     }
@@ -256,7 +261,9 @@ class AzureDevOpsHttp {
                 return Optional.of(Duration.ZERO);
             }
             return Optional.of(delay.compareTo(max) > 0 ? max : delay);
-        } catch (DateTimeParseException e) {
+            // An unparseable Retry-After is advisory and server-supplied; no delay hint is the
+            // correct fallback.
+        } catch (DateTimeParseException ignored) {
             return Optional.empty();
         }
     }
@@ -294,7 +301,7 @@ class AzureDevOpsHttp {
         }
     }
 
-    record ValidationResult(ValidatedTarget target, ConnectionCheck rejection) {
+    record ValidationResult(@Nullable ValidatedTarget target, @Nullable ConnectionCheck rejection) {
         static ValidationResult fail(Outcome outcome, String detail) {
             return new ValidationResult(null, new ConnectionCheck(outcome, detail));
         }
@@ -320,7 +327,7 @@ class AzureDevOpsHttp {
         }
     }
 
-    record ProbeResult(String body, int byteLength, ConnectionCheck rejection) {
+    record ProbeResult(String body, int byteLength, @Nullable ConnectionCheck rejection) {
         Optional<ConnectionCheck> failure() {
             return Optional.ofNullable(rejection);
         }

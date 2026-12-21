@@ -47,7 +47,7 @@ import {
       <section
         class="placeholder loading"
         role="status"
-        [attr.aria-live]="'polite'"
+        aria-live="polite"
         i18n-aria-label="@@review.placeholder.loading"
         aria-label="Loading file"
       >
@@ -92,7 +92,7 @@ import {
     } @else if (!loading() && content(); as item) {
       @switch (item.kind) {
         @case (FileContentKind.BINARY) {
-          <section class="placeholder binary" [attr.data-state]="'binary'">
+          <section class="placeholder binary">
             <svg
               appIcon
               [name]="binaryIcon()"
@@ -111,10 +111,7 @@ import {
           </section>
         }
         @case (FileContentKind.TOO_LARGE) {
-          <section
-            class="placeholder too-large"
-            [attr.data-state]="'too-large'"
-          >
+          <section class="placeholder too-large">
             <svg
               appIcon
               name="file"

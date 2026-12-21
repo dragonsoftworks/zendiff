@@ -1,10 +1,11 @@
 import { Router } from "@angular/router";
 import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
-import { signal } from "@angular/core";
+import { getDebugNode, signal } from "@angular/core";
+import { MatTooltip } from "@angular/material/tooltip";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { of } from "rxjs";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { PULL_REQUEST_SOURCE, ReviewDecision } from "../data/review.facade";
 import type { PullRequest } from "../data/review.facade";
 import { InboxPage } from "./inbox.page";
@@ -119,6 +120,85 @@ describe("InboxPage row click", () => {
   });
 });
 
+async function renderRepoTagInbox() {
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: PULL_REQUEST_SOURCE,
+        useValue: (now: number) =>
+          of([
+            { ...pr(1, true, now), repo: "api" },
+            { ...pr(2, false, now), repo: "my service" },
+          ]),
+      },
+      {
+        provide: ConnectionSwitcher,
+        useValue: {
+          activeId: signal("c1"),
+          activeName: signal("Acme"),
+          activeProviderName: signal("Azure DevOps"),
+          activeConnection: signal(undefined),
+          revision: signal(0),
+          loading: signal(false),
+        },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(InboxPage);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const viewport = fixture.debugElement.query(
+    By.directive(CdkVirtualScrollViewport),
+  ).componentInstance as CdkVirtualScrollViewport;
+  viewport.checkViewportSize();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  return fixture;
+}
+
+describe("InboxPage repo tag button", () => {
+  it("labels each repo tag button with its repo", async () => {
+    const fixture = await renderRepoTagInbox();
+    const buttons = fixture.nativeElement.querySelectorAll(
+      "button.tag-button",
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(buttons[0]?.getAttribute("aria-label")).toBe("Filter by repo api");
+    expect(buttons[1]?.getAttribute("aria-label")).toBe(
+      "Filter by repo my service",
+    );
+  });
+
+  it("sets repo filter without navigating or moving focus, keeping other text and quoting spaces", async () => {
+    const fixture = await renderRepoTagInbox();
+    const navigate = vi
+      .spyOn(TestBed.inject(Router), "navigate")
+      .mockResolvedValue(true);
+    const input = fixture.nativeElement.querySelector(
+      "input",
+    ) as HTMLInputElement;
+    const focusInput = vi.spyOn(input, "focus");
+    const list = fixture.nativeElement.querySelector(
+      "[role='listbox']",
+    ) as HTMLElement;
+    const focusList = vi.spyOn(list, "focus");
+    const buttons = fixture.nativeElement.querySelectorAll(
+      "button.tag-button",
+    ) as NodeListOf<HTMLButtonElement>;
+
+    const facade = TestBed.inject(
+      (await import("../data/review.facade")).ReviewFacade,
+    );
+    facade.setText("author:ann repo:old");
+    buttons[1]?.click();
+    fixture.detectChanges();
+    expect(facade.text()).toBe('author:ann repo:"my service"');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(focusInput).not.toHaveBeenCalled();
+    expect(focusList).not.toHaveBeenCalled();
+  });
+});
+
 describe("InboxPage formatting", () => {
   it("formats counts with DecimalPipe in the inbox header and comment count", async () => {
     TestBed.configureTestingModule({
@@ -217,7 +297,8 @@ describe("InboxPage row metadata", () => {
     expect(age.textContent?.trim()).toBe("5m");
     expect(age.getAttribute("title")).toBe("Updated 5m ago");
     const reviewers = row.querySelector(".reviewers") as HTMLElement;
-    expect(reviewers.getAttribute("title")).toBe(
+    expect(reviewers.hasAttribute("title")).toBe(false);
+    expect(getDebugNode(reviewers)?.injector.get(MatTooltip).message).toBe(
       "1 approved, 1 waiting, 1 required",
     );
     expect(

@@ -10,7 +10,7 @@ import type {
   ProviderResponse,
 } from "../../../api";
 import { ConnectionsService, CredentialKind, ProviderKind } from "../../../api";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 
 export { CredentialKind, ProviderKind };
 export type {

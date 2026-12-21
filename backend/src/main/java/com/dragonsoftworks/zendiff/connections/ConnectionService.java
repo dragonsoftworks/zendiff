@@ -78,6 +78,7 @@ public class ConnectionService {
     private final SecretStore secrets;
     private final ConnectionMapper mapper;
 
+    /** Returns the providers the app ships, for the connection form. */
     public List<ProviderResponse> providers() {
         return providers.stream()
                 .map(p ->
@@ -86,10 +87,12 @@ public class ConnectionService {
                 .toList();
     }
 
+    /** Returns every saved connection; a token is never part of it. */
     public List<ConnectionResponse> list() {
         return store.all().stream().map(this::toResponse).toList();
     }
 
+    /** Returns one saved connection; fails with not-found when the id is unknown. */
     public ConnectionResponse get(UUID id) {
         return toResponse(store.get(id));
     }
@@ -160,23 +163,22 @@ public class ConnectionService {
      */
     public ConnectionResponse update(UUID id, ConnectionUpdateRequest request) {
         var current = store.get(id);
-        if (!current.version().equals(request.version())) {
-            throw new ConnectionConflict();
-        }
         var target = new ConnectionTarget(request.serverUrl(), request.project());
         boolean keepsToken = request.token() == null || request.token().isBlank();
         String token =
-                keepsToken ? storedTokenFor(current, request, target) : request.token().strip();
+                keepsToken
+                        ? storedToken(current, request.providerKind(), target)
+                        : request.token().strip();
         verify(request.providerKind(), target, token);
         if (keepsToken) {
-            // storedTokenFor just read the secret, so it is set
+            // storedToken just read the secret, so it is set
             return mapper.toResponse(store.update(id, request, target), true);
         }
         String previous = readSecret(id).orElse(null);
         storeSecret(id, token);
         try {
             return mapper.toResponse(store.update(id, request, target), true);
-        } catch (ConnectionConflict | ConnectionNotFound | DataAccessException e) {
+        } catch (ConnectionNotFound | DataAccessException e) {
             restoreSecret(id, previous, e);
             throw e;
         }
@@ -209,6 +211,7 @@ public class ConnectionService {
         return storedToken(store.get(request.connectionId()), request.providerKind(), target);
     }
 
+    /** Makes the connection the active one; fails with not-found when the id is unknown. */
     public ConnectionResponse setActive(UUID id) {
         return toResponse(store.setActive(id));
     }
@@ -218,11 +221,6 @@ public class ConnectionService {
         store.get(id);
         keychainRun(() -> secrets.delete(secretKey(id)));
         store.delete(id);
-    }
-
-    private String storedTokenFor(
-            ConnectionRow current, ConnectionUpdateRequest request, ConnectionTarget target) {
-        return storedToken(current, request.providerKind(), target);
     }
 
     private String storedToken(ConnectionRow current, ProviderKind kind, ConnectionTarget target) {
@@ -258,7 +256,7 @@ public class ConnectionService {
     }
 
     /** {@code previous} is null when no token was stored. */
-    private void restoreSecret(UUID id, String previous, RuntimeException cause) {
+    private void restoreSecret(UUID id, @Nullable String previous, RuntimeException cause) {
         try {
             if (previous != null) {
                 secrets.put(secretKey(id), previous);

@@ -1,0 +1,190 @@
+[
+  {
+    "id": 5001,
+    "publishedDate": "now-P7D",
+    "lastUpdatedDate": "now-P7D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "The Freemarker template switched to a table, is that on purpose? The PR says no logic changes.",
+        "publishedDate": "now-P7D",
+        "lastUpdatedDate": "now-P7D",
+        "lastContentUpdatedDate": "now-P7D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 2,
+        "parentCommentId": 1,
+        "author": {
+          "displayName": "Tomás Ibarra",
+          "id": "325f7df2-313e-4538-8b22-5e8d3a2ac63c",
+          "uniqueName": "tomas.ibarra@northwind.example",
+          "descriptor": "aad.2bc6038c3dfca09b2da23c8b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=325f7df2-313e-4538-8b22-5e8d3a2ac63c"
+        },
+        "content": "Template is output, not logic. The PDF snapshot test passes unchanged.",
+        "publishedDate": "now-P7D",
+        "lastUpdatedDate": "now-P7D",
+        "lastContentUpdatedDate": "now-P7D",
+        "commentType": "text",
+        "usersLiked": []
+      },
+      {
+        "id": 3,
+        "parentCommentId": 2,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "OK.",
+        "publishedDate": "now-P7D",
+        "lastUpdatedDate": "now-P7D",
+        "lastContentUpdatedDate": "now-P7D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/resources/templates/invoicing/invoice.ftl",
+      "rightFileStart": {
+        "line": 5,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 5,
+        "offset": 10
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 11
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "closed"
+  },
+  {
+    "id": 5002,
+    "publishedDate": "now-P7D",
+    "lastUpdatedDate": "now-P7D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "`InvoiceMapper` changes from `@Service` to `@Component`. Intentional?",
+        "publishedDate": "now-P7D",
+        "lastUpdatedDate": "now-P7D",
+        "lastContentUpdatedDate": "now-P7D",
+        "commentType": "text",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": {
+      "filePath": "/src/main/java/com/northwind/harbor/invoicing/InvoiceMapper.java",
+      "rightFileStart": {
+        "line": 7,
+        "offset": 1
+      },
+      "rightFileEnd": {
+        "line": 7,
+        "offset": 11
+      }
+    },
+    "pullRequestThreadContext": {
+      "iterationContext": {
+        "firstComparingIteration": 1,
+        "secondComparingIteration": 2
+      },
+      "changeTrackingId": 4
+    },
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {},
+    "status": "active"
+  },
+  {
+    "id": 5003,
+    "publishedDate": "now-P7D",
+    "lastUpdatedDate": "now-P7D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Dana Developer",
+          "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+          "uniqueName": "dana.developer@northwind.example",
+          "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b"
+        },
+        "content": "Dana Developer voted 10",
+        "publishedDate": "now-P7D",
+        "lastUpdatedDate": "now-P7D",
+        "lastContentUpdatedDate": "now-P7D",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  },
+  {
+    "id": 5004,
+    "publishedDate": "now-P6D",
+    "lastUpdatedDate": "now-P6D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Priya Nair",
+          "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+          "uniqueName": "priya.nair@northwind.example",
+          "descriptor": "aad.7694b11562c650495284b33d",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756"
+        },
+        "content": "Priya Nair voted 10",
+        "publishedDate": "now-P6D",
+        "lastUpdatedDate": "now-P6D",
+        "lastContentUpdatedDate": "now-P6D",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

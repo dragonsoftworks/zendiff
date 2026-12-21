@@ -14,7 +14,6 @@ const base: ConnectionResponse = {
   project: "p",
   secretSet: true,
   active: false,
-  version: 1,
 };
 
 function facade(api: Record<string, unknown>): ConnectionsFacade {
@@ -74,7 +73,6 @@ describe("ConnectionsFacade update activation", () => {
       providerKind: ProviderKind.azure_devops,
       serverUrl: base.serverUrl,
       project: "p",
-      version: 1,
     });
     expect(activate).toHaveBeenCalledWith("c1");
     expect(result.active).toBe(true);
@@ -90,7 +88,6 @@ describe("ConnectionsFacade update activation", () => {
       providerKind: ProviderKind.azure_devops,
       serverUrl: base.serverUrl,
       project: "p",
-      version: 1,
     });
     expect(activate).not.toHaveBeenCalled();
   });

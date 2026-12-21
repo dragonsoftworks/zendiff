@@ -1,0 +1,72 @@
+{
+  "pullRequestId": 318,
+  "codeReviewId": 318,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Alex Reviewer",
+    "id": "11111111-2222-3333-4444-555555555555",
+    "uniqueName": "alex.reviewer@northwind.example",
+    "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+    "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+  },
+  "creationDate": "now-PT26H",
+  "title": "Add idempotency keys to payment capture endpoint",
+  "isDraft": false,
+  "sourceRefName": "refs/heads/feat/idempotent-capture",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "supportsIterations": true,
+  "repository": {
+    "id": "e32d244a-7c78-411d-883c-500047d30cba",
+    "name": "harbor-api",
+    "project": {
+      "id": "b8a289a4-096f-4ef2-88da-17bfb8ee40b9",
+      "name": "Harbor Platform"
+    }
+  },
+  "reviewers": [
+    {
+      "displayName": "Dana Developer",
+      "id": "354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "uniqueName": "dana.developer@northwind.example",
+      "descriptor": "aad.1cb970812cb29b59faf5b8a3",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=354978d8-4f9f-4012-852c-79e3cd06cc7b",
+      "vote": 10,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Priya Nair",
+      "id": "733adcaf-7417-4afd-82a9-d73f28b05756",
+      "uniqueName": "priya.nair@northwind.example",
+      "descriptor": "aad.7694b11562c650495284b33d",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=733adcaf-7417-4afd-82a9-d73f28b05756",
+      "vote": 5,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "[Harbor Platform]\\Platform Team",
+      "id": "a50dc506-ec0d-4da4-8550-2f11a2155eef",
+      "isContainer": true,
+      "uniqueName": "vstfs:///Classification/TeamProject/x\\Platform Team",
+      "vote": 0,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Sam Maintainer",
+      "id": "7e9f430d-7512-41b5-8253-4a791b0ad543",
+      "uniqueName": "sam.maintainer@northwind.example",
+      "descriptor": "aad.f16bed56189e249fe4ca8ed1",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=7e9f430d-7512-41b5-8253-4a791b0ad543",
+      "vote": 0,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    }
+  ]
+}

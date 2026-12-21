@@ -57,6 +57,10 @@ import { ICONS, type IconElement, type IconName } from "./icons";
       }
     }
   `,
+  // Inline svg on the text baseline sits high: its bottom edge rests on the baseline and it
+  // pushes the line box up, so the label drops. `middle` centres it on the text, in any
+  // Material button label or inline row.
+  styleUrl: "./icon.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IconComponent {

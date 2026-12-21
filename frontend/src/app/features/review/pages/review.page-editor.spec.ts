@@ -1,10 +1,11 @@
+import { vi } from "vitest";
 import { signal } from "@angular/core";
 import type { ComponentFixture } from "@angular/core/testing";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { of } from "rxjs";
 import { provideRouter } from "@angular/router";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { DiffEditorComponent } from "../../../shared/ui/diff-editor/diff-editor.component";
 import { MonacoLoader } from "../../../shared/ui/diff-editor/monaco-loader";
 import { switcherStub } from "../data/review.testing";
@@ -22,7 +23,7 @@ import { ReviewPage } from "./review.page";
 
 async function settle(fixture: ComponentFixture<ReviewPage>): Promise<void> {
   for (let i = 0; i < 10; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
   }
 }
@@ -68,7 +69,10 @@ const editorOf = (fixture: ComponentFixture<ReviewPage>) =>
     ?.componentInstance as DiffEditorComponent | undefined;
 
 describe("ReviewPage diff editor lifetime", () => {
+  beforeEach(() => vi.useFakeTimers());
+
   afterEach(() => {
+    vi.useRealTimers();
     document.body.innerHTML = "";
   });
 

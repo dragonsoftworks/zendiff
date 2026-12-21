@@ -1,0 +1,37 @@
+[
+  {
+    "id": 1,
+    "type": "edit",
+    "path": "/src/assets/onboarding/welcome.png"
+  },
+  {
+    "id": 2,
+    "type": "add",
+    "path": "/src/assets/onboarding/invite.png"
+  },
+  {
+    "id": 3,
+    "type": "delete",
+    "path": "/src/assets/onboarding/legacy-hero.png"
+  },
+  {
+    "id": 4,
+    "type": "add",
+    "path": "/src/assets/icons/check.svg"
+  },
+  {
+    "id": 5,
+    "type": "edit",
+    "path": "/docs/onboarding.md"
+  },
+  {
+    "id": 6,
+    "type": "edit",
+    "path": "/docs/style.md"
+  },
+  {
+    "id": 7,
+    "type": "edit",
+    "skipped": true
+  }
+]

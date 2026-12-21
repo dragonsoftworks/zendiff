@@ -1,7 +1,8 @@
+import { vi } from "vitest";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { MonacoLoader } from "../../../shared/ui/diff-editor/monaco-loader";
 import { switcherStub } from "../data/review.testing";
 import {
@@ -46,7 +47,7 @@ async function setup() {
 
 async function settle(fixture: { detectChanges(): void }): Promise<void> {
   for (let i = 0; i < 10; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
   }
 }
@@ -65,7 +66,10 @@ const active = (): string =>
   (document.activeElement as HTMLElement | null)?.textContent?.trim() ?? "";
 
 describe("ReviewPage list keys", () => {
+  beforeEach(() => vi.useFakeTimers());
+
   afterEach(() => {
+    vi.useRealTimers();
     document.body.innerHTML = "";
   });
 

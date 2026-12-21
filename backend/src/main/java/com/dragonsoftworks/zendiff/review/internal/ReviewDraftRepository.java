@@ -1,6 +1,9 @@
 package com.dragonsoftworks.zendiff.review.internal;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +17,18 @@ interface ReviewDraftRepository extends JpaRepository<ReviewDraft, UUID> {
     Optional<ReviewDraft> findByConnectionIdAndRepositoryIdAndPullRequestIdAndDraftKey(
             UUID connectionId, String repositoryId, long pullRequestId, String draftKey);
 
-    long deleteByConnectionIdAndRepositoryIdAndPullRequestIdAndDraftKey(
-            UUID connectionId, String repositoryId, long pullRequestId, String draftKey);
+    @Modifying
+    @Query(
+            """
+            DELETE FROM ReviewDraft e
+            WHERE e.connectionId = :connectionId
+                AND e.repositoryId = :repositoryId
+                AND e.pullRequestId = :pullRequestId
+                AND e.draftKey = :draftKey
+            """)
+    int removeDraft(
+            @Param("connectionId") UUID connectionId,
+            @Param("repositoryId") String repositoryId,
+            @Param("pullRequestId") long pullRequestId,
+            @Param("draftKey") String draftKey);
 }

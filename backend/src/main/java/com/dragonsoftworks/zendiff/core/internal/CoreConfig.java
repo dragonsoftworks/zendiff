@@ -9,6 +9,8 @@ import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;
 import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.transaction.annotation.RollbackOn;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -16,6 +18,7 @@ import java.util.Optional;
 
 @Configuration
 @EnableAsync
+@EnableTransactionManagement(rollbackOn = RollbackOn.ALL_EXCEPTIONS)
 @EnableJpaAuditing(dateTimeProviderRef = "auditingDateTimeProvider")
 @EnableConfigurationProperties(AppProperties.class)
 @EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)

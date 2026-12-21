@@ -1,18 +1,20 @@
 @use "../dsw.skeleton" as *;
+@use "@angular/cdk" as cdk;
 @use "../dsw.theme" as dsw;
 
-// House theme (graphite + jade, light class on html) comes from dsw.theme; only ZenDiff's own tokens live here.
-html {
-  @include dsw.theme();
+// Visually hidden, still read by screen readers (CDK a11y).
+.cdk-visually-hidden {
+  @include cdk.a11y-visually-hidden();
 }
 
-// ZenDiff's own tokens. --app-diff-* are plain per-scheme values, not light-dark(): the diff
-// editor reads them with getComputedStyle, which returns light-dark() unresolved.
+// House theme (graphite + jade, light class on html) comes from dsw.theme; only ZenDiff's own tokens live here.
+// --app-diff-* are plain per-scheme values, not light-dark(): the diff editor reads them with
+// getComputedStyle, which returns light-dark() unresolved.
 html {
+  @include dsw.theme();
+
   // Monaco's own chrome (line highlight, borders, shadows) switched off; Monaco takes hex only, so not `transparent`.
   --app-editor-none: #00000000;
-  --app-font-code:
-    "JetBrains Mono", ui-monospace, sfmono-regular, menlo, consolas, monospace;
   --app-diff-add: #12341b;
   --app-diff-remove: #4a1a17;
   --app-diff-add-line: #121b17;
@@ -36,12 +38,19 @@ html.light {
 // Monaco's icon font (gutter, folding, minimap controls), bundled as a same-origin asset.
 @font-face {
   font-family: codicon;
-  font-display: block;
+  font-display: optional;
   src: url("/assets/fonts/codicon.ttf") format("truetype");
 }
 
 // The code font (Monaco, markdown code, file paths), bundled as same-origin assets; no ligatures, see
-// shared/ui/_code-font.scss. Monaco measures it after `document.fonts.load` (MonacoLoader).
+// `--dsw-code-font`. Monaco measures it after `document.fonts.load` (MonacoLoader).
+// Local stand-in with the same 0.6em advance, so text set before the bundled font loads does not reflow.
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("Liberation Mono"), local("Cousine");
+  size-adjust: 100%;
+}
+
 @font-face {
   font-family: "JetBrains Mono";
   font-style: normal;
@@ -60,7 +69,12 @@ html.light {
 
 .codicon[class*="codicon-"] {
   display: inline-block;
-  font: normal normal normal 16px/1 codicon;
+  font-family: codicon;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  font-size: var(--mat-sys-body-large-size);
+  line-height: 1;
   text-align: center;
   text-decoration: none;
   text-rendering: auto;
@@ -97,8 +111,8 @@ body {
 // Repository tag: the same small chip in the inbox rows and the review header.
 .tag {
   flex: none;
-  padding: 0 6px;
-  border-radius: 2px;
+  padding: 0 calc(var(--dsw-space-1) * 1.5);
+  border-radius: var(--mat-sys-corner-small);
   background: var(--dsw-tag-bg);
   box-shadow: inset 0 0 0 1px var(--dsw-tag-border);
   color: var(--mat-sys-primary);

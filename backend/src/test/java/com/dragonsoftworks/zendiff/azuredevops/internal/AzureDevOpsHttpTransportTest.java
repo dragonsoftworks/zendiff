@@ -45,7 +45,7 @@ class AzureDevOpsHttpTransportTest {
     @BeforeEach
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
-        AzureDevOpsTransport.configure(builder);
+        AzureDevOpsTransport.configure(builder, AzureDevOpsTestSupport.JSON);
         server = MockRestServiceServer.bindTo(builder).build();
         http = new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC());
     }
@@ -122,7 +122,7 @@ class AzureDevOpsHttpTransportTest {
         local.start();
         try {
             RestClient.Builder builder = RestClient.builder();
-            AzureDevOpsTransport.configure(builder);
+            AzureDevOpsTransport.configure(builder, AzureDevOpsTestSupport.JSON);
             AzureDevOpsHttp real =
                     new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC());
             ValidatedTarget target =
@@ -183,7 +183,7 @@ class AzureDevOpsHttpTransportTest {
 
     private static ProbeResult connectionDataFrom(HttpServer local) {
         RestClient.Builder builder = RestClient.builder();
-        AzureDevOpsTransport.configure(builder);
+        AzureDevOpsTransport.configure(builder, AzureDevOpsTestSupport.JSON);
         AzureDevOpsHttp real =
                 new AzureDevOpsHttp(AzureDevOpsTestSupport.api(builder), Clock.systemUTC());
         ValidatedTarget target =

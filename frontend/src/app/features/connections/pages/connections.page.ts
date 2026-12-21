@@ -14,7 +14,8 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skeleton.component";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { openConnectionInbox } from "../../../core/connections/open-connection";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { inOverlay } from "../../../shared/util/overlay";
 import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionRow } from "../data/connections.facade";
@@ -102,96 +103,7 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
       >
     </section>
   `,
-  styles: `
-    :host {
-      display: block;
-      width: 100%;
-      max-width: 480px;
-      margin: 0 auto;
-      padding-top: 48px;
-    }
-    h1 {
-      margin: 0 0 16px;
-      font: var(--mat-sys-headline-small);
-    }
-    .rows {
-      margin: 0 0 16px;
-      padding: 0;
-      list-style: none;
-    }
-    .row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 52px;
-      padding: 4px 8px 4px 12px;
-      border-radius: var(--mat-sys-corner-small);
-    }
-    .error {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 16px;
-      padding: 8px 12px;
-      border: 1px solid var(--dsw-danger);
-      border-radius: var(--mat-sys-corner-small);
-    }
-    .row:hover,
-    .row:focus-within {
-      background: var(--mat-sys-surface-container);
-    }
-    .open {
-      display: flex;
-      flex: 1;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      min-height: 44px;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: inherit;
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-    }
-    .open:focus-visible {
-      outline: 2px solid var(--dsw-focus);
-    }
-    .active {
-      flex: none;
-      color: var(--mat-sys-primary);
-    }
-    .text {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .name {
-      font: var(--mat-sys-body-large);
-    }
-    .detail {
-      overflow: hidden;
-      color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-small);
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .edit {
-      opacity: 0;
-      color: var(--mat-sys-on-surface-variant);
-    }
-    .row:hover .edit,
-    .row:focus-within .edit,
-    .edit:focus-visible {
-      opacity: 1;
-    }
-    .edit:focus-visible {
-      outline: 2px solid var(--dsw-focus);
-    }
-  `,
+  styleUrl: "./connections.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectionsPage {
@@ -231,10 +143,7 @@ export class ConnectionsPage {
   protected async open(row: ConnectionRow): Promise<void> {
     this.openError.set(undefined);
     try {
-      if (!row.active) {
-        await this.switcher.activate(row.id);
-      }
-      await this.router.navigate(["/inbox"]);
+      await openConnectionInbox(this.switcher, this.router, row);
     } catch (error) {
       this.openError.set(AppError.from(error));
     }

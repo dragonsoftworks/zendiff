@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--dsw-space-3);
   min-width: 0;
 }
 
@@ -16,7 +16,7 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--dsw-space-1) / 2);
   min-width: 0;
 }
 
@@ -24,43 +24,38 @@
 .line2 {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(var(--dsw-space-1) * 1.5);
   min-width: 0;
   white-space: nowrap;
+}
+
+.line1 {
+  gap: var(--dsw-space-2);
 }
 
 .pr-id {
   flex: none;
   color: var(--mat-sys-on-surface-variant);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--mat-sys-body-medium-size);
+  font-weight: var(--mat-sys-label-large-weight-prominent);
   font-variant-numeric: tabular-nums;
 }
 
 .title {
   min-width: 0;
+  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--mat-sys-on-surface);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-}
-
-.badge.draft {
-  flex: none;
-  padding: 0 6px;
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--dsw-tag-bg);
-  color: var(--dsw-tag-fg);
-  font: var(--mat-sys-label-small);
-  line-height: 18px;
+  font-size: var(--mat-sys-title-small-size);
+  font-weight: var(--mat-sys-label-large-weight-prominent);
+  line-height: var(--mat-sys-title-small-line-height);
 }
 
 .line2 {
   color: var(--mat-sys-on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--mat-sys-body-small-size);
+  line-height: var(--mat-sys-body-small-line-height);
 }
 
 .author {
@@ -77,12 +72,18 @@
 .reviewers {
   flex: 0 100 auto;
   min-width: 0;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
+  list-style: none;
   text-overflow: ellipsis;
 }
 
 .reviewer {
-  margin-right: 10px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: calc(var(--dsw-space-1) / 2);
+  margin-right: calc(var(--dsw-space-1) * 1.5);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -90,13 +91,20 @@
   margin-right: 0;
 }
 
+// The reviewer list clips its overflow (ellipsis), so the focus ring sits inside the chip.
+.reviewer:focus-visible {
+  outline: 2px solid var(--dsw-focus);
+  outline-offset: -2px;
+  border-radius: var(--mat-sys-corner-small);
+}
+
 .reviewer.required {
   color: var(--mat-sys-on-surface);
 }
 
 .reviewer svg {
-  margin-right: 4px;
-  vertical-align: -2px;
+  margin-right: var(--dsw-space-1);
+  vertical-align: -0.125rem;
 }
 
 .tone-success svg {
@@ -119,7 +127,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsw-space-2);
 }
 
 .open-link {
@@ -134,16 +142,15 @@
 }
 
 .mode-btn {
-  height: 28px;
-  padding: 0 10px;
+  height: 1.75rem;
+  padding: 0 calc(var(--dsw-space-1) * 2.5);
   border: 0;
   border-right: 1px solid var(--mat-sys-outline-variant);
   background: transparent;
   color: var(--mat-sys-on-surface-variant);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  font-size: var(--mat-sys-body-small-size);
+  font-weight: var(--mat-sys-label-large-weight);
+  line-height: var(--mat-sys-body-small-line-height);
   cursor: pointer;
   white-space: nowrap;
   transition:

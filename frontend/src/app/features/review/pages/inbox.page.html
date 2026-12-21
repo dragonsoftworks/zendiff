@@ -7,6 +7,7 @@
 >
   <div class="filter">
     <mat-form-field
+      #field
       class="search"
       [appearance]="'outline'"
       [subscriptSizing]="'dynamic'"
@@ -26,11 +27,26 @@
         placeholder="Filter open PRs…"
         i18n-aria-label="@@inbox.filter.label"
         aria-label="Filter open PRs"
+        [attr.aria-controls]="hintOpen() ? hint.id : null"
+        [attr.aria-describedby]="hintOpen() ? hint.id : null"
         [value]="text()"
         (input)="onText($event)"
+        (focus)="openHint()"
+        (click)="openHint()"
+        (blur)="onFilterBlur($event)"
+        (keydown)="onFilterKey($event)"
       />
       <kbd matSuffix>{{ shortcut }}</kbd>
     </mat-form-field>
+    <app-hint-panel
+      #hint
+      [open]="hintOpen()"
+      [origin]="fieldElement()"
+      [heading]="hintHeading"
+      [items]="hintItems"
+      (picked)="onHintPicked($event)"
+      (dismissed)="onHintDismissed($event)"
+    />
   </div>
 
   @if (tokenRejected()) {
@@ -124,12 +140,19 @@
         <div class="line1">
           <span class="title">{{ pr.title }}</span>
           @if (pr.draft) {
-          <span class="badge draft" i18n="@@review.draft">Draft</span>
+          <app-draft-badge />
           }
         </div>
         <div class="line2 muted">
           <span class="pr-id">#{{ pr.id }}</span>
-          <span class="tag">{{ pr.repo }}</span>
+          <button
+            type="button"
+            class="tag tag-button"
+            [attr.aria-label]="pr.repoFilterLabel"
+            (click)="onFilterRepo($event, pr.repo)"
+          >
+            {{ pr.repo }}
+          </button>
           <span class="sep" aria-hidden="true">·</span>
           <span>{{ pr.author }}</span>
           <span class="sep" aria-hidden="true">·</span>
@@ -145,7 +168,7 @@
           </span>
           } @if (pr.reviewerSummary; as summary) {
           <span class="sep" aria-hidden="true">·</span>
-          <span class="meta-item reviewers" [title]="summary.label">
+          <span class="meta-item reviewers" [matTooltip]="summary.label">
             @if (summary.approved > 0) {
             <span class="decision decision-approved">
               <svg appIcon name="circle-check" [size]="12"></svg>

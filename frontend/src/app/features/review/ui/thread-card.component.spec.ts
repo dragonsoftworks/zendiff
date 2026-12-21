@@ -1,3 +1,4 @@
+import { TestBed } from "@angular/core/testing";
 import { ThreadStatus } from "../data/threads";
 import {
   BASE_TIME,
@@ -165,6 +166,7 @@ describe("ThreadCardComponent optimistic states", () => {
 
     textarea?.dispatchEvent(new Event("input", { bubbles: true }));
     vi.advanceTimersByTime(DRAFT_DEBOUNCE_MS);
+    TestBed.tick();
     expect(h.drafts).toEqual(["Keep this text"]);
 
     h.root.querySelector<HTMLButtonElement>(".send-btn")?.click();

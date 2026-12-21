@@ -38,9 +38,35 @@ describe("AppError.from", () => {
   });
 
   it("maps status 0 to network.unreachable", () => {
-    expect(AppError.from(new HttpErrorResponse({ status: 0 })).code).toBe(
-      "network.unreachable",
+    const error = AppError.from(new HttpErrorResponse({ status: 0 }));
+    expect(error.code).toBe("network.unreachable");
+    expect(error.message).toBe("Can't reach the local backend.");
+  });
+});
+
+describe("AppError.from malformed field errors", () => {
+  it("ignores malformed field errors", () => {
+    const body = {
+      code: "validation",
+      errors: [
+        null,
+        { field: "name", code: "x", message: 123 },
+        { field: "name", message: "missing code" },
+        { field: "name", code: "x.ok", message: "valid" },
+      ],
+    };
+    const error = AppError.from(
+      new HttpErrorResponse({ status: 400, error: body }),
     );
+    expect(error.fieldErrors).toEqual({ name: ["valid"] });
+    expect(
+      AppError.from(
+        new HttpErrorResponse({
+          status: 400,
+          error: { code: "validation", errors: "bad" },
+        }),
+      ).fieldErrors,
+    ).toEqual({});
   });
 });
 

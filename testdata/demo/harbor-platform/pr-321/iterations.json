@@ -1,0 +1,70 @@
+[
+  {
+    "id": 1,
+    "description": "Migrate first 20 components",
+    "author": {
+      "displayName": "Wei Zhang",
+      "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+      "uniqueName": "wei.zhang@northwind.example",
+      "descriptor": "aad.8fa8838ab83387ae867845f5",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+    },
+    "createdDate": "now-P6D",
+    "updatedDate": "now-P6D",
+    "reason": "create",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "be492564dbfc2b58d079c364a824f6e9d2829f69"
+    },
+    "targetRefCommit": {
+      "commitId": "a42cb22a4786c00e0ce11c864b6dfa3194b5c765"
+    },
+    "commonRefCommit": {
+      "commitId": "a42cb22a4786c00e0ce11c864b6dfa3194b5c765"
+    },
+    "commits": [
+      {
+        "commitId": "be492564dbfc2b58d079c364a824f6e9d2829f69",
+        "comment": "Migrate first 20 components",
+        "author": {
+          "name": "Wei Zhang",
+          "email": "wei.zhang@northwind.example"
+        }
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "description": "Migrate remaining components, lazy routes",
+    "author": {
+      "displayName": "Wei Zhang",
+      "id": "c83c0435-c0ef-472d-8707-f53339b2ab93",
+      "uniqueName": "wei.zhang@northwind.example",
+      "descriptor": "aad.8fa8838ab83387ae867845f5",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c83c0435-c0ef-472d-8707-f53339b2ab93"
+    },
+    "createdDate": "now-P4D",
+    "updatedDate": "now-P4D",
+    "reason": "push",
+    "hasMoreCommits": false,
+    "sourceRefCommit": {
+      "commitId": "8f31edc0e86173d6dbdeb2eb767461e3aaf8ddab"
+    },
+    "targetRefCommit": {
+      "commitId": "a42cb22a4786c00e0ce11c864b6dfa3194b5c765"
+    },
+    "commonRefCommit": {
+      "commitId": "a42cb22a4786c00e0ce11c864b6dfa3194b5c765"
+    },
+    "commits": [
+      {
+        "commitId": "8f31edc0e86173d6dbdeb2eb767461e3aaf8ddab",
+        "comment": "Migrate remaining components, lazy routes",
+        "author": {
+          "name": "Wei Zhang",
+          "email": "wei.zhang@northwind.example"
+        }
+      }
+    ]
+  }
+]

@@ -1,4 +1,5 @@
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { UnsavedChanges } from "../../../core/forms/unsaved-changes";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { inOverlay } from "../../../shared/util/overlay";
 import { Location } from "@angular/common";
 import {
@@ -30,6 +31,7 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { AppError } from "../../../shared/util/app-error";
+import { errorText } from "../../../shared/util/error-text";
 import {
   clearServerErrors,
   createConnectionForm,
@@ -152,7 +154,14 @@ export class ConnectionFormPage {
 
   /** The projects the token can see; empty until listed, and after a failed listing. */
   protected readonly projects = signal<ProjectResponse[]>([]);
-  protected readonly projectsFailed = signal(false);
+  /** Why the project list failed; the hint shows it next to the type-the-name fallback. */
+  protected readonly projectsError = signal<AppError | undefined>(undefined);
+  protected readonly projectsFailureReason = computed(() => {
+    const e = this.projectsError();
+    return e === undefined
+      ? ""
+      : errorText(e.code, e.message, e.requiredScopes);
+  });
   protected readonly projectOptions = computed(() =>
     filterProjects(this.projects(), this.values().project ?? ""),
   );
@@ -178,7 +187,9 @@ export class ConnectionFormPage {
         $localize`:@@connections.form.status:The token is stored only in the system keychain.`,
       ),
     );
-    inject(DestroyRef).onDestroy(() => {
+    const destroyRef = inject(DestroyRef);
+    inject(UnsavedChanges).track(() => this.form.dirty, destroyRef);
+    destroyRef.onDestroy(() => {
       hints.setHints(undefined);
       status.setSource(undefined);
       this.topBar.setBare(false);
@@ -294,6 +305,7 @@ export class ConnectionFormPage {
     try {
       await this.save();
       this.switcher.reload();
+      this.form.markAsPristine();
       await this.router.navigate(["/inbox"]);
     } catch (error) {
       if (error instanceof ConnectionSavedError) {
@@ -338,6 +350,7 @@ export class ConnectionFormPage {
     try {
       await this.facade.remove(connection.id);
       this.switcher.reload();
+      this.form.markAsPristine();
       const rest = await this.facade.list();
       await this.router.navigate([rest.length === 0 ? "/welcome" : "/inbox"]);
     } catch (error) {
@@ -349,7 +362,7 @@ export class ConnectionFormPage {
     const connection = this.saved();
     const values = this.form.getRawValue();
     return connection
-      ? this.facade.update(connection.id, updateRequest(values, connection))
+      ? this.facade.update(connection.id, updateRequest(values))
       : this.facade.create(createRequest(values));
   }
 
@@ -390,15 +403,15 @@ export class ConnectionFormPage {
       const projects = await this.facade.projects(request);
       if (current !== this.projectsRequest) return;
       this.projects.set(projects);
-      this.projectsFailed.set(false);
+      this.projectsError.set(undefined);
       const [only] = projects;
       const project = this.form.controls.project;
       if (projects.length === 1 && only && project.value.trim() === "")
         project.setValue(only.name);
-    } catch {
+    } catch (error) {
       if (current !== this.projectsRequest) return;
       this.projects.set([]);
-      this.projectsFailed.set(true);
+      this.projectsError.set(AppError.from(error));
     } finally {
       if (current === this.projectsRequest) this.projectsLoading.set(false);
     }

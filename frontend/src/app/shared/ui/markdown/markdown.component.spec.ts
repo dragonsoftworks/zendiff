@@ -1,3 +1,5 @@
+import type { MarkdownInlineExtension } from "./markdown-render";
+import { fragmentNodes, MarkdownTag } from "./markdown-render";
 import { renderMarkdown } from "./markdown.testing";
 
 describe("MarkdownComponent XSS sanitization", () => {
@@ -128,11 +130,32 @@ describe("MarkdownComponent GFM", () => {
     expect(el.textContent).toContain("Pending");
   });
 
+  it("copies a code block with its button and announces it", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const el = await renderMarkdown("```\nconst a = 1;\n```");
+    const button = el.querySelector<HTMLButtonElement>("button.copy");
+    expect(button?.getAttribute("aria-label")).toBe("Copy code");
+    button?.click();
+    await Promise.resolve();
+    expect(writeText).toHaveBeenCalledWith("const a = 1;");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("MarkdownComponent code fences", () => {
   it("renders fenced code blocks without executing markup or mentions", async () => {
     const id = "abcdef01-2345-6789-abcd-ef0123456789";
     const el = await renderMarkdown(
       `\`\`\`ts\nconst s = "@<${id}> <b>hi</b>";\n\`\`\``,
-      { [id]: "Ann" },
+      [
+        {
+          name: "mention",
+          trigger: "@<",
+          pattern: /^@<([\w-]+)>/,
+          render: () => "@Ann",
+        },
+      ],
     );
     const code = el.querySelector("pre code");
     expect(code?.textContent).toContain(`@<${id}> <b>hi</b>`);
@@ -140,24 +163,52 @@ describe("MarkdownComponent GFM", () => {
   });
 });
 
-describe("MarkdownComponent mentions", () => {
-  it("resolves Azure DevOps mentions case-insensitively and escapes names", async () => {
-    const upper = "ABCDEF01-2345-6789-ABCD-EF0123456789";
-    const el = await renderMarkdown(`Ping @<${upper}> please`, {
-      [upper.toLowerCase()]: "Ann <Lee>",
-    });
-    expect(el.textContent).toContain("Ping @Ann <Lee> please");
-    expect(el.querySelector("lee")).toBeNull();
+describe("MarkdownComponent code block spacing", () => {
+  it("drops the fence's closing newline so no empty line renders below the code", async () => {
+    const el = await renderMarkdown("```\nconst a = 1;\n```");
+    const pre = el.querySelector("pre");
+    expect(pre?.textContent?.trim()).toBe("const a = 1;");
+    expect(pre?.textContent?.endsWith("\n")).toBe(false);
+    expect(pre?.querySelector("code")?.textContent).not.toMatch(/\n\s*$/);
+  });
+});
+
+describe("MarkdownComponent inline extensions", () => {
+  const extension: MarkdownInlineExtension = {
+    name: "tag",
+    trigger: "#{",
+    pattern: /^#\{(\w+)\}/,
+    render: (match) => `<${match[1]}>`,
+  };
+
+  it("renders extension output as escaped text", async () => {
+    const el = await renderMarkdown("see #{abc} now", [extension]);
+    expect(el.textContent).toContain("see <abc> now");
+    expect(el.querySelector("abc")).toBeNull();
   });
 
-  it("keeps unresolved Azure DevOps mentions as raw text", async () => {
-    const letterId = "abcdef01-2345-6789-abcd-ef0123456789";
-    const digitId = "12345678-1234-1234-1234-123456789abc";
-    const el = await renderMarkdown(
-      `Unknown @<${letterId}> and @<${digitId}>`,
-      {},
-    );
-    expect(el.textContent).toContain(`@<${letterId}>`);
-    expect(el.textContent).toContain(`@<${digitId}>`);
+  it("leaves the syntax as plain text without the extension", async () => {
+    const el = await renderMarkdown("see #{abc} now");
+    expect(el.textContent).toContain("see #{abc} now");
+  });
+});
+
+describe("fragmentNodes", () => {
+  it("shows the source as plain text when DOMPurify could not parse it", () => {
+    const source = "<b>not parsed</b> **text**";
+    expect(fragmentNodes(null, source)).toEqual([
+      {
+        tag: MarkdownTag.P,
+        children: [{ tag: MarkdownTag.Text, text: source, children: [] }],
+      },
+    ]);
+  });
+
+  it("converts a parsed fragment", () => {
+    const fragment = document.createDocumentFragment();
+    fragment.append("hello");
+    expect(fragmentNodes(fragment, "hello")).toEqual([
+      { tag: MarkdownTag.Text, text: "hello", children: [] },
+    ]);
   });
 });

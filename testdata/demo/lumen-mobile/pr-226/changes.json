@@ -1,0 +1,7 @@
+[
+  {
+    "id": 1,
+    "type": "add",
+    "path": "/src/main/kotlin/app/lumen/health/HealthController.kt"
+  }
+]

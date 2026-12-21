@@ -18,7 +18,7 @@ import type {
   ReviewDecision,
   RevisionResponse,
 } from "../../../api";
-import { ConnectionSwitcher } from "../../../core/shell/connection-switcher";
+import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { AppError } from "../../../shared/util/app-error";
 import {
   filterIndexed,
@@ -102,9 +102,12 @@ export class ReviewPageFacade {
       forkJoin({
         review: this.api.reviewGet(params.repositoryId, params.id),
         // A draft list that fails to load is not a failed review.
-        drafts: this.api
-          .reviewDrafts(params.repositoryId, params.id)
-          .pipe(catchError(() => of<DraftResponse[]>([]))),
+        drafts: this.api.reviewDrafts(params.repositoryId, params.id).pipe(
+          catchError((error: unknown) => {
+            console.warn("Loading the drafts failed; showing none", error);
+            return of<DraftResponse[]>([]);
+          }),
+        ),
       }).pipe(map(({ review, drafts }) => ({ params, review, drafts }))),
   });
   /**
@@ -333,9 +336,10 @@ export class ReviewPageFacade {
   async walk(delta: -1 | 1): Promise<boolean> {
     const entries: SelectedEntry[] = [
       ...(this.overviewAvailable() ? [OVERVIEW] : []),
-      ...flatten(this.groups()).map(
-        (f): SelectedEntry => ({ kind: EntryKind.File, path: f.path }),
-      ),
+      ...flatten(this.groups()).map((f): SelectedEntry => ({
+        kind: EntryKind.File,
+        path: f.path,
+      })),
     ];
     const current = this.selected();
     const at = entries.findIndex(

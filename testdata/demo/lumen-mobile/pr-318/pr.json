@@ -1,0 +1,61 @@
+{
+  "pullRequestId": 318,
+  "codeReviewId": 318,
+  "status": "active",
+  "createdBy": {
+    "displayName": "Omar Haddad",
+    "id": "c36ddba9-da94-4e74-81c2-f779a9243c26",
+    "uniqueName": "omar.haddad@lumen.example",
+    "descriptor": "aad.4a6db2314c199446c0e2d3e4",
+    "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c36ddba9-da94-4e74-81c2-f779a9243c26"
+  },
+  "creationDate": "now-P2D",
+  "title": "Offline queue for note sync",
+  "isDraft": false,
+  "sourceRefName": "refs/heads/feat/offline-queue",
+  "targetRefName": "refs/heads/main",
+  "mergeStatus": "succeeded",
+  "supportsIterations": true,
+  "repository": {
+    "id": "6f4839c0-3421-4ef5-8e72-77c4832d7851",
+    "name": "lumen-app",
+    "project": {
+      "id": "af8b62ec-2930-4546-879a-55e5ca0026a2",
+      "name": "Lumen Mobile"
+    }
+  },
+  "reviewers": [
+    {
+      "displayName": "Alex Reviewer",
+      "id": "11111111-2222-3333-4444-555555555555",
+      "uniqueName": "alex.reviewer@northwind.example",
+      "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555",
+      "vote": 0,
+      "isRequired": true,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "Inês Carvalho",
+      "id": "c632fd63-bd2f-4b31-8a85-be7fffa57701",
+      "uniqueName": "ines.carvalho@lumen.example",
+      "descriptor": "aad.fd8db66f2f05d9b8731c71ba",
+      "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=c632fd63-bd2f-4b31-8a85-be7fffa57701",
+      "vote": 10,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    },
+    {
+      "displayName": "[Lumen Mobile]\\Mobile Team",
+      "id": "07acc41e-5d02-4184-83d8-b4805c00eb84",
+      "isContainer": true,
+      "uniqueName": "vstfs:///Classification/TeamProject/x\\Mobile Team",
+      "vote": 0,
+      "isRequired": false,
+      "hasDeclined": false,
+      "isFlagged": false
+    }
+  ]
+}

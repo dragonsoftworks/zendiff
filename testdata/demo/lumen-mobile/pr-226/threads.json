@@ -1,0 +1,32 @@
+[
+  {
+    "id": 5,
+    "publishedDate": "now-P19D",
+    "lastUpdatedDate": "now-P19D",
+    "comments": [
+      {
+        "id": 1,
+        "parentCommentId": 0,
+        "author": {
+          "displayName": "Alex Reviewer",
+          "id": "11111111-2222-3333-4444-555555555555",
+          "uniqueName": "alex.reviewer@northwind.example",
+          "descriptor": "aad.b1c1d8736f20db3fb6c1c66b",
+          "imageUrl": "https://dev.azure.com/_api/_common/identityImage?id=11111111-2222-3333-4444-555555555555"
+        },
+        "content": "Alex Reviewer voted 10",
+        "publishedDate": "now-P19D",
+        "lastUpdatedDate": "now-P19D",
+        "lastContentUpdatedDate": "now-P19D",
+        "commentType": "system",
+        "usersLiked": []
+      }
+    ],
+    "threadContext": null,
+    "pullRequestThreadContext": null,
+    "properties": {},
+    "identities": null,
+    "isDeleted": false,
+    "_links": {}
+  }
+]

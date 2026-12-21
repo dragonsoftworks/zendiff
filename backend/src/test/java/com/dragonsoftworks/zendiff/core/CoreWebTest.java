@@ -71,6 +71,43 @@ class CoreWebTest {
                                 + "form-action 'self'; frame-ancestors 'none'");
     }
 
+    @Test
+    void clientErrorReportIs204() throws Exception {
+        assertThat(post("/api/client-errors", TOKEN, report("boom")).statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void clientErrorReportWithoutTokenIs401() throws Exception {
+        assertThat(post("/api/client-errors", null, report("boom")).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void oversizedClientErrorReportIs400() throws Exception {
+        HttpResponse<String> response = post("/api/client-errors", TOKEN, report("x".repeat(501)));
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("\"code\":\"validation\"");
+    }
+
+    private static String report(String message) {
+        return "{\"message\":\""
+                + message
+                + "\",\"stack\":null,\"route\":\"/a\",\"appVersion\":\"1.0.0\"}";
+    }
+
+    private HttpResponse<String> post(String path, String token, String body)
+            throws IOException, InterruptedException {
+        var request =
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body));
+        if (token != null) {
+            request.header("X-App-Token", token);
+        }
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        }
+    }
+
     private HttpResponse<String> get(String path, String token)
             throws IOException, InterruptedException {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));

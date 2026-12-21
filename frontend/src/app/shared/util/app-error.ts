@@ -62,14 +62,14 @@ function fromHttp(error: HttpErrorResponse): AppError {
     return new AppError(
       0,
       "network.unreachable",
-      errorText("network.unreachable", "Can't reach the local backend."),
+      errorText("network.unreachable", ""),
     );
   if (isProblem(body)) {
     return new AppError(
       error.status,
       body.code ?? `http.${error.status}`,
       body.detail ?? body.title ?? error.message,
-      groupByField(body.errors ?? []),
+      groupByField(body.errors),
       retryAfter(error),
       {
         requiredScopes: Array.isArray(body.requiredScopes)
@@ -113,6 +113,7 @@ export function safeHttpUrl(url: string | undefined): string | undefined {
 }
 
 function retryAfter(error: HttpErrorResponse): number | undefined {
+  // An empty header would read as 0 seconds: only a non-empty value counts.
   const raw = error.headers.get("Retry-After")?.trim();
   if (!raw) return undefined;
   const seconds = Number(raw);
@@ -123,15 +124,31 @@ interface Problem {
   code?: string;
   title?: string;
   detail?: string;
-  errors?: FieldError[];
+  errors?: unknown;
   requiredScopes?: unknown;
   tokenPageUrl?: unknown;
 }
 
-function groupByField(errors: FieldError[]): Record<string, string[]> {
+function isFieldError(entry: unknown): entry is FieldError {
+  return (
+    typeof entry === "object" &&
+    entry !== null &&
+    "field" in entry &&
+    typeof entry.field === "string" &&
+    "code" in entry &&
+    typeof entry.code === "string" &&
+    "message" in entry &&
+    typeof entry.message === "string"
+  );
+}
+
+function groupByField(errors: unknown): Record<string, string[]> {
+  if (!Array.isArray(errors)) return {};
   const out: Record<string, string[]> = {};
-  for (const { field, code, message } of errors)
-    (out[field] ??= []).push(errorText(code, message));
+  for (const entry of errors) {
+    if (!isFieldError(entry)) continue;
+    (out[entry.field] ??= []).push(errorText(entry.code, entry.message));
+  }
   return out;
 }
 
