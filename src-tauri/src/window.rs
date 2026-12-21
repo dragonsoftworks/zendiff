@@ -30,7 +30,9 @@ pub(crate) fn create(
         .on_navigation(navigation_guard(app.clone(), Arc::clone(port)))
         .on_page_load(|window, payload| {
             if payload.event() == PageLoadEvent::Finished {
-                let _ = window.show();
+                if let Err(err) = window.show() {
+                    eprintln!("failed to show main window: {err}");
+                }
             }
         })
         .build()
@@ -69,7 +71,9 @@ fn navigation_guard(app: AppHandle, port: Arc<OnceLock<u16>>) -> impl Fn(&Url) -
             return true;
         }
         if opens_in_browser(url) {
-            let _ = app.opener().open_url(url.as_str(), None::<&str>);
+            if let Err(err) = app.opener().open_url(url.as_str(), None::<&str>) {
+                eprintln!("failed to open external URL: {err}");
+            }
         } else if cfg!(debug_assertions) {
             eprintln!(
                 "blocked navigation with disallowed scheme: {}",

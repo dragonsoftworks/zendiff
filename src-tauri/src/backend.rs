@@ -98,8 +98,14 @@ fn append_tail(tail: &mut VecDeque<u8>, chunk: &[u8], limit: usize) {
 }
 
 fn kill_child(child: &mut Child) {
-    let _ = child.kill();
-    let _ = child.wait();
+    match child.kill() {
+        Ok(()) => {}
+        Err(err) if err.kind() == ErrorKind::InvalidInput => {}
+        Err(err) => eprintln!("failed to kill backend process: {err}"),
+    }
+    if let Err(err) = child.wait() {
+        eprintln!("failed to wait for backend process: {err}");
+    }
 }
 
 /// Spawns the backend, writes the launch token, and monitors startup and crashes.
@@ -180,14 +186,18 @@ fn watch(
         match rx.recv_timeout(left) {
             // A theme line may only come after ready; apply it anyway and keep waiting.
             Ok(Startup::Theme(theme)) => {
-                let _ = window.set_theme(Some(theme));
+                if let Err(err) = window.set_theme(Some(theme)) {
+                    eprintln!("failed to apply backend theme: {err}");
+                }
             }
             other => break other,
         }
     };
     match first {
         Ok(Startup::Ready(p)) => {
-            let _ = port.set(p);
+            if port.set(p).is_err() {
+                eprintln!("backend port was already recorded");
+            }
             if let Err(reason) = navigate_ready(p, |url| window.navigate(url)) {
                 stop(app);
                 window::fail(app, Some(log_dir), &reason, "");
@@ -219,7 +229,9 @@ fn watch(
     // Ready: keep listening; an exit we did not ask for is a crash.
     while let Ok(event) = rx.recv() {
         if let Startup::Theme(theme) = event {
-            let _ = window.set_theme(Some(theme));
+            if let Err(err) = window.set_theme(Some(theme)) {
+                eprintln!("failed to apply backend theme: {err}");
+            }
             continue;
         }
         let running = app
@@ -399,15 +411,21 @@ fn drain_stdout(stdout: impl Read + Send + 'static, tx: Sender<Startup>) {
                 Ok(LineRead::Line) => {
                     let line = decode_stdout_line(&buf);
                     if let Some(port) = parse_ready_port(&line) {
-                        let _ = tx.send(Startup::Ready(port));
+                        if let Err(err) = tx.send(Startup::Ready(port)) {
+                            eprintln!("backend watcher closed before ready event: {err}");
+                        }
                     } else if let Some(theme) = parse_theme(&line) {
-                        let _ = tx.send(Startup::Theme(theme));
+                        if let Err(err) = tx.send(Startup::Theme(theme)) {
+                            eprintln!("backend watcher closed before theme event: {err}");
+                        }
                     }
                 }
                 Ok(LineRead::Eof) | Err(_) => break,
             }
         }
-        let _ = tx.send(Startup::Exited);
+        if let Err(err) = tx.send(Startup::Exited) {
+            eprintln!("backend watcher closed before exit event: {err}");
+        }
     });
 }
 
