@@ -1,10 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-139-g57f9fe1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-261-g64ab56a; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
-// The dsw house look: graphite surfaces, one accent, 2px corners, hairlines instead of shadows, density -2, system fonts.
+// The dsw house look: graphite surfaces, one accent, 2px corners, hairlines instead of shadows, density -2 (0 on touch), system fonts.
 // Use it inside `html {}`:  html { @include dsw.theme(); }  or  html { @include dsw.theme($accent: teal); }
-// Dark by default; add the class "light" to html for light. Neutrals: our own graphite (dark) and Radix sage (light).
+// Responsive layout: write styles compact-first, then widen with @include dsw.from(medium|expanded) or @include dsw.container-from(medium|expanded).
+// Follows the system preference when html has no class (dark when none matches); add "light" or "dark" to html for an explicit choice. Neutrals: our own graphite (dark) and Radix sage (light).
 // Accents (Radix Colors, MIT; jade dark is our own emerald): light primary = step 11 (text contrast), container 3,
 // on-container 12, focus 8, row edge 9; dark primary = step 11, container 3, on-container 12.
 // Roles beyond M3 are --dsw-* (bar, tag, row, focus, success, warning, danger); an app adds its own --app-* tokens.
@@ -122,6 +123,84 @@ $accents: (
   ),
 );
 
+// Material 3 window classes in em (compact < 37.5em / 600px, medium 37.5–52.4375em / 600–839px, expanded >= 52.5em / 840px).
+$breakpoints: (
+  medium: 37.5em,
+  expanded: 52.5em,
+);
+
+@mixin from($class) {
+  @if not map.has-key($breakpoints, $class) {
+    @error "dsw.from: unknown window class `#{$class}`; use one of #{map.keys($breakpoints)}";
+  }
+  @media (min-width: #{map.get($breakpoints, $class)}) {
+    @content;
+  }
+}
+
+@mixin container-from($class) {
+  @if not map.has-key($breakpoints, $class) {
+    @error "dsw.container-from: unknown window class `#{$class}`; use one of #{map.keys($breakpoints)}";
+  }
+  @container (min-width: #{map.get($breakpoints, $class)}) {
+    @content;
+  }
+}
+
+@mixin _light-tokens($light) {
+  color-scheme: light;
+  --mat-sys-surface: #ffffff;
+  --mat-sys-background: #ffffff;
+  --mat-sys-surface-dim: #dfe2e0;
+  --mat-sys-surface-bright: #ffffff;
+  --mat-sys-surface-container-lowest: #ffffff;
+  --mat-sys-surface-container-low: #fbfdfc;
+  --mat-sys-surface-container: #f7f9f8;
+  --mat-sys-surface-container-high: #eef1f0;
+  --mat-sys-surface-container-highest: #e6e9e8;
+  --mat-sys-surface-variant: #e6e9e8;
+  --mat-sys-surface-tint: #{map.get($light, surface-tint)};
+  --mat-sys-on-surface: #1a211e;
+  --mat-sys-on-background: #1a211e;
+  --mat-sys-on-surface-variant: #5f6563;
+  --mat-sys-outline-variant: #d7dad9;
+  --mat-sys-outline: #cbcfcd;
+  --mat-sys-primary: #{map.get($light, primary)};
+  --mat-sys-on-primary: #{map.get($light, on-primary)};
+  --mat-sys-primary-container: #{map.get($light, primary-container)};
+  --mat-sys-on-primary-container: #{map.get($light, on-primary-container)};
+  --mat-sys-secondary: #5f6563;
+  --mat-sys-on-secondary: #ffffff;
+  --mat-sys-secondary-container: #eef1f0;
+  --mat-sys-on-secondary-container: #1a211e;
+  --mat-sys-tertiary: #5f6563;
+  --mat-sys-on-tertiary: #ffffff;
+  --mat-sys-tertiary-container: #e6e9e8;
+  --mat-sys-on-tertiary-container: #1a211e;
+  --mat-sys-error: #ce2c31;
+  --mat-sys-on-error: #ffffff;
+  --mat-sys-error-container: #feebec;
+  --mat-sys-on-error-container: #641723;
+  --mat-sys-inverse-surface: #1a211e;
+  --mat-sys-inverse-on-surface: #f7f9f8;
+  --mat-sys-inverse-primary: #{map.get($light, inverse-primary)};
+  --mat-sys-scrim: #000000;
+  --mat-sys-shadow: #000000;
+  --dsw-bar-bg: var(--mat-sys-surface);
+  --dsw-bar-top-line: var(--mat-sys-outline-variant);
+  --dsw-tag-bg: var(--mat-sys-surface-container-high);
+  --dsw-row-hover: var(--mat-sys-surface-container-high);
+  --dsw-row-selected: #{map.get($light, primary-container)};
+  --dsw-row-edge: #{map.get($light, row-edge)};
+  --dsw-focus: #{map.get($light, focus)};
+  @include mat.button-toggle-overrides(
+    (
+      selected-state-background-color: var(--mat-sys-surface),
+      selected-state-text-color: var(--mat-sys-on-surface),
+    )
+  );
+}
+
 @mixin theme($accent: jade) {
   @if not map.has-key($accents, $accent) {
     @error "dsw.theme: unknown accent `#{$accent}`; use one of #{map.keys($accents)}";
@@ -184,6 +263,14 @@ $accents: (
   --mat-sys-corner-full: 2px;
   --mat-sys-corner-none: 0;
 
+  // Spacing scale (rem so space grows with reader font size).
+  --dsw-space-1: 0.25rem;
+  --dsw-space-2: 0.5rem;
+  --dsw-space-3: 1rem;
+  --dsw-space-4: 1.5rem;
+  --dsw-space-5: 2rem;
+  --dsw-space-6: 3rem;
+
   // Roles beyond M3. AA contrast on surface in both schemes.
   --dsw-success: light-dark(#218358, #7fd68f);
   --dsw-warning: light-dark(#8a5100, #ffb95c);
@@ -227,57 +314,103 @@ $accents: (
     )
   );
 
-  &.light {
-    color-scheme: light;
-    --mat-sys-surface: #ffffff;
-    --mat-sys-background: #ffffff;
-    --mat-sys-surface-dim: #dfe2e0;
-    --mat-sys-surface-bright: #ffffff;
-    --mat-sys-surface-container-lowest: #ffffff;
-    --mat-sys-surface-container-low: #fbfdfc;
-    --mat-sys-surface-container: #f7f9f8;
-    --mat-sys-surface-container-high: #eef1f0;
-    --mat-sys-surface-container-highest: #e6e9e8;
-    --mat-sys-surface-variant: #e6e9e8;
-    --mat-sys-surface-tint: #{map.get($light, surface-tint)};
-    --mat-sys-on-surface: #1a211e;
-    --mat-sys-on-background: #1a211e;
-    --mat-sys-on-surface-variant: #5f6563;
-    --mat-sys-outline-variant: #d7dad9;
-    --mat-sys-outline: #cbcfcd;
-    --mat-sys-primary: #{map.get($light, primary)};
-    --mat-sys-on-primary: #{map.get($light, on-primary)};
-    --mat-sys-primary-container: #{map.get($light, primary-container)};
-    --mat-sys-on-primary-container: #{map.get($light, on-primary-container)};
-    --mat-sys-secondary: #5f6563;
-    --mat-sys-on-secondary: #ffffff;
-    --mat-sys-secondary-container: #eef1f0;
-    --mat-sys-on-secondary-container: #1a211e;
-    --mat-sys-tertiary: #5f6563;
-    --mat-sys-on-tertiary: #ffffff;
-    --mat-sys-tertiary-container: #e6e9e8;
-    --mat-sys-on-tertiary-container: #1a211e;
-    --mat-sys-error: #ce2c31;
-    --mat-sys-on-error: #ffffff;
-    --mat-sys-error-container: #feebec;
-    --mat-sys-on-error-container: #641723;
-    --mat-sys-inverse-surface: #1a211e;
-    --mat-sys-inverse-on-surface: #f7f9f8;
-    --mat-sys-inverse-primary: #{map.get($light, inverse-primary)};
-    --mat-sys-scrim: #000000;
-    --mat-sys-shadow: #000000;
-    --dsw-bar-bg: var(--mat-sys-surface);
-    --dsw-bar-top-line: var(--mat-sys-outline-variant);
-    --dsw-tag-bg: var(--mat-sys-surface-container-high);
-    --dsw-row-hover: var(--mat-sys-surface-container-high);
-    --dsw-row-selected: #{map.get($light, primary-container)};
-    --dsw-row-edge: #{map.get($light, row-edge)};
-    --dsw-focus: #{map.get($light, focus)};
-    @include mat.button-toggle-overrides(
+  // Touch screens restore Material's density 0 defaults (48px tap targets via touch targets).
+  // mat.theme((density: 0)) emits no density tokens, so each component is overridden explicitly.
+  // Placed after form-field-overrides so the compact 36px height is overridden on touch.
+  // Menus have no density tokens in M3 and keep their 48px min-height.
+  @media (pointer: coarse) {
+    @include mat.button-overrides(
       (
-        selected-state-background-color: var(--mat-sys-surface),
-        selected-state-text-color: var(--mat-sys-on-surface),
+        filled-container-height: 40px,
+        filled-touch-target-display: block,
+        outlined-container-height: 40px,
+        outlined-touch-target-display: block,
+        protected-container-height: 40px,
+        protected-touch-target-display: block,
+        text-container-height: 40px,
+        text-touch-target-display: block,
+        tonal-container-height: 40px,
+        tonal-touch-target-display: block,
       )
     );
+    @include mat.icon-button-overrides(
+      (
+        state-layer-size: 40px,
+        touch-target-display: block,
+      )
+    );
+    @include mat.form-field-overrides(
+      (
+        container-height: 56px,
+        container-vertical-padding: 16px,
+        filled-label-display: block,
+        filled-with-label-container-padding-top: 24px,
+        filled-with-label-container-padding-bottom: 8px,
+      )
+    );
+    @include mat.list-overrides(
+      (
+        list-item-leading-icon-start-space: 16px,
+        list-item-leading-icon-end-space: 16px,
+        list-item-one-line-container-height: 48px,
+        list-item-two-line-container-height: 64px,
+        list-item-three-line-container-height: 88px,
+      )
+    );
+    @include mat.checkbox-overrides(
+      (
+        state-layer-size: 40px,
+        touch-target-display: block,
+      )
+    );
+    @include mat.radio-overrides(
+      (
+        state-layer-size: 40px,
+        touch-target-display: block,
+      )
+    );
+    @include mat.slide-toggle-overrides(
+      (
+        touch-target-display: block,
+      )
+    );
+    @include mat.tabs-overrides(
+      (
+        container-height: 48px,
+      )
+    );
+    @include mat.chips-overrides(
+      (
+        container-height: 32px,
+        touch-target-display: block,
+      )
+    );
+    @include mat.paginator-overrides(
+      (
+        container-size: 56px,
+        form-field-container-height: 40px,
+        form-field-container-vertical-padding: 8px,
+        touch-target-display: block,
+      )
+    );
+    @include mat.select-overrides(
+      (
+        arrow-transform: translateY(-8px),
+      )
+    );
+  }
+
+  @media (prefers-color-scheme: light) {
+    &:not(.dark) {
+      @include _light-tokens($light);
+    }
+  }
+
+  &.light {
+    @include _light-tokens($light);
+  }
+
+  &.dark {
+    color-scheme: dark;
   }
 }
