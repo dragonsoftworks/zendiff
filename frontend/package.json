@@ -30,6 +30,7 @@
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
     "@leeoniya/ufuzzy": "1.0.19",
+    "dompurify": "3.5.0",
     "marked": "18.4.2",
     "monaco-editor": "0.58.0",
     "rxjs": "7.8.2",
