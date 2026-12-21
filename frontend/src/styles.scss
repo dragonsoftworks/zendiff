@@ -8,13 +8,11 @@
 }
 
 // House theme (graphite + jade, light class on html) comes from dsw.theme; only ZenDiff's own tokens live here.
+// --app-diff-* are plain per-scheme values, not light-dark(): the diff editor reads them with
+// getComputedStyle, which returns light-dark() unresolved.
 html {
   @include dsw.theme();
-}
 
-// ZenDiff's own tokens. --app-diff-* are plain per-scheme values, not light-dark(): the diff
-// editor reads them with getComputedStyle, which returns light-dark() unresolved.
-html {
   // Monaco's own chrome (line highlight, borders, shadows) switched off; Monaco takes hex only, so not `transparent`.
   --app-editor-none: #00000000;
   --app-diff-add: #12341b;

@@ -140,12 +140,12 @@ mat-button-toggle-group {
 .line2 {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-2);
+  gap: calc(var(--dsw-space-1) * 1.5);
   min-width: 0;
   white-space: nowrap;
-}
-
-.line2 {
+  overflow: hidden;
+  font-size: var(--mat-sys-body-small-size);
+  line-height: var(--mat-sys-body-small-line-height);
   margin-top: var(--dsw-space-1);
 }
 
@@ -156,13 +156,6 @@ mat-button-toggle-group {
   font-size: var(--mat-sys-body-medium-size);
   font-weight: var(--mat-sys-label-large-weight-prominent);
   line-height: 1.14;
-}
-
-.line2 {
-  overflow: hidden;
-  gap: calc(var(--dsw-space-1) * 1.5);
-  font-size: var(--mat-sys-body-small-size);
-  line-height: var(--mat-sys-body-small-line-height);
 }
 
 .pr-id {

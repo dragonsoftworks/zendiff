@@ -37,14 +37,10 @@
   line-height: 1.5;
 }
 
-.dir,
-.shared-prefix {
-  color: var(--mat-sys-on-surface-variant);
-}
-
 // The shared folders give way first (cut from the left); braces and file name never cut.
 .dir,
 .shared-prefix {
+  color: var(--mat-sys-on-surface-variant);
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
