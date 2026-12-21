@@ -177,8 +177,9 @@ function createInlineExtension(
       return match ? { type: ext.name, raw: match[0], match } : undefined;
     },
     renderer(token): string {
-      const match = token["match"] as RegExpExecArray;
-      return escapeHtml(ext.render(match));
+      // The tokenizer re-matches the raw text: no state is carried on the token.
+      const match = ext.pattern.exec(token.raw);
+      return escapeHtml(match ? ext.render(match) : token.raw);
     },
   };
 }

@@ -129,6 +129,20 @@ describe("MarkdownComponent GFM", () => {
     expect(el.textContent).toContain("Pending");
   });
 
+  it("copies a code block with its button and announces it", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    const el = await renderMarkdown("```\nconst a = 1;\n```");
+    const button = el.querySelector<HTMLButtonElement>("button.copy");
+    expect(button?.getAttribute("aria-label")).toBe("Copy code");
+    button?.click();
+    await Promise.resolve();
+    expect(writeText).toHaveBeenCalledWith("const a = 1;");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("MarkdownComponent code fences", () => {
   it("renders fenced code blocks without executing markup or mentions", async () => {
     const id = "abcdef01-2345-6789-abcd-ef0123456789";
     const el = await renderMarkdown(
@@ -145,18 +159,6 @@ describe("MarkdownComponent GFM", () => {
     const code = el.querySelector("pre code");
     expect(code?.textContent).toContain(`@<${id}> <b>hi</b>`);
     expect(code?.querySelector("b")).toBeNull();
-  });
-
-  it("copies a code block with its button and announces it", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("navigator", { clipboard: { writeText } });
-    const el = await renderMarkdown("```\nconst a = 1;\n```");
-    const button = el.querySelector<HTMLButtonElement>("button.copy");
-    expect(button?.getAttribute("aria-label")).toBe("Copy code");
-    button?.click();
-    await Promise.resolve();
-    expect(writeText).toHaveBeenCalledWith("const a = 1;");
-    vi.unstubAllGlobals();
   });
 });
 
