@@ -9,9 +9,10 @@
 .pr-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 6px 16px 6px 8px;
+  gap: var(--dsw-space-3);
+  min-height: 3.25rem;
+  padding: var(--dsw-space-1) var(--dsw-space-3) var(--dsw-space-1)
+    var(--dsw-space-2);
   background: var(--mat-sys-surface-container-low);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
@@ -27,7 +28,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsw-space-2);
 }
 
 .workspace {
@@ -48,10 +49,10 @@
 .diff-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  // With the bar's own 12px, the path starts 18px in: over the line numbers.
-  padding: 0 12px 0 6px;
+  gap: var(--dsw-space-2);
+  min-height: 2.25rem;
+  // With the bar's own space, the path lines up over the line numbers.
+  padding: 0 var(--dsw-space-3) 0 var(--dsw-space-1);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low);
 }
@@ -99,9 +100,9 @@ app-diff-editor.diff-hidden {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--dsw-space-2);
   margin: 0;
-  padding: 16px;
+  padding: var(--dsw-space-3);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -112,7 +113,7 @@ app-diff-editor.diff-hidden {
 }
 
 .inline-error {
-  margin: 4px 0 0;
+  margin: var(--dsw-space-1) 0 0;
   color: var(--mat-sys-error);
 }
 
