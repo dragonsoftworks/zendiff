@@ -10,6 +10,7 @@ import { MatButtonModule } from "@angular/material/button";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { RenamedBadgeComponent } from "../../../shared/ui/renamed-badge.component";
 import { ChangeKind } from "../data/file-content";
 import { changeKindLabel, hasRenamePath, splitFilePath } from "./file-display";
 import type { FileChangeDisplay } from "./file-display";
@@ -23,6 +24,7 @@ import type { FileChangeDisplay } from "./file-display";
     MatButtonModule,
     MatCheckboxModule,
     MatTooltipModule,
+    RenamedBadgeComponent,
   ],
   template: `
     <header
@@ -50,13 +52,16 @@ import type { FileChangeDisplay } from "./file-display";
         }
 
         @if (showKindBadge()) {
-          <span
-            class="kind-badge"
-            [class.added]="file().kind === ChangeKind.ADD"
-            [class.deleted]="file().kind === ChangeKind.DELETE"
-            [class.renamed]="file().kind === ChangeKind.RENAME"
-            >{{ kindLabel() }}</span
-          >
+          @if (file().kind === ChangeKind.RENAME) {
+            <app-renamed-badge />
+          } @else {
+            <span
+              class="kind-badge"
+              [class.added]="file().kind === ChangeKind.ADD"
+              [class.deleted]="file().kind === ChangeKind.DELETE"
+              >{{ kindLabel() }}</span
+            >
+          }
         }
       </div>
 

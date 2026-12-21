@@ -7,6 +7,7 @@ import {
   output,
 } from "@angular/core";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { RenamedBadgeComponent } from "../../../shared/ui/renamed-badge.component";
 import { isGenerated } from "../data/changed-files";
 import { ChangeKind } from "../data/file-content";
 import {
@@ -20,7 +21,7 @@ import type { FileChangeDisplay } from "./file-display";
 /** One focusable row of the changed-files list (UI.md §4). */
 @Component({
   selector: "app-changed-file-row",
-  imports: [DecimalPipe, IconComponent],
+  imports: [DecimalPipe, IconComponent, RenamedBadgeComponent],
   host: {
     role: "option",
     "[attr.aria-selected]": "selected()",
@@ -52,6 +53,10 @@ import type { FileChangeDisplay } from "./file-display";
           <span class="dir">{{ parts().dir }}</span>
         }
       </span>
+
+      @if (file().kind === ChangeKind.RENAME) {
+        <app-renamed-badge />
+      }
 
       <span class="indicators">
         @if (threadCount() > 0) {
