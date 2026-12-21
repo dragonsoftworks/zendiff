@@ -1,4 +1,5 @@
 import type { MarkdownInlineExtension } from "./markdown-render";
+import { fragmentNodes, MarkdownTag } from "./markdown-render";
 import { renderMarkdown } from "./markdown.testing";
 
 describe("MarkdownComponent XSS sanitization", () => {
@@ -189,5 +190,25 @@ describe("MarkdownComponent inline extensions", () => {
   it("leaves the syntax as plain text without the extension", async () => {
     const el = await renderMarkdown("see #{abc} now");
     expect(el.textContent).toContain("see #{abc} now");
+  });
+});
+
+describe("fragmentNodes", () => {
+  it("shows the source as plain text when DOMPurify could not parse it", () => {
+    const source = "<b>not parsed</b> **text**";
+    expect(fragmentNodes(null, source)).toEqual([
+      {
+        tag: MarkdownTag.P,
+        children: [{ tag: MarkdownTag.Text, text: source, children: [] }],
+      },
+    ]);
+  });
+
+  it("converts a parsed fragment", () => {
+    const fragment = document.createDocumentFragment();
+    fragment.append("hello");
+    expect(fragmentNodes(fragment, "hello")).toEqual([
+      { tag: MarkdownTag.Text, text: "hello", children: [] },
+    ]);
   });
 });

@@ -364,5 +364,24 @@ export function renderMarkdownNodes(
     FORBID_CONTENTS,
     RETURN_DOM_FRAGMENT: true,
   });
+  return fragmentNodes(fragment, source);
+}
+
+/**
+ * The nodes of a sanitized fragment. DOMPurify returns null when it cannot parse the input; the
+ * source is then shown as plain text, so the reader still sees it and no markup gets through.
+ */
+export function fragmentNodes(
+  fragment: DocumentFragment | null,
+  source: string,
+): readonly MarkdownNode[] {
+  if (fragment === null) {
+    return [
+      {
+        tag: MarkdownTag.P,
+        children: [{ tag: MarkdownTag.Text, text: source, children: [] }],
+      },
+    ];
+  }
   return convertChildren(fragment);
 }
