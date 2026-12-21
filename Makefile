@@ -19,7 +19,7 @@ endif
 comma := ,
 JLINK_EXTRA := $(if $(shell java --list-modules 2>/dev/null | grep '^jdk.crypto.mscapi@'),$(comma)jdk.crypto.mscapi)
 
-.PHONY: check ci hooks frontend backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot
+.PHONY: check ci hooks frontend backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot demo
 
 check: hooks frontend backend coverage-floor dsw
 
@@ -63,6 +63,11 @@ backend:
 	cd backend && ./mvnw -B -ntp verify
 	@test -z "$$(git diff --name-only -- backend/openapi.json; git ls-files --others --exclude-standard -- backend/openapi.json)" || \
 		{ git diff -- backend/openapi.json; echo "stale spec: commit backend/openapi.json and rerun npm run api"; exit 1; }
+
+# Demo: the backend on the test classpath with fixture data (no network, no keychain, throwaway data dir) on port $(PORT); pair with the frontend dev server (npm start).
+PORT ?= 8080
+demo:
+	@d=$$(mktemp -d) && mkdir -p $$d/logs && cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR=$$d APP_LOG_DIR=$$d/logs ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)
 
 # 2b. Coverage floor (spring.md and angular.md section 7): 80% of lines per module, backend and frontend.
 coverage-floor:
