@@ -18,6 +18,7 @@ import type {
   PullRequestDetailResponse,
   Reviewer,
 } from "../data/review.facade";
+import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
 import { DecisionButtonComponent } from "./decision-button.component";
 
 interface ReviewerChip {
@@ -116,6 +117,7 @@ interface ModeOption {
   selector: "app-pr-header",
   imports: [
     DecisionButtonComponent,
+    DraftBadgeComponent,
     IconComponent,
     MatButtonModule,
     MatTooltipModule,
@@ -132,7 +134,7 @@ interface ModeOption {
             {{ pullRequest().title }}
           </h1>
           @if (pullRequest().draft) {
-            <span class="badge draft" i18n="@@review.draft">Draft</span>
+            <app-draft-badge />
           }
         </div>
         <div class="line2">

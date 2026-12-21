@@ -29,6 +29,10 @@
   white-space: nowrap;
 }
 
+.line1 {
+  gap: var(--dsw-space-2);
+}
+
 .pr-id {
   flex: none;
   color: var(--mat-sys-on-surface-variant);
@@ -46,16 +50,6 @@
   font-size: var(--mat-sys-title-small-size);
   font-weight: 600;
   line-height: var(--mat-sys-title-small-line-height);
-}
-
-.badge.draft {
-  flex: none;
-  padding: 0 calc(var(--dsw-space-1) * 1.5);
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--dsw-tag-bg);
-  color: var(--dsw-tag-fg);
-  font: var(--mat-sys-label-small);
-  line-height: 1.636364;
 }
 
 .line2 {

@@ -29,6 +29,7 @@ import { isApplePlatform } from "../../../shared/util/platform";
 import type { QuickFilter } from "../data/review.facade";
 import { ReviewFacade } from "../data/review.facade";
 import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
+import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** Height in px of one list row; the viewport and the row style must agree. */
@@ -46,6 +47,7 @@ enum ListView {
 @Component({
   selector: "app-inbox-page",
   imports: [
+    DraftBadgeComponent,
     IconComponent,
     DecimalPipe,
     ErrorMessageComponent,

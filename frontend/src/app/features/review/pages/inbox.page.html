@@ -124,7 +124,7 @@
         <div class="line1">
           <span class="title">{{ pr.title }}</span>
           @if (pr.draft) {
-          <span class="badge draft" i18n="@@review.draft">Draft</span>
+          <app-draft-badge />
           }
         </div>
         <div class="line2 muted">
