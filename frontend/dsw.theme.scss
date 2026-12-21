@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-296-g9084875; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-297-g341b1c6; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
@@ -148,11 +148,13 @@ $breakpoints: (
 }
 
 // Code shows the characters typed: no ligatures (`=>` stays `=>`), as in editors (Monaco: fontLigatures false).
+// font-feature-settings, unlike font-variant-ligatures, survives a later `font: var(--dsw-code)` shorthand.
 code,
 pre,
 kbd,
 samp {
   font-variant-ligatures: none;
+  font-feature-settings: "liga" 0, "calt" 0;
 }
 
 @mixin from($class) {
