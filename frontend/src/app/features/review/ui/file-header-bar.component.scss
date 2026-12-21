@@ -8,19 +8,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 40px;
-  padding: 0 12px;
+  gap: var(--dsw-space-3);
+  min-height: 2.5rem;
+  padding: 0 var(--dsw-space-3);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   background: var(--dsw-bar-bg);
   color: var(--mat-sys-on-surface);
-  font-size: 13px;
+  font-size: var(--mat-sys-body-medium-size);
 }
 
 .identity {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsw-space-2);
   min-width: 0;
   flex: 1 1 0;
 }
@@ -33,8 +33,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   @include code-font;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--mat-sys-body-small-size);
+  line-height: 1.5;
 }
 
 .dir,
@@ -57,7 +57,7 @@
 
 .rename-arrow {
   flex: none;
-  margin: 0 6px;
+  margin: 0 var(--dsw-space-1);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -71,11 +71,11 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  padding: 0 var(--dsw-space-1);
   border-radius: var(--mat-sys-corner-small);
-  font-size: 11px;
+  font-size: var(--mat-sys-label-small-size);
   font-weight: 500;
-  line-height: 16px;
+  line-height: 1.45;
   white-space: nowrap;
   background: var(--dsw-tag-bg);
   color: var(--dsw-tag-fg);
@@ -103,9 +103,9 @@
   justify-content: flex-end;
   /* Room for "+1,234 −1,234": the slot never resizes between files. */
   min-width: 13ch;
-  gap: 6px;
+  gap: var(--dsw-space-1);
   @include code-font;
-  font-size: 12px;
+  font-size: var(--mat-sys-body-small-size);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -122,36 +122,36 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--dsw-space-2);
 }
 
 .viewed-toggle {
   font: var(--mat-sys-label-small);
   color: var(--mat-sys-on-surface-variant);
-  --mat-checkbox-state-layer-size: 28px;
-  --mat-checkbox-label-text-size: 11px;
+  --mat-checkbox-state-layer-size: 1.75rem;
+  --mat-checkbox-label-text-size: 0.6875rem;
   --mat-checkbox-label-text-color: var(--mat-sys-on-surface-variant);
 }
 
 .divider {
-  width: 1px;
-  height: 16px;
-  background: var(--mat-sys-outline-variant);
+  width: 0;
+  height: 1rem;
+  border-left: 1px solid var(--mat-sys-outline-variant);
 }
 
 .nav-group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--dsw-space-1);
 }
 
 .nav-btn {
   min-width: 0;
-  height: 28px;
-  padding: 0 6px;
+  height: 1.75rem;
+  padding: 0 var(--dsw-space-1);
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--dsw-space-1);
 }
 
 .nav-btn:focus-visible {
