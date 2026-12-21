@@ -128,9 +128,9 @@ interface ModeOption {
             >PR #{{ pullRequest().id }}</span
           >
           <span class="sep" aria-hidden="true">·</span>
-          <span class="title" [title]="pullRequest().title">{{
-            pullRequest().title
-          }}</span>
+          <h1 class="title" [title]="pullRequest().title">
+            {{ pullRequest().title }}
+          </h1>
           @if (pullRequest().draft) {
             <span class="badge draft" i18n="@@review.draft">Draft</span>
           }

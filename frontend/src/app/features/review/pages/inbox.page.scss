@@ -17,7 +17,7 @@
 }
 
 .filter {
-  padding: var(--dsw-space-2) var(--dsw-space-3) 0;
+  padding: 0 var(--dsw-space-3);
 
   mat-form-field {
     width: 100%;
@@ -48,16 +48,26 @@ kbd {
 .list-header {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding: var(--dsw-space-2) var(--dsw-space-3);
+  gap: var(--dsw-space-2);
+  padding: var(--dsw-space-3);
 }
 
 .caption {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
   margin: 0;
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-medium);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+mat-button-toggle-group {
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .list {
@@ -74,6 +84,9 @@ kbd {
   align-items: center;
   gap: var(--dsw-space-2);
   box-sizing: border-box;
+  // Zero base width, full minimum: the row never widens the virtual scroll wrapper past the viewport.
+  width: 0;
+  min-width: 100%;
   height: 2.75rem;
   padding: var(--dsw-space-1) var(--dsw-space-2) var(--dsw-space-1)
     var(--dsw-space-3);

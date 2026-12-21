@@ -8,5 +8,7 @@
   ],
   "main": "main",
   "heading": "h1",
-  "root": "app-root"
+  "root": "app-root",
+  "ready": "main h1",
+  "widths": [900, 1280]
 }

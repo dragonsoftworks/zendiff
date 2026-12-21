@@ -196,6 +196,18 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      min-width: 0;
+    }
+    .connection .name,
+    .connection.label span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .connection {
+      min-width: 0;
+    }
+    .logo {
+      flex: none;
     }
     .connection-content {
       vertical-align: middle;

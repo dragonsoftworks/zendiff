@@ -2,12 +2,14 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
+  padding: var(--dsw-space-3) var(--dsw-space-3) var(--dsw-space-4);
+}
+.form {
   max-width: 30rem;
   margin: 0 auto;
-  padding: 0 0 var(--dsw-space-4);
 }
 h1 {
-  margin: var(--dsw-space-6) 0 var(--dsw-space-4);
+  margin: 0 0 var(--dsw-space-4);
   font-size: var(--mat-sys-title-large-size);
   line-height: var(--mat-sys-title-large-line-height);
   font-weight: 700;

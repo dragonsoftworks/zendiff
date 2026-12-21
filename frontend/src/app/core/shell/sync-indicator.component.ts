@@ -39,12 +39,17 @@ const TICK_MS = 30_000;
       display: inline-flex;
       align-items: center;
       gap: 16px;
+      min-width: 0;
     }
     .synced {
+      min-width: 0;
+      overflow: hidden;
       color: var(--mat-sys-on-surface-variant);
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
     button {
+      flex: none;
       color: var(--mat-sys-on-surface-variant);
     }
   `,

@@ -105,10 +105,13 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
   styles: `
     :host {
       display: block;
+      box-sizing: border-box;
       width: 100%;
+      padding: var(--dsw-space-3) var(--dsw-space-3) 0;
+    }
+    .column {
       max-width: 480px;
       margin: 0 auto;
-      padding-top: 48px;
     }
     h1 {
       margin: 0 0 16px;
