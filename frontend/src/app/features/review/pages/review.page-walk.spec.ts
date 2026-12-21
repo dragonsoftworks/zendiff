@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
@@ -46,7 +47,7 @@ async function setup() {
 
 async function settle(fixture: { detectChanges(): void }): Promise<void> {
   for (let i = 0; i < 10; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
   }
 }
@@ -65,7 +66,10 @@ const active = (): string =>
   (document.activeElement as HTMLElement | null)?.textContent?.trim() ?? "";
 
 describe("ReviewPage list keys", () => {
+  beforeEach(() => vi.useFakeTimers());
+
   afterEach(() => {
+    vi.useRealTimers();
     document.body.innerHTML = "";
   });
 

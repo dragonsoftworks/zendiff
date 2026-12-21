@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { signal } from "@angular/core";
 import type { ComponentFixture } from "@angular/core/testing";
 import { TestBed } from "@angular/core/testing";
@@ -22,7 +23,7 @@ import { ReviewPage } from "./review.page";
 
 async function settle(fixture: ComponentFixture<ReviewPage>): Promise<void> {
   for (let i = 0; i < 10; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
   }
 }
@@ -68,7 +69,10 @@ const editorOf = (fixture: ComponentFixture<ReviewPage>) =>
     ?.componentInstance as DiffEditorComponent | undefined;
 
 describe("ReviewPage diff editor lifetime", () => {
+  beforeEach(() => vi.useFakeTimers());
+
   afterEach(() => {
+    vi.useRealTimers();
     document.body.innerHTML = "";
   });
 
