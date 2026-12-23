@@ -7,8 +7,7 @@
   <div class="banner providers-error">
     <app-error-message [error]="error" />
     <button
-      dswButton="quiet"
-      size="md"
+      mat-button
       type="button"
       class="retry-providers"
       i18n="@@connections.form.providers.retry"
@@ -115,15 +114,14 @@
       spellcheck="false"
       [type]="showToken() ? 'text' : 'password'"
     >
+      <!-- dsw-exception: kept mat-icon-button until dswButton pressed matches the token reveal -->
       <button
-        dswButton="quiet"
-        size="md"
-        icon
+        mat-icon-button
         dswFieldSuffix
         type="button"
         class="reveal"
         [attr.aria-label]="revealLabel()"
-        [pressed]="showToken()"
+        [attr.aria-pressed]="showToken()"
         (click)="showToken.set(!showToken())"
       >
         @if (showToken()) {
@@ -149,8 +147,9 @@
         } }
       </ng-template>
       <ng-template dswFieldError>
-        @if (messages().token; as text) { {{ text }} @if (scopeLink() &&
-        (scopeErrorUrl() ?? tokenUrl()); as url) {
+        @if (messages().token; as text) {
+        <span>{{ text }}</span>
+        @if (scopeLink() && (scopeErrorUrl() ?? tokenUrl()); as url) {
         <app-token-link [url]="url" />
         } }
       </ng-template>
@@ -191,8 +190,7 @@
       }
     </button>
     <button
-      dswButton="quiet"
-      size="md"
+      mat-button
       type="button"
       class="cancel"
       i18n="@@connections.form.cancel"
@@ -205,9 +203,7 @@
   @if (isEdit()) {
   <hr class="divider" />
   <button
-    dswButton="quiet"
-    tone="danger"
-    size="md"
+    mat-button
     type="button"
     class="delete"
     [disabled]="!ready()"

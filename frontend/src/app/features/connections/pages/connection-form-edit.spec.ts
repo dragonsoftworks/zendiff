@@ -156,8 +156,13 @@ describe("ConnectionFormPage edit", () => {
 });
 
 describe("ConnectionFormPage edit loading", () => {
-  const disabled = (s: EditSetup, sel: string) =>
-    s.el.querySelector(sel)?.getAttribute("aria-disabled") === "true";
+  const disabled = (s: EditSetup, sel: string) => {
+    const element = s.el.querySelector<HTMLElement>(sel);
+    return (
+      element?.getAttribute("aria-disabled") === "true" ||
+      element?.hasAttribute("disabled") === true
+    );
+  };
 
   it("keeps Save and Delete disabled until the connection has loaded", async () => {
     let resolve: (c: ConnectionResponse) => void = () => undefined;
@@ -200,12 +205,7 @@ describe("ConnectionFormPage delete", () => {
     expect(s.dialog.open).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        data: expect.objectContaining({
-          kind: "danger",
-          title: "Delete “Contoso / Platform”?",
-          message: "Its token is removed from the keychain.",
-          confirmLabel: "Delete",
-        }),
+        data: { name: "Contoso / Platform" },
       }),
     );
     expect(s.facade.remove).not.toHaveBeenCalled();

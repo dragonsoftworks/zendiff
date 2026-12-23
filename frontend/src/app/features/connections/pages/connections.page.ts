@@ -46,6 +46,7 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
           <app-error-message [error]="error" />
           <button
             dswButton="secondary"
+            tone="accent"
             size="md"
             type="button"
             class="retry"
@@ -100,6 +101,7 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
       }
       <a
         dswButton="secondary"
+        tone="accent"
         size="md"
         class="add"
         routerLink="/connections/new"

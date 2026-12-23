@@ -49,8 +49,11 @@ label {
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
 .delete {
+  // stylelint-disable-next-line dsw/material-frozen -- dsw-exception: kept old mat-button until the quiet kit button tracks label-large
+  --mat-button-text-label-text-color: var(--dsw-danger);
   margin-left: var(--dsw-space-2h);
 }
 .project-found {
+  align-self: flex-end;
   color: var(--dsw-success);
 }
