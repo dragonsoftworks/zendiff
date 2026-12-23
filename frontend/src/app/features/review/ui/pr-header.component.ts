@@ -7,6 +7,7 @@ import {
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { ButtonGroupComponent } from "../../../shared/dsw/button-group/button-group.component";
 import { ButtonGroupItemComponent } from "../../../shared/dsw/button-group/button-group-item.component";
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
@@ -152,6 +153,7 @@ interface ModeOption {
     DecisionButtonComponent,
     DraftBadgeComponent,
     IconComponent,
+    ButtonDirective,
     ButtonGroupComponent,
     ButtonGroupItemComponent,
     MatButtonModule,
@@ -215,9 +217,10 @@ interface ModeOption {
         }
 
         @if (safeUrl(); as url) {
-          <!-- dsw-exception: open-link migrates in the buttons commit -->
           <a
-            mat-icon-button
+            dswButton="quiet"
+            size="md"
+            icon
             class="open-link"
             [href]="url"
             [attr.aria-label]="openLabel()"
