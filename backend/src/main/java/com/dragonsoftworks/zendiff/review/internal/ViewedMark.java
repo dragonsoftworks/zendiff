@@ -8,6 +8,8 @@ import jakarta.persistence.EntityListeners;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -36,15 +38,21 @@ public class ViewedMark {
     @Column(name = "connection_id", nullable = false, updatable = false)
     private final UUID connectionId;
 
+    @NotNull
+    @Size(max = 256)
     @Column(name = "repository_id", nullable = false, updatable = false)
     private final String repositoryId;
 
     @Column(name = "pull_request_id", nullable = false, updatable = false)
     private final long pullRequestId;
 
+    @NotNull
+    @Size(max = 2048)
     @Column(name = "path", nullable = false, updatable = false)
     private final String path;
 
+    @NotNull
+    @Size(max = 128)
     @Column(name = "object_id", nullable = false)
     private String objectId;
 

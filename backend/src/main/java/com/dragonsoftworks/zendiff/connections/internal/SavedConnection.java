@@ -12,6 +12,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -38,6 +40,8 @@ public class SavedConnection {
     @UuidGenerator(style = VERSION_7)
     private UUID id;
 
+    @NotNull
+    @Size(max = 4096)
     @Column(name = "name", nullable = false)
     private String name;
 
@@ -45,9 +49,13 @@ public class SavedConnection {
     @Column(name = "provider_kind", nullable = false)
     private ProviderKind providerKind;
 
+    @NotNull
+    @Size(max = 2048)
     @Column(name = "server_url", nullable = false)
     private String serverUrl;
 
+    @NotNull
+    @Size(max = 256)
     @Column(name = "project", nullable = false)
     private String project;
 
