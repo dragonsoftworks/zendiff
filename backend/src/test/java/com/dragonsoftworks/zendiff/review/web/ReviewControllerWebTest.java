@@ -1,6 +1,6 @@
 package com.dragonsoftworks.zendiff.review.web;
 
-import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.withToken;
+import static com.dragonsoftworks.zendiff.core.CoreWebSliceConfig.withToken;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,7 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig;
+import com.dragonsoftworks.zendiff.core.CoreWebSliceConfig;
 import com.dragonsoftworks.zendiff.review.CommentResponse;
 import com.dragonsoftworks.zendiff.review.CommentThreadResponse;
 import com.dragonsoftworks.zendiff.review.DraftResponse;

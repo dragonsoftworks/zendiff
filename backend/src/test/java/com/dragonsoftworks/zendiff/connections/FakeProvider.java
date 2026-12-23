@@ -1,7 +1,6 @@
 package com.dragonsoftworks.zendiff.connections;
 
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsFixtureClient;
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsService;
+import com.dragonsoftworks.zendiff.azuredevops.AzureDevOpsTestFixtures;
 import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
 import com.dragonsoftworks.zendiff.shared.provider.Comment;
 import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
@@ -43,8 +42,8 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public class FakeProvider implements PullRequestProvider {
 
-    private final AzureDevOpsFixtureClient fixtures = new AzureDevOpsFixtureClient();
-    private final AzureDevOpsService azureDevOps = new AzureDevOpsService(fixtures.client);
+    private final AzureDevOpsTestFixtures fixtures = new AzureDevOpsTestFixtures();
+    private final PullRequestProvider azureDevOps = fixtures.provider();
 
     public final AtomicReference<Outcome> outcome = fixtures.outcome;
     public final AtomicReference<Duration> retryAfter = fixtures.retryAfter;

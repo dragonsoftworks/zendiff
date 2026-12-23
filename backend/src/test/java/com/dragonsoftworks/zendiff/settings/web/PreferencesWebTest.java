@@ -1,13 +1,13 @@
 package com.dragonsoftworks.zendiff.settings.web;
 
-import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.withToken;
+import static com.dragonsoftworks.zendiff.core.CoreWebSliceConfig.withToken;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig;
+import com.dragonsoftworks.zendiff.core.CoreWebSliceConfig;
 import com.dragonsoftworks.zendiff.settings.PreferencesRequest;
 import com.dragonsoftworks.zendiff.settings.PreferencesResponse;
 import com.dragonsoftworks.zendiff.settings.PreferencesService;

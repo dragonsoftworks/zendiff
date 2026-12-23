@@ -1,7 +1,7 @@
 package com.dragonsoftworks.zendiff.connections.web;
 
-import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.LAUNCH_TOKEN_HEADER;
-import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.withToken;
+import static com.dragonsoftworks.zendiff.core.CoreWebSliceConfig.LAUNCH_TOKEN_HEADER;
+import static com.dragonsoftworks.zendiff.core.CoreWebSliceConfig.withToken;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -20,7 +20,7 @@ import com.dragonsoftworks.zendiff.connections.ConnectionUnavailable;
 import com.dragonsoftworks.zendiff.connections.ProjectListRequest;
 import com.dragonsoftworks.zendiff.connections.ProjectResponse;
 import com.dragonsoftworks.zendiff.connections.ProviderResponse;
-import com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig;
+import com.dragonsoftworks.zendiff.core.CoreWebSliceConfig;
 import com.dragonsoftworks.zendiff.shared.provider.Capabilities;
 import com.dragonsoftworks.zendiff.shared.provider.CredentialKind;
 import com.dragonsoftworks.zendiff.shared.provider.MarkdownFlavor;
@@ -102,7 +102,7 @@ class ConnectionWebTest {
 
     @Test
     void createReturns201WithoutTheToken() {
-        var saved = response(UUID.randomUUID(), "acme / Web", true);
+        ConnectionResponse saved = response(UUID.randomUUID(), "acme / Web", true);
         when(connections.create(any(ConnectionCreateRequest.class))).thenReturn(saved);
         when(connections.list()).thenReturn(List.of(saved));
 

@@ -166,7 +166,7 @@ class DemoWorldTest {
 
     private int lines(ConnectionTarget target, PullRequestRef ref, String objectId) {
         byte[] bytes = client.content(target, SECRET, ref, key(objectId));
-        return (int) new String(bytes, StandardCharsets.ISO_8859_1).lines().count();
+        return Math.toIntExact(new String(bytes, StandardCharsets.ISO_8859_1).lines().count());
     }
 
     private static ContentKey key(String objectId) {

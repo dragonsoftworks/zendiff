@@ -1,4 +1,9 @@
-package com.dragonsoftworks.zendiff.core.internal;
+package com.dragonsoftworks.zendiff.core;
+
+import com.dragonsoftworks.zendiff.core.internal.AppProperties;
+import com.dragonsoftworks.zendiff.core.internal.LaunchChannel;
+import com.dragonsoftworks.zendiff.core.internal.LaunchTokenFilter;
+import com.dragonsoftworks.zendiff.core.internal.SecurityConfig;
 
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -25,8 +30,11 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequest
 public class CoreWebSliceConfig {
 
     public static final String LAUNCH_TOKEN = "test-launch-token";
+
+    /** The header carries the launch token. */
     public static final String LAUNCH_TOKEN_HEADER = LaunchTokenFilter.HEADER;
 
+    /** Adds the test launch token to the request. */
     public static MockMvcRequestBuilder withToken(MockMvcRequestBuilder request) {
         return request.header(LAUNCH_TOKEN_HEADER, LAUNCH_TOKEN);
     }

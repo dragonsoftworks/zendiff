@@ -13,7 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** desktop.md section 2 steps 7 and 8: the launch token guards /api/**, everything else is open. */
 @Configuration
-class SecurityConfig {
+public class SecurityConfig {
 
     static final String CSP =
             "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; "

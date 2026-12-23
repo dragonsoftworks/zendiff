@@ -1,7 +1,7 @@
 package com.dragonsoftworks.zendiff.connections.web;
 
 import static com.dragonsoftworks.zendiff.connections.web.ConnectionWebTest.response;
-import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.withToken;
+import static com.dragonsoftworks.zendiff.core.CoreWebSliceConfig.withToken;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -14,7 +14,7 @@ import com.dragonsoftworks.zendiff.connections.ConnectionInvalid;
 import com.dragonsoftworks.zendiff.connections.ConnectionNotFound;
 import com.dragonsoftworks.zendiff.connections.ConnectionService;
 import com.dragonsoftworks.zendiff.connections.ConnectionUpdateRequest;
-import com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig;
+import com.dragonsoftworks.zendiff.core.CoreWebSliceConfig;
 import com.dragonsoftworks.zendiff.shared.provider.ProviderKind;
 
 import org.junit.jupiter.api.Test;
