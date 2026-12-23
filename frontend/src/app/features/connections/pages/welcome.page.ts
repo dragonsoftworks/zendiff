@@ -7,7 +7,7 @@ import {
   inject,
   viewChild,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { Router } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { inOverlay } from "../../../shared/util/overlay";
@@ -17,7 +17,7 @@ import { LogoMark } from "../../../core/shell/logo-mark.component";
 /** First launch: one action, add a connection. */
 @Component({
   selector: "app-welcome-page",
-  imports: [LogoMark, MatButtonModule],
+  imports: [ButtonDirective, LogoMark],
   host: { "(document:keydown.enter)": "onEnter($event)" },
   template: `
     <section class="panel">
@@ -30,7 +30,8 @@ import { LogoMark } from "../../../core/shell/logo-mark.component";
       </p>
       <button
         #addButton
-        mat-flat-button
+        dswButton
+        size="lg"
         type="button"
         class="add"
         i18n="@@connections.welcome.add"

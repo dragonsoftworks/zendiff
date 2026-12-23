@@ -20,6 +20,7 @@ import { ConnectionFormPage } from "./connection-form.page";
 import {
   errorOf,
   gitProviderResponse,
+  hostElement,
   savedConnection,
   settleForm,
   typeIn,
@@ -56,7 +57,7 @@ async function setup(
     list: vi.fn(opts.list ?? (() => Promise.resolve([saved]))),
     get: vi.fn(() => Promise.resolve(saved)),
     create: vi.fn(() => Promise.resolve(saved)),
-    update: vi.fn((_id: string) => Promise.resolve(saved)),
+    update: vi.fn(() => Promise.resolve(saved)),
   };
   const router = { navigate: vi.fn(() => Promise.resolve(true)) };
   const location = { back: vi.fn(), getState: () => ({ navigationId: 2 }) };
@@ -79,7 +80,7 @@ async function setup(
   await settle(fixture);
   return {
     fixture,
-    el: fixture.nativeElement as HTMLElement,
+    el: hostElement(fixture),
     facade,
     providersSignal,
     router,
@@ -98,10 +99,8 @@ const fill = (el: HTMLElement) => {
 };
 const submit = async (s: S) => {
   const before = s.facade.create.mock.results.length;
-  (s.el.querySelector("button.save") as HTMLButtonElement).click();
-  await (
-    s.facade.create.mock.results[before]?.value as Promise<unknown> | undefined
-  )?.catch(() => undefined);
+  s.el.querySelector<HTMLButtonElement>("button.save")!.click();
+  await s.facade.create.mock.results[before]?.value?.catch(() => undefined);
   await settle(s.fixture);
 };
 afterEach(() => document.body.replaceChildren());
@@ -215,13 +214,13 @@ describe("ConnectionFormPage submit, reconnect and escape", () => {
       new Promise<ConnectionResponse>((resolve) => (finish = resolve)),
     );
     fill(s.el);
-    (s.el.querySelector("button.save") as HTMLButtonElement).click();
+    s.el.querySelector<HTMLButtonElement>("button.save")!.click();
     s.fixture.detectChanges();
-    const button = s.el.querySelector("button.save") as HTMLButtonElement;
-    expect([button.textContent?.trim(), button.disabled]).toEqual([
-      "Testing…",
-      true,
-    ]);
+    const button = s.el.querySelector<HTMLButtonElement>("button.save")!;
+    expect([
+      button.textContent?.trim(),
+      button.getAttribute("aria-disabled"),
+    ]).toEqual(["Testing…", "true"]);
     finish(saved);
     await settle(s.fixture);
     expect(s.facade.create).toHaveBeenCalledWith({
@@ -241,8 +240,8 @@ describe("ConnectionFormPage reconnect and escape", () => {
     s.providersSignal.set([gitProvider]);
     await settle(s.fixture);
     expect(document.activeElement?.id).toBe("cf-token");
-    (s.el.querySelector("#cf-name") as HTMLInputElement).focus();
-    s.providersSignal.set([{ ...gitProvider }]);
+    s.el.querySelector<HTMLInputElement>("#cf-name")!.focus();
+    s.providersSignal.set([gitProviderResponse()]);
     await settle(s.fixture);
     expect(document.activeElement?.id).toBe("cf-name");
   });
@@ -263,7 +262,8 @@ describe("ConnectionFormPage reconnect and escape", () => {
       problem("connections.keychain-unavailable", undefined, 503),
     );
     await submit(s);
-    (document.activeElement as HTMLElement | null)?.blur();
+    if (document.activeElement instanceof HTMLElement)
+      document.activeElement.blur();
     document.body.dispatchEvent(
       new KeyboardEvent("keydown", {
         key: "Escape",
@@ -305,7 +305,7 @@ describe("ConnectionFormPage saved but not activated", () => {
     await submit(s);
     expect(s.el.querySelector("button.delete")).not.toBeNull();
 
-    (s.el.querySelector("button.save") as HTMLButtonElement).click();
+    s.el.querySelector<HTMLButtonElement>("button.save")!.click();
     await settle(s.fixture);
     expect(s.facade.create).toHaveBeenCalledTimes(1);
     expect(s.facade.update).toHaveBeenCalledTimes(1);

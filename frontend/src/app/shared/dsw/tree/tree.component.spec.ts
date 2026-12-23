@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
 import { CdkDrag, CdkDragHandle } from "@angular/cdk/drag-drop";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";

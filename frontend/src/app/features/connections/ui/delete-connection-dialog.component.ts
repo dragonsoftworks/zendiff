@@ -13,7 +13,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
     <mat-dialog-content i18n="@@connections.delete.body">
       Its token is removed from the keychain.
     </mat-dialog-content>
-    <mat-dialog-actions [align]="'end'">
+    <mat-dialog-actions align="end">
       <button
         mat-flat-button
         type="button"

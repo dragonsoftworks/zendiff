@@ -1,5 +1,6 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { hostElement } from "./connection-form.testing";
 import { Router, provideRouter } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
@@ -45,7 +46,7 @@ function setup(opts?: {
 describe("ConnectionsPage navigation", () => {
   it("moves focus between rows with the arrow keys", () => {
     const { fixture } = setup();
-    const el = fixture.nativeElement as HTMLElement;
+    const el = hostElement(fixture);
     const edits = el.querySelectorAll<HTMLElement>("button.open");
     edits[0]?.focus();
     el.querySelector("ul")?.dispatchEvent(
@@ -58,9 +59,7 @@ describe("ConnectionsPage navigation", () => {
   it("names each connection in the edit link aria-label", () => {
     const { fixture } = setup();
     const edits = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
-        "a.edit",
-      ),
+      hostElement(fixture).querySelectorAll<HTMLElement>("a.edit"),
     );
     expect(edits.map((e) => e.getAttribute("aria-label"))).toEqual([
       "Edit Work",
@@ -138,16 +137,14 @@ describe("ConnectionsPage open", () => {
     fixture.detectChanges();
     expect(navigate).not.toHaveBeenCalled();
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector(
-        ".open-error app-error-message",
-      ),
+      fixture.nativeElement.querySelector(".open-error app-error-message"),
     ).not.toBeNull();
     fixture.nativeElement.remove();
   });
 
   it("keeps the pencil opening the edit form", () => {
     const { fixture } = setup();
-    const edit = (fixture.nativeElement as HTMLElement).querySelector("a.edit");
+    const edit = fixture.nativeElement.querySelector("a.edit");
     expect(edit?.getAttribute("href")).toBe("/connections/a");
     fixture.nativeElement.remove();
   });
@@ -159,22 +156,20 @@ describe("ConnectionsPage states", () => {
       rows: [],
       loading: true,
     });
-    const host = fixture.nativeElement as HTMLElement;
+    const host = hostElement(fixture);
     fixture.detectChanges();
     expect(host.querySelectorAll("app-row-skeleton .row")).toHaveLength(3);
     loading.set(false);
     listError.set(new AppError(500, "network.unreachable", "down"));
     fixture.detectChanges();
     expect(
-      (fixture.nativeElement as HTMLElement)
+      fixture.nativeElement
         .querySelector("app-error-message")
         ?.textContent?.trim(),
     ).toBe("Can't reach the local backend.");
-    (
-      (fixture.nativeElement as HTMLElement).querySelector(
-        "button.retry",
-      ) as HTMLButtonElement
-    ).click();
+    hostElement(fixture)
+      .querySelector<HTMLButtonElement>("button.retry")!
+      .click();
     expect(reload).toHaveBeenCalledTimes(1);
     fixture.nativeElement.remove();
   });

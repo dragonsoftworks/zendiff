@@ -17,53 +17,52 @@ import {
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
-import { MatAutocompleteModule } from "@angular/material/autocomplete";
-import type { MatAutocompleteTrigger } from "@angular/material/autocomplete";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDialog } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
-import { Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
+import { MatButtonModule } from "@angular/material/button";
+import { Router } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
+import { DswDialog } from "../../../shared/dsw/dialog/dialog";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
+import {
+  DswFieldErrorDirective,
+  DswFieldHintDirective,
+  DswFieldSuffixDirective,
+  FormFieldComponent,
+} from "../../../shared/dsw/form-field/form-field.component";
+import type { DswFieldOption } from "../../../shared/dsw/form-field/form-field.component";
 import { AppError } from "../../../shared/util/app-error";
 import { errorText } from "../../../shared/util/error-text";
-import {
-  clearServerErrors,
-  createConnectionForm,
-  createRequest,
-  FormField,
-  fieldMessage,
-  parseServerUrl,
-  patchFromConnection,
-  setServerErrors,
-  required,
-  updateRequest,
-} from "../data/connection-form.model";
-import type { ProjectListRequest } from "../data/connections.facade";
-import { focusField, focusFirstError } from "./connection-form.focus";
-import { providerHints } from "./connection-form.hints";
-import { placeFailure } from "../data/connection-form.failure";
 import type {
   ConnectionResponse,
+  ProjectListRequest,
   ProjectResponse,
 } from "../data/connections.facade";
 import {
-  filterProjects,
-  matchProject,
-  sameServer,
-} from "../data/project-picker";
-import {
+  clearServerErrors,
   ConnectionSavedError,
   ConnectionsFacade,
+  createConnectionForm,
+  createRequest,
   CredentialKind,
+  filterProjects,
+  FormField,
+  fieldMessage,
+  matchProject,
+  parseServerUrl,
+  patchFromConnection,
+  placeFailure,
+  required,
+  sameServer,
+  setServerErrors,
+  updateRequest,
 } from "../data/connections.facade";
-import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
+import { focusField, focusFirstError } from "./connection-form.focus";
+import { providerHints } from "./connection-form.hints";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
 
 /** How long the server URL and token sit still before the projects are listed. */
 const PROJECT_LIST_DEBOUNCE_MS = 500;
@@ -75,13 +74,14 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
   selector: "app-connection-form-page",
   imports: [
     TokenLinkComponent,
+    ButtonDirective,
+    FormFieldComponent,
     IconComponent,
     ErrorMessageComponent,
-    MatAutocompleteModule,
+    DswFieldErrorDirective,
+    DswFieldHintDirective,
+    DswFieldSuffixDirective,
     MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     ReactiveFormsModule,
   ],
   host: { "(document:keydown.escape)": "onEscape($event)" },
@@ -99,11 +99,18 @@ export class ConnectionFormPage {
   private readonly switcher = inject(ConnectionSwitcher);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DswDialog);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly topBar = inject(TopBar);
 
   protected readonly Field = FormField;
+  protected readonly selectKind = "select" as const;
+  protected readonly autocompleteKind = "autocomplete" as const;
+  protected readonly providerFieldId = "cf-provider";
+  protected readonly urlFieldId = "cf-url";
+  protected readonly projectFieldId = "cf-project";
+  protected readonly tokenFieldId = "cf-token";
+  protected readonly nameFieldId = "cf-name";
   protected readonly providers = this.facade.providers;
   protected readonly providersError = this.facade.providersError;
   private readonly saved = signal<ConnectionResponse | undefined>(undefined);
@@ -131,6 +138,12 @@ export class ConnectionFormPage {
     return this.providers().find((p) => p.kind === kind);
   });
   protected readonly guide = computed(() => this.selectedProvider()?.guide);
+  protected readonly providerOptions = computed<DswFieldOption[]>(() =>
+    this.providers().map((provider) => ({
+      value: provider.kind,
+      label: provider.displayName,
+    })),
+  );
   /** The token field shows when the chosen provider authenticates with a personal access token. */
   protected readonly usesToken = computed(
     () =>
@@ -164,6 +177,12 @@ export class ConnectionFormPage {
   });
   protected readonly projectOptions = computed(() =>
     filterProjects(this.projects(), this.values().project ?? ""),
+  );
+  protected readonly projectFieldOptions = computed<DswFieldOption[]>(() =>
+    this.projectOptions().map((project) => ({
+      value: project.name,
+      label: project.name,
+    })),
   );
   /** The listed project the field text names, if any. */
   protected readonly projectMatch = computed(() =>
@@ -251,7 +270,7 @@ export class ConnectionFormPage {
     if (
       connection === undefined ||
       !connection.secretSet ||
-      connection.providerKind !== providerKind ||
+      connection.providerKind.localeCompare(providerKind) !== 0 ||
       !sameServer(connection.serverUrl, serverUrl)
     )
       return undefined;
@@ -274,12 +293,12 @@ export class ConnectionFormPage {
   });
 
   /** Opens the list on focus when there is something to pick and nothing typed yet. */
-  protected openProjectsIfBlank(trigger: MatAutocompleteTrigger): void {
+  protected openProjectsIfBlank(field: FormFieldComponent): void {
     if (
       this.projects().length > 0 &&
       (this.values().project ?? "").trim() === ""
     )
-      trigger.openPanel();
+      field.openPanel();
   }
 
   /** Writes the listed project's exact name over a differently-cased match. */
@@ -289,9 +308,29 @@ export class ConnectionFormPage {
     if (match && control.value !== match.name) control.setValue(match.name);
   }
 
-  protected message(name: FormField): string {
-    return fieldMessage(name, this.form.controls[name].errors);
-  }
+  private readonly formEvents = toSignal(this.form.events, {
+    initialValue: undefined,
+  });
+  protected readonly messages = computed(() => {
+    this.values();
+    this.formEvents();
+    return {
+      provider: fieldMessage(
+        FormField.Provider,
+        this.form.controls.providerKind.errors,
+      ),
+      serverUrl: fieldMessage(
+        FormField.ServerUrl,
+        this.form.controls.serverUrl.errors,
+      ),
+      project: fieldMessage(
+        FormField.Project,
+        this.form.controls.project.errors,
+      ),
+      token: fieldMessage(FormField.Token, this.form.controls.token.errors),
+      name: fieldMessage(FormField.Name, this.form.controls.name.errors),
+    };
+  });
 
   protected async submit(): Promise<void> {
     if (this.testing() || !this.ready()) return;
@@ -300,7 +339,11 @@ export class ConnectionFormPage {
     this.scopeErrorUrl.set(undefined);
     clearServerErrors(this.form);
     this.form.markAllAsTouched();
-    if (this.form.invalid) return this.focusFirstError();
+    if (this.form.invalid) {
+      this.touchFields();
+      this.focusFirstError();
+      return;
+    }
     this.testing.set(true);
     try {
       await this.save();
@@ -344,7 +387,7 @@ export class ConnectionFormPage {
     const connection = this.saved();
     if (!connection) return;
     const ref = this.dialog.open(DeleteConnectionDialogComponent, {
-      data: { name: connection.name },
+      name: connection.name,
     });
     if (!(await firstValueFrom(ref.afterClosed()))) return;
     try {
@@ -387,6 +430,15 @@ export class ConnectionFormPage {
 
   private focusFirstError(): void {
     focusFirstError(this.host.nativeElement, this.form);
+  }
+
+  /** Lets each kit field mark itself touched after markAllAsTouched, so its error state updates. */
+  private touchFields(): void {
+    this.host.nativeElement
+      .querySelectorAll<HTMLElement>(
+        "dsw-form-field input, dsw-form-field textarea, dsw-form-field mat-select",
+      )
+      .forEach((element) => element.dispatchEvent(new Event("blur")));
   }
 
   private focusField(name: FormField): boolean {

@@ -13,6 +13,7 @@ import { ConnectionsFacade } from "../data/connections.facade";
 import { ConnectionFormPage } from "./connection-form.page";
 import {
   gitProviderResponse,
+  hostElement,
   savedConnection,
   settleForm,
   typeIn,
@@ -34,7 +35,14 @@ const gitProvider = gitProviderResponse({
 interface EditSetup {
   fixture: ComponentFixture<ConnectionFormPage>;
   el: HTMLElement;
-  facade: { list: Mock; get: Mock; update: Mock; remove: Mock };
+  facade: {
+    list: Mock;
+    get: Mock;
+    update: Mock<
+      (id: string, body: Record<string, unknown>) => Promise<unknown>
+    >;
+    remove: Mock<(id: string) => Promise<void>>;
+  };
   router: { navigate: ReturnType<typeof vi.fn> };
   dialog: { open: ReturnType<typeof vi.fn> };
   location: { back: ReturnType<typeof vi.fn> };
@@ -83,7 +91,7 @@ async function setup(
   fixture.detectChanges();
   const s: EditSetup = {
     fixture,
-    el: fixture.nativeElement as HTMLElement,
+    el: hostElement(fixture),
     facade,
     router,
     dialog,
@@ -95,9 +103,8 @@ async function setup(
 
 const submit = async (s: EditSetup) => {
   const before = s.facade.update.mock.results.length;
-  (s.el.querySelector("button.save") as HTMLButtonElement).click();
-  const updated = s.facade.update.mock.results[before]?.value as
-    Promise<unknown> | undefined;
+  s.el.querySelector<HTMLButtonElement>("button.save")!.click();
+  const updated = s.facade.update.mock.results[before]?.value;
   await updated?.catch(() => undefined);
   await settle(s);
 };
@@ -105,13 +112,11 @@ const submit = async (s: EditSetup) => {
 const clickDelete = async (s: EditSetup) => {
   const beforeRemove = s.facade.remove.mock.results.length;
   const beforeList = s.facade.list.mock.results.length;
-  (s.el.querySelector("button.delete") as HTMLButtonElement).click();
-  const removed = s.facade.remove.mock.results[beforeRemove]?.value as
-    Promise<unknown> | undefined;
+  s.el.querySelector<HTMLButtonElement>("button.delete")!.click();
+  const removed = s.facade.remove.mock.results[beforeRemove]?.value;
   await removed?.catch(() => undefined);
   await settle(s);
-  const listed = s.facade.list.mock.results[beforeList]?.value as
-    Promise<unknown> | undefined;
+  const listed = s.facade.list.mock.results[beforeList]?.value;
   await listed?.catch(() => undefined);
   await settle(s);
 };
@@ -122,23 +127,18 @@ describe("ConnectionFormPage edit", () => {
   it("fills the fields, leaves the token empty and sends no token when kept empty", async () => {
     const s = await setup({ id: "c1" });
     expect(s.el.querySelector("h1")?.textContent).toBe("Edit connection");
-    expect((s.el.querySelector("#cf-token") as HTMLInputElement).value).toBe(
-      "",
-    );
+    expect(s.el.querySelector<HTMLInputElement>("#cf-token")!.value).toBe("");
     expect(
       s.el
         .querySelector("#cf-token")
         ?.closest("mat-form-field")
         ?.querySelector("mat-hint")?.textContent,
     ).toContain("Stored in the system keychain. Leave empty to keep it.");
-    expect((s.el.querySelector("#cf-project") as HTMLInputElement).value).toBe(
+    expect(s.el.querySelector<HTMLInputElement>("#cf-project")!.value).toBe(
       "Platform",
     );
     await submit(s);
-    const [id, request] = s.facade.update.mock.calls[0] as [
-      string,
-      Record<string, unknown>,
-    ];
+    const [id, request] = s.facade.update.mock.calls[0]!;
     expect(id).toBe("c1");
     expect(request).not.toHaveProperty("token");
     expect(request).not.toHaveProperty("version");
@@ -149,15 +149,20 @@ describe("ConnectionFormPage edit", () => {
     typeIn(s.el, "#cf-token", "fresh");
     typeIn(s.el, "#cf-name", "   ");
     await submit(s);
-    const req = s.facade.update.mock.calls[0]?.[1] as Record<string, unknown>;
+    const req = s.facade.update.mock.calls[0]?.[1];
     expect(req).toMatchObject({ token: "fresh" });
     expect(req).not.toHaveProperty("name");
   });
 });
 
 describe("ConnectionFormPage edit loading", () => {
-  const disabled = (s: EditSetup, sel: string) =>
-    (s.el.querySelector(sel) as HTMLButtonElement).disabled;
+  const disabled = (s: EditSetup, sel: string) => {
+    const element = s.el.querySelector<HTMLElement>(sel);
+    return (
+      element?.getAttribute("aria-disabled") === "true" ||
+      element?.hasAttribute("disabled") === true
+    );
+  };
 
   it("keeps Save and Delete disabled until the connection has loaded", async () => {
     let resolve: (c: ConnectionResponse) => void = () => undefined;
@@ -183,9 +188,9 @@ describe("ConnectionFormPage edit loading", () => {
         Promise.reject(new AppError(500, "network.unreachable", "raw")),
     });
     expect(disabled(s, "button.save")).toBe(true);
-    (s.el.querySelector("form") as HTMLFormElement).dispatchEvent(
-      new Event("submit"),
-    );
+    s.el
+      .querySelector<HTMLFormElement>("form")!
+      .dispatchEvent(new Event("submit"));
     await settle(s);
     expect(s.facade.update).not.toHaveBeenCalled();
     expect(s.facade).not.toHaveProperty("create");
@@ -197,7 +202,12 @@ describe("ConnectionFormPage delete", () => {
   it("keeps the connection when Cancel is chosen", async () => {
     const s = await setup({ id: "c1", confirm: false });
     await clickDelete(s);
-    expect(s.dialog.open).toHaveBeenCalled();
+    expect(s.dialog.open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        data: { name: "Contoso / Platform" },
+      }),
+    );
     expect(s.facade.remove).not.toHaveBeenCalled();
   });
 
@@ -233,12 +243,10 @@ describe("ConnectionFormPage delete", () => {
     const beforeGet = s.facade.get.mock.results.length;
     s.fixture.componentRef.setInput("id", "c2");
     await settle(s);
-    const listed = s.facade.list.mock.results[beforeList]?.value as
-      Promise<unknown> | undefined;
+    const listed = s.facade.list.mock.results[beforeList]?.value;
     await listed?.catch(() => undefined);
     await settle(s);
-    const fetched = s.facade.get.mock.results[beforeGet]?.value as
-      Promise<unknown> | undefined;
+    const fetched = s.facade.get.mock.results[beforeGet]?.value;
     await fetched?.catch(() => undefined);
     await settle(s);
     expect(s.el.querySelector("app-error-message")?.textContent?.trim()).toBe(
@@ -250,7 +258,7 @@ describe("ConnectionFormPage delete", () => {
 describe("ConnectionFormPage keys and top bar", () => {
   it("Esc and Cancel go back; Esc is ignored when a control already handled it", async () => {
     const s = await setup();
-    const input = s.el.querySelector("#cf-url") as HTMLElement;
+    const input = s.el.querySelector<HTMLElement>("#cf-url")!;
     input.dispatchEvent(
       new KeyboardEvent("keydown", {
         key: "Escape",
@@ -267,13 +275,13 @@ describe("ConnectionFormPage keys and top bar", () => {
     handled.preventDefault();
     input.dispatchEvent(handled);
     expect(s.location.back).toHaveBeenCalledTimes(1);
-    (s.el.querySelector("button.cancel") as HTMLButtonElement).click();
+    s.el.querySelector<HTMLButtonElement>("button.cancel")!.click();
     expect(s.location.back).toHaveBeenCalledTimes(2);
   });
 
   it("navigates to / on Cancel when there is no prior history entry", async () => {
     const s = await setup({ navigationId: 1 });
-    (s.el.querySelector("button.cancel") as HTMLButtonElement).click();
+    s.el.querySelector<HTMLButtonElement>("button.cancel")!.click();
     expect(s.location.back).not.toHaveBeenCalled();
     expect(s.router.navigate).toHaveBeenCalledWith(["/"]);
   });
@@ -306,13 +314,12 @@ describe("ConnectionFormPage route reuse", () => {
     );
     s.fixture.componentRef.setInput("id", "c3");
     await settle(s);
-    late({ ...saved, id: "c2", project: "Stale" });
+    const stale = { ...saved, id: "c2", project: "Stale" };
+    late(stale);
     await settle(s);
-    expect((s.el.querySelector("#cf-project") as HTMLInputElement).value).toBe(
-      "",
-    );
+    expect(s.el.querySelector<HTMLInputElement>("#cf-project")!.value).toBe("");
     expect(s.el.querySelector("app-error-message")).not.toBeNull();
-    (s.el.querySelector("button.delete") as HTMLButtonElement).click();
+    s.el.querySelector<HTMLButtonElement>("button.delete")!.click();
     await settle(s);
     expect(s.dialog.open).not.toHaveBeenCalled();
   });

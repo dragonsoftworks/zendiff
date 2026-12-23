@@ -40,9 +40,7 @@ describe("DeleteConnectionDialogComponent", () => {
     expect(container?.querySelector("h2")?.textContent?.trim()).toBe(
       "Delete “Acme / Core”?",
     );
-    const cancel = container?.querySelector(
-      "button.cancel",
-    ) as HTMLButtonElement;
+    const cancel = container?.querySelector<HTMLButtonElement>("button.cancel");
     expect(document.activeElement).toBe(cancel);
     ref.close(false);
     await firstValueFrom(ref.afterClosed());
@@ -50,13 +48,13 @@ describe("DeleteConnectionDialogComponent", () => {
 
   it("closes with true when Delete is clicked", async () => {
     const { result } = openDialog();
-    (document.querySelector("button.delete") as HTMLButtonElement).click();
+    document.querySelector<HTMLButtonElement>("button.delete")!.click();
     expect(await result).toBe(true);
   });
 
   it("closes with false when Cancel is clicked", async () => {
     const { result } = openDialog();
-    (document.querySelector("button.cancel") as HTMLButtonElement).click();
+    document.querySelector<HTMLButtonElement>("button.cancel")!.click();
     expect(await result).toBe(false);
   });
 });

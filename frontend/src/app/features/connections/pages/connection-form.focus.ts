@@ -1,11 +1,19 @@
-import { FORM_FIELDS } from "../data/connection-form.model";
-import type { FormField } from "../data/connection-form.model";
+import type { FormField } from "../data/connections.facade";
+import { FORM_FIELDS } from "../data/connections.facade";
 
 /** Focuses the control named `name` inside `host`; false when it is not rendered. */
 export function focusField(host: HTMLElement, name: FormField): boolean {
-  const el = host.querySelector<HTMLElement>(`[formcontrolname="${name}"]`);
-  el?.focus();
-  return el !== null;
+  const control = host.querySelector<HTMLElement>(
+    `[formcontrolname="${name}"]`,
+  );
+  if (!control) return false;
+  const target =
+    control.tagName.toLowerCase() === "dsw-form-field"
+      ? (control.querySelector<HTMLElement>("input, textarea, mat-select") ??
+        control)
+      : control;
+  target.focus();
+  return true;
 }
 
 /** Focuses the first invalid control in tab order. */

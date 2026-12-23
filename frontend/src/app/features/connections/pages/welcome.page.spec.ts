@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { TopBar } from "../../../core/shell/top-bar";
+import { hostElement } from "./connection-form.testing";
 import { WelcomePage } from "./welcome.page";
 
 describe("WelcomePage", () => {
@@ -14,9 +15,8 @@ describe("WelcomePage", () => {
     document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
     TestBed.tick();
-    const button = fixture.nativeElement.querySelector(
-      "button.add",
-    ) as HTMLButtonElement;
+    const button =
+      hostElement(fixture).querySelector<HTMLButtonElement>("button.add")!;
     expect(document.activeElement).toBe(button);
     fixture.nativeElement.remove();
   });
@@ -29,9 +29,8 @@ describe("WelcomePage", () => {
     expect(navigate).toHaveBeenCalledWith(["/connections/new"]);
 
     navigate.mockClear();
-    const button = fixture.nativeElement.querySelector(
-      "button.add",
-    ) as HTMLButtonElement;
+    const button =
+      hostElement(fixture).querySelector<HTMLButtonElement>("button.add")!;
     button.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
