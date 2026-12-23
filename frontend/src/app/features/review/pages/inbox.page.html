@@ -148,10 +148,9 @@
         </span>
         <span class="line2 muted" dswListMeta>
           <span class="pr-id">#{{ pr.id }}</span>
-          <!-- dsw-exception: Zendiff v1.2.0 repo tag button kept for the kit tag letter-spacing gap -->
           <button
+            dswTag
             type="button"
-            class="tag tag-button"
             [attr.aria-label]="pr.repoFilterLabel"
             (click)="onFilterRepo($event, pr.repo)"
           >

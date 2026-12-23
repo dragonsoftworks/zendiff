@@ -40,6 +40,7 @@ import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
 import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { DSW_LIST } from "../../../shared/dsw/list/list.component";
+import { DSW_TAG } from "../../../shared/dsw/tag/tag.component";
 
 /** Height in px of one list row; the viewport and the row style must agree. */
 const ROW_HEIGHT = 52;
@@ -70,6 +71,7 @@ enum ListView {
     HintPanelComponent,
     RowSkeletonComponent,
     DSW_LIST,
+    DSW_TAG,
   ],
   templateUrl: "./inbox.page.html",
   styleUrl: "./inbox.page.scss",

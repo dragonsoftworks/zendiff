@@ -145,18 +145,6 @@ mat-button-toggle-group {
   color: var(--mat-sys-on-surface-variant);
 }
 
-.tag-button {
-  margin: 0;
-  border: 0;
-  font: var(--mat-sys-label-small);
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--dsw-focus);
-    outline-offset: -1px;
-  }
-}
-
 .row-trailing {
   display: flex;
   align-items: center;
