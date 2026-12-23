@@ -1,8 +1,7 @@
 @use "../dsw.skeleton" as *;
 @use "@angular/cdk" as cdk;
 @use "../dsw.theme" as dsw;
-@use "./app/shared/dsw/button/button";
-@use "./app/shared/dsw/dialog/dialog";
+@use "./app/shared/dsw/kit";
 
 // Visually hidden, still read by screen readers (CDK a11y).
 .cdk-visually-hidden {
@@ -121,8 +120,30 @@ body {
   box-shadow: inset 0 0 0 1px var(--dsw-tag-border);
 }
 
+// Thread scope counts keep tabular figures (Zendiff's scope filter).
+.scope-filter .count {
+  font-variant-numeric: tabular-nums;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
   white-space: nowrap;
+}
+
+// Files filter: kept on the pre-kit input (v1.2.0) because the kit input's fixed height shifts the
+// placeholder text down 1px (gap: input files filter text vertical kit=34px fixed zendiff=auto).
+// dsw-allow 66: legacy files filter class shared with the v1.2.0 input kept for parity
+.files-filter {
+  box-sizing: border-box;
+  width: 100%;
+  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: legacy 64px shortcut inset
+  padding: var(--dsw-space-1h) calc(var(--dsw-space-1) * 16) var(--dsw-space-1h)
+    var(--dsw-space-2);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface);
+  appearance: none;
 }

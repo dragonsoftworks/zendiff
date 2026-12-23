@@ -32,7 +32,7 @@
       <div class="sk-row sk-group">
         <span class="dsw-bar sk-name" style="width: 22%"></span>
       </div>
-      @for (width of skeletonWidths; track $index) {
+      @for (width of skeletonWidths; track width) {
         <div class="sk-row">
           <span class="dsw-bar sk-icon"></span>
           <span class="dsw-bar sk-name" [style.width.%]="width"></span>
@@ -58,13 +58,9 @@
         }</ng-container>
       </p>
     }
-    <div
-      class="files-list dsw-fade-in"
-      role="listbox"
-      i18n-aria-label="@@review.filesListLabel"
-      aria-label="Files"
-    >
+    <div class="files-list dsw-fade-in">
       @if (overviewAvailable()) {
+        <!-- dsw-exception: overview row kept for v1.2.0 16px text inset (kit md adds 2px) -->
         <button
           type="button"
           role="option"
@@ -93,17 +89,19 @@
             }
             <span class="group-count">{{ group.rows.length }}</span>
           </h3>
-          @for (row of group.rows; track row.file.path) {
-            <app-changed-file-row
-              [file]="row.file"
-              [selected]="selectedPath() === row.file.path"
-              [showDir]="row.showDir"
-              [viewed]="row.viewed"
-              [threadCount]="row.threadCount"
-              [tabIndex]="selectedPath() === row.file.path ? 0 : -1"
-              (activated)="fileSelect.emit(row.file.path)"
-            />
-          }
+          <dsw-list size="sm">
+            @for (row of group.rows; track row.file.path) {
+              <app-changed-file-row
+                [file]="row.file"
+                [selected]="selectedPath() === row.file.path"
+                [showDir]="row.showDir"
+                [viewed]="row.viewed"
+                [threadCount]="row.threadCount"
+                [tabIndex]="selectedPath() === row.file.path ? 0 : -1"
+                (activated)="fileSelect.emit(row.file.path)"
+              />
+            }
+          </dsw-list>
         </div>
       }
     </div>

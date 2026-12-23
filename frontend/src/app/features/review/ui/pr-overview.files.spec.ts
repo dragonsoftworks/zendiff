@@ -1,5 +1,5 @@
-import { AnchorKind, Side, ThreadStatus } from "../data/threads";
-import type { CommentThreadView } from "../data/threads";
+import { AnchorKind, Side, ThreadStatus } from "../data/review-ui.facade";
+import type { CommentThreadView } from "../data/review-ui.facade";
 import {
   BASE_TIME_MS,
   makeComment,
@@ -23,17 +23,14 @@ function lineThread(
   line: number,
   overrides: Partial<CommentThreadView> = {},
 ): CommentThreadView {
-  return makeThread({
-    id,
-    anchor: {
-      kind: AnchorKind.LINE,
-      path,
-      side: Side.RIGHT,
-      startLine: line,
-      endLine: line,
-    },
-    ...overrides,
-  });
+  const anchor = {
+    kind: AnchorKind.LINE,
+    path,
+    side: Side.RIGHT,
+    startLine: line,
+    endLine: line,
+  };
+  return makeThread({ id, anchor, ...overrides });
 }
 
 const PATHS = ["src/a.ts", "src/b.ts"];
@@ -44,6 +41,7 @@ function rows(root: HTMLElement): HTMLElement[] {
 
 describe("PrOverviewComponent comments on files", () => {
   it("lists rows in files-pane order then line, with the right text", () => {
+    const fileAnchor = { kind: AnchorKind.FILE, path: "src/a.ts" };
     const h = createPrOverview({
       filePaths: PATHS,
       fileThreads: [
@@ -59,10 +57,7 @@ describe("PrOverviewComponent comments on files", () => {
           ],
         }),
         lineThread("t1", "src/a.ts", 5),
-        makeThread({
-          id: "tf",
-          anchor: { kind: AnchorKind.FILE, path: "src/a.ts" },
-        }),
+        makeThread({ id: "tf", anchor: fileAnchor }),
       ],
     });
     const text = rows(h.root).map((r) => r.textContent?.replace(/\s+/g, " "));
@@ -93,7 +88,7 @@ describe("PrOverviewComponent comments on files", () => {
     );
     expect(
       buttons.map((b) => b.textContent?.trim().replace(/\s+/g, " ")),
-    ).toEqual(["Active (1)", "Resolved (1)", "All (2)"]);
+    ).toEqual(["Active(1)", "Resolved(1)", "All(2)"]);
     buttons[1]?.click();
     h.fixture.detectChanges();
     expect(rows(h.root)).toHaveLength(1);

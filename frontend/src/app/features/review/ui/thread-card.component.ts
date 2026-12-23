@@ -10,7 +10,9 @@ import {
   output,
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
-import { MatMenuModule } from "@angular/material/menu";
+import { CdkMenuItem } from "@angular/cdk/menu";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { DSW_MENU } from "../../../shared/dsw/menu/menu.component";
 import { CLOCK } from "../../../core/shell/sync-status";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { adoMentionExtension } from "./ado-mention";
@@ -22,8 +24,8 @@ import {
   isResolved,
   isSystemThread,
   orderComments,
-} from "../data/threads";
-import type { CommentThreadView, CommentView } from "../data/threads";
+} from "../data/review-ui.facade";
+import type { CommentThreadView, CommentView } from "../data/review-ui.facade";
 import { tickingClock } from "../../../shared/util/ticking-clock";
 import { CommentComposerComponent } from "./comment-composer.component";
 import { systemEventText } from "./system-event";
@@ -81,7 +83,9 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
     IconComponent,
     MarkdownComponent,
     MatButtonModule,
-    MatMenuModule,
+    ButtonDirective,
+    DSW_MENU,
+    CdkMenuItem,
   ],
   templateUrl: "./thread-card.component.html",
   styleUrl: "./thread-card.component.scss",
@@ -104,12 +108,11 @@ export class ThreadCardComponent {
 
   readonly reply = output<string>();
   readonly statusChange = output<ThreadStatus>();
-  readonly retry = output<void>();
+  readonly retry = output();
   readonly replyDraftChange = output<string>();
 
   protected readonly zone = LOCAL_ZONE;
   protected readonly ThreadStatus = ThreadStatus;
-  protected readonly statusLabel = statusText;
   protected readonly outdatedLabel = $localize`:@@review.threads.outdated:Outdated`;
   protected readonly sendingLabel = $localize`:@@review.threads.sending:Sending…`;
   protected readonly retryLabel = $localize`:@@review.threads.retry:Retry`;
@@ -135,6 +138,31 @@ export class ThreadCardComponent {
   );
   protected readonly replyCount = computed(() =>
     Math.max(0, this.orderedComments().length - 1),
+  );
+  protected readonly rootTime = computed(() => {
+    const entry = this.rootComment();
+    return entry === undefined ? "" : this.relativeTime(entry.createdAt);
+  });
+  protected readonly currentStatusLabel = computed(() =>
+    statusText(this.thread().status),
+  );
+  protected readonly statusMenuItems = computed(() => {
+    const status = this.thread().status;
+    return this.statusOptions().map((option) => ({
+      option,
+      label: statusText(option),
+      current: option === status,
+    }));
+  });
+  protected readonly commentViews = computed(() =>
+    this.orderedComments().map((item, index) => ({
+      id: item.comment.id,
+      comment: item.comment,
+      isReply: item.isReply,
+      depth: item.depth,
+      index,
+      time: this.relativeTime(item.comment.createdAt),
+    })),
   );
   protected readonly showStatusControl = computed(
     () =>
@@ -179,11 +207,7 @@ export class ThreadCardComponent {
       if (previous === undefined || previous.source.id !== next.id) {
         return false;
       }
-      if (
-        next.count > previous.source.count &&
-        !next.pending &&
-        next.error === undefined
-      ) {
+      if (next.count > previous.source.count && !next.pending) {
         return false;
       }
       return previous.value;

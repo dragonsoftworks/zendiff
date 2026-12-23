@@ -1,34 +1,5 @@
 :host {
-  display: flex;
-  flex-direction: column;
-  padding: calc(var(--dsw-space-1) * 1.5) var(--dsw-space-3)
-    calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 3.5);
-  border-left: 2px solid transparent;
-  color: var(--mat-sys-on-surface);
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 120ms ease;
-}
-
-:host(:hover) {
-  background: var(--dsw-row-hover);
-}
-
-:host(.selected) {
-  border-left-color: var(--dsw-row-edge);
-  background: var(--dsw-row-selected);
-}
-
-:host(:focus-visible) {
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: -2px;
-}
-
-.main-line {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--dsw-space-1) * 1.5);
-  min-width: 0;
+  display: block;
 }
 
 .kind-icon {
@@ -48,30 +19,10 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-.file-label {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--dsw-space-1) * 1.5);
-  min-width: 0;
-  flex: 1 1 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: var(--mat-sys-body-medium-size);
-  line-height: 1.29;
-}
-
 .name {
   flex: none;
   font-weight: var(--mat-sys-label-large-weight);
   color: var(--mat-sys-on-surface);
-}
-
-.dir {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--mat-sys-body-small-size);
-  color: var(--mat-sys-on-surface-variant);
 }
 
 :host(.viewed) .name,
@@ -84,20 +35,22 @@
 }
 
 .indicators {
-  flex: none;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: calc(var(--dsw-space-1) * 1.5);
+  gap: var(--dsw-space-1h);
 }
 
 .thread-badge {
   display: inline-flex;
   align-items: center;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   gap: calc(var(--dsw-space-1) * 0.75);
-  color: var(--mat-sys-on-surface-variant);
   font-size: var(--mat-sys-label-small-size);
+  font-weight: var(--mat-sys-body-medium-weight);
   font-variant-numeric: tabular-nums;
   line-height: 1.64;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .viewed-mark {

@@ -115,12 +115,15 @@ describe("CommentComposerComponent submit and cancel", () => {
 describe("CommentComposerComponent focus", () => {
   it("focuses the textarea once it is shown, as Monaco shows a view zone a frame late", () => {
     let shown = false;
+    const present: DOMRectList = Object.assign([new DOMRect(0, 0, 10, 10)], {
+      item: (index: number) => (index === 0 ? new DOMRect(0, 0, 10, 10) : null),
+    });
+    const absent: DOMRectList = Object.assign([], {
+      item: () => null,
+    });
     const rects = vi
       .spyOn(HTMLElement.prototype, "getClientRects")
-      .mockImplementation(
-        () =>
-          (shown ? [new DOMRect(0, 0, 10, 10)] : []) as unknown as DOMRectList,
-      );
+      .mockImplementation(() => (shown ? present : absent));
     try {
       const c = createComposer({ autoFocus: true });
       c.fixture.detectChanges();

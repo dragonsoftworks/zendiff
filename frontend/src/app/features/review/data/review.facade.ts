@@ -24,6 +24,7 @@ export type {
   QuickFilterCount,
   Reviewer,
 } from "./review.model";
+export { orderReviewers, reviewerLabel } from "./review-page.model";
 
 /** Review inbox state: the open pull requests, the filters and the selection. */
 @Injectable({ providedIn: "root" })

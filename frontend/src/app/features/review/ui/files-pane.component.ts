@@ -9,14 +9,15 @@ import {
   input,
   output,
 } from "@angular/core";
+import { DSW_LIST } from "../../../shared/dsw/list/list.component";
 import { MatInputModule } from "@angular/material/input";
-import { FileClass, isViewed } from "../data/changed-files";
+import { FileClass, isViewed } from "../data/review-ui.facade";
 import type {
   FileChange,
   FileGroup,
   HeaderCounts,
   ViewedMarks,
-} from "../data/changed-files";
+} from "../data/review-ui.facade";
 import { ChangedFileRowComponent } from "./changed-file-row.component";
 import { isApplePlatform } from "../../../shared/util/platform";
 import { splitFilePath } from "./file-display";
@@ -24,7 +25,7 @@ import { splitFilePath } from "./file-display";
 /** The changed-files pane: filter field, counts, Overview entry and the grouped file rows. */
 @Component({
   selector: "app-files-pane",
-  imports: [ChangedFileRowComponent, MatInputModule],
+  imports: [ChangedFileRowComponent, DSW_LIST, MatInputModule],
   templateUrl: "./files-pane.component.html",
   styleUrl: "./files-pane.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,7 +44,7 @@ export class FilesPaneComponent {
   readonly threadCounts = input.required<ReadonlyMap<string, number>>();
 
   readonly filterChange = output<string>();
-  readonly overviewSelect = output<void>();
+  readonly overviewSelect = output();
   readonly fileSelect = output<string>();
 
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
@@ -90,7 +91,7 @@ export class FilesPaneComponent {
       () => {
         this.host.nativeElement
           .querySelector<HTMLElement>(
-            ".overview-row.selected, app-changed-file-row.selected",
+            ".overview-row, app-changed-file-row .file-row.dsw-list-item-selected",
           )
           ?.focus();
       },

@@ -41,8 +41,8 @@ export const DRAFT_DEBOUNCE_MS = 250;
     <div class="composer">
       <mat-form-field
         class="field"
-        [appearance]="'outline'"
-        [subscriptSizing]="'dynamic'"
+        appearance="outline"
+        subscriptSizing="dynamic"
       >
         <textarea
           #textarea
@@ -117,7 +117,7 @@ export class CommentComposerComponent {
 
   readonly draftChange = output<string>();
   readonly submitted = output<string>();
-  readonly cancelled = output<void>();
+  readonly cancelled = output();
 
   protected readonly control = new FormControl("", { nonNullable: true });
   protected readonly offlineId = "zd-composer-offline-note";

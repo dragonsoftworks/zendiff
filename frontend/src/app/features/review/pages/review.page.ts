@@ -1,5 +1,5 @@
-import type { FileView } from "../data/review-content";
-import type { AnchoredThread } from "../data/thread-anchoring";
+import type { AnchoredThread } from "../data/review-ui.facade";
+import type { FileView } from "../data/review-ui.facade";
 import type { ComposeAt, DiffZones } from "./review-page.zones";
 import {
   ChangeDetectionStrategy,
@@ -13,8 +13,6 @@ import {
   viewChild,
   untracked,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatInputModule } from "@angular/material/input";
 import { Router } from "@angular/router";
 import {
   DiffEditorComponent,
@@ -27,13 +25,17 @@ import type {
 } from "../../../shared/ui/diff-editor/diff-editor.component";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 import { errorText } from "../../../shared/util/error-text";
 import { inOverlay } from "../../../shared/util/overlay";
-import { ChangeKind, isViewed } from "../data/changed-files";
-import type { FileChange } from "../data/changed-files";
-import { FileContentKind } from "../data/file-content";
+import {
+  ChangeKind,
+  FileContentKind,
+  isViewed,
+} from "../data/review-ui.facade";
+import type { FileChange } from "../data/review-ui.facade";
 import { LoadStatus, ReviewPageFacade } from "../data/review-page.facade";
 import { ReviewPageContent } from "../data/review-page-content.facade";
 import { ReviewPageThreads } from "../data/review-page-threads.facade";
@@ -41,7 +43,7 @@ import {
   ContentStatus,
   EntryKind,
   PR_DRAFT_KEY,
-} from "../data/review-page.model";
+} from "../data/review-ui.facade";
 import { CommentComposerComponent } from "../ui/comment-composer.component";
 import { FilesPaneComponent } from "../ui/files-pane.component";
 import { FileHeaderBarComponent } from "../ui/file-header-bar.component";
@@ -76,8 +78,7 @@ const DEFAULT_FILES_WIDTH = 280;
     FilesPaneComponent,
     FilePlaceholderComponent,
     DiffSkeletonComponent,
-    MatButtonModule,
-    MatInputModule,
+    ButtonDirective,
     PrHeaderComponent,
     PrOverviewComponent,
     ReviewShortcutsDirective,
@@ -161,6 +162,29 @@ export class ReviewPage {
     if (kind === ChangeKind.ADD) return { ...counts, removed: 0 };
     if (kind === ChangeKind.DELETE) return { ...counts, added: 0 };
     return counts;
+  });
+  protected readonly prDraft = computed(() => this.facade.draft(PR_DRAFT_KEY));
+  protected readonly composeDraft = computed(() =>
+    this.facade.draft(this.threadActions.composeDraftKey()),
+  );
+  protected readonly selectedFileViewed = computed(() => {
+    const file = this.facade.selectedFile();
+    return file === undefined ? false : isViewed(file, this.facade.viewed());
+  });
+  protected readonly outdatedMap = computed<Readonly<Record<string, boolean>>>(
+    () => {
+      const map: Record<string, boolean> = {};
+      for (const id of this.diff().outdated) {
+        map[id] = true;
+      }
+      return map;
+    },
+  );
+  protected readonly selectedFailureText = computed(() => {
+    const view = this.facade.fileView();
+    return view !== undefined && view.status === ContentStatus.Failed
+      ? this.failureText(view)
+      : "";
   });
   protected readonly textFileSelected = computed(
     () =>

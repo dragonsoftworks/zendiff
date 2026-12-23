@@ -7,7 +7,7 @@ import {
   output,
 } from "@angular/core";
 import { NgTemplateOutlet } from "@angular/common";
-import { MatButtonModule } from "@angular/material/button";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { adoMentionExtension } from "./ado-mention";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
@@ -19,8 +19,8 @@ import {
   orderComments,
   scopeCounts,
   sortThreads,
-} from "../data/threads";
-import type { CommentThreadView } from "../data/threads";
+} from "../data/review-ui.facade";
+import type { CommentThreadView } from "../data/review-ui.facade";
 import { CommentComposerComponent } from "./comment-composer.component";
 import { ThreadCardComponent } from "./thread-card.component";
 import { ThreadScopeFilterComponent } from "./thread-scope-filter.component";
@@ -119,7 +119,7 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
     CommentComposerComponent,
     IconComponent,
     MarkdownComponent,
-    MatButtonModule,
+    ButtonDirective,
     ThreadCardComponent,
     ThreadScopeFilterComponent,
   ],
@@ -156,13 +156,19 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
           <span class="spacer"></span>
           @if (canComment() && !composerOpen()) {
             <button
-              mat-stroked-button
+              dswButton="secondary"
+              size="sm"
+              tone="accent"
               type="button"
               class="new-thread-btn"
               (click)="composerOpen.set(true)"
             >
-              <svg appIcon name="message-square" [size]="14"></svg>
-              <span i18n="@@review.overview.newComment">New comment</span>
+              <span class="new-thread-content"
+                ><svg appIcon name="message-square" [size]="14"></svg
+                ><span i18n="@@review.overview.newComment"
+                  >New comment</span
+                ></span
+              >
             </button>
           }
         </div>
@@ -186,7 +192,9 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
                   <app-token-link [url]="url" />
                 }
                 <button
-                  mat-stroked-button
+                  dswButton="secondary"
+                  size="xs"
+                  tone="accent"
                   type="button"
                   class="retry-btn"
                   (click)="newThreadRetry.emit()"
@@ -200,23 +208,29 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
         }
 
         <div class="thread-list">
-          @for (thread of visibleThreads(); track thread.id) {
+          @for (view of threadViews(); track view.thread.id) {
             <app-thread-card
-              [thread]="thread"
+              [thread]="view.thread"
               [canReply]="canReply()"
               [canSetStatus]="canSetStatus()"
               [statusOptions]="statusOptions()"
               [mentions]="mentions()"
               [offline]="offline()"
-              [replyDraft]="draftFor(thread.id)"
-              (reply)="reply.emit({ threadId: thread.id, body: $event })"
+              [replyDraft]="view.draft"
+              (reply)="reply.emit({ threadId: view.thread.id, body: $event })"
               (replyDraftChange)="
-                replyDraftChange.emit({ threadId: thread.id, body: $event })
+                replyDraftChange.emit({
+                  threadId: view.thread.id,
+                  body: $event,
+                })
               "
               (statusChange)="
-                statusChange.emit({ threadId: thread.id, status: $event })
+                statusChange.emit({
+                  threadId: view.thread.id,
+                  status: $event,
+                })
               "
-              (retry)="retry.emit(thread.id)"
+              (retry)="retry.emit(view.thread.id)"
             />
           } @empty {
             @if (fileRows().length === 0) {
@@ -235,6 +249,7 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
             @for (row of fileRows(); track row.id) {
               <li>
                 @if (row.available) {
+                  <!-- dsw-exception: full-width file comment row -->
                   <button
                     type="button"
                     class="file-thread-row"
@@ -316,7 +331,7 @@ export class PrOverviewComponent {
 
   readonly newThread = output<string>();
   readonly newThreadDraftChange = output<string>();
-  readonly newThreadRetry = output<void>();
+  readonly newThreadRetry = output();
   readonly reply = output<ThreadReplyEvent>();
   readonly replyDraftChange = output<ThreadDraftEvent>();
   readonly statusChange = output<ThreadStatusEvent>();
@@ -357,6 +372,12 @@ export class PrOverviewComponent {
   );
   protected readonly visibleThreads = computed(() =>
     filterByScope(this.prThreads(), this.scope()),
+  );
+  protected readonly threadViews = computed(() =>
+    this.visibleThreads().map((thread) => ({
+      thread,
+      draft: this.draftFor(thread.id),
+    })),
   );
   protected readonly fileRows = computed<FileThreadRow[]>(() => {
     const available = new Set(this.filePaths());

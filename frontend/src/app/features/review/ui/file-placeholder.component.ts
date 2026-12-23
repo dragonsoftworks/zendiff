@@ -6,11 +6,11 @@ import {
   input,
   output,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { delayedLoading } from "../../../shared/util/delayed-loading";
-import { ChangeKind, FileContentKind } from "../data/file-content";
-import type { FileContentResponse } from "../data/file-content";
+import { ChangeKind, FileContentKind } from "../data/review-ui.facade";
+import type { FileContentResponse } from "../data/review-ui.facade";
 import {
   ByteUnit,
   binaryIconName,
@@ -21,7 +21,7 @@ import {
 /** Placeholder panel for non-diffable or pending file states inside the diff pane (PRD FR-9a, UI.md §4). */
 @Component({
   selector: "app-file-placeholder",
-  imports: [DecimalPipe, IconComponent, MatButtonModule, NgTemplateOutlet],
+  imports: [DecimalPipe, IconComponent, ButtonDirective, NgTemplateOutlet],
   template: `
     <ng-template #byteSize>
       @switch (sizeDisplay().unit) {
@@ -80,7 +80,9 @@ import {
           </details>
         }
         <button
-          mat-stroked-button
+          dswButton="secondary"
+          size="md"
+          tone="accent"
           type="button"
           class="action-btn"
           (click)="retry.emit()"
@@ -137,7 +139,9 @@ import {
               responsive.
             </p>
             <button
-              mat-stroked-button
+              dswButton="secondary"
+              size="md"
+              tone="accent"
               type="button"
               class="action-btn"
               (click)="loadAnyway.emit()"
@@ -160,8 +164,8 @@ export class FilePlaceholderComponent {
   readonly error = input<string>();
   readonly errorDetail = input<string>();
 
-  readonly loadAnyway = output<void>();
-  readonly retry = output<void>();
+  readonly loadAnyway = output();
+  readonly retry = output();
 
   protected readonly ChangeKind = ChangeKind;
   protected readonly FileContentKind = FileContentKind;
