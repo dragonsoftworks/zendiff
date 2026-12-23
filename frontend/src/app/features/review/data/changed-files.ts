@@ -130,7 +130,7 @@ export function group<T extends FileChange>(
   }));
 }
 
-export const foldText = (text: string): string =>
+const foldText = (text: string): string =>
   text
     .normalize("NFD")
     .replace(/\p{M}+/gu, "")

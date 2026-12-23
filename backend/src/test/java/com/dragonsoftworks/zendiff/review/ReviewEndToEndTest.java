@@ -6,6 +6,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 
+import com.dragonsoftworks.zendiff.DswRecorded;
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
 import com.dragonsoftworks.zendiff.connections.ConnectionService;
 import com.dragonsoftworks.zendiff.core.SecretStore;
@@ -142,6 +143,7 @@ class ReviewEndToEndTest {
 
         assertThat(response.status()).isEqualTo(200);
         JsonNode review = response.json();
+        DswRecorded.record("reviewGet.pull-request", review.path("pullRequest").toString());
         assertThat(review.path("revisionId").asString()).isEqualTo("2");
         assertThat(review.path("skippedFiles").asInt()).isEqualTo(1);
         assertThat(review.path("revisions")).hasSize(2);
@@ -354,8 +356,8 @@ class ReviewEndToEndTest {
         server.expect(ExpectedCount.manyTimes(), requestTo(containsString(part)))
                 .andExpect(method(verb))
                 .andExpect(request -> {
-                    if (capture) {
-                        bodies.add(((MockClientHttpRequest) request).getBodyAsString());
+                    if (capture && request instanceof MockClientHttpRequest mockRequest) {
+                        bodies.add(mockRequest.getBodyAsString());
                     }
                 })
                 .andRespond(json(status, fixture));

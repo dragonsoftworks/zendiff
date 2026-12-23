@@ -1,0 +1,46 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+:host {
+  --dsw-bar-control: var(--dsw-control-md);
+  --dsw-control-size: var(--dsw-control-md);
+  --dsw-control-icon: var(--dsw-icon-md);
+  display: block;
+  flex: none;
+}
+
+// Zendiff's shell bar: one row, the bar gap between parts, space-1 above and below 32px controls.
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-3);
+  box-sizing: border-box;
+  min-block-size: var(--dsw-top-bar-height);
+  padding: var(--dsw-space-1) var(--dsw-space-3);
+  font: var(--mat-sys-body-medium);
+  white-space: nowrap;
+  background: var(--dsw-bar-bg);
+  box-shadow: 0 var(--dsw-hairline) 0 var(--dsw-bar-top-line);
+}
+
+.start,
+.middle,
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-3);
+  min-inline-size: 0;
+}
+
+.start {
+  flex: 0 1 auto;
+}
+
+// The free width: an empty middle still pushes the end slot to the edge.
+.middle {
+  flex: 1 1 auto;
+}
+
+.end {
+  flex: none;
+  justify-content: flex-end;
+  min-inline-size: var(--dsw-top-bar-slot);
+}

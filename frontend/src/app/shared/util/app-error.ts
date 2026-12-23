@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { errorText } from "./error-text";
 
-export interface FieldError {
+interface FieldError {
   field: string;
   code: string;
   message: string;

@@ -1,0 +1,330 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+import { CdkDragHandle } from "@angular/cdk/drag-drop";
+import { Component, signal } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { ButtonDirective } from "../button/button";
+import { DSW_TREE, type DswTreeNode } from "./tree.component";
+
+const NODES: readonly DswTreeNode[] = [
+  {
+    id: "src",
+    label: "src",
+    children: [
+      {
+        id: "app",
+        label: "app",
+        children: [{ id: "main", label: "main.ts" }],
+      },
+      { id: "lib", label: "lib.ts" },
+    ],
+  },
+  { id: "readme", label: "readme.md" },
+  { id: "off", label: "disabled", disabled: true },
+];
+
+@Component({
+  imports: [DSW_TREE, ButtonDirective, CdkDragHandle],
+  template: `
+    <dsw-tree
+      [nodes]="nodes()"
+      [(selected)]="selected"
+      [(expanded)]="expanded"
+      [draggable]="draggable()"
+      [ariaLabel]="ariaLabel"
+    >
+      <ng-template dswTreeRow let-node>
+        <span class="row-label">{{ node.label }}</span>
+      </ng-template>
+      <ng-template dswTreeDragHandle let-node>
+        <span class="handle" cdkDragHandle>{{ handleLabel }}{{ node.id }}</span>
+      </ng-template>
+      <ng-template dswTreeMenu let-node>
+        <button
+          class="menu-trigger"
+          type="button"
+          dswButton="quiet"
+          size="xs"
+          [attr.aria-label]="actionLabel + ' ' + node.id"
+        >
+          {{ actionLabel }}
+        </button>
+      </ng-template>
+    </dsw-tree>
+  `,
+})
+class Host {
+  readonly ariaLabel = "Files";
+  readonly handleLabel = "handle:";
+  readonly actionLabel = "Actions";
+  readonly nodes = signal<readonly DswTreeNode[]>(NODES);
+  readonly selected = signal<string | undefined>(undefined);
+  readonly expanded = signal<readonly string[]>([]);
+  readonly draggable = signal(false);
+}
+
+@Component({
+  imports: [DSW_TREE],
+  template: `<dsw-tree [nodes]="nodes()" />`,
+})
+class DefaultHost {
+  readonly nodes = signal<readonly DswTreeNode[]>(NODES);
+}
+
+function labelOf(item: HTMLElement): string {
+  return item.querySelector(".row-label, .label")?.textContent?.trim() ?? "";
+}
+
+async function mount<T extends Host | DefaultHost>(component: new () => T) {
+  const fixture = TestBed.createComponent(component);
+  const el: unknown = fixture.nativeElement;
+  if (!(el instanceof HTMLElement)) throw new Error("no host element");
+  const settle = async (): Promise<void> => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    TestBed.tick();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await settle();
+  const tree = (): HTMLElement => {
+    const found = el.querySelector('[role="tree"]');
+    if (!(found instanceof HTMLElement)) throw new Error("no tree");
+    return found;
+  };
+  const items = (): HTMLElement[] => [
+    ...el.querySelectorAll<HTMLElement>('[role="treeitem"]'),
+  ];
+  const item = (label: string): HTMLElement => {
+    const found = items().find((entry) => labelOf(entry) === label);
+    if (!found) throw new Error(`no item ${label}`);
+    return found;
+  };
+  const row = (label: string): HTMLElement => {
+    const found = item(label).querySelector(".row");
+    if (!(found instanceof HTMLElement)) throw new Error(`no row ${label}`);
+    return found;
+  };
+  const clickRow = async (label: string): Promise<void> => {
+    row(label).click();
+    await settle();
+  };
+  const key = (target: HTMLElement, key: string): void => {
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    );
+  };
+  return {
+    fixture,
+    el,
+    host: fixture.componentInstance,
+    settle,
+    tree,
+    items,
+    item,
+    row,
+    clickRow,
+    key,
+  };
+}
+
+function render() {
+  return mount(Host);
+}
+
+function renderDefault() {
+  return mount(DefaultHost);
+}
+
+describe("DswTree structure and slots", () => {
+  it("renders a labelled tree of collapsed treeitems with levels, setsizes and positions", async () => {
+    const { tree, items, el } = await render();
+    expect(tree().getAttribute("aria-label")).toBe("Files");
+    const list = items();
+    expect(list.map(labelOf)).toEqual(["src", "readme.md", "disabled"]);
+    expect(list.map((entry) => entry.getAttribute("aria-level"))).toEqual([
+      "1",
+      "1",
+      "1",
+    ]);
+    expect(list.map((entry) => entry.getAttribute("aria-setsize"))).toEqual([
+      "3",
+      "3",
+      "3",
+    ]);
+    expect(list.map((entry) => entry.getAttribute("aria-posinset"))).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+    expect(list[0]?.getAttribute("aria-expanded")).toBe("false");
+    expect(list[1]?.hasAttribute("aria-expanded")).toBe(false);
+    expect(list[2]?.getAttribute("aria-disabled")).toBe("true");
+    expect(list[0]?.classList.contains("cdk-drag")).toBe(true);
+    expect(list[0]?.classList.contains("cdk-drag-disabled")).toBe(true);
+    expect(el.querySelectorAll(".handle").length).toBe(3);
+    expect(el.querySelectorAll(".menu-trigger").length).toBe(3);
+    expect(el.querySelectorAll(".row-label").length).toBe(3);
+    expect(el.querySelector(".handle")?.textContent).toBe("handle:src");
+    expect(el.querySelector(".menu-trigger")?.getAttribute("aria-label")).toBe(
+      "Actions src",
+    );
+  });
+
+  it("renders the default label when no row template is given", async () => {
+    const { items, el } = await renderDefault();
+    expect(items().map(labelOf)).toEqual(["src", "readme.md", "disabled"]);
+    expect(el.querySelectorAll(".row-label").length).toBe(0);
+  });
+});
+
+describe("DswTree expand and collapse", () => {
+  it("expands a parent by click, rendering nested levels and updating expanded", async () => {
+    const { host, items, item, clickRow } = await render();
+    await clickRow("src");
+    expect(host.expanded()).toEqual(["src"]);
+    expect(host.selected()).toBe("src");
+    expect(item("src").getAttribute("aria-expanded")).toBe("true");
+    expect(items().map(labelOf)).toEqual([
+      "src",
+      "app",
+      "lib.ts",
+      "readme.md",
+      "disabled",
+    ]);
+    expect(item("app").getAttribute("aria-level")).toBe("2");
+    expect(item("app").getAttribute("aria-setsize")).toBe("2");
+    expect(item("lib.ts").getAttribute("aria-posinset")).toBe("2");
+    await clickRow("app");
+    expect(host.expanded()).toEqual(["src", "app"]);
+    expect(items().map(labelOf)).toContain("main.ts");
+    expect(item("main.ts").getAttribute("aria-level")).toBe("3");
+  });
+
+  it("collapses with a second click and remembers nested expansion", async () => {
+    const { host, items, item, clickRow } = await render();
+    await clickRow("src");
+    await clickRow("app");
+    await clickRow("src");
+    expect(item("src").getAttribute("aria-expanded")).toBe("false");
+    expect(items().map(labelOf)).toEqual(["src", "readme.md", "disabled"]);
+    await clickRow("src");
+    expect(items().map(labelOf)).toContain("main.ts");
+    expect([...host.expanded()].sort()).toEqual(["app", "src"]);
+  });
+});
+
+describe("DswTree keyboard expand", () => {
+  it("expands with ArrowRight and collapses with ArrowLeft on the active parent", async () => {
+    const { host, item, key, settle } = await render();
+    const src = item("src");
+    src.focus();
+    key(src, "ArrowRight");
+    await settle();
+    expect(host.expanded()).toEqual(["src"]);
+    expect(item("src").getAttribute("aria-expanded")).toBe("true");
+    expect(item("app")).not.toBeNull();
+    key(item("src"), "ArrowLeft");
+    await settle();
+    expect(host.expanded()).toEqual([]);
+    expect(item("src").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("follows the expanded model set from outside", async () => {
+    const { host, items, item, settle } = await render();
+    host.expanded.set(["src"]);
+    await settle();
+    expect(item("src").getAttribute("aria-expanded")).toBe("true");
+    expect(items().map(labelOf)).toEqual([
+      "src",
+      "app",
+      "lib.ts",
+      "readme.md",
+      "disabled",
+    ]);
+    host.expanded.set([]);
+    await settle();
+    expect(items().map(labelOf)).toEqual(["src", "readme.md", "disabled"]);
+  });
+});
+
+describe("DswTree focus and typeahead", () => {
+  it("keeps one roving tab stop and moves focus with ArrowDown, Home and End", async () => {
+    const { item, key, settle } = await render();
+    const first = item("src");
+    const second = item("readme.md");
+    expect(first.getAttribute("tabindex")).toBe("0");
+    expect(second.getAttribute("tabindex")).toBe("-1");
+    first.focus();
+    key(first, "ArrowDown");
+    await settle();
+    expect(document.activeElement).toBe(second);
+    expect(second.getAttribute("tabindex")).toBe("0");
+    expect(first.getAttribute("tabindex")).toBe("-1");
+    key(second, "End");
+    await settle();
+    expect(document.activeElement).toBe(item("disabled"));
+    key(item("disabled"), "Home");
+    await settle();
+    expect(document.activeElement).toBe(first);
+    expect(first.getAttribute("tabindex")).toBe("0");
+  });
+
+  it("moves focus by typeahead over node labels", async () => {
+    const { item, key, settle } = await render();
+    const src = item("src");
+    src.focus();
+    key(src, "ArrowRight");
+    await settle();
+    key(src, "r");
+    await settle();
+    expect(document.activeElement).toBe(item("readme.md"));
+    expect(item("readme.md").getAttribute("tabindex")).toBe("0");
+  });
+});
+
+describe("DswTree selection", () => {
+  it("selects on click, keeps selection with arrows, selects with Enter and skips disabled nodes", async () => {
+    const { host, item, clickRow, key, settle } = await render();
+    await clickRow("readme.md");
+    expect(host.selected()).toBe("readme");
+    expect(item("readme.md").getAttribute("aria-selected")).toBe("true");
+    await clickRow("src");
+    expect(host.selected()).toBe("src");
+    expect(item("src").getAttribute("aria-expanded")).toBe("true");
+    const src = item("src");
+    src.focus();
+    key(src, "ArrowDown");
+    await settle();
+    expect(document.activeElement).toBe(item("app"));
+    expect(host.selected()).toBe("src");
+    key(item("app"), "Enter");
+    await settle();
+    expect(host.selected()).toBe("app");
+    expect(item("app").getAttribute("aria-selected")).toBe("true");
+    key(item("app"), " ");
+    await settle();
+    expect(host.selected()).toBe("app");
+    await clickRow("disabled");
+    expect(host.selected()).toBe("app");
+    expect(item("disabled").getAttribute("aria-selected")).not.toBe("true");
+  });
+
+  it("follows the selected model set from outside", async () => {
+    const { host, item, settle } = await render();
+    host.selected.set("readme");
+    await settle();
+    expect(item("readme.md").getAttribute("aria-selected")).toBe("true");
+    expect(host.selected()).toBe("readme");
+  });
+
+  it("turns the CDK drag handle on and off with draggable", async () => {
+    const { host, items, settle } = await render();
+    host.draggable.set(true);
+    await settle();
+    expect(items()[0]?.classList.contains("cdk-drag")).toBe(true);
+    expect(items()[0]?.classList.contains("cdk-drag-disabled")).toBe(false);
+    host.draggable.set(false);
+    await settle();
+    expect(items()[0]?.classList.contains("cdk-drag-disabled")).toBe(true);
+  });
+});

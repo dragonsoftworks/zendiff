@@ -1,0 +1,218 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// The DSW Material variants (rule 44): the only Material overrides outside the theme. Loaded once, globally, from the
+// app's styles.scss; the directives in variants.ts put the classes on. Values are Zendiff v1.2.0's, pixel for pixel.
+
+// Control base (rule 67): every kit button variant is one centered inline-flex row, one gap token, line-height 1; its
+// contained icon follows the control size (xs/sm -> icon-sm, md+ -> icon-md). Material icon margins are zeroed so the
+// gap owns the spacing.
+button.dsw-control,
+a.dsw-control {
+  --mat-button-filled-icon-offset: 0;
+  --mat-button-filled-icon-spacing: 0;
+  --mat-button-outlined-icon-offset: 0;
+  --mat-button-outlined-icon-spacing: 0;
+  --mat-button-text-icon-offset: 0;
+  --mat-button-text-icon-spacing: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dsw-space-2);
+  line-height: 1;
+  white-space: nowrap;
+
+  svg[appIcon] {
+    flex: none;
+  }
+
+  // An icon left inside Material's label (not marked matButtonIcon) sits inline with the label text on the same gap.
+  svg[appIcon]:not([matButtonIcon]) {
+    display: inline-block;
+    margin-inline-end: var(--dsw-space-2);
+    vertical-align: -0.125em; // dsw-exception: baseline offset relative to the text font size
+  }
+}
+
+// Every kit variant inside the top bar takes the bar's one control height (default control-md).
+dsw-top-bar {
+  .dsw-control {
+    height: var(--dsw-bar-control);
+  }
+
+  .dsw-danger-button {
+    --mat-button-filled-container-height: var(--dsw-bar-control);
+  }
+
+  .dsw-decision-button {
+    --mat-button-outlined-container-height: var(--dsw-bar-control);
+  }
+
+  .dsw-compact-text-button,
+  .dsw-quiet-button,
+  .dsw-bar-text-button {
+    --mat-button-text-container-height: var(--dsw-bar-control);
+  }
+
+  .dsw-small-icon-button,
+  .dsw-bar-icon-button {
+    --mat-icon-button-state-layer-size: var(--dsw-bar-control);
+    width: var(--dsw-bar-control);
+    height: var(--dsw-bar-control);
+  }
+}
+
+// Destructive confirm (Zendiff: delete-connection dialog).
+.dsw-danger-button {
+  --mat-button-filled-container-color: var(--dsw-danger);
+  --mat-button-filled-container-height: var(--dsw-control-md);
+  --mat-button-filled-label-text-color: var(--mat-sys-surface);
+
+  svg[appIcon] {
+    width: var(--dsw-icon-lg);
+    height: var(--dsw-icon-lg);
+  }
+}
+
+// Split decision button (Zendiff: review decision-button): control-md (1.75rem) tall, body-small text, 2.5 × space-1 inset.
+.dsw-decision-button {
+  --mat-button-outlined-container-height: var(--dsw-control-md);
+  --mat-button-outlined-horizontal-padding: calc(var(--dsw-space-1) * 2.5);
+  --mat-button-outlined-label-text-size: var(--mat-sys-body-small-size);
+
+  svg[appIcon] {
+    width: var(--dsw-icon-lg);
+    height: var(--dsw-icon-lg);
+  }
+}
+
+.dsw-decision-success {
+  --mat-button-outlined-label-text-color: var(--dsw-success);
+  color: var(--dsw-success);
+}
+
+.dsw-decision-warning {
+  --mat-button-outlined-label-text-color: var(--dsw-warning);
+  color: var(--dsw-warning);
+}
+
+.dsw-decision-danger {
+  --mat-button-outlined-label-text-color: var(--dsw-danger);
+  color: var(--dsw-danger);
+}
+
+.dsw-decision-neutral {
+  --mat-button-outlined-label-text-color: var(--mat-sys-on-surface);
+  color: var(--mat-sys-on-surface);
+}
+
+// Popover actions: end-aligned controls at the kit's control height (dswPopoverActions).
+.dsw-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--dsw-space-2);
+  min-block-size: var(--dsw-control-md);
+}
+
+// Bar checkbox (Zendiff: file-header-bar "Viewed").
+.dsw-compact-checkbox {
+  --mat-checkbox-state-layer-size: var(--dsw-control-md);
+  --mat-checkbox-label-text-size: var(--mat-sys-label-small-size);
+  --mat-checkbox-label-text-color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// control-xs icon button (1.5rem) with a control-xs icon (Zendiff: code-block copy).
+.dsw-small-icon-button {
+  --mat-icon-button-icon-size: var(--dsw-icon-md);
+  --mat-icon-button-state-layer-size: var(--dsw-control-xs);
+  width: var(--dsw-control-xs);
+  height: var(--dsw-control-xs);
+  color: var(--mat-sys-on-surface-variant);
+
+  &:hover {
+    background: var(--mat-sys-surface-container-highest);
+  }
+
+  svg[appIcon] {
+    width: var(--dsw-icon-md);
+    height: var(--dsw-icon-md);
+  }
+}
+
+// Bar buttons (Zendiff: shell top bar). Text: body-medium on-surface, space-2h inset, the same when disabled.
+.dsw-bar-text-button {
+  --mat-button-text-container-height: var(--dsw-bar-control);
+  --mat-button-text-horizontal-padding: var(--dsw-space-2h);
+  --mat-button-text-label-text-color: var(--mat-sys-on-surface);
+  --mat-button-text-disabled-label-text-color: var(--mat-sys-on-surface);
+  --mat-button-text-label-text-weight: var(--mat-sys-body-medium-weight);
+  --mat-button-text-label-text-tracking: var(--mat-sys-body-medium-tracking);
+  min-width: 0;
+
+  svg[appIcon] {
+    width: var(--dsw-icon-lg);
+    height: var(--dsw-icon-lg);
+  }
+}
+
+.dsw-compact-text-button {
+  --mat-button-text-container-height: var(--dsw-control-md);
+  --mat-button-text-horizontal-padding: calc(var(--dsw-space-1) * 2.5);
+  --mat-button-text-label-text-size: var(--mat-sys-body-small-size);
+  --mat-button-text-label-text-weight: var(--mat-sys-label-large-weight);
+  --mat-button-text-label-text-tracking: var(--mat-sys-label-large-tracking);
+  min-width: 0;
+
+  svg[appIcon] {
+    width: var(--dsw-icon-lg);
+    height: var(--dsw-icon-lg);
+  }
+}
+
+// Quiet header action with an icon and text: control-sm tall, space-2 inset, body-small on-surface-variant, space-2 icon gap.
+.dsw-quiet-button {
+  --mat-button-text-container-height: var(--dsw-control-sm);
+  --mat-button-text-horizontal-padding: var(--dsw-space-2);
+  --mat-button-text-with-icon-horizontal-padding: var(--dsw-space-2);
+  --mat-button-text-label-text-size: var(--mat-sys-body-small-size);
+  --mat-button-text-label-text-weight: var(--mat-sys-label-large-weight);
+  --mat-button-text-label-text-tracking: var(--mat-sys-label-large-tracking);
+  --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant);
+  min-width: 0;
+
+  svg[appIcon] {
+    width: var(--dsw-icon-md);
+    height: var(--dsw-icon-md);
+  }
+}
+
+.dsw-bar-icon-button {
+  --mat-icon-button-icon-size: var(--dsw-icon-lg);
+  --mat-icon-button-state-layer-size: var(--dsw-bar-control);
+  width: var(--dsw-bar-control);
+  height: var(--dsw-bar-control);
+  color: var(--mat-sys-on-surface-variant);
+
+  svg[appIcon] {
+    width: var(--dsw-icon-lg);
+    height: var(--dsw-icon-lg);
+  }
+}
+
+// Dense menu: `<mat-menu class="dsw-dense-menu">` (the documented `class` input puts it on the panel). Material has no
+// public token for the item height (48px, hardcoded), so the items get tighter spacing and smaller type and icons only.
+.dsw-dense-menu {
+  --mat-menu-item-label-text-size: var(--mat-sys-body-medium-size);
+  --mat-menu-item-label-text-line-height: var(
+    --mat-sys-body-medium-line-height
+  );
+  --mat-menu-item-label-text-tracking: var(--mat-sys-body-medium-tracking);
+  --mat-menu-item-label-text-weight: var(--mat-sys-body-medium-weight);
+  --mat-menu-item-leading-spacing: var(--dsw-space-2);
+  --mat-menu-item-trailing-spacing: var(--dsw-space-2);
+  --mat-menu-item-with-icon-leading-spacing: var(--dsw-space-2);
+  --mat-menu-item-with-icon-trailing-spacing: var(--dsw-space-2);
+  --mat-menu-item-icon-size: var(--dsw-icon-md);
+}

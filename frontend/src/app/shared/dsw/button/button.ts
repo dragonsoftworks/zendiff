@@ -1,0 +1,136 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+import {
+  afterNextRender,
+  booleanAttribute,
+  computed,
+  Directive,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  isDevMode,
+} from "@angular/core";
+import { FocusMonitor } from "@angular/cdk/a11y";
+
+/** The kinds of button: primary (filled accent), secondary (outlined), quiet (text), danger (filled danger). */
+export enum DswButtonKind {
+  Primary = "primary",
+  Secondary = "secondary",
+  Quiet = "quiet",
+  Danger = "danger",
+}
+
+/** The tone of a decision: a `secondary` button in the tone's colour. */
+export enum DswButtonTone {
+  Success = "success",
+  Warning = "warning",
+  Danger = "danger",
+  Neutral = "neutral",
+  /** The accent colour (Zendiff's approve toggle renders its success in the accent). */
+  Accent = "accent",
+}
+
+/** Marks the wrapper of a split button: a decision button and its chevron toggle, `<span dswButtonSplit>`. */
+@Directive({
+  selector: "[dswButtonSplit]",
+  host: { class: "dsw-button-split", role: "group" },
+})
+export class ButtonSplitDirective {}
+
+/** The control scale (--dsw-control-xs|sm|md|lg). */
+export enum DswButtonSize {
+  Xs = "xs",
+  Sm = "sm",
+  Md = "md",
+  Lg = "lg",
+}
+
+/**
+ * The kit button (kit.md "Buttons"): a plain `<button>` or `<a>` styled by `button.scss` from tokens, which `styles.scss`
+ * loads once: `@use "./app/shared/dsw/button/button";`.
+ * `<button dswButton>Save</button>` is primary at the context size (default sm); `dswButton="quiet"`, `size="md"`;
+ * `<button dswButton="quiet" icon aria-label="Undo"><svg appIcon name="undo-2"></svg></button>` is square and needs a label.
+ * Without `size` the button takes the size a container sets (`data-dsw-size`, the top bar sets md).
+ * `disabled` sets aria-disabled (the button keeps focus and ignores clicks); `busy` sets aria-busy, keeps the width and ignores clicks.
+ */
+@Directive({
+  selector: "button[dswButton], a[dswButton]",
+  host: {
+    class: "dsw-button",
+    "[class.dsw-button-primary]": "resolved() === 'primary'",
+    "[class.dsw-button-secondary]": "resolved() === 'secondary'",
+    "[class.dsw-button-quiet]": "resolved() === 'quiet'",
+    "[class.dsw-button-danger]": "resolved() === 'danger'",
+    "[class.dsw-button-success]":
+      "tone() === 'success' && resolved() === 'secondary'",
+    "[class.dsw-button-warning]":
+      "tone() === 'warning' && resolved() === 'secondary'",
+    "[class.dsw-button-tone-danger]":
+      "tone() === 'danger' && resolved() === 'secondary'",
+    "[class.dsw-button-accent]":
+      "tone() === 'accent' && resolved() === 'secondary'",
+    "[class.dsw-button-neutral]":
+      "tone() === 'neutral' && resolved() === 'secondary'",
+    "[class.dsw-button-xs]": "size() === 'xs'",
+    "[class.dsw-button-sm]": "size() === 'sm'",
+    "[class.dsw-button-md]": "size() === 'md'",
+    "[class.dsw-button-lg]": "size() === 'lg'",
+    "[class.dsw-button-icon]": "icon()",
+    "[class.dsw-button-busy]": "busy()",
+    "[attr.aria-disabled]": "disabled() ? 'true' : null",
+    "[attr.aria-busy]": "busy() ? 'true' : null",
+  },
+})
+export class ButtonDirective {
+  private readonly el =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /** `primary` (default), `secondary`, `quiet` or `danger`; the attribute value. */
+  readonly kind = input<`${DswButtonKind}` | "">("", { alias: "dswButton" });
+  /** `success`, `warning`, `danger`, `neutral` or `accent`: the colour of a `secondary` decision button. */
+  readonly tone = input<`${DswButtonTone}` | "">("");
+  /** `xs`, `sm`, `md` or `lg`; unset follows the size the surrounding container sets, else sm. */
+  readonly size = input<`${DswButtonSize}` | "">("");
+  /** Square, for an icon alone; needs an `aria-label`. */
+  readonly icon = input(false, { transform: booleanAttribute });
+  /** Waiting on a result: aria-busy, same width, clicks ignored. */
+  readonly busy = input(false, { transform: booleanAttribute });
+  /** Disabled with aria-disabled, so the button keeps focus. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+
+  protected readonly resolved = computed(
+    (): `${DswButtonKind}` => this.kind() || DswButtonKind.Primary,
+  );
+
+  constructor() {
+    inject(FocusMonitor).monitor(this.el);
+    // Registered before the template's own listeners (constructors run first), so it can stop them.
+    this.el.addEventListener("click", (event) => {
+      if (this.disabled() || this.busy()) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    });
+    effect(() => {
+      // Keeps the width: the busy button holds the width of its idle content.
+      if (this.busy()) {
+        this.el.style.minInlineSize = `${this.el.getBoundingClientRect().width}px`;
+      } else {
+        this.el.style.minInlineSize = "";
+      }
+    });
+    if (isDevMode()) {
+      afterNextRender(() => {
+        if (
+          this.icon() &&
+          !this.el.hasAttribute("aria-label") &&
+          !this.el.hasAttribute("aria-labelledby")
+        ) {
+          throw new Error(
+            'dswButton icon needs an aria-label (kit.md "Controls")',
+          );
+        }
+      });
+    }
+  }
+}

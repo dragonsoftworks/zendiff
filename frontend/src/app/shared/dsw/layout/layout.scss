@@ -1,0 +1,74 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Layout primitives: spacing between siblings and centring from the theme's tokens. Loaded once from styles.scss:
+// `@use "./app/shared/dsw/layout/layout";`. The directives in layout.ts put the classes and custom properties on.
+
+.dsw-stack {
+  display: flex;
+  flex-direction: column;
+  // stylelint-disable-next-line declaration-property-value-allowed-list -- dsw-exception: gap is the directive's space-step custom property (layout.ts)
+  gap: var(--dsw-stack-gap, var(--dsw-space-3));
+}
+
+.dsw-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  // stylelint-disable-next-line declaration-property-value-allowed-list -- dsw-exception: gap is the directive's space-step custom property (layout.ts)
+  gap: var(--dsw-cluster-gap, var(--dsw-space-3));
+}
+
+.dsw-cluster-justify-start {
+  justify-content: flex-start;
+}
+
+.dsw-cluster-justify-center {
+  justify-content: center;
+}
+
+.dsw-cluster-justify-end {
+  justify-content: flex-end;
+}
+
+.dsw-cluster-justify-between {
+  justify-content: space-between;
+}
+
+.dsw-split {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  // stylelint-disable-next-line declaration-property-value-allowed-list -- dsw-exception: gap is the directive's space-step custom property (layout.ts)
+  gap: var(--dsw-split-gap, var(--dsw-space-3));
+}
+
+.dsw-split > :first-child {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.dsw-split > :last-child {
+  flex: none;
+}
+
+.dsw-split.dsw-split-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.dsw-split.dsw-split-stacked > :first-child {
+  flex: none;
+}
+
+.dsw-center {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--dsw-center-max-width, var(--dsw-page-width));
+  margin-inline: auto;
+  padding-inline: var(--dsw-space-3);
+}
+
+.dsw-center.dsw-center-wide {
+  padding-inline: var(--dsw-space-4);
+}

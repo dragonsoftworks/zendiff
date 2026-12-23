@@ -1,0 +1,40 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+:host {
+  display: block;
+}
+
+.crumb-bar {
+  width: 30%;
+}
+
+// One line of the page title; an app with a larger title on wide windows sets the property there.
+.title-block {
+  width: 70%;
+  height: var(
+    --dsw-document-skeleton-title-height,
+    var(--mat-sys-display-small-line-height)
+  );
+}
+
+.dek-bar {
+  width: 60%;
+  height: 1rem; // dsw-exception: skeleton bar the height of the text line it stands for
+  margin-bottom: var(--dsw-space-4);
+}
+
+.prose-skeleton {
+  padding-top: var(--dsw-space-5);
+
+  &.only {
+    padding-top: 0;
+  }
+}
+
+.line {
+  height: 0.875rem; // dsw-exception: skeleton bar the height of the text line it stands for
+  margin-bottom: var(--dsw-space-3);
+
+  &.short {
+    width: 60%;
+  }
+}

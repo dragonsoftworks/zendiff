@@ -1,0 +1,18 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Block-level flex item by default: no baseline gap beside button text or in a flex row. `inline` aligns to running text.
+:host {
+  display: block;
+  flex: none;
+  width: var(--dsw-icon-md);
+  height: var(--dsw-icon-md);
+}
+
+:host(.dsw-icon-inline) {
+  display: inline-block;
+  vertical-align: -0.125em; // dsw-exception: baseline offset relative to the text font size
+}
+
+:host(.dsw-icon-md) {
+  width: var(--dsw-icon-lg);
+  height: var(--dsw-icon-lg);
+}

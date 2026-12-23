@@ -201,15 +201,15 @@ function tokenizeFilter(input: string): FilterToken[] {
     }
     const raw = input.slice(start, i);
     const match = QUALIFIER_RE.exec(raw);
-    if (match !== null) {
+    if (match === null) {
+      tokens.push({ raw });
+    } else {
       const qualifier =
-        (match[1] ?? "").toLowerCase() === QualifierKey.Repo
+        (match[1] ?? "").toLowerCase() === QualifierKey.Repo.toLowerCase()
           ? QualifierKey.Repo
           : QualifierKey.Author;
       const value = unquoteValue(match[2] ?? "");
       tokens.push({ raw, qualifier, value });
-    } else {
-      tokens.push({ raw });
     }
   }
   return tokens;
@@ -372,7 +372,7 @@ export function updatedLabel(
 }
 
 /** Accessible text of the current user's own decision on a pull request, or undefined without one. */
-export function myDecisionLabel(
+function myDecisionLabel(
   decision: ReviewDecision | undefined,
 ): string | undefined {
   switch (decision) {

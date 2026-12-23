@@ -1,0 +1,115 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Tree on Angular Aria Tree: rows as tall as the control model's row (--dsw-tree-row-height, 30px like Zendiff's file
+// row), 16px indent per level (--dsw-tree-indent), Zendiff row hover/selected/edge/focus colours, clickable chevron.
+:host {
+  display: block;
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  font: var(--mat-sys-body-medium);
+  list-style: none;
+  color: var(--mat-sys-on-surface);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: block;
+  outline: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-1h);
+  box-sizing: border-box;
+  min-block-size: var(--dsw-tree-row-height);
+  padding-inline: 0 var(--dsw-space-3);
+  color: var(--mat-sys-on-surface);
+  background-color: transparent;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease;
+}
+
+.indent {
+  flex: none;
+  inline-size: calc(var(--dsw-tree-level) * var(--dsw-tree-indent));
+}
+
+.chevron {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--dsw-icon-sm);
+  block-size: var(--dsw-icon-sm);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+svg[appIcon].chevron-icon {
+  inline-size: var(--dsw-icon-sm);
+  block-size: var(--dsw-icon-sm);
+  transition: transform 120ms ease;
+}
+
+svg[appIcon].chevron-icon.expanded {
+  transform: rotate(90deg);
+}
+
+.content {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--dsw-space-1h);
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.item:hover > .row {
+  background-color: var(--dsw-row-hover);
+}
+
+.item[aria-selected="true"] > .row {
+  background-color: var(--dsw-row-selected);
+  box-shadow: inset var(--dsw-row-edge-width) 0 0 var(--dsw-row-edge);
+}
+
+.item:focus-visible > .row {
+  outline: var(--dsw-focus-width) solid var(--dsw-focus);
+  outline-offset: calc(-1 * var(--dsw-focus-width));
+}
+
+.item[aria-disabled="true"] > .row {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  svg[appIcon].chevron-icon {
+    transition: none;
+  }
+}

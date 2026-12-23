@@ -1,8 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-363-g05ecc7b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "@angular/material" as mat;
 
-// The dsw house look: graphite surfaces, one accent, 2px corners, hairlines instead of shadows, density -2 (0 on touch), system fonts.
+// The dsw house look: graphite surfaces, one accent, 2px corners, density -2 (0 on touch), system fonts.
 // Use it inside `html {}`:  html { @include dsw.theme(); }  or  html { @include dsw.theme($accent: teal); }
 // Responsive layout: write styles compact-first, then widen with @include dsw.from(medium|expanded) or @include dsw.container-from(medium|expanded).
 // Follows the system preference when html has no class (dark when none matches); add "light" or "dark" to html for an explicit choice. Neutrals: our own graphite (dark) and Radix sage (light).
@@ -125,10 +125,11 @@ $accents: (
   ),
 );
 
-// Material 3 window classes in em (compact < 37.5em / 600px, medium 37.5–52.4375em / 600–839px, expanded >= 52.5em / 840px).
+// Material 3 window classes in em (compact < 37.5em / 600px, medium 37.5–52.4375em / 600–839px, expanded 52.5–74.9375em / 840–1199px, large >= 75em / 1200px).
 $breakpoints: (
   medium: 37.5em,
   expanded: 52.5em,
+  large: 75em,
 );
 
 // The code font, bundled by bin/preset into public/assets/fonts (woff2 + OFL.txt). The fallback face has the same 0.6em advance,
@@ -231,6 +232,8 @@ samp {
   --dsw-row-selected: #{map.get($light, primary-container)};
   --dsw-row-edge: #{map.get($light, row-edge)};
   --dsw-focus: #{map.get($light, focus)};
+  --dsw-tabs-selected-bg: var(--mat-sys-surface);
+  --dsw-tabs-selected-ring: var(--mat-sys-outline);
   --dsw-syntax-keyword: #0000ff;
   --dsw-syntax-string: #a31515;
   --dsw-syntax-number: #098155;
@@ -254,7 +257,7 @@ samp {
   );
 }
 
-@mixin theme($accent: jade) {
+@mixin theme($accent: jade, $scrollbar-gutter: false) {
   @if not map.has-key($accents, $accent) {
     @error "dsw.theme: unknown accent `#{$accent}`; use one of #{map.keys($accents)}";
   }
@@ -262,6 +265,10 @@ samp {
   $light: map.get($accents, $accent, light);
 
   color-scheme: dark;
+  // Web apps pass $scrollbar-gutter: stable, so the page does not shift when a view starts or stops scrolling (angular/rules.md rule 48); desktop leaves it off.
+  @if $scrollbar-gutter {
+    scrollbar-gutter: stable;
+  }
   @include mat.theme(
     (
       typography: system-ui,
@@ -318,11 +325,93 @@ samp {
 
   // Spacing scale (rem so space grows with reader font size).
   --dsw-space-1: 0.25rem;
+  --dsw-space-1h: 0.375rem;
   --dsw-space-2: 0.5rem;
+  --dsw-space-2h: 0.75rem;
   --dsw-space-3: 1rem;
   --dsw-space-4: 1.5rem;
   --dsw-space-5: 2rem;
   --dsw-space-6: 3rem;
+
+  // Icon sizes (Zendiff v1.2.0 baseline): xs row status (12), sm chevron in a split toggle and xs/sm controls (14),
+  // md beside text in md and lg controls, menu rows and field prefixes (16), lg the glyph of an icon-only md button (24).
+  --dsw-icon-xs: 0.75rem;
+  --dsw-icon-sm: 0.875rem;
+  --dsw-icon-md: 1rem;
+  --dsw-icon-lg: 1.5rem;
+
+  // Control scale (kit.md "Tokens"): xs 24, sm 28, md 32, lg 40 px; the touch block below raises all four to 2.75rem.
+  // Shapes outside the scale: tag 16, compact field 34, menu row 48 (Zendiff v1.2.0 baseline).
+  --dsw-control-xs: 1.5rem;
+  --dsw-control-sm: 1.75rem;
+  --dsw-control-md: 2rem;
+  --dsw-control-lg: 2.5rem;
+  --dsw-control-tag: 1rem;
+  --dsw-control-field: 2.125rem;
+  --dsw-control-menu: 3rem;
+  // Row height of trees and dense lists (30px Zendiff file row); touch grows it with the other controls.
+  --dsw-control-row: 1.875rem;
+  // Control fonts: bar (md text button, 14/20 400) and decision (sm, 12 500).
+  --dsw-font-bar: 400 0.875rem / 1.25rem system-ui;
+  --dsw-font-decision: 500 0.75rem / normal system-ui;
+  // Control paddings: bar button 12px, decision button 10px.
+  --dsw-pad-bar: 0.75rem;
+  --dsw-pad-decision: 0.625rem;
+  --dsw-pad-icon: 0.25rem;
+  --dsw-toggle-width: 1.75rem;
+  --dsw-radius: 2px;
+  --dsw-hairline: 1px;
+  // Focus ring (kit.md "Controls"): --dsw-focus colour, this width, this offset.
+  --dsw-focus-width: 2px;
+  --dsw-focus-offset: 2px;
+  // Context size: a control without its own size reads --dsw-control-size and --dsw-control-icon. A container sets them for its
+  // children: `data-dsw-size="xs|sm|md|lg"` on any element (the top bar sets md). Default sm.
+  --dsw-control-size: var(--dsw-control-sm);
+  --dsw-control-icon: var(--dsw-icon-sm);
+  [data-dsw-size="xs"] {
+    --dsw-control-size: var(--dsw-control-xs);
+    --dsw-control-icon: var(--dsw-icon-sm);
+  }
+  [data-dsw-size="sm"] {
+    --dsw-control-size: var(--dsw-control-sm);
+    --dsw-control-icon: var(--dsw-icon-sm);
+  }
+  [data-dsw-size="md"] {
+    --dsw-control-size: var(--dsw-control-md);
+    --dsw-control-icon: var(--dsw-icon-md);
+  }
+  [data-dsw-size="lg"] {
+    --dsw-control-size: var(--dsw-control-lg);
+    --dsw-control-icon: var(--dsw-icon-md);
+  }
+  // Top bar controls: one height for every kit variant inside dsw-top-bar; default control-md.
+  --dsw-bar-control: var(--dsw-control-md);
+
+  // Top bar (kit dsw-top-bar): 32px density -2 controls plus space-1 above and below (Zendiff's bar). Slot: the width
+  // the end slot keeps, so signed-in and signed-out bars hold the other parts still; an app sets it in styles.scss.
+  --dsw-top-bar-height: 2.5rem;
+  --dsw-top-bar-slot: 0;
+  // Stacking order (rule 55): the only z-index values an app writes. raised lifts one sibling over another, bar is a sticky or
+  // fixed bar, popover is an in-page layer. Material and CDK overlays keep their own order and are not set here.
+  --dsw-z-raised: 1;
+  --dsw-z-bar: 2;
+  --dsw-z-popover: 10;
+  // Popover (kit dsw-popover): the widest a small anchored form grows.
+  --dsw-popover-width: 24rem;
+  // Menu (kit dsw-menu): Zendiff's mat-menu panel (surface-container, square corners, level-2 shadow, 112-280px wide).
+  --dsw-menu-min-width: 7rem;
+  --dsw-menu-max-width: 17.5rem;
+  --dsw-menu-shadow:
+    0px 3px 1px -2px rgba(0, 0, 0, 0.2),
+    0px 2px 2px 0px rgba(0, 0, 0, 0.14),
+    0px 1px 5px 0px rgba(0, 0, 0, 0.12);
+  // Toast (kit DswToast): the widest a toast grows.
+  --dsw-toast-width: 32rem;
+  // Tree (kit dsw-tree): row height follows the control model (30px Zendiff file row), indent per level.
+  --dsw-tree-row-height: var(--dsw-control-row);
+  --dsw-tree-indent: var(--dsw-space-3);
+  // Page column (kit dsw-page): the reading width.
+  --dsw-page-width: 42.5rem;
 
   // Reading type role (M3 typescale shape): long-form prose. body-large is a UI size; this is the reading size.
   --dsw-reading-font: var(--mat-sys-body-large-font);
@@ -359,7 +448,10 @@ samp {
   --dsw-row-hover: var(--mat-sys-surface-container-low);
   --dsw-row-selected: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
   --dsw-row-edge: #{map.get($dark, row-edge)};
+  --dsw-row-edge-width: 2px;
   --dsw-focus: #{map.get($dark, focus)};
+  --dsw-tabs-selected-bg: var(--mat-sys-surface-container-high);
+  --dsw-tabs-selected-ring: transparent;
 
   // Syntax highlighting palette: plain per-scheme hex values so editors reading getComputedStyle() get resolved colours.
   // Matches Zendiff's Monaco vs/vs-dark theme (light number, attribute, meta and inserted nudged to AA 4.5:1 on surface-container).
@@ -425,8 +517,14 @@ samp {
   // Touch screens restore Material's density 0 defaults (48px tap targets via touch targets).
   // mat.theme((density: 0)) emits no density tokens, so each component is overridden explicitly.
   // Placed after form-field-overrides so the compact 36px height is overridden on touch.
-  // Menus have no density tokens in M3 and keep their 48px min-height.
+  // Material mat-menu has no density tokens in M3 and keeps its 48px min-height; the dense menu is the kit CDK menu, whose items read --dsw-control-lg.
+  // The kit's control sizes grow to 2.75rem targets here (variants.scss reads --dsw-control-*).
   @media (pointer: coarse) {
+    --dsw-control-xs: 2.75rem;
+    --dsw-control-sm: 2.75rem;
+    --dsw-control-md: 2.75rem;
+    --dsw-control-lg: 2.75rem;
+    --dsw-control-row: 2.75rem;
     @include mat.button-overrides(
       (
         filled-container-height: 40px,

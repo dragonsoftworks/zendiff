@@ -1,0 +1,179 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// The kit button (kit.md "Buttons"): tokens only. Loaded once, globally, from the app's styles.scss.
+// Knobs: --dsw-button-height, --dsw-button-fg, --dsw-button-bg, --dsw-button-border.
+
+// One class, so the size, kind and tone classes below (same specificity, later in the file) override these defaults.
+.dsw-button {
+  --dsw-button-height: var(--dsw-control-size);
+  --dsw-button-fg: var(--mat-sys-on-surface);
+  --dsw-button-bg: transparent;
+  --dsw-button-border: transparent;
+  --dsw-button-pad: var(--dsw-pad-bar);
+  --dsw-button-font: var(--dsw-font-bar);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dsw-space-2);
+  box-sizing: border-box;
+  block-size: var(--dsw-button-height);
+  margin: 0;
+  padding: 0 var(--dsw-button-pad);
+  border: 0 solid var(--dsw-button-border);
+  border-radius: var(--dsw-radius);
+  font: var(--dsw-button-font);
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--dsw-button-fg);
+  background-color: var(--dsw-button-bg);
+  background-image: none;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+
+  svg[appIcon] {
+    flex: none;
+    inline-size: var(--dsw-control-icon);
+    block-size: var(--dsw-control-icon);
+  }
+
+  &:hover {
+    background-image: linear-gradient(
+      color-mix(in srgb, currentColor 12%, transparent),
+      color-mix(in srgb, currentColor 12%, transparent)
+    );
+  }
+
+  &:active {
+    background-image: linear-gradient(
+      color-mix(in srgb, currentColor 20%, transparent),
+      color-mix(in srgb, currentColor 20%, transparent)
+    );
+  }
+
+  &.cdk-keyboard-focused,
+  &.cdk-program-focused,
+  &:focus-visible {
+    outline: var(--dsw-focus-width) solid var(--dsw-focus);
+    outline-offset: var(--dsw-focus-offset);
+  }
+
+  &[aria-disabled="true"] {
+    background-image: none;
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  &[aria-busy="true"] {
+    background-image: none;
+    cursor: progress;
+  }
+}
+
+// Sizes: set the control size and icon for the button and its icon; no class follows the container.
+.dsw-button-xs {
+  --dsw-control-size: var(--dsw-control-xs);
+  --dsw-control-icon: var(--dsw-icon-sm);
+  --dsw-button-pad: var(--dsw-space-2);
+  --dsw-button-font: var(--mat-sys-label-medium);
+  gap: var(--dsw-space-1h);
+}
+
+.dsw-button-sm {
+  --dsw-control-size: var(--dsw-control-sm);
+  --dsw-control-icon: var(--dsw-icon-sm);
+  --dsw-button-pad: var(--dsw-pad-decision);
+  --dsw-button-font: var(--dsw-font-decision);
+}
+
+.dsw-button-md {
+  --dsw-control-size: var(--dsw-control-md);
+  --dsw-control-icon: var(--dsw-icon-md);
+}
+
+.dsw-button-lg {
+  --dsw-control-size: var(--dsw-control-lg);
+  --dsw-control-icon: var(--dsw-icon-md);
+}
+
+// Kinds.
+.dsw-button-primary {
+  --dsw-button-bg: var(--mat-sys-primary);
+  --dsw-button-fg: var(--mat-sys-on-primary);
+}
+
+.dsw-button-secondary {
+  --dsw-button-fg: var(--mat-sys-on-surface);
+  --dsw-button-border: var(--mat-sys-outline);
+  border-width: var(--dsw-hairline);
+}
+
+.dsw-button-quiet {
+  --dsw-button-fg: var(--mat-sys-on-surface);
+}
+
+.dsw-button-danger {
+  --dsw-button-bg: var(--mat-sys-error);
+  --dsw-button-fg: var(--mat-sys-on-error);
+}
+
+// Tones of a secondary decision button colour the label and glyph; the border stays the outline.
+.dsw-button-success {
+  --dsw-button-fg: var(--dsw-success);
+}
+
+.dsw-button-warning {
+  --dsw-button-fg: var(--dsw-warning);
+}
+
+.dsw-button-tone-danger {
+  --dsw-button-fg: var(--dsw-danger);
+}
+
+.dsw-button-accent {
+  --dsw-button-fg: var(--mat-sys-primary);
+}
+
+.dsw-button-neutral {
+  --dsw-button-fg: var(--mat-sys-on-surface-variant);
+}
+
+// Icon-only: square at the control size.
+button.dsw-button-icon,
+a.dsw-button-icon {
+  inline-size: var(--dsw-button-height);
+  padding: var(--dsw-pad-icon);
+}
+
+// A quiet icon-only button is muted; at md its glyph is icon-lg (the bar's icon button).
+button.dsw-button-quiet.dsw-button-icon,
+a.dsw-button-quiet.dsw-button-icon {
+  --dsw-button-fg: var(--mat-sys-on-surface-variant);
+}
+
+button.dsw-button-md.dsw-button-icon svg[appIcon],
+a.dsw-button-md.dsw-button-icon svg[appIcon],
+[data-dsw-size="md"]
+  button.dsw-button-icon:not(.dsw-button-xs, .dsw-button-sm, .dsw-button-lg)
+  svg[appIcon] {
+  --dsw-control-icon: var(--dsw-icon-lg);
+}
+
+// Split button: a decision button and a chevron toggle joined; only the outer corners are rounded.
+// The seam is one 1px line: the first button's end border; the toggle has no start border.
+.dsw-button-split {
+  display: inline-flex;
+
+  > .dsw-button:first-child {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  > .dsw-button:last-child {
+    --dsw-control-icon: var(--dsw-icon-sm);
+    inline-size: var(--dsw-toggle-width);
+    padding: 0;
+    border-inline-start-width: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+}

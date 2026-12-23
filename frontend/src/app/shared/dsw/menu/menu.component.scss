@@ -1,0 +1,25 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// The menu panel: Zendiff's mat-menu surface-container card with square corners, level-2 shadow and 112-280px width.
+// Knobs: --dsw-menu-min-width, --dsw-menu-max-width, --dsw-menu-shadow, --dsw-menu-row (set below by size).
+:host {
+  --dsw-menu-row: var(--dsw-control-menu);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-inline-size: var(--dsw-menu-min-width);
+  max-inline-size: var(--dsw-menu-max-width);
+  padding-block: var(--dsw-space-2);
+  border-radius: var(--mat-sys-corner-extra-small);
+  overflow: auto;
+  font: var(--mat-sys-label-large);
+  letter-spacing: var(--mat-sys-label-large-tracking);
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container);
+  outline: 0;
+  box-shadow: var(--dsw-menu-shadow);
+}
+
+// Dense app chrome: control-model xs/sm rows are 32px (--dsw-control-md), raised on touch by the theme block.
+:host(.dsw-menu-dense) {
+  --dsw-menu-row: var(--dsw-control-md);
+}

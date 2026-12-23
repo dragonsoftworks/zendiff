@@ -1,7 +1,7 @@
 import { loadTranslations } from "@angular/localize";
 
 // The only list of languages; adding one = <locale>.json + its registerLocaleData import + an entry here.
-export const LOCALES = ["en"] as const;
+const LOCALES = ["en"] as const;
 export type AppLocale = (typeof LOCALES)[number];
 
 const COOKIE = "locale";
@@ -57,7 +57,8 @@ export async function loadMessages(locale: string): Promise<void> {
 export async function startLocale(): Promise<AppLocale> {
   const locale = pickLocale(document.cookie, navigator.language);
   document.documentElement.lang = locale;
-  if (locale === "en") return locale;
+  const current: string = locale;
+  if (current === "en") return locale;
   // Per added language: import its data from "@angular/common/locales/<locale>" and register it here.
   try {
     await loadMessages(locale);
@@ -66,10 +67,4 @@ export async function startLocale(): Promise<AppLocale> {
     document.documentElement.lang = "en";
     return "en";
   }
-}
-
-/** Stores the choice in a cookie (host-wide, so it survives a changing port) and reloads: one build, one locale per start. */
-export function switchLocale(locale: AppLocale): void {
-  document.cookie = `${COOKIE}=${locale}; path=/; max-age=31536000; SameSite=Strict`;
-  location.reload();
 }

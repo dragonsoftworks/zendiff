@@ -1,5 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-139-g57f9fe1; do not edit, rerun bin/preset.
-// Calm load states (blueprints/angular.md section 9, "Load states"). Tokens only; the app sizes the shapes.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Calm load states (blueprints/angular/ui.md, "Load states"). Tokens only; the app sizes the shapes.
 // The container appears after 120 ms, so a fast load never flashes it, and fades in over 150 ms.
 @keyframes dsw-pulse {
   0%,

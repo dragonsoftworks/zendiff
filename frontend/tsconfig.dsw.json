@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-139-g57f9fe1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
 {
   "compilerOptions": {
     "strict": true,
@@ -10,6 +10,7 @@
     "noPropertyAccessFromIndexSignature": true,
     "exactOptionalPropertyTypes": true,
     "noUncheckedSideEffectImports": true,
+    "allowUnreachableCode": false,
     "target": "ES2024",
     "lib": ["ES2024", "dom"],
     "module": "preserve",
@@ -19,6 +20,8 @@
     "strictTemplates": true,
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
+    "typeCheckHostBindings": true,
+    "strictStandalone": true,
     "extendedDiagnostics": { "defaultCategory": "error" }
   }
 }

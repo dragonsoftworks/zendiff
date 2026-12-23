@@ -1,4 +1,5 @@
 import { Component, signal, viewChild } from "@angular/core";
+import { ButtonDirective } from "../../dsw/button/button";
 import { TestBed } from "@angular/core/testing";
 import { DiffEditorComponent, DiffMode } from "./diff-editor.component";
 import type {
@@ -16,7 +17,7 @@ export interface MockModel {
   dispose: ReturnType<typeof vi.fn>;
 }
 
-export interface MockZone {
+interface MockZone {
   afterLineNumber: number;
   heightInPx?: number;
   domNode: HTMLElement;
@@ -27,6 +28,21 @@ export interface MockLineChange {
   originalEndLineNumber: number;
   modifiedStartLineNumber: number;
   modifiedEndLineNumber: number;
+}
+
+interface MockDecorationCollection {
+  items: unknown[];
+  set: ReturnType<typeof vi.fn>;
+  clear: ReturnType<typeof vi.fn>;
+}
+
+interface HarnessState {
+  zoneSeq: number;
+  resizeCb: ((entries: ResizeObserverEntry[]) => void) | undefined;
+  activeOriginal: MockModel | undefined;
+  activeModified: MockModel | undefined;
+  lineChanges: MockLineChange[];
+  diffUpdateHandlers: (() => void)[];
 }
 
 export interface MockSideEditor {
@@ -127,8 +143,8 @@ export function makeSideEditorStub(
     ),
     revealLineInCenter: vi.fn(),
     createDecorationsCollection: vi.fn(() => {
-      const collection = {
-        items: [] as unknown[],
+      const collection: MockDecorationCollection = {
+        items: [],
         set: vi.fn((items: unknown[]) => {
           collection.items = items;
           side.decorations = items;
@@ -159,9 +175,9 @@ function makeResizeObserverClass(
   onDisconnect: () => void,
   onCreate: (cb: (entries: ResizeObserverEntry[]) => void) => void,
 ) {
-  return class FakeResizeObserver {
-    constructor(cb: (entries: ResizeObserverEntry[]) => void) {
-      onCreate(cb);
+  return class FakeResizeObserver implements ResizeObserver {
+    constructor(cb: ResizeObserverCallback) {
+      onCreate((entries) => cb(entries, this));
     }
     observe(el: Element): void {
       observed.add(el);
@@ -173,9 +189,7 @@ function makeResizeObserverClass(
       observed.clear();
       onDisconnect();
     }
-  } as unknown as new (
-    cb: (entries: ResizeObserverEntry[]) => void,
-  ) => ResizeObserver;
+  };
 }
 
 function makeHarnessState() {
@@ -184,14 +198,13 @@ function makeHarnessState() {
   const observedElements = new Set<Element>();
   const resizeObserverDisconnect = vi.fn();
   const goToDiff = vi.fn();
-  const state = {
+  const state: HarnessState = {
     zoneSeq: 0,
-    resizeCb: undefined as
-      ((entries: ResizeObserverEntry[]) => void) | undefined,
-    activeOriginal: undefined as MockModel | undefined,
-    activeModified: undefined as MockModel | undefined,
-    lineChanges: [] as MockLineChange[],
-    diffUpdateHandlers: [] as (() => void)[],
+    resizeCb: undefined,
+    activeOriginal: undefined,
+    activeModified: undefined,
+    lineChanges: [],
+    diffUpdateHandlers: [],
   };
   const nextId = () => `z-${++state.zoneSeq}`;
   const noop = () => undefined;
@@ -316,13 +329,16 @@ export function createMonacoHarness() {
     FakeResizeObserver,
     getOriginalEditor: () => h.originalEditor,
     getModifiedEditor: () => h.modifiedEditor,
-    triggerResize: (target: Element, height: number) =>
-      h.state.resizeCb?.([
-        {
-          target,
-          contentRect: { height } as DOMRectReadOnly,
-        } as ResizeObserverEntry,
-      ]),
+    triggerResize: (target: Element, height: number) => {
+      const entry: ResizeObserverEntry = {
+        target,
+        contentRect: new DOMRect(0, 0, 0, height),
+        borderBoxSize: [],
+        contentBoxSize: [],
+        devicePixelContentBoxSize: [],
+      };
+      h.state.resizeCb?.([entry]);
+    },
     setLineChanges: (next: MockLineChange[]) => {
       h.state.lineChanges = next;
     },
@@ -332,7 +348,7 @@ export function createMonacoHarness() {
 }
 
 @Component({
-  imports: [DiffEditorComponent],
+  imports: [DiffEditorComponent, ButtonDirective],
   template: `
     <app-diff-editor
       [original]="original()"
@@ -346,7 +362,7 @@ export function createMonacoHarness() {
     >
       <ng-template let-zone>
         <div class="thread-card" [attr.data-id]="zone.id">
-          <button type="button">{{ zone.id }}</button>
+          <button dswButton type="button">{{ zone.id }}</button>
         </div>
       </ng-template>
     </app-diff-editor>

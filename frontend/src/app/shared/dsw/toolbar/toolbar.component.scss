@@ -1,0 +1,16 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// The kit toolbar: one horizontal row of control-md items in groups space-4 apart, trailing More when items fold.
+:host {
+  --dsw-control-size: var(--dsw-control-md);
+  --dsw-control-icon: var(--dsw-icon-md);
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-4);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--dsw-control-md);
+}
+
+.more {
+  flex: none;
+}

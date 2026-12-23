@@ -1,0 +1,30 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+:host {
+  display: block;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-2);
+  max-inline-size: var(--dsw-popover-width);
+  padding: var(--dsw-space-3);
+  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-2);
+  min-inline-size: 0;
+}
+
+.close {
+  position: absolute;
+  inset-block-start: var(--dsw-space-1);
+  inset-inline-end: var(--dsw-space-1);
+}

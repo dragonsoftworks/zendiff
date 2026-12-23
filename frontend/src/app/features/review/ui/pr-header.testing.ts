@@ -1,36 +1,21 @@
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
-import { PullRequestState } from "../data/review.facade";
 import type {
   PullRequestDetailResponse,
   ReviewDecision,
 } from "../data/review.facade";
+import recordedPullRequest from "../../../../testing/recorded/reviewGet.pull-request.json";
+import { recorded } from "../../../../testing/recorded.testing";
 import { ADO_DECISION_OPTIONS } from "./decision-button.testing";
 import { PrHeaderComponent } from "./pr-header.component";
-
-export const SAMPLE_PR_TIME = "2026-12-20T10:00:00.000Z";
 
 export function makePrDetail(
   overrides: Partial<PullRequestDetailResponse> = {},
 ): PullRequestDetailResponse {
   return {
-    id: 42,
-    title: "Refactor diff header",
-    description: "Adds review header controls.",
-    draft: false,
-    state: PullRequestState.OPEN,
-    repositoryId: "repo-1",
-    repo: "zendiff",
-    author: { id: "u-1", displayName: "Alice Smith", isGroup: false },
-    target: "main",
-    source: "feat/header",
-    commentCount: 2,
+    ...recorded<PullRequestDetailResponse>(recordedPullRequest),
     reviewers: [],
-    mine: false,
-    createdAt: SAMPLE_PR_TIME,
-    updatedAt: SAMPLE_PR_TIME,
-    url: "https://dev.azure.com/org/proj/_git/zendiff/pullrequest/42",
     ...overrides,
   };
 }
@@ -101,7 +86,7 @@ export function createPrHeader(options: PrHeaderOptions = {}): PrHeaderHarness {
   fixture.componentInstance.modeChange.subscribe((m) => modes.push(m));
   fixture.detectChanges();
 
-  const root = fixture.nativeElement as HTMLElement;
+  const root: HTMLElement = fixture.nativeElement;
   return {
     fixture,
     root,

@@ -1,6 +1,11 @@
 {
   "locale": "en-US",
   "translations": {
+    "dsw.toolbar.more": "More",
+    "dsw.toolbar.moreTooltip": "More",
+    "dsw.error-message.retry-after": "Try again in {$INTERPOLATION} s.",
+    "dsw.popover.close": "Close",
+    "dsw.slow-progress.label": "Loading",
     "core.unsavedChanges.confirm": "You have unsaved changes. Leave without saving?",
     "restart.title": "Please restart the app",
     "restart.body": " The app lost its connection to its engine. Close it and open it again. ",
@@ -106,6 +111,10 @@
     "inbox.reviewers.required": "{$count} required",
     "inbox.hints": "↑/↓ j/k Navigate · Enter/o Open · / Filter · r Refresh",
     "diff.skeleton.label": "Loading file",
+    "error.auth.unauthenticated": "Please start the app again.",
+    "error.client.throttled": "Too many error reports, try again later.",
+    "error.paging.bad-sort": "This sort order is not available.",
+    "error.upload.too-large": "The file is too large.",
     "error.retryAfter": "Try again in {$INTERPOLATION} s.",
     "markdown.copyCode": "Copy code",
     "markdown.copyCodeTitle": "Copy code",

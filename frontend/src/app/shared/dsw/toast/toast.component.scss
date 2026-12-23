@@ -1,0 +1,57 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Toast: one inverse-surface bar, 2px corners and a hairline edge, centred at the bottom of the viewport and lifted
+// above an on-screen keyboard by the overlay's bottom offset. The action is a control-sm plain button until the kit
+// button directive lands.
+:host {
+  display: block;
+  padding-block-end: var(--dsw-space-3);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-3);
+  box-sizing: border-box;
+  max-inline-size: var(--dsw-toast-width);
+  padding: var(--dsw-space-2) var(--dsw-space-3);
+  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-inverse-on-surface);
+  background: var(--mat-sys-inverse-surface);
+}
+
+.message {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-block-size: var(--dsw-control-sm);
+  padding-inline: var(--dsw-space-2);
+  border: 0;
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--mat-sys-label-large);
+  line-height: 1;
+  color: var(--mat-sys-inverse-primary);
+  background: none;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(
+      in srgb,
+      var(--mat-sys-inverse-primary) 12%,
+      transparent
+    );
+  }
+
+  &:focus-visible {
+    outline: var(--dsw-focus-width) solid var(--dsw-focus);
+    outline-offset: var(--dsw-focus-offset);
+  }
+}

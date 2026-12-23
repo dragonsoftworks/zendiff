@@ -1,18 +1,10 @@
 /** The text for an error code (message id `error.<code>`); the backend message is the fallback. */
-export function errorText(
-  code: string,
-  message: string,
-  requiredScopes?: readonly string[],
-): string {
-  const scopes =
-    requiredScopes && requiredScopes.length > 0
-      ? requiredScopes.join(", ")
-      : undefined;
+function normalErrorText(code: string): string | undefined {
   switch (code) {
-    case "connections.forbidden":
-      return scopes !== undefined
-        ? $localize`:@@error.connections.forbidden.scopes:The token lacks ${scopes}:scopes:.`
-        : $localize`:@@error.connections.forbidden:The token lacks the required permission scope.`;
+    case "auth.unauthenticated":
+      return $localize`:@@error.auth.unauthenticated:Please start the app again.`;
+    case "client.throttled":
+      return $localize`:@@error.client.throttled:Too many error reports, try again later.`;
     case "connections.keychain-unavailable":
       return $localize`:@@error.connections.keychain-unavailable:The system keychain is unavailable, and ZenDiff stores tokens only there.`;
     case "connections.not-found":
@@ -33,10 +25,8 @@ export function errorText(
       return $localize`:@@error.edit.conflict:Someone else changed this. Reload to see it.`;
     case "network.unreachable":
       return $localize`:@@error.network.unreachable:Can't reach the local backend.`;
-    case "review.forbidden":
-      return scopes !== undefined
-        ? $localize`:@@error.review.forbidden.scopes:The token lacks ${scopes}:scopes:.`
-        : $localize`:@@error.review.forbidden:The token lacks permission to read pull requests.`;
+    case "paging.bad-sort":
+      return $localize`:@@error.paging.bad-sort:This sort order is not available.`;
     case "review.item-not-found":
       return $localize`:@@error.review.item-not-found:This pull request, thread or file no longer exists.`;
     case "review.not-found":
@@ -47,6 +37,8 @@ export function errorText(
       return $localize`:@@error.review.unauthorized:The token was rejected. It may have expired or been revoked.`;
     case "review.unavailable":
       return $localize`:@@error.review.unavailable:Can't reach the provider right now.`;
+    case "upload.too-large":
+      return $localize`:@@error.upload.too-large:The file is too large.`;
     case "validation.not-blank":
       return $localize`:@@error.validation.not-blank:This field is required.`;
     case "validation.not-null":
@@ -56,6 +48,36 @@ export function errorText(
     case "validation.size":
       return $localize`:@@error.validation.size:The length is not allowed.`;
     default:
-      return message;
+      return undefined;
   }
+}
+
+function scopedErrorText(
+  code: string,
+  scopes: string | undefined,
+): string | undefined {
+  switch (code) {
+    case "connections.forbidden":
+      return scopes === undefined
+        ? $localize`:@@error.connections.forbidden:The token lacks the required permission scope.`
+        : $localize`:@@error.connections.forbidden.scopes:The token lacks ${scopes}:scopes:.`;
+    case "review.forbidden":
+      return scopes === undefined
+        ? $localize`:@@error.review.forbidden:The token lacks permission to read pull requests.`
+        : $localize`:@@error.review.forbidden.scopes:The token lacks ${scopes}:scopes:.`;
+    default:
+      return undefined;
+  }
+}
+
+export function errorText(
+  code: string,
+  message: string,
+  requiredScopes?: readonly string[],
+): string {
+  const scopes =
+    requiredScopes && requiredScopes.length > 0
+      ? requiredScopes.join(", ")
+      : undefined;
+  return scopedErrorText(code, scopes) ?? normalErrorText(code) ?? message;
 }

@@ -6,7 +6,6 @@ import {
   addEditorZone,
   applyZoneBatch,
   buildViewZone,
-  mapLineToOppositeSide,
   measuredZoneHeight,
   primaryLineFor,
   removeEditorZone,
@@ -24,7 +23,7 @@ import {
 } from "./diff-editor-view-zone-viewport";
 import type { SideViewport } from "./diff-editor-view-zone-viewport";
 
-export { DiffMode, DiffSide, mapLineToOppositeSide };
+export { DiffMode, DiffSide };
 export type { DiffViewZone, DiffZoneTemplate };
 
 /**
@@ -86,7 +85,8 @@ export class DiffViewZoneManager {
 
     for (const spec of specs) {
       const existing = this.zones.get(spec.id);
-      if (!existing) {
+      const isNew = !existing;
+      if (isNew) {
         const created = this.createRecord(spec, mode, template, lineChanges);
         this.zones.set(spec.id, created);
       } else {
@@ -176,7 +176,7 @@ export class DiffViewZoneManager {
   }
 
   private getLineChanges(): readonly Monaco.editor.ILineChange[] | null {
-    return this.diffEditor.getLineChanges?.() ?? null;
+    return this.diffEditor.getLineChanges();
   }
 
   private createRecord(
@@ -240,7 +240,8 @@ export class DiffViewZoneManager {
     const nextPrimaryEditor = targetPrimaryEditor(spec, mode);
     const primaryLine = primaryLineFor(spec, nextPrimaryEditor, lineChanges);
 
-    if (record.primaryEditor !== nextPrimaryEditor) {
+    const editorChanged = record.primaryEditor !== nextPrimaryEditor;
+    if (editorChanged) {
       removeEditorZone(
         this.editorFor(record.primaryEditor),
         record.primaryZoneId,
