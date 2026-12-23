@@ -1,7 +1,7 @@
 @use "../dsw.skeleton" as *;
 @use "@angular/cdk" as cdk;
 @use "../dsw.theme" as dsw;
-@use "./app/shared/dsw/button/button";
+@use "./app/shared/dsw/kit";
 
 // Visually hidden, still read by screen readers (CDK a11y).
 .cdk-visually-hidden {
@@ -12,7 +12,7 @@
 // --app-diff-* are plain per-scheme values, not light-dark(): the diff editor reads them with
 // getComputedStyle, which returns light-dark() unresolved.
 html {
-  @include dsw.theme();
+  @include dsw.theme($focus: native);
 
   // Monaco's own chrome (line highlight, borders, shadows) switched off; Monaco takes hex only, so not `transparent`.
   --app-editor-none: #00000000;

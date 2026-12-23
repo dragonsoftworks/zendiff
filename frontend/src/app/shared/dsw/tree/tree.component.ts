@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-864-gea8b6ad; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
   CdkDrag,
@@ -9,6 +9,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   Directive,
+  HostListener,
   TemplateRef,
   booleanAttribute,
   computed,
@@ -59,7 +60,20 @@ interface DswTreeViewNode {
   readonly hasChildren: boolean;
   readonly expanded: boolean;
   readonly indent: string;
+  readonly groupId: string;
+  readonly draggable: boolean;
   readonly source: DswTreeNode;
+}
+
+let nextTreeId = 0;
+
+/** True when the key came from an open overlay (dialog or menu): Escape belongs to it. */
+function inOverlay(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(".cdk-overlay-container, [role='dialog'], [role='menu']") !==
+      null
+  );
 }
 
 /** The row body template: `<ng-template dswTreeRow let-node>…</ng-template>`. */
@@ -149,19 +163,21 @@ export class DswTreeRowEndDirective {
           [class.dragging]="dragging() === node.id"
           [attr.data-drop]="dropById()[node.id] ?? null"
           (keydown)="onItemKeydown($event, node.id)"
-          (cdkDragStarted)="dragging.set(node.id)"
+          (cdkDragStarted)="onDragStarted(node.id)"
           (cdkDragMoved)="onDragMoved($event, node.id)"
           (cdkDragEnded)="onDragEnded($event, node.id)"
           [parent]="parent"
           [value]="node.id"
           [attr.data-id]="node.id"
+          [attr.aria-controls]="node.hasChildren ? node.groupId : null"
           [label]="node.label"
           [disabled]="node.disabled"
           [expanded]="node.expanded"
           (expandedChange)="onExpandedChange(node.id, $event)"
           [cdkDragData]="node"
           [cdkDragDisabled]="
-            !(draggable() || reorderable()) || (reorderable() && node.disabled)
+            !(draggable() || reorderable()) ||
+            (reorderable() && (node.disabled || !node.draggable))
           "
           [style.--dsw-tree-level]="node.indent"
         >
@@ -188,7 +204,7 @@ export class DswTreeRowEndDirective {
               }
             </div>
             @if (dragHandleTemplate(); as handle) {
-              <span class="slot">
+              <span class="slot drag-slot" [attr.data-reveal]="handleReveal()">
                 <ng-container
                   [ngTemplateOutlet]="handle.templateRef"
                   [ngTemplateOutletContext]="{ $implicit: node, node: node }"
@@ -206,6 +222,7 @@ export class DswTreeRowEndDirective {
             @if (rowEndTemplate(); as end) {
               <span
                 class="slot actions"
+                [attr.data-reveal]="rowEndReveal()"
                 role="presentation"
                 (click)="$event.stopPropagation()"
                 (pointerdown)="$event.stopPropagation()"
@@ -219,7 +236,7 @@ export class DswTreeRowEndDirective {
             }
           </div>
           @if (node.hasChildren) {
-            <ul class="group" role="group">
+            <ul class="group" role="group" [id]="node.groupId">
               <ng-template
                 ngTreeItemGroup
                 [ownedBy]="item"
@@ -258,6 +275,24 @@ export class DswTreeComponent {
    * visible row, Alt+ArrowRight inside the previous sibling, Alt+ArrowLeft after its parent.
    */
   readonly reorderable = input(false, { transform: booleanAttribute });
+  /**
+   * Refuses moves: `(move) => boolean`. A refused target shows no indicator and emits nothing, by pointer or Alt+Arrow.
+   * Escape during a pointer drag cancels it.
+   */
+  readonly canDrop = input<((move: DswTreeMove) => boolean) | undefined>(
+    undefined,
+  );
+  /** Refuses dragging a node: `(node) => boolean`; refused rows start no pointer drag and no Alt+Arrow move. */
+  readonly canDrag = input<((node: DswTreeNode) => boolean) | undefined>(
+    undefined,
+  );
+  /**
+   * When the `dswTreeRowEnd` slot shows: `always` (default), or `hover` (hidden until the row is hovered or has focus
+   * within; always shown on devices without hover).
+   */
+  readonly rowEndReveal = input<"always" | "hover">("always");
+  /** `hover` hides the drag-handle slot until the row is hovered or focused (always shown on touch); default `always`. */
+  readonly handleReveal = input<"always" | "hover">("always");
   /** Fires on a drop or an Alt+Arrow move; the app owns the data and updates `nodes`. */
   readonly moved = output<DswTreeMove>();
   /** Accessible name of the tree. */
@@ -269,6 +304,8 @@ export class DswTreeComponent {
   );
   protected readonly menuTemplate = contentChild(DswTreeMenuDirective);
   protected readonly rowEndTemplate = contentChild(DswTreeRowEndDirective);
+  private cancelled = false;
+  private readonly uid = `dsw-tree-${(nextTreeId += 1)}`;
   protected readonly dragging = signal<string | undefined>(undefined);
   private readonly drop = signal<
     { id: string; position: DswTreeDropPosition } | undefined
@@ -284,6 +321,8 @@ export class DswTreeComponent {
   });
   protected readonly viewNodes = computed<readonly DswTreeViewNode[]>(() => {
     const expanded = this.expandedIds();
+    const canDrag = this.canDrag();
+    let seq = 0;
     const map = (
       nodes: readonly DswTreeNode[],
       level: number,
@@ -298,6 +337,8 @@ export class DswTreeComponent {
           hasChildren: children.length > 0,
           expanded: expanded.has(node.id),
           indent: String(level),
+          draggable: canDrag?.(node) ?? true,
+          groupId: `${this.uid}-group-${(seq += 1)}`,
           source: node,
         };
       });
@@ -309,6 +350,19 @@ export class DswTreeComponent {
     if (open) next.add(id);
     else next.delete(id);
     this.expanded.set([...next]);
+  }
+
+  protected onDragStarted(id: string): void {
+    this.cancelled = false;
+    this.dragging.set(id);
+  }
+
+  @HostListener("document:keydown.escape", ["$event"])
+  protected onEscape(event: Event): void {
+    if (event.defaultPrevented || inOverlay(event.target)) return;
+    if (this.dragging() === undefined) return;
+    this.cancelled = true;
+    this.drop.set(undefined);
   }
 
   protected onDragMoved(event: CdkDragMove<unknown>, id: string): void {
@@ -336,11 +390,21 @@ export class DswTreeComponent {
         : ratio > 0.75
           ? DswTreeDropPosition.After
           : DswTreeDropPosition.Inside;
+    const source = this.find(id);
+    const canDrop = this.canDrop();
+    if (
+      this.cancelled ||
+      (canDrop && source && !canDrop({ node: source, target, position }))
+    ) {
+      this.drop.set(undefined);
+      return;
+    }
     this.drop.set({ id: targetId, position });
   }
 
   protected onDragEnded(event: CdkDragEnd<unknown>, id: string): void {
-    const drop = this.drop();
+    const drop = this.cancelled ? undefined : this.drop();
+    this.cancelled = false;
     this.drop.set(undefined);
     this.dragging.set(undefined);
     event.source.reset();
@@ -364,7 +428,7 @@ export class DswTreeComponent {
     const rows = this.visibleRows();
     const index = rows.findIndex((row) => row.node.id === id);
     const current = rows[index];
-    if (!current || current.node.disabled) return;
+    if (!current || current.node.disabled || !current.node.draggable) return;
     let target: DswTreeViewNode | undefined;
     let position = DswTreeDropPosition.Before;
     if (event.key === "ArrowUp") {
@@ -386,11 +450,12 @@ export class DswTreeComponent {
     event.preventDefault();
     event.stopPropagation();
     if (target && !target.disabled) {
-      this.moved.emit({
+      const move = {
         node: current.node.source,
         target: target.source,
         position,
-      });
+      };
+      if (this.canDrop()?.(move) ?? true) this.moved.emit(move);
     }
   }
 

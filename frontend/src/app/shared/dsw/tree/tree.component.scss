@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-864-gea8b6ad; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 // Tree on Angular Aria Tree: rows as tall as the control model's row (--dsw-tree-row-height, 30px like Zendiff's file
 // row), 16px indent per level (--dsw-tree-indent), Zendiff row hover/selected/edge/focus colours, clickable chevron.
 :host {
@@ -98,13 +98,31 @@ svg[appIcon].chevron-icon.expanded {
 }
 
 .item:focus-visible > .row {
-  outline: var(--dsw-focus-width) solid var(--dsw-focus);
+  outline: var(--dsw-focus-outline);
   outline-offset: calc(-1 * var(--dsw-focus-width));
 }
 
 .item[aria-disabled="true"] > .row {
   opacity: 0.38;
   cursor: not-allowed;
+}
+
+// `rowEndReveal="hover"` / `handleReveal="hover"`: the slot stays focusable (opacity, not display) and shows on row
+// hover or focus.
+.slot[data-reveal="hover"] {
+  opacity: 0;
+}
+
+.row:hover > .slot[data-reveal="hover"],
+.row:focus-within > .slot[data-reveal="hover"],
+.item:focus > .row > .slot[data-reveal="hover"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .slot[data-reveal="hover"] {
+    opacity: 1;
+  }
 }
 
 // Reorder drop indicator (only present while a `reorderable` drag hovers a row).
