@@ -35,7 +35,7 @@ interface SheetSection {
         </section>
       }
     </mat-dialog-content>
-    <mat-dialog-actions [align]="'end'">
+    <mat-dialog-actions align="end">
       <button
         mat-button
         type="button"

@@ -1,5 +1,9 @@
 import { TestBed } from "@angular/core/testing";
-import { ThreadScope, scopeCounts, ThreadStatus } from "../data/threads";
+import {
+  ThreadScope,
+  ThreadStatus,
+  scopeCounts,
+} from "../data/review-ui.facade";
 import { makeThread } from "../data/threads.testing";
 import { createScopeFilter } from "./thread-scope-filter.testing";
 
@@ -24,7 +28,7 @@ describe("ThreadScopeFilterComponent", () => {
 
     expect(
       buttons.map((b) => b.textContent?.trim().replace(/\s+/g, " ")),
-    ).toEqual(["Active (2)", "Resolved (1)", "All (3)"]);
+    ).toEqual(["Active(2)", "Resolved(1)", "All(3)"]);
     expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual([
       "true",
       "false",

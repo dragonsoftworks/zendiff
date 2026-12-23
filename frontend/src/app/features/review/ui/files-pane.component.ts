@@ -9,8 +9,8 @@ import {
   input,
   output,
 } from "@angular/core";
-import { DswInputDirective } from "../../../shared/dsw/form-field/form-field.component";
 import { DSW_LIST } from "../../../shared/dsw/list/list.component";
+import { MatInputModule } from "@angular/material/input";
 import { FileClass, isViewed } from "../data/review-ui.facade";
 import type {
   FileChange,
@@ -25,7 +25,7 @@ import { splitFilePath } from "./file-display";
 /** The changed-files pane: filter field, counts, Overview entry and the grouped file rows. */
 @Component({
   selector: "app-files-pane",
-  imports: [ChangedFileRowComponent, DswInputDirective, DSW_LIST],
+  imports: [ChangedFileRowComponent, DSW_LIST, MatInputModule],
   templateUrl: "./files-pane.component.html",
   styleUrl: "./files-pane.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,

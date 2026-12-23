@@ -5,8 +5,7 @@
 >
   <div class="filter-wrap">
     <input
-      dswInput
-      trailing
+      matInput
       type="search"
       class="files-filter"
       i18n-aria-label="@@review.filter.label"
@@ -61,24 +60,18 @@
     }
     <div class="files-list dsw-fade-in">
       @if (overviewAvailable()) {
-        <dsw-list
-          size="md"
-          i18n-aria-label="@@review.filesListLabel"
-          aria-label="Files"
+        <!-- dsw-exception: overview row kept for v1.2.0 16px text inset (kit md adds 2px) -->
+        <button
+          type="button"
+          role="option"
+          class="overview-row"
+          [attr.aria-selected]="overviewSelected()"
+          [class.selected]="overviewSelected()"
+          (click)="overviewSelect.emit()"
+          i18n="@@review.overview"
         >
-          <button
-            dswListItem
-            value="overview"
-            type="button"
-            class="overview-row"
-            [active]="overviewSelected()"
-            [attr.aria-selected]="overviewSelected()"
-            (click)="overviewSelect.emit()"
-            i18n="@@review.overview"
-          >
-            Overview
-          </button>
-        </dsw-list>
+          Overview
+        </button>
       }
       @for (group of rowGroups(); track group.id) {
         <div role="group" class="file-group">

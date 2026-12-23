@@ -3,6 +3,11 @@
   align-items: center;
 }
 
+.toggle-icon {
+  display: inline-flex;
+  transform: translateY(0.125rem);
+}
+
 .decision-wrap {
   position: relative;
   display: inline-flex;

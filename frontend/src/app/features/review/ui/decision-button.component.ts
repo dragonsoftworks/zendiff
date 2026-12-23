@@ -6,10 +6,12 @@ import {
   output,
 } from "@angular/core";
 import { CdkMenuItem } from "@angular/cdk/menu";
-import { MatButtonModule } from "@angular/material/button";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 import { DSW_MENU } from "../../../shared/dsw/menu/menu.component";
-import { ButtonDirective } from "../../../shared/dsw/button/button";
+import {
+  ButtonDirective,
+  ButtonSplitDirective,
+} from "../../../shared/dsw/button/button";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import type { IconName } from "../../../shared/ui/icon/icons";
 import { ReviewDecision } from "../data/review.facade";
@@ -122,9 +124,9 @@ interface MenuOptionView {
     TokenLinkComponent,
     IconComponent,
     ButtonDirective,
+    ButtonSplitDirective,
     DSW_MENU,
     CdkMenuItem,
-    MatButtonModule,
   ],
   template: `
     @if (decisionOptions().length > 0) {
@@ -142,7 +144,7 @@ interface MenuOptionView {
             class="decision-main"
             [tone]="mainTone()"
             [disabled]="isDisabled() || mainTarget() === undefined"
-            [attr.aria-busy]="pending() ? 'true' : null"
+            [busy]="pending()"
             [attr.aria-label]="mainAriaLabel()"
             (click)="onMainClick()"
           >
@@ -163,7 +165,9 @@ interface MenuOptionView {
             i18n-aria-label="@@review.decision.moreOptions"
             aria-label="More decision options"
           >
-            <svg appIcon name="chevron-down"></svg>
+            <span class="toggle-icon"
+              ><svg appIcon name="chevron-down"></svg
+            ></span>
           </button>
         </span>
 
@@ -214,7 +218,9 @@ interface MenuOptionView {
               <app-token-link [url]="url" />
             }
             <button
-              mat-stroked-button
+              dswButton="secondary"
+              size="xs"
+              tone="accent"
               type="button"
               class="retry-btn"
               (click)="retry.emit()"
@@ -282,9 +288,10 @@ export class DecisionButtonComponent {
       ? actionLabel(ReviewDecision.APPROVE)
       : actionLabel(target);
   });
-  protected readonly mainTone = computed(() =>
-    decisionTone(this.activeDecision()),
-  );
+  protected readonly mainTone = computed(() => {
+    const tone = decisionTone(this.activeDecision());
+    return tone === "neutral" ? "" : tone;
+  });
   protected readonly activeIcon = computed<IconName | undefined>(() => {
     const current = this.activeDecision();
     return current === undefined ? undefined : decisionIcon(current);

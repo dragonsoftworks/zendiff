@@ -73,7 +73,14 @@
     @if (facade.status() === LoadStatus.Failed) {
     <div class="state" role="alert">
       <app-error-message [error]="facade.error()" />
-      <button mat-button type="button" (click)="reload()" i18n="@@review.retry">
+      <button
+        dswButton="quiet"
+        tone="accent"
+        size="md"
+        type="button"
+        (click)="reload()"
+        i18n="@@review.retry"
+      >
         Retry
       </button>
     </div>
@@ -81,7 +88,7 @@
     <div class="overview-skeleton dsw-skeleton" aria-hidden="true">
       <span class="dsw-bar sk-label"></span>
       <div class="sk-card">
-        @for (width of paragraphWidths; track $index) {
+        @for (width of paragraphWidths; track width) {
         <span class="dsw-bar" [style.width.%]="width"></span>
         }
       </div>
@@ -97,7 +104,7 @@
       [canComment]="true"
       [canReply]="true"
       [canSetStatus]="facade.canSetThreadStatus()"
-      [newThreadDraft]="facade.draft(PR_DRAFT_KEY)"
+      [newThreadDraft]="prDraft()"
       [newThreadError]="threadActions.prThreadError()"
       [newThreadTokenUrl]="threadActions.prThreadTokenUrl()"
       [replyDrafts]="threadActions.replyDrafts()"
@@ -122,7 +129,7 @@
           class="file-header-bar"
           [file]="file"
           [stats]="fileStats()"
-          [viewed]="isViewed(file, facade.viewed())"
+          [viewed]="selectedFileViewed()"
           [canPrevious]="facade.previousFile() !== undefined"
           [canNext]="facade.nextFile() !== undefined"
           (viewedChange)="viewedChange(file)"
@@ -150,7 +157,7 @@
           <ng-template let-zone>
             @if (zone.id === COMPOSE_ZONE_ID) {
             <app-comment-composer
-              [draft]="facade.draft(threadActions.composeDraftKey())"
+              [draft]="composeDraft()"
               [autoFocus]="true"
               (draftChange)="facade.saveDraft(threadActions.composeDraftKey(), $event)"
               (submitted)="threadActions.sendInline($event)"
@@ -162,13 +169,13 @@
               <app-token-link [url]="url" />
               }
             </p>
-            } } @else if (threadActions.threadsById().get(zone.id); as thread) {
+            } } @else if (threadActions.threadsById()[zone.id]; as thread) {
             <app-thread-card
               [thread]="thread"
-              [outdated]="diff().outdated.has(thread.id)"
+              [outdated]="outdatedMap()[thread.id] === true"
               [canReply]="true"
               [canSetStatus]="facade.canSetThreadStatus()"
-              [replyDraft]="facade.draft('reply:' + thread.id)"
+              [replyDraft]="threadActions.replyDrafts()[thread.id] ?? ''"
               (reply)="threadActions.replyTo({ threadId: thread.id, body: $event })"
               (replyDraftChange)="
               threadActions.replyDraft({ threadId: thread.id, body: $event })
@@ -186,7 +193,7 @@
         } @case (ContentStatus.Failed) {
         <app-file-placeholder
           [changeKind]="file.kind"
-          [error]="failureText(view)"
+          [error]="selectedFailureText()"
           (retry)="retryFile()"
         />
         } @default {

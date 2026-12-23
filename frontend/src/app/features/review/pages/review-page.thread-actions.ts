@@ -1,14 +1,15 @@
 import { Injectable, computed, inject, signal } from "@angular/core";
 import type { ReviewDecision } from "../data/review.facade";
-import { ReviewPageFacade } from "../data/review-page.facade";
-import { WriteKind } from "../data/review-writes";
 import {
+  AnchorKind,
   PR_DRAFT_KEY,
   fileDraftKey,
   replyDraftKey,
-} from "../data/review-page.model";
-import type { Side } from "../data/threads";
-import { AnchorKind } from "../data/threads";
+} from "../data/review-ui.facade";
+import { WriteKind } from "../data/review-ui.facade";
+import type { Side } from "../data/review-ui.facade";
+import type { CommentThreadView } from "../data/review-ui.facade";
+import { ReviewPageFacade } from "../data/review-page.facade";
 import type {
   ThreadDraftEvent,
   ThreadReplyEvent,
@@ -31,8 +32,14 @@ export class ReviewThreadActions {
         .map((t) => [t.id, this.facade.draft(replyDraftKey(t.id))]),
     ),
   );
-  readonly threadsById = computed(
-    () => new Map(this.facade.threads().map((t) => [t.id, t])),
+  readonly threadsById = computed<Readonly<Record<string, CommentThreadView>>>(
+    () => {
+      const byId: Record<string, CommentThreadView> = {};
+      for (const thread of this.facade.threads()) {
+        byId[thread.id] = thread;
+      }
+      return byId;
+    },
   );
   readonly composeDraftKey = computed(() => {
     const at = this.composeState();
@@ -100,10 +107,9 @@ export class ReviewThreadActions {
     void this.facade.setThreadStatus(event.threadId, event.status);
   }
 
-  retryThread(threadId: string): void {
-    void this.facade.retryFor(WriteKind.Reply, threadId).then((sent) => {
-      if (!sent) void this.facade.retryFor(WriteKind.Status, threadId);
-    });
+  async retryThread(threadId: string): Promise<void> {
+    const sent = await this.facade.retryFor(WriteKind.Reply, threadId);
+    if (!sent) await this.facade.retryFor(WriteKind.Status, threadId);
   }
 
   /** Sends the open inline composer's body; reopens the composer when the write fails. */

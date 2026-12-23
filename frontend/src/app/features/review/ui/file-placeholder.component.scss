@@ -10,6 +10,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--dsw-space-2);
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: calc(var(--dsw-space-1) * 10) var(--dsw-space-4);
   text-align: center;
   color: var(--mat-sys-on-surface-variant);
@@ -41,8 +42,10 @@
 .meta {
   display: inline-flex;
   align-items: center;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   gap: calc(var(--dsw-space-1) * 1.5);
   margin: 0;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   @include dsw.code-type;
   font-size: var(--mat-sys-body-small-size);
   font-variant-numeric: tabular-nums;
@@ -59,31 +62,24 @@
 
 .action-btn {
   margin-top: var(--dsw-space-2);
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--dsw-space-1) * 1.5);
-}
-
-.action-btn:focus-visible {
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: 2px;
 }
 
 .error-details {
-  max-width: 30rem;
   width: 100%;
+  max-width: 30rem;
   margin-top: var(--dsw-space-1);
-  text-align: left;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-small);
+  text-align: left;
   background: var(--mat-sys-surface-container-low);
 }
 
 .error-details summary {
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 2.5);
   font-size: var(--mat-sys-body-small-size);
-  cursor: pointer;
   color: var(--mat-sys-on-surface-variant);
+  cursor: pointer;
 }
 
 .error-details summary:focus-visible {
@@ -93,12 +89,15 @@
 
 .detail-body {
   margin: 0;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 2.5);
   border-top: 1px solid var(--mat-sys-outline-variant);
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   @include dsw.code-type;
   font-size: var(--mat-sys-label-small-size);
   white-space: pre-wrap;
-  word-break: break-word;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
+  overflow-wrap: anywhere;
   color: var(--mat-sys-on-surface-variant);
 }
 

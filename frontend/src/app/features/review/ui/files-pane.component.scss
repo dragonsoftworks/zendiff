@@ -104,6 +104,23 @@
   overflow: auto;
 }
 
+.overview-row {
+  display: block;
+  width: 100%;
+  padding: var(--dsw-space-1h) var(--dsw-space-3);
+  border: 0;
+  font: var(--mat-sys-body-medium);
+  text-align: left;
+  color: var(--mat-sys-on-surface);
+  background: transparent;
+  cursor: pointer;
+
+  &.selected {
+    color: var(--mat-sys-on-secondary-container);
+    background: var(--mat-sys-secondary-container);
+  }
+}
+
 .group-title {
   display: flex;
   gap: var(--dsw-space-1h);

@@ -47,6 +47,7 @@
   // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   gap: calc(var(--dsw-space-1) * 0.75);
   font-size: var(--mat-sys-label-small-size);
+  font-weight: var(--mat-sys-body-medium-weight);
   font-variant-numeric: tabular-nums;
   line-height: 1.64;
   color: var(--mat-sys-on-surface-variant);

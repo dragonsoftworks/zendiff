@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { ChangeKind } from "../data/file-content";
+import { ChangeKind } from "../data/review-ui.facade";
 import { createFileHeaderBar } from "./file-header-bar.testing";
 
 describe("FileHeaderBarComponent controls", () => {
@@ -84,10 +84,7 @@ describe("FileHeaderBarComponent rename path", () => {
     expect(h.pathText().replace(/\s+/g, "")).toBe(
       "src/{invoicing→billing}/Invoice.java",
     );
-    expect(
-      (h.fixture.nativeElement as HTMLElement).querySelector(
-        "app-renamed-badge",
-      ),
-    ).not.toBeNull();
+    const root: HTMLElement = h.fixture.nativeElement;
+    expect(root.querySelector("app-renamed-badge")).not.toBeNull();
   });
 });

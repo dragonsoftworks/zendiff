@@ -8,24 +8,37 @@
   flex-direction: column;
   gap: var(--dsw-space-4);
   max-width: 57.5rem;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: calc(var(--dsw-space-1) * 5) var(--dsw-space-4);
+}
+
+.new-thread-content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsw-space-1h);
+  transform: translateY(-0.0625rem);
+
+  svg {
+    transform: translateY(0.125rem);
+  }
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--dsw-space-1) * 3);
+  gap: var(--dsw-space-2h);
 }
 
 .section-title {
   margin: 0;
-  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-medium);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .description-body {
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: calc(var(--dsw-space-1) * 3.5) var(--dsw-space-3);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-small);
@@ -34,28 +47,20 @@
 
 .threads-header {
   display: flex;
-  align-items: center;
-  gap: calc(var(--dsw-space-1) * 3);
   flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dsw-space-2h);
 }
 
 .spacer {
   flex: 1 1 auto;
 }
 
-.new-thread-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--dsw-space-1) * 1.5);
-  height: 1.75rem;
-  padding: 0 calc(var(--dsw-space-1) * 2.5);
-  font-size: var(--mat-sys-body-small-size);
-}
-
 .new-thread-composer {
   display: flex;
   flex-direction: column;
   gap: var(--dsw-space-2);
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: calc(var(--dsw-space-1) * 3);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-small);
@@ -66,39 +71,35 @@
   display: flex;
   align-items: center;
   gap: var(--dsw-space-2);
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 2.5);
   border: 1px solid var(--dsw-danger);
   border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
   font-size: var(--mat-sys-body-small-size);
+  color: var(--mat-sys-on-error-container);
+  background: var(--mat-sys-error-container);
 }
 
 .error-msg {
   flex: 1 1 auto;
 }
 
-.retry-btn {
-  height: 1.5rem;
-  padding: 0 var(--dsw-space-2);
-  font-size: var(--mat-sys-body-small-size);
-}
-
 .thread-list {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--dsw-space-1) * 3);
+  gap: var(--dsw-space-2h);
 }
 
 .empty-note {
   margin: 0;
-  color: var(--mat-sys-on-surface-variant);
   font-size: var(--mat-sys-body-medium-size);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .file-thread-list {
   display: flex;
   flex-direction: column;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   gap: calc(var(--dsw-space-1) / 2);
   margin: 0;
   padding: 0;
@@ -108,17 +109,18 @@
 .file-thread-row {
   display: flex;
   align-items: center;
-  gap: calc(var(--dsw-space-1) * 3);
+  gap: var(--dsw-space-2h);
   width: 100%;
   min-width: 0;
   height: 2rem;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: 0 calc(var(--dsw-space-1) * 2.5);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface-container-low);
-  color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-small);
   text-align: left;
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container-low);
   cursor: pointer;
 
   &:hover {
@@ -131,8 +133,8 @@
   }
 
   &.unavailable {
-    cursor: default;
     color: var(--mat-sys-on-surface-variant);
+    cursor: default;
 
     &:hover {
       background: var(--mat-sys-surface-container-low);
@@ -165,16 +167,16 @@
   .replies,
   .gone {
     flex: none;
-    color: var(--mat-sys-on-surface-variant);
     white-space: nowrap;
+    color: var(--mat-sys-on-surface-variant);
   }
 
   .excerpt {
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
-    white-space: nowrap;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   // A fixed author column keeps the excerpts aligned.
@@ -188,8 +190,4 @@
     min-width: 4rem;
     text-align: right;
   }
-}
-
-.new-thread-btn svg {
-  margin-right: calc(var(--dsw-space-1) * 1.5);
 }

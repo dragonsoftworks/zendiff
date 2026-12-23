@@ -96,7 +96,7 @@ describe("FilesPaneComponent", () => {
   it("offers the Overview entry only when available and emits on click", () => {
     const h = setup({ overviewSelected: true });
     const overview = h.root.querySelector<HTMLButtonElement>(".overview-row");
-    expect(overview?.classList.contains("dsw-list-item-active")).toBe(true);
+    expect(overview?.classList.contains("selected")).toBe(true);
     overview?.click();
     expect(h.overviews()).toBe(1);
     h.fixture.componentRef.setInput("overviewAvailable", false);

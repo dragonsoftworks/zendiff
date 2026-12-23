@@ -42,15 +42,8 @@ interface ScopeOption {
       aria-label="Filter threads"
     >
       @for (option of options(); track option.id) {
-        <button
-          dswButtonGroupItem
-          type="button"
-          class="scope-btn"
-          [value]="option.id"
-          [count]="option.count"
-        >
-          {{ option.label }}
-        </button>
+        <!-- prettier-ignore -->
+        <button dswButtonGroupItem type="button" class="scope-btn" [value]="option.id" [count]="option.count">{{ option.label }}</button>
       }
     </dsw-button-group>
   `,

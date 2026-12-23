@@ -11,7 +11,7 @@ import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { RenamedBadgeComponent } from "../../../shared/ui/renamed-badge.component";
-import { ChangeKind } from "../data/file-content";
+import { ChangeKind } from "../data/review-ui.facade";
 import {
   changeKindLabel,
   hasRenamePath,
@@ -106,6 +106,7 @@ import type { FileChangeDisplay } from "./file-display";
           i18n-aria-label="@@review.fileHeader.navLabel"
           aria-label="File navigation"
         >
+          <!-- dsw-exception: nav button kept for v1.2.0 26px width and Material enabled/disabled color -->
           <button
             mat-button
             type="button"
@@ -117,6 +118,7 @@ import type { FileChangeDisplay } from "./file-display";
           >
             <svg appIcon name="chevron-up" [size]="14"></svg>
           </button>
+          <!-- dsw-exception: nav button kept for v1.2.0 26px width and Material enabled/disabled color -->
           <button
             mat-button
             type="button"
@@ -148,22 +150,22 @@ export class FileHeaderBarComponent {
   readonly canNext = input(true);
 
   readonly viewedChange = output<boolean>();
-  readonly previous = output<void>();
-  readonly next = output<void>();
+  readonly previous = output();
+  readonly next = output();
 
   protected readonly ChangeKind = ChangeKind;
   protected readonly parts = computed(() => splitFilePath(this.file().path));
   protected readonly renameParts = computed(() => {
     const oldPath = hasRenamePath(this.file());
-    return oldPath !== undefined
-      ? renamePathParts(oldPath, this.file().path)
-      : undefined;
+    return oldPath === undefined
+      ? undefined
+      : renamePathParts(oldPath, this.file().path);
   });
   protected readonly fullTitle = computed(() => {
     const oldPath = hasRenamePath(this.file());
-    return oldPath !== undefined
-      ? renamePathText(oldPath, this.file().path)
-      : this.file().path;
+    return oldPath === undefined
+      ? this.file().path
+      : renamePathText(oldPath, this.file().path);
   });
   protected readonly showKindBadge = computed(
     () => this.file().kind !== ChangeKind.MODIFY,
