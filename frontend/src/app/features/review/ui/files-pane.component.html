@@ -5,7 +5,8 @@
 >
   <div class="filter-wrap">
     <input
-      matInput
+      dswInput
+      trailing
       type="search"
       class="files-filter"
       i18n-aria-label="@@review.filter.label"
@@ -32,7 +33,7 @@
       <div class="sk-row sk-group">
         <span class="dsw-bar sk-name" style="width: 22%"></span>
       </div>
-      @for (width of skeletonWidths; track $index) {
+      @for (width of skeletonWidths; track width) {
         <div class="sk-row">
           <span class="dsw-bar sk-icon"></span>
           <span class="dsw-bar sk-name" [style.width.%]="width"></span>
@@ -58,24 +59,26 @@
         }</ng-container>
       </p>
     }
-    <div
-      class="files-list dsw-fade-in"
-      role="listbox"
-      i18n-aria-label="@@review.filesListLabel"
-      aria-label="Files"
-    >
+    <div class="files-list dsw-fade-in">
       @if (overviewAvailable()) {
-        <button
-          type="button"
-          role="option"
-          class="overview-row"
-          [attr.aria-selected]="overviewSelected()"
-          [class.selected]="overviewSelected()"
-          (click)="overviewSelect.emit()"
-          i18n="@@review.overview"
+        <dsw-list
+          size="md"
+          i18n-aria-label="@@review.filesListLabel"
+          aria-label="Files"
         >
-          Overview
-        </button>
+          <button
+            dswListItem
+            value="overview"
+            type="button"
+            class="overview-row"
+            [active]="overviewSelected()"
+            [attr.aria-selected]="overviewSelected()"
+            (click)="overviewSelect.emit()"
+            i18n="@@review.overview"
+          >
+            Overview
+          </button>
+        </dsw-list>
       }
       @for (group of rowGroups(); track group.id) {
         <div role="group" class="file-group">
@@ -93,17 +96,19 @@
             }
             <span class="group-count">{{ group.rows.length }}</span>
           </h3>
-          @for (row of group.rows; track row.file.path) {
-            <app-changed-file-row
-              [file]="row.file"
-              [selected]="selectedPath() === row.file.path"
-              [showDir]="row.showDir"
-              [viewed]="row.viewed"
-              [threadCount]="row.threadCount"
-              [tabIndex]="selectedPath() === row.file.path ? 0 : -1"
-              (activated)="fileSelect.emit(row.file.path)"
-            />
-          }
+          <dsw-list size="sm">
+            @for (row of group.rows; track row.file.path) {
+              <app-changed-file-row
+                [file]="row.file"
+                [selected]="selectedPath() === row.file.path"
+                [showDir]="row.showDir"
+                [viewed]="row.viewed"
+                [threadCount]="row.threadCount"
+                [tabIndex]="selectedPath() === row.file.path ? 0 : -1"
+                (activated)="fileSelect.emit(row.file.path)"
+              />
+            }
+          </dsw-list>
         </div>
       }
     </div>

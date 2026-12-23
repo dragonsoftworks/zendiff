@@ -19,21 +19,6 @@
   margin: var(--dsw-space-2) var(--dsw-space-3) var(--dsw-space-1);
 }
 
-.files-filter {
-  box-sizing: border-box;
-  width: 100%;
-  // Room for the shortcut tip on the right.
-  padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 16)
-    calc(var(--dsw-space-1) * 1.5) var(--dsw-space-2);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-  // WebKit draws type=search as a native search field, ignoring border and background.
-  appearance: none;
-}
-
 .filter-wrap:focus-within .filter-shortcut {
   border-color: var(--mat-sys-primary);
   color: var(--mat-sys-primary);
@@ -43,11 +28,11 @@
   position: absolute;
   top: 50%;
   right: 0.5rem;
-  padding: 0 calc(var(--dsw-space-1) * 1.5);
+  padding: 0 var(--dsw-space-1h);
   border: 1px solid var(--mat-sys-outline);
   border-radius: var(--mat-sys-corner-small);
-  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
   pointer-events: none;
   transform: translateY(-50%);
 }
@@ -62,11 +47,12 @@
 .sk-counts {
   display: flex;
   align-items: center;
+  box-sizing: content-box;
   height: 1rem;
   margin: 0;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: calc(var(--dsw-space-1) / 2) var(--dsw-space-3)
     calc(var(--dsw-space-1) * 1.5);
-  box-sizing: content-box;
 }
 
 .sk-counts .dsw-bar {
@@ -105,6 +91,7 @@
 .files-skipped {
   flex: none;
   margin: 0;
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   padding: calc(var(--dsw-space-1) / 2) var(--dsw-space-3)
     calc(var(--dsw-space-1) * 1.5);
   font: var(--mat-sys-label-small);
@@ -117,26 +104,10 @@
   overflow: auto;
 }
 
-.overview-row {
-  display: block;
-  width: 100%;
-  padding: calc(var(--dsw-space-1) * 1.5) var(--dsw-space-3);
-  border: 0;
-  background: transparent;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-  text-align: left;
-  cursor: pointer;
-
-  &.selected {
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
-  }
-}
-
 .group-title {
   display: flex;
-  gap: calc(var(--dsw-space-1) * 1.5);
+  gap: var(--dsw-space-1h);
+  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   margin: var(--dsw-space-2) 0 calc(var(--dsw-space-1) / 2);
   padding: 0 var(--dsw-space-3);
   font: var(--mat-sys-label-medium);
