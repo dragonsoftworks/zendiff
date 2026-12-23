@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 @use "./input";
 
 :host {
@@ -41,7 +41,7 @@
   }
 
   &:focus-visible {
-    outline: var(--dsw-focus-width) solid var(--dsw-focus);
+    outline: var(--dsw-focus-outline);
     outline-offset: var(--dsw-focus-offset);
   }
 
@@ -51,6 +51,7 @@
   }
 }
 
+.slot-suffix,
 .clear-suffix {
   display: inline-flex;
 }

@@ -1,10 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChild,
   Directive,
   effect,
   ElementRef,
@@ -12,12 +13,19 @@ import {
   input,
   output,
   signal,
+  TemplateRef,
+  viewChild,
 } from "@angular/core";
 import type { ControlValueAccessor } from "@angular/forms";
 import { FormControl, NgControl, ReactiveFormsModule } from "@angular/forms";
 import { ErrorStateMatcher } from "@angular/material/core";
+import {
+  MatAutocompleteModule,
+  MatAutocompleteTrigger,
+} from "@angular/material/autocomplete";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
+import { MatSelectModule } from "@angular/material/select";
 import { ButtonDirective } from "../button/button";
 import { IconComponent } from "../icon/icon.component";
 import type { DswIconName } from "../icon/icons";
@@ -40,6 +48,44 @@ class FieldErrorMatcher extends ErrorStateMatcher {
   override isErrorState(): boolean {
     return this.hasError();
   }
+}
+
+/** What the md field hosts: a text input (default), a Material select or an input with a Material autocomplete (`options` fill the list). */
+export enum DswFormFieldKind {
+  Text = "text",
+  Select = "select",
+  Autocomplete = "autocomplete",
+}
+
+/** One entry of a select field. */
+export interface DswFieldOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+/**
+ * Marks the content projected into the md field's suffix slot (an icon button, a status glyph):
+ * `<button dswButton="quiet" icon dswFieldSuffix aria-label="Show">…</button>`. It sits after the suffix icon and clear button.
+ */
+@Directive({ selector: "[dswFieldSuffix]" })
+export class DswFieldSuffixDirective {}
+
+/**
+ * Hint markup for the md field: `<ng-template dswFieldHint>Stored in the keychain. <a href="…">Docs</a></ng-template>`.
+ * It replaces the `hint` text and sits in Material's `mat-hint`.
+ */
+@Directive({ selector: "ng-template[dswFieldHint]" })
+export class DswFieldHintDirective {
+  readonly template = inject<TemplateRef<unknown>>(TemplateRef);
+}
+
+/**
+ * Error markup for the md field: `<ng-template dswFieldError>Missing scope. <a href="…">Create token</a></ng-template>`.
+ * It replaces the `error` text and sits in Material's `mat-error`, shown while the control is invalid and touched.
+ */
+@Directive({ selector: "ng-template[dswFieldError]" })
+export class DswFieldErrorDirective {
+  readonly template = inject<TemplateRef<unknown>>(TemplateRef);
 }
 
 let nextFieldId = 0;
@@ -77,8 +123,10 @@ export class DswInputDirective {
     ButtonDirective,
     DswInputDirective,
     IconComponent,
+    MatAutocompleteModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSelectModule,
     NgTemplateOutlet,
     ReactiveFormsModule,
   ],
@@ -146,7 +194,7 @@ export class DswInputDirective {
       <mat-form-field
         class="field"
         appearance="outline"
-        subscriptSizing="dynamic"
+        [subscriptSizing]="subscriptSizing()"
       >
         @if (label()) {
           <mat-label>{{ label() }}</mat-label>
@@ -159,22 +207,67 @@ export class DswInputDirective {
             class="field-prefix"
           ></svg>
         }
-        <input
-          matInput
-          [formControl]="materialControl"
-          [id]="fieldId()"
-          [type]="type()"
-          [placeholder]="placeholder()"
-          [attr.aria-label]="
-            ariaLabel() || (label() ? null : placeholder() || null)
-          "
-          [attr.autocomplete]="autocomplete() || null"
-          [readonly]="readOnly()"
-          [required]="required()"
-          [errorStateMatcher]="errorMatcher"
-          (input)="handleInput($event)"
-          (blur)="handleBlur()"
-        />
+        @if (kind() === "select") {
+          <mat-select
+            [formControl]="materialControl"
+            [id]="fieldId()"
+            [placeholder]="placeholder()"
+            [attr.aria-label]="
+              ariaLabel() || (label() ? null : placeholder() || null)
+            "
+            [required]="required()"
+            [errorStateMatcher]="errorMatcher"
+            (selectionChange)="handleSelect($event.value)"
+            (closed)="handleBlur()"
+          >
+            @for (option of options(); track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+        } @else if (kind() === "autocomplete") {
+          <input
+            matInput
+            [formControl]="materialControl"
+            [id]="fieldId()"
+            [placeholder]="placeholder()"
+            [attr.aria-label]="
+              ariaLabel() || (label() ? null : placeholder() || null)
+            "
+            [attr.autocomplete]="autocomplete() || 'off'"
+            [readonly]="readOnly()"
+            [required]="required()"
+            [errorStateMatcher]="errorMatcher"
+            [matAutocomplete]="suggestions"
+            (input)="handleInput($event)"
+            (focus)="focused.emit()"
+            (blur)="handleBlur()"
+          />
+          <mat-autocomplete
+            #suggestions="matAutocomplete"
+            (optionSelected)="handleSelect($event.option.value)"
+          >
+            @for (option of options(); track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-autocomplete>
+        } @else {
+          <input
+            matInput
+            [formControl]="materialControl"
+            [id]="fieldId()"
+            [type]="type()"
+            [placeholder]="placeholder()"
+            [attr.aria-label]="
+              ariaLabel() || (label() ? null : placeholder() || null)
+            "
+            [attr.autocomplete]="autocomplete() || null"
+            [readonly]="readOnly()"
+            [required]="required()"
+            [errorStateMatcher]="errorMatcher"
+            (input)="handleInput($event)"
+            (blur)="handleBlur()"
+          />
+        }
         @if (suffixIcon()) {
           <svg appIcon [name]="suffixIcon()" matSuffix class="suffix"></svg>
         }
@@ -183,10 +276,23 @@ export class DswInputDirective {
             <ng-container [ngTemplateOutlet]="clearButton" />
           </span>
         }
-        @if (hint()) {
+        @if (suffixSlot()) {
+          <span matSuffix class="slot-suffix">
+            <ng-content select="[dswFieldSuffix]" />
+          </span>
+        }
+        @if (hintSlot(); as slot) {
+          <mat-hint>
+            <ng-container [ngTemplateOutlet]="slot.template" />
+          </mat-hint>
+        } @else if (hint()) {
           <mat-hint>{{ hint() }}</mat-hint>
         }
-        @if (error()) {
+        @if (errorSlot(); as slot) {
+          <mat-error>
+            <ng-container [ngTemplateOutlet]="slot.template" />
+          </mat-error>
+        } @else if (error()) {
           <mat-error>{{ error() }}</mat-error>
         }
       </mat-form-field>
@@ -198,6 +304,12 @@ export class DswInputDirective {
 export class FormFieldComponent implements ControlValueAccessor {
   /** `md` (default): Material outline mat-form-field, 40 px. `sm`: plain `input[dswInput]`, 34 px. */
   readonly size = input<`${DswFormFieldSize}`>(DswFormFieldSize.Md);
+  /** `text` (default), `select` (Material select) or `autocomplete` (input with a Material autocomplete); `options` fill the list. */
+  readonly kind = input<`${DswFormFieldKind}`>(DswFormFieldKind.Text);
+  /** The select entries (kind `select`). */
+  readonly options = input<readonly DswFieldOption[]>([]);
+  /** Material subscript sizing: `dynamic` (default, grows with hint/error) or `fixed` (reserves one line). */
+  readonly subscriptSizing = input<"dynamic" | "fixed">("dynamic");
   /** The floating label (md) or the label above the compact input (sm). */
   readonly label = input("");
   /** Placeholder text shown while empty. */
@@ -222,9 +334,15 @@ export class FormFieldComponent implements ControlValueAccessor {
   readonly required = input(false, { transform: booleanAttribute });
   readonly readOnly = input(false, { transform: booleanAttribute });
 
+  /** Fires when the autocomplete input gains focus (open the panel with `openPanel()`). */
+  readonly focused = output();
   /** Fires after the clear button resets the value. */
   readonly cleared = output();
 
+  private readonly hintSlot = contentChild(DswFieldHintDirective);
+  private readonly errorSlot = contentChild(DswFieldErrorDirective);
+  private readonly suffixSlot = contentChild(DswFieldSuffixDirective);
+  private readonly trigger = viewChild(MatAutocompleteTrigger);
   private readonly ngControl = inject(NgControl, {
     self: true,
     optional: true,
@@ -296,9 +414,19 @@ export class FormFieldComponent implements ControlValueAccessor {
     this.onChange(target.value);
   }
 
+  protected handleSelect(value: string): void {
+    this.value.set(value);
+    this.onChange(value);
+  }
+
   protected handleBlur(): void {
     this.touched.set(true);
     this.onTouched();
+  }
+
+  /** Opens the autocomplete panel (kind `autocomplete`). */
+  openPanel(): void {
+    this.trigger()?.openPanel();
   }
 
   /** Clears the value, notifies the form model, emits `cleared` and returns focus to the input. */
@@ -319,7 +447,9 @@ export class FormFieldComponent implements ControlValueAccessor {
   }
 
   protected showError(): boolean {
-    return this.invalid() && this.error() !== "";
+    return (
+      this.invalid() && (this.error() !== "" || this.errorSlot() !== undefined)
+    );
   }
 
   protected message(): string {

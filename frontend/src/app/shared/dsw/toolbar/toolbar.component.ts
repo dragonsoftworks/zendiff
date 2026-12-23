@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 import { Directionality } from "@angular/cdk/bidi";
 import { CdkMenuItem } from "@angular/cdk/menu";
 import { Toolbar, ToolbarWidget } from "@angular/aria/toolbar";
@@ -97,6 +97,7 @@ export class DswToolbarItemDirective {
         <svg appIcon name="ellipsis-vertical"></svg>
       </button>
     }
+    <ng-content select="[dswToolbarEnd]" />
     <ng-template #moreMenu>
       <dsw-menu>
         @for (item of folded(); track item.element) {
@@ -185,10 +186,15 @@ export class DswToolbarComponent {
   }
 
   private layout(): void {
-    const itemEls = this.ordered(this.items().map((item) => item.element));
+    const itemEls = this.ordered(
+      this.items()
+        .map((item) => item.element)
+        .filter((el) => !this.isFixed(el)),
+    );
+    const endWidth = this.endWidth();
     const groupEls = this.ordered(this.groups().map((group) => group.element));
     this.resetVisibility(itemEls, groupEls);
-    const available = this.width(this.el);
+    const available = Math.max(0, this.width(this.el) - endWidth);
     if (available <= 0 || itemEls.length === 0) {
       this.setFolded([]);
       return;
@@ -376,16 +382,27 @@ export class DswToolbarComponent {
     if (!(target instanceof Element)) return;
     const current = target.closest<HTMLElement>("[dswToolbarItem]");
     if (!current || !this.el.contains(current)) return;
+    const more = this.moreButton()?.nativeElement ?? null;
     const visible = this.ordered(
       this.items().map((item) => item.element),
-    ).filter((el) => el.style.display !== "none");
+    ).filter((el) => el.style.display !== "none" && !this.isFixed(el));
+    const fixed = this.ordered(this.items().map((item) => item.element)).filter(
+      (el) => this.isFixed(el),
+    );
+    if (
+      more &&
+      current === fixed[0] &&
+      event.key === prevKey(this.direction())
+    ) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      more.focus();
+      return;
+    }
     if (visible.length === 0) return;
-    const more = this.moreButton()?.nativeElement ?? null;
-    const rtl = this.direction() === "rtl";
-    const nextKey = rtl ? "ArrowLeft" : "ArrowRight";
-    const prevKey = rtl ? "ArrowRight" : "ArrowLeft";
+    const nextKey = nextArrow(this.direction());
     if (current === more) {
-      if (event.key === prevKey) {
+      if (event.key === prevKey(this.direction())) {
         event.preventDefault();
         event.stopImmediatePropagation();
         visible[visible.length - 1]?.focus();
@@ -401,6 +418,20 @@ export class DswToolbarComponent {
       event.stopImmediatePropagation();
       more?.focus();
     }
+  }
+
+  /** True for an item in the fixed trailing slot (`dswToolbarEnd`): it never folds into More. */
+  private isFixed(el: HTMLElement): boolean {
+    return el.closest("[dswToolbarEnd]") !== null;
+  }
+
+  /** Width of the fixed trailing slot plus the gap before it (0 when empty). */
+  private endWidth(): number {
+    const ends = [...this.el.querySelectorAll<HTMLElement>("[dswToolbarEnd]")];
+    if (ends.length === 0) return 0;
+    let width = 0;
+    for (const end of ends) width += this.width(end);
+    return width + this.gap(this.el, "--dsw-space-4", 24) * ends.length;
   }
 
   private focusAfterRender(focus: () => void): void {
@@ -455,6 +486,14 @@ export class DswToolbarComponent {
       (el instanceof HTMLButtonElement && el.disabled)
     );
   }
+}
+
+function nextArrow(direction: string): string {
+  return direction === "rtl" ? "ArrowLeft" : "ArrowRight";
+}
+
+function prevKey(direction: string): string {
+  return direction === "rtl" ? "ArrowRight" : "ArrowLeft";
 }
 
 export const DSW_TOOLBAR = [

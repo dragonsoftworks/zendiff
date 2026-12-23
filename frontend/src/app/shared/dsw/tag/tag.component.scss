@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 // The kit tag (kit.md Components, "tag"): Zendiff's 16px chip, tokens only. Loaded by the tag component.
 // Knobs: --dsw-control-tag (height), --dsw-tag-bg, --dsw-tag-fg, --dsw-tag-border.
 :host {
@@ -13,7 +13,7 @@
   border: 0;
   border-radius: var(--dsw-radius);
   font: var(--mat-sys-label-small);
-  letter-spacing: var(--mat-sys-label-small-tracking);
+  letter-spacing: normal;
   text-decoration: none;
   white-space: nowrap;
   color: var(--mat-sys-primary);
@@ -29,7 +29,7 @@
 }
 
 :host(.dsw-tag-button:focus-visible) {
-  outline: var(--dsw-focus-width) solid var(--dsw-focus);
+  outline: var(--dsw-focus-outline);
   outline-offset: calc(-1 * var(--dsw-hairline));
 }
 

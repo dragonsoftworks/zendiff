@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 import {
   afterNextRender,
   booleanAttribute,
@@ -80,6 +80,9 @@ const TONED: Record<`${DswButtonKind}`, boolean> = {
     "[class.dsw-button-lg]": "size() === 'lg'",
     "[class.dsw-button-icon]": "icon()",
     "[class.dsw-button-busy]": "busy()",
+    "[class.dsw-button-pressed]": "pressed() === true",
+    "[class.dsw-button-block]": "block()",
+    "[attr.aria-pressed]": "ariaPressed()",
     "[attr.aria-disabled]": "disabled() ? 'true' : null",
     "[attr.aria-busy]": "busy() ? 'true' : null",
   },
@@ -98,12 +101,26 @@ export class ButtonDirective {
   readonly icon = input(false, { transform: booleanAttribute });
   /** Waiting on a result: aria-busy, same width, clicks ignored. */
   readonly busy = input(false, { transform: booleanAttribute });
+  /** A toggle button: sets aria-pressed and, when true, the selected fill of the toggle button group. Unset: no aria-pressed. */
+  readonly pressed = input<boolean | null, boolean | string | null | undefined>(
+    null,
+    {
+      transform: (value) =>
+        value === null || value === undefined ? null : booleanAttribute(value),
+    },
+  );
+  /** Full width of the container, content start-aligned (a bar-style button). */
+  readonly block = input(false, { transform: booleanAttribute });
   /** Disabled with aria-disabled, so the button keeps focus. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   protected readonly resolved = computed(
     (): `${DswButtonKind}` => this.kind() || DswButtonKind.Primary,
   );
+  protected readonly ariaPressed = computed(() => {
+    const pressed = this.pressed();
+    return pressed === null ? null : pressed ? "true" : "false";
+  });
   protected readonly toned = computed(() => TONED[this.resolved()]);
 
   constructor() {
