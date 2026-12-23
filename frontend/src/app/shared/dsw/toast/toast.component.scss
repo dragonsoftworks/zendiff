@@ -1,7 +1,6 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 // Toast: one inverse-surface bar, 2px corners and a hairline edge, centred at the bottom of the viewport and lifted
-// above an on-screen keyboard by the overlay's bottom offset. The action is a control-sm plain button until the kit
-// button directive lands.
+// above an on-screen keyboard by the overlay's bottom offset. The action is a kit quiet button in the inverse accent.
 :host {
   display: block;
   padding-block-end: var(--dsw-space-3);
@@ -27,31 +26,8 @@
 }
 
 .action {
-  display: inline-flex;
+  --dsw-button-fg: var(--mat-sys-inverse-primary);
+  --dsw-button-font: var(--mat-sys-label-large);
+  --dsw-button-pad: var(--dsw-space-2);
   flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-block-size: var(--dsw-control-sm);
-  padding-inline: var(--dsw-space-2);
-  border: 0;
-  border-radius: var(--mat-sys-corner-small);
-  font: var(--mat-sys-label-large);
-  line-height: 1;
-  color: var(--mat-sys-inverse-primary);
-  background: none;
-  cursor: pointer;
-
-  &:hover {
-    background: color-mix(
-      in srgb,
-      var(--mat-sys-inverse-primary) 12%,
-      transparent
-    );
-  }
-
-  &:focus-visible {
-    outline: var(--dsw-focus-width) solid var(--dsw-focus);
-    outline-offset: var(--dsw-focus-offset);
-  }
 }

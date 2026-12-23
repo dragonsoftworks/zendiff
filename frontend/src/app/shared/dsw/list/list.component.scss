@@ -1,0 +1,9 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+:host {
+  display: block;
+}
+
+.list-items {
+  display: flex;
+  flex-direction: column;
+}

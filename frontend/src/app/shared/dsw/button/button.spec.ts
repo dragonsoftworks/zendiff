@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 import { Component, ErrorHandler, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { ButtonDirective, ButtonSplitDirective } from "./button";
@@ -14,7 +14,20 @@ interface Case {
 const CASES: readonly Case[] = [
   { id: "plain", kind: "", tone: "", size: "", icon: false },
   { id: "secondary", kind: "secondary", tone: "", size: "", icon: false },
-  { id: "quiet", kind: "quiet", tone: "", size: "", icon: false },
+  {
+    id: "quiet",
+    kind: "quiet",
+    tone: "",
+    size: "",
+    icon: false,
+  },
+  {
+    id: "quiet-accent",
+    kind: "quiet",
+    tone: "accent",
+    size: "",
+    icon: false,
+  },
   { id: "danger", kind: "danger", tone: "", size: "", icon: false },
   { id: "success", kind: "secondary", tone: "success", size: "", icon: false },
   { id: "warning", kind: "secondary", tone: "warning", size: "", icon: false },
@@ -150,7 +163,14 @@ describe("ButtonDirective", () => {
     expect(pick(el, `.${selector}`).classList.contains(cls)).toBe(true);
   });
 
-  it("ignores a tone on a kind other than secondary", async () => {
+  it("gives a quiet button its tone", async () => {
+    const { el } = await render();
+    expect(
+      pick(el, ".quiet-accent").classList.contains("dsw-button-accent"),
+    ).toBe(true);
+  });
+
+  it("ignores a tone on a primary button", async () => {
     const { el } = await render();
     expect(
       pick(el, ".primary-tone").classList.contains("dsw-button-success"),
