@@ -1,6 +1,10 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-864-gea8b6ad; do not edit, rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
-import { CdkDrag } from "@angular/cdk/drag-drop";
+import {
+  CdkDrag,
+  type CdkDragEnd,
+  type CdkDragMove,
+} from "@angular/cdk/drag-drop";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,6 +16,8 @@ import {
   inject,
   input,
   model,
+  output,
+  signal,
 } from "@angular/core";
 import { Tree, TreeItem, TreeItemGroup } from "@angular/aria/tree";
 import { IconComponent } from "../icon/icon.component";
@@ -30,6 +36,20 @@ export interface DswTreeRowContext {
   readonly node: DswTreeNode;
 }
 
+/** Where a moved node lands relative to its target: next to it (`before`, `after`) or as its child (`inside`). */
+export enum DswTreeDropPosition {
+  Before = "before",
+  After = "after",
+  Inside = "inside",
+}
+
+/** The `moved` event of a reorderable `dsw-tree`: the app applies it to its data; the tree never changes `nodes`. */
+export interface DswTreeMove {
+  readonly node: DswTreeNode;
+  readonly target: DswTreeNode;
+  readonly position: DswTreeDropPosition;
+}
+
 /** A node prepared for rendering: its expandable, expanded and indent state. */
 interface DswTreeViewNode {
   readonly id: string;
@@ -39,6 +59,7 @@ interface DswTreeViewNode {
   readonly hasChildren: boolean;
   readonly expanded: boolean;
   readonly indent: string;
+  readonly source: DswTreeNode;
 }
 
 /** The row body template: `<ng-template dswTreeRow let-node>…</ng-template>`. */
@@ -60,11 +81,22 @@ export class DswTreeMenuDirective {
 }
 
 /**
+ * The trailing actions slot: `<ng-template dswTreeRowEnd let-node>` holds buttons or a menu trigger. Its clicks, pointer
+ * presses and keys stay inside the slot (they do not select, expand or move the tree's focus); Escape returns focus to
+ * the row's treeitem.
+ */
+@Directive({ selector: "ng-template[dswTreeRowEnd]" })
+export class DswTreeRowEndDirective {
+  readonly templateRef = inject<TemplateRef<DswTreeRowContext>>(TemplateRef);
+}
+
+/**
  * Tree on Angular Aria Tree (kit.md "Tree"): expand/collapse (click a parent or ArrowRight/ArrowLeft), roving focus
  * (one tab stop; arrows, Home/End, typeahead over `label`), single selection (`selected` model, two-way), disabled
  * nodes and row slots for the row body, a leading drag handle and a trailing menu. Row height is the control model's
  * `--dsw-tree-row-height` (default `--dsw-control-row`, 30px like Zendiff's file row); each level indents by
- * `--dsw-tree-indent`.
+ * `--dsw-tree-indent`. `<ng-template dswTreeRowEnd let-node>` adds a trailing actions slot whose clicks and keys do
+ * not reach the tree (see `DswTreeRowEndDirective`).
  *
  *     <dsw-tree [nodes]="nodes" [(selected)]="selected" [(expanded)]="expanded" [draggable]="true">
  *       <ng-template dswTreeRow let-node>…</ng-template>
@@ -114,14 +146,23 @@ export class DswTreeMenuDirective {
           #item="ngTreeItem"
           cdkDrag
           class="item"
+          [class.dragging]="dragging() === node.id"
+          [attr.data-drop]="dropById()[node.id] ?? null"
+          (keydown)="onItemKeydown($event, node.id)"
+          (cdkDragStarted)="dragging.set(node.id)"
+          (cdkDragMoved)="onDragMoved($event, node.id)"
+          (cdkDragEnded)="onDragEnded($event, node.id)"
           [parent]="parent"
           [value]="node.id"
+          [attr.data-id]="node.id"
           [label]="node.label"
           [disabled]="node.disabled"
           [expanded]="node.expanded"
           (expandedChange)="onExpandedChange(node.id, $event)"
           [cdkDragData]="node"
-          [cdkDragDisabled]="!draggable()"
+          [cdkDragDisabled]="
+            !(draggable() || reorderable()) || (reorderable() && node.disabled)
+          "
           [style.--dsw-tree-level]="node.indent"
         >
           <div class="row">
@@ -162,6 +203,20 @@ export class DswTreeMenuDirective {
                 />
               </span>
             }
+            @if (rowEndTemplate(); as end) {
+              <span
+                class="slot actions"
+                role="presentation"
+                (click)="$event.stopPropagation()"
+                (pointerdown)="$event.stopPropagation()"
+                (keydown)="onActionsKeydown($event)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="end.templateRef"
+                  [ngTemplateOutletContext]="{ $implicit: node, node: node }"
+                />
+              </span>
+            }
           </div>
           @if (node.hasChildren) {
             <ul class="group" role="group">
@@ -196,6 +251,15 @@ export class DswTreeComponent {
   readonly expanded = model<readonly string[]>([]);
   /** Puts CDK `cdkDrag` on every row (data = the node) so an ancestor `cdkDropList` can reorder them. */
   readonly draggable = input(false, { transform: booleanAttribute });
+  /**
+   * Opt-in reordering: rows are draggable (limit the grab area with a `cdkDragHandle` in the `dswTreeDragHandle` slot),
+   * a drop indicator shows before, after or inside the row under the pointer, and `moved` fires on drop. The keyboard
+   * alternative on the focused row: Alt+ArrowUp or Alt+ArrowDown moves it before the previous or after the next
+   * visible row, Alt+ArrowRight inside the previous sibling, Alt+ArrowLeft after its parent.
+   */
+  readonly reorderable = input(false, { transform: booleanAttribute });
+  /** Fires on a drop or an Alt+Arrow move; the app owns the data and updates `nodes`. */
+  readonly moved = output<DswTreeMove>();
   /** Accessible name of the tree. */
   readonly ariaLabel = input<string>();
 
@@ -204,6 +268,15 @@ export class DswTreeComponent {
     DswTreeDragHandleDirective,
   );
   protected readonly menuTemplate = contentChild(DswTreeMenuDirective);
+  protected readonly rowEndTemplate = contentChild(DswTreeRowEndDirective);
+  protected readonly dragging = signal<string | undefined>(undefined);
+  private readonly drop = signal<
+    { id: string; position: DswTreeDropPosition } | undefined
+  >(undefined);
+  protected readonly dropById = computed<Record<string, string>>(() => {
+    const drop = this.drop();
+    return drop ? { [drop.id]: drop.position } : {};
+  });
   private readonly expandedIds = computed(() => new Set(this.expanded()));
   protected readonly treeValue = computed<string[]>(() => {
     const selected = this.selected();
@@ -225,6 +298,7 @@ export class DswTreeComponent {
           hasChildren: children.length > 0,
           expanded: expanded.has(node.id),
           indent: String(level),
+          source: node,
         };
       });
     return map(this.nodes(), 0);
@@ -235,6 +309,123 @@ export class DswTreeComponent {
     if (open) next.add(id);
     else next.delete(id);
     this.expanded.set([...next]);
+  }
+
+  protected onDragMoved(event: CdkDragMove<unknown>, id: string): void {
+    const { x, y } = event.pointerPosition;
+    const hit = document
+      .elementFromPoint(x, y)
+      ?.closest<HTMLElement>('[role="treeitem"]');
+    const row = hit?.querySelector<HTMLElement>(":scope > .row");
+    const targetId = hit?.getAttribute("data-id") ?? undefined;
+    const dragged = event.source.element.nativeElement;
+    if (!hit || !row || !targetId || hit === dragged || dragged.contains(hit)) {
+      this.drop.set(undefined);
+      return;
+    }
+    const target = this.find(targetId);
+    if (!target || target.disabled || targetId === id) {
+      this.drop.set(undefined);
+      return;
+    }
+    const box = row.getBoundingClientRect();
+    const ratio = box.height > 0 ? (y - box.top) / box.height : 0.5;
+    const position: DswTreeDropPosition =
+      ratio < 0.25
+        ? DswTreeDropPosition.Before
+        : ratio > 0.75
+          ? DswTreeDropPosition.After
+          : DswTreeDropPosition.Inside;
+    this.drop.set({ id: targetId, position });
+  }
+
+  protected onDragEnded(event: CdkDragEnd<unknown>, id: string): void {
+    const drop = this.drop();
+    this.drop.set(undefined);
+    this.dragging.set(undefined);
+    event.source.reset();
+    const node = this.find(id);
+    const target = drop ? this.find(drop.id) : undefined;
+    if (drop && node && target) {
+      this.moved.emit({ node, target, position: drop.position });
+    }
+  }
+
+  protected onItemKeydown(event: KeyboardEvent, id: string): void {
+    if (
+      !this.reorderable() ||
+      !event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.target !== event.currentTarget
+    ) {
+      return;
+    }
+    const rows = this.visibleRows();
+    const index = rows.findIndex((row) => row.node.id === id);
+    const current = rows[index];
+    if (!current || current.node.disabled) return;
+    let target: DswTreeViewNode | undefined;
+    let position = DswTreeDropPosition.Before;
+    if (event.key === "ArrowUp") {
+      target = rows[index - 1]?.node;
+    } else if (event.key === "ArrowDown") {
+      position = DswTreeDropPosition.After;
+      target = rows
+        .slice(index + 1)
+        .find((row) => row.depth <= current.depth)?.node;
+    } else if (event.key === "ArrowRight") {
+      position = DswTreeDropPosition.Inside;
+      target = current.previous;
+    } else if (event.key === "ArrowLeft") {
+      position = DswTreeDropPosition.After;
+      target = current.parent;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (target && !target.disabled) {
+      this.moved.emit({
+        node: current.node.source,
+        target: target.source,
+        position,
+      });
+    }
+  }
+
+  private find(id: string): DswTreeNode | undefined {
+    return this.visibleRows().find((row) => row.node.id === id)?.node.source;
+  }
+
+  private readonly visibleRows = computed(() => {
+    const out: {
+      node: DswTreeViewNode;
+      depth: number;
+      parent: DswTreeViewNode | undefined;
+      previous: DswTreeViewNode | undefined;
+    }[] = [];
+    const walk = (
+      nodes: readonly DswTreeViewNode[],
+      depth: number,
+      parent?: DswTreeViewNode,
+    ): void => {
+      nodes.forEach((node, i) => {
+        out.push({ node, depth, parent, previous: nodes[i - 1] });
+        if (node.expanded) walk(node.children, depth + 1, node);
+      });
+    };
+    walk(this.viewNodes(), 0);
+    return out;
+  });
+
+  protected onActionsKeydown(event: KeyboardEvent): void {
+    event.stopPropagation();
+    if (event.key !== "Escape") return;
+    const target = event.target;
+    if (target instanceof Element) {
+      target.closest<HTMLElement>('[role="treeitem"]')?.focus();
+    }
   }
 
   protected onTreeValueChange(value: string[]): void {
@@ -248,4 +439,5 @@ export const DSW_TREE = [
   DswTreeRowDirective,
   DswTreeDragHandleDirective,
   DswTreeMenuDirective,
+  DswTreeRowEndDirective,
 ] as const;

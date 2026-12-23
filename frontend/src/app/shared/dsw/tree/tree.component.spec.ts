@@ -1,9 +1,10 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
-import { CdkDragHandle } from "@angular/cdk/drag-drop";
+// Copied from dsw-guidelines presets/angular @ v1.0.0-864-gea8b6ad; do not edit, rerun bin/preset.
+import { CdkDrag, CdkDragHandle } from "@angular/cdk/drag-drop";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { By } from "@angular/platform-browser";
 import { ButtonDirective } from "../button/button";
-import { DSW_TREE, type DswTreeNode } from "./tree.component";
+import { DSW_TREE, type DswTreeMove, type DswTreeNode } from "./tree.component";
 
 const NODES: readonly DswTreeNode[] = [
   {
@@ -30,6 +31,8 @@ const NODES: readonly DswTreeNode[] = [
       [(selected)]="selected"
       [(expanded)]="expanded"
       [draggable]="draggable()"
+      [reorderable]="reorderable()"
+      (moved)="moves.push($event)"
       [ariaLabel]="ariaLabel"
     >
       <ng-template dswTreeRow let-node>
@@ -49,10 +52,18 @@ const NODES: readonly DswTreeNode[] = [
           {{ actionLabel }}
         </button>
       </ng-template>
+      <ng-template dswTreeRowEnd let-node>
+        <button class="end-action" type="button" (click)="ended.push(node.id)">
+          {{ actionLabel }}
+        </button>
+      </ng-template>
     </dsw-tree>
   `,
 })
 class Host {
+  readonly ended: string[] = [];
+  readonly moves: DswTreeMove[] = [];
+  readonly reorderable = signal(false);
   readonly ariaLabel = "Files";
   readonly handleLabel = "handle:";
   readonly actionLabel = "Actions";
@@ -326,5 +337,170 @@ describe("DswTree selection", () => {
     host.draggable.set(false);
     await settle();
     expect(items()[0]?.classList.contains("cdk-drag-disabled")).toBe(true);
+  });
+});
+
+describe("DswTree row end slot", () => {
+  it("keeps clicks and keys of the slot away from selection, expansion and roving focus", async () => {
+    const { host, item, items, settle, key } = await render();
+    const button = item("src").querySelector<HTMLElement>(".end-action");
+    if (!button) throw new Error("no end action");
+    button.click();
+    await settle();
+    expect(host.ended).toEqual(["src"]);
+    expect(host.selected()).toBeUndefined();
+    expect(host.expanded()).toEqual([]);
+    key(button, "ArrowDown");
+    key(button, "Enter");
+    await settle();
+    expect(host.selected()).toBeUndefined();
+    expect(host.expanded()).toEqual([]);
+    expect(items().filter((i) => i.tabIndex === 0)).toHaveLength(1);
+  });
+
+  it("returns focus to the treeitem on Escape", async () => {
+    const { item, settle, key } = await render();
+    const button = item("readme.md").querySelector<HTMLElement>(".end-action");
+    if (!button) throw new Error("no end action");
+    button.focus();
+    key(button, "Escape");
+    await settle();
+    expect(document.activeElement).toBe(item("readme.md"));
+  });
+});
+
+async function dragOver(
+  ctx: Awaited<ReturnType<typeof render>>,
+  dragged: string,
+  over: string,
+  fraction: number,
+): Promise<void> {
+  const { fixture, item, row, settle } = ctx;
+  const debug = fixture.debugElement
+    .queryAll(By.directive(CdkDrag))
+    .find((d) => d.nativeElement === item(dragged));
+  const drag = debug?.injector.get(CdkDrag);
+  if (!debug || !drag) throw new Error("no drag");
+  const rect = {
+    top: 100,
+    height: 30,
+    bottom: 130,
+    left: 0,
+    right: 100,
+    width: 100,
+    x: 0,
+    y: 100,
+    toJSON: () => ({}),
+  };
+  const target = item(over);
+  vi.spyOn(row(over), "getBoundingClientRect").mockReturnValue(rect);
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: () => row(over),
+  });
+  const base = {
+    source: drag,
+    distance: { x: 0, y: 0 },
+    event: new MouseEvent("mousemove"),
+  };
+  debug.triggerEventHandler("cdkDragStarted", {
+    source: drag,
+    event: base.event,
+  });
+  debug.triggerEventHandler("cdkDragMoved", {
+    ...base,
+    pointerPosition: { x: 5, y: 100 + 30 * fraction },
+    delta: { x: 0, y: 1 },
+  });
+  await settle();
+  expect(target).toBeTruthy();
+  debug.triggerEventHandler("cdkDragEnded", {
+    ...base,
+    dropPoint: { x: 5, y: 100 + 30 * fraction },
+  });
+  await settle();
+}
+
+describe("DswTree reordering", () => {
+  it("emits before, after and inside by the pointer position and shows the indicator", async () => {
+    const ctx = await render();
+    ctx.host.reorderable.set(true);
+    await ctx.settle();
+    await dragOver(ctx, "readme.md", "src", 0.1);
+    await dragOver(ctx, "readme.md", "src", 0.9);
+    await dragOver(ctx, "readme.md", "src", 0.5);
+    expect(
+      ctx.host.moves.map((m) => [m.node.id, m.target.id, m.position]),
+    ).toEqual([
+      ["readme", "src", "before"],
+      ["readme", "src", "after"],
+      ["readme", "src", "inside"],
+    ]);
+    expect(ctx.items().some((i) => i.hasAttribute("data-drop"))).toBe(false);
+  });
+
+  it("refuses a drop on the node itself or on a disabled node", async () => {
+    const ctx = await render();
+    ctx.host.reorderable.set(true);
+    await ctx.settle();
+    await dragOver(ctx, "readme.md", "readme.md", 0.5);
+    await dragOver(ctx, "readme.md", "disabled", 0.5);
+    expect(ctx.host.moves).toEqual([]);
+  });
+
+  it("does not drag disabled nodes and does not reorder unless reorderable", async () => {
+    const ctx = await render();
+    expect(ctx.item("readme.md").classList.contains("cdk-drag-disabled")).toBe(
+      true,
+    );
+    ctx.host.reorderable.set(true);
+    await ctx.settle();
+    expect(ctx.item("readme.md").classList.contains("cdk-drag-disabled")).toBe(
+      false,
+    );
+    expect(ctx.item("disabled").classList.contains("cdk-drag-disabled")).toBe(
+      true,
+    );
+  });
+});
+
+describe("DswTree keyboard reordering", () => {
+  it("moves by Alt+Arrow on the focused row", async () => {
+    const ctx = await render();
+    const { host, item, settle, key } = ctx;
+    key(item("readme.md"), "ArrowUp");
+    expect(host.moves).toEqual([]);
+    host.reorderable.set(true);
+    await settle();
+    const alt = (el: HTMLElement, k: string): void => {
+      el.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: k,
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    };
+    alt(item("readme.md"), "ArrowUp");
+    alt(item("readme.md"), "ArrowRight");
+    alt(item("src"), "ArrowDown");
+    const summary = (): unknown[] =>
+      host.moves.map((m) => [m.node.id, m.target.id, m.position]);
+    expect(summary()).toEqual([
+      ["readme", "src", "before"],
+      ["readme", "src", "inside"],
+      ["src", "readme", "after"],
+    ]);
+    host.expanded.set(["src"]);
+    await settle();
+    alt(item("lib.ts"), "ArrowLeft");
+    alt(item("lib.ts"), "ArrowRight");
+    alt(item("app"), "ArrowLeft");
+    expect(summary().slice(3)).toEqual([
+      ["lib", "src", "after"],
+      ["lib", "app", "inside"],
+      ["app", "src", "after"],
+    ]);
   });
 });

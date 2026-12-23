@@ -1,9 +1,13 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 @use "sass:map";
+@use "sass:meta";
 @use "@angular/material" as mat;
 
 // The dsw house look: graphite surfaces, one accent, 2px corners, density -2 (0 on touch), system fonts.
 // Use it inside `html {}`:  html { @include dsw.theme(); }  or  html { @include dsw.theme($accent: teal); }
+// Accent, theme and density also switch at runtime through root data attributes, tokens only:
+// data-dsw-accent="jade|teal|blue|iris" (jade is Zendiff's green #34d399), data-dsw-density="compact|comfortable",
+// data-dsw-theme="dark|light" (the html.light / html.dark classes stay the app theme service's switch; no class follows the system).
 // Responsive layout: write styles compact-first, then widen with @include dsw.from(medium|expanded) or @include dsw.container-from(medium|expanded).
 // Follows the system preference when html has no class (dark when none matches); add "light" or "dark" to html for an explicit choice. Neutrals: our own graphite (dark) and Radix sage (light).
 // Accents (Radix Colors, MIT; jade dark is our own emerald): light primary = step 11 (text contrast), container 3,
@@ -13,7 +17,7 @@
 // code is the one type role for code (blocks, inline, diffs, editors): JetBrains Mono SemiBold 12px / 1.5, bundled same-origin; use `@include dsw.code-type;` or `@include dsw.code-block-type;` (a bare `font: var(--dsw-code*)` shorthand resets ligatures).
 // UI fonts are system fonts; the code font is bundled (the desktop CSP blocks remote fonts and the app works offline).
 $accents: (
-  jade: (
+  "jade": (
     dark: (
       primary: #34d399,
       on-primary: #04120c,
@@ -35,7 +39,7 @@ $accents: (
       row-edge: #29a383,
     ),
   ),
-  teal: (
+  "teal": (
     dark: (
       primary: #0bd8b6,
       on-primary: #0d1514,
@@ -57,7 +61,7 @@ $accents: (
       row-edge: #12a594,
     ),
   ),
-  blue: (
+  "blue": (
     dark: (
       primary: #70b8ff,
       on-primary: #0d1520,
@@ -79,7 +83,7 @@ $accents: (
       row-edge: #0090ff,
     ),
   ),
-  iris: (
+  "iris": (
     dark: (
       primary: #b1a9ff,
       on-primary: #13131e,
@@ -99,28 +103,6 @@ $accents: (
       inverse-primary: #6e6ade,
       focus: #9b9ef0,
       row-edge: #5b5bd6,
-    ),
-  ),
-  amber: (
-    dark: (
-      primary: #ffca16,
-      on-primary: #16120c,
-      primary-container: #302008,
-      on-primary-container: #ffe7b3,
-      surface-tint: #ffca16,
-      inverse-primary: #ab6400,
-      focus: #ffca16,
-      row-edge: #ffca16,
-    ),
-    light: (
-      primary: #ab6400,
-      on-primary: #ffffff,
-      primary-container: #fff7c2,
-      on-primary-container: #4f3422,
-      surface-tint: #ab6400,
-      inverse-primary: #ffd60a,
-      focus: #e2a336,
-      row-edge: #ffc53d,
     ),
   ),
 );
@@ -155,7 +137,9 @@ pre,
 kbd,
 samp {
   font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0;
 }
 
 @mixin code-type {
@@ -234,6 +218,7 @@ samp {
   --dsw-focus: #{map.get($light, focus)};
   --dsw-tabs-selected-bg: var(--mat-sys-surface);
   --dsw-tabs-selected-ring: var(--mat-sys-outline);
+  --dsw-segment-selected-outline: var(--mat-sys-outline);
   --dsw-syntax-keyword: #0000ff;
   --dsw-syntax-string: #a31515;
   --dsw-syntax-number: #098155;
@@ -257,12 +242,61 @@ samp {
   );
 }
 
-@mixin theme($accent: jade, $scrollbar-gutter: false) {
-  @if not map.has-key($accents, $accent) {
-    @error "dsw.theme: unknown accent `#{$accent}`; use one of #{map.keys($accents)}";
+@function _accent-key($accent) {
+  @if map.has-key($accents, $accent) {
+    @return $accent;
   }
-  $dark: map.get($accents, $accent, dark);
-  $light: map.get($accents, $accent, light);
+  $name: meta.inspect($accent);
+  @if map.has-key($accents, $name) {
+    @return $name;
+  }
+  @error "dsw.theme: unknown accent `#{$accent}`; use one of #{map.keys($accents)}";
+}
+
+// Accent roles for a root data-dsw-accent attribute. light-dark() resolves from the active color-scheme, so the
+// same declarations flip for dark/light without repeating the accent override.
+@mixin _accent-data($pair) {
+  $dark: map.get($pair, dark);
+  $light: map.get($pair, light);
+  --mat-sys-primary: light-dark(
+    #{map.get($light, primary)},
+    #{map.get($dark, primary)}
+  );
+  --mat-sys-on-primary: light-dark(
+    #{map.get($light, on-primary)},
+    #{map.get($dark, on-primary)}
+  );
+  --mat-sys-primary-container: light-dark(
+    #{map.get($light, primary-container)},
+    #{map.get($dark, primary-container)}
+  );
+  --mat-sys-on-primary-container: light-dark(
+    #{map.get($light, on-primary-container)},
+    #{map.get($dark, on-primary-container)}
+  );
+  --mat-sys-surface-tint: light-dark(
+    #{map.get($light, surface-tint)},
+    #{map.get($dark, surface-tint)}
+  );
+  --mat-sys-inverse-primary: light-dark(
+    #{map.get($light, inverse-primary)},
+    #{map.get($dark, inverse-primary)}
+  );
+  --dsw-row-selected: light-dark(
+    #{map.get($light, primary-container)},
+    color-mix(in srgb, #{map.get($dark, primary)} 6%, transparent)
+  );
+  --dsw-row-edge: light-dark(
+    #{map.get($light, row-edge)},
+    #{map.get($dark, row-edge)}
+  );
+  --dsw-focus: light-dark(#{map.get($light, focus)}, #{map.get($dark, focus)});
+}
+
+@mixin theme($accent: jade, $scrollbar-gutter: false) {
+  $key: _accent-key($accent);
+  $dark: map.get($accents, $key, dark);
+  $light: map.get($accents, $key, light);
 
   color-scheme: dark;
   // Web apps pass $scrollbar-gutter: stable, so the page does not shift when a view starts or stops scrolling (angular/rules.md rule 48); desktop leaves it off.
@@ -351,6 +385,9 @@ samp {
   --dsw-control-menu: 3rem;
   // Row height of trees and dense lists (30px Zendiff file row); touch grows it with the other controls.
   --dsw-control-row: 1.875rem;
+  // Density role: compact (-2, Material density -2 and Zendiff's dense chrome) or comfortable (0); root data attribute,
+  // tokens only. Comfortable raises the kit control scale and the top bar; coarse pointers still get 44px targets.
+  --dsw-density: -2;
   // Control fonts: bar (md text button, 14/20 400) and decision (sm, 12 500).
   --dsw-font-bar: 400 0.875rem / 1.25rem system-ui;
   --dsw-font-decision: 500 0.75rem / normal system-ui;
@@ -359,7 +396,13 @@ samp {
   --dsw-pad-decision: 0.625rem;
   --dsw-pad-icon: 0.25rem;
   --dsw-toggle-width: 1.75rem;
+  // List rows (Zendiff v1.2.0): dense 30px, default 32px, comfortable 52px; 14px leading inset (no scale step).
+  --dsw-list-height-sm: 1.875rem;
+  --dsw-list-height-md: 2rem;
+  --dsw-list-height-lg: 3.25rem;
+  --dsw-pad-row: 0.875rem;
   --dsw-radius: 2px;
+  --dsw-row-edge-width: 2px;
   --dsw-hairline: 1px;
   // Focus ring (kit.md "Controls"): --dsw-focus colour, this width, this offset.
   --dsw-focus-width: 2px;
@@ -391,13 +434,32 @@ samp {
   // the end slot keeps, so signed-in and signed-out bars hold the other parts still; an app sets it in styles.scss.
   --dsw-top-bar-height: 2.5rem;
   --dsw-top-bar-slot: 0;
+  // Density choice on the root: data-dsw-density="compact" is the default; "comfortable" raises the kit controls and bar.
+  &[data-dsw-density="compact"] {
+    --dsw-density: -2;
+  }
+  &:root[data-dsw-density="comfortable"] {
+    --dsw-density: 0;
+    --dsw-control-xs: 2rem;
+    --dsw-control-sm: 2.125rem;
+    --dsw-control-md: 2.25rem;
+    --dsw-control-lg: 2.5rem;
+    --dsw-top-bar-height: 3rem;
+  }
   // Stacking order (rule 55): the only z-index values an app writes. raised lifts one sibling over another, bar is a sticky or
   // fixed bar, popover is an in-page layer. Material and CDK overlays keep their own order and are not set here.
   --dsw-z-raised: 1;
   --dsw-z-bar: 2;
   --dsw-z-popover: 10;
-  // Popover (kit dsw-popover): the widest a small anchored form grows.
+  --dsw-dialog-max-width: 35rem;
+  --dsw-dialog-title-padding: var(--dsw-space-1h) var(--dsw-space-4) 0.8125rem;
+  --dsw-dialog-content-padding: 1.25rem var(--dsw-space-4);
+  --dsw-dialog-content-padding-with-actions: 1.25rem var(--dsw-space-4) 0;
+  --dsw-dialog-actions-padding: var(--dsw-space-3) var(--dsw-space-4);
+  // Popover (kit dsw-popover): the widest a small anchored form grows, its padding and content gap.
   --dsw-popover-width: 24rem;
+  --dsw-popover-padding: var(--dsw-space-3);
+  --dsw-popover-gap: var(--dsw-space-2);
   // Menu (kit dsw-menu): Zendiff's mat-menu panel (surface-container, square corners, level-2 shadow, 112-280px wide).
   --dsw-menu-min-width: 7rem;
   --dsw-menu-max-width: 17.5rem;
@@ -405,6 +467,9 @@ samp {
     0px 3px 1px -2px rgba(0, 0, 0, 0.2),
     0px 2px 2px 0px rgba(0, 0, 0, 0.14),
     0px 1px 5px 0px rgba(0, 0, 0, 0.12);
+  // Form field (kit dsw-form-field / input[dswInput]): compact input trailing content and prefix icon padding.
+  --dsw-pad-trailing: 4rem;
+  --dsw-pad-prefix: 2rem;
   // Toast (kit DswToast): the widest a toast grows.
   --dsw-toast-width: 32rem;
   // Tree (kit dsw-tree): row height follows the control model (30px Zendiff file row), indent per level.
@@ -419,11 +484,13 @@ samp {
   --dsw-reading-line-height: 1.6;
   --dsw-reading-weight: var(--mat-sys-body-large-weight);
   --dsw-reading-tracking: var(--mat-sys-body-large-tracking);
-  --dsw-reading: var(--dsw-reading-weight) var(--dsw-reading-size) / var(--dsw-reading-line-height) var(--dsw-reading-font);
+  --dsw-reading: var(--dsw-reading-weight) var(--dsw-reading-size) /
+    var(--dsw-reading-line-height) var(--dsw-reading-font);
   // Intro paragraph: one step up.
   --dsw-reading-lead-size: 1.375rem;
   --dsw-reading-lead-line-height: 1.5;
-  --dsw-reading-lead: var(--dsw-reading-weight) var(--dsw-reading-lead-size) / var(--dsw-reading-lead-line-height) var(--dsw-reading-font);
+  --dsw-reading-lead: var(--dsw-reading-weight) var(--dsw-reading-lead-size) /
+    var(--dsw-reading-lead-line-height) var(--dsw-reading-font);
 
   // Code type role: every code surface (blocks, inline code, diffs, editors) uses it; small enough that code fits, it soft-wraps and never scrolls sideways.
   --dsw-code-font: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -436,6 +503,7 @@ samp {
   --dsw-code-block: var(--dsw-code-weight) var(--dsw-code-block-size) / var(--dsw-code-block-line-height) var(--dsw-code-font);
 
   // Roles beyond M3. AA contrast on surface in both schemes.
+  --dsw-accent: var(--mat-sys-primary);
   --dsw-success: light-dark(#218358, #7fd68f);
   --dsw-warning: light-dark(#8a5100, #ffb95c);
   --dsw-danger: light-dark(#ce2c31, #ffb4ab);
@@ -446,12 +514,18 @@ samp {
   --dsw-tag-border: transparent;
   --dsw-tag-fg: var(--mat-sys-on-surface-variant);
   --dsw-row-hover: var(--mat-sys-surface-container-low);
-  --dsw-row-selected: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
+  --dsw-row-selected: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 6%,
+    transparent
+  );
   --dsw-row-edge: #{map.get($dark, row-edge)};
   --dsw-row-edge-width: 2px;
   --dsw-focus: #{map.get($dark, focus)};
   --dsw-tabs-selected-bg: var(--mat-sys-surface-container-high);
   --dsw-tabs-selected-ring: transparent;
+  // Button group toggle variant: the selected item's inset outline; transparent in dark, outline in light.
+  --dsw-segment-selected-outline: transparent;
 
   // Syntax highlighting palette: plain per-scheme hex values so editors reading getComputedStyle() get resolved colours.
   // Matches Zendiff's Monaco vs/vs-dark theme (light number, attribute, meta and inserted nudged to AA 4.5:1 on surface-container).
@@ -471,16 +545,39 @@ samp {
   --dsw-syntax-deleted: #ffb4ab;
   --dsw-syntax-inserted: #7fd68f;
 
-  // Plain, compact fields and toggles: outlined, 2px corners, accent on focus.
+  // Form fields (kit dsw-form-field and Material mat-form-field outline): 2px corners, outline hairline, accent on
+  // focus, body-large text, 40px md height (Zendiff's inbox filter: 40px field, 24px input). All values are kit roles.
   @include mat.form-field-overrides(
     (
-      outlined-container-shape: 2px,
+      outlined-container-shape: var(--dsw-radius),
       outlined-outline-color: var(--mat-sys-outline-variant),
       outlined-hover-outline-color: var(--mat-sys-outline),
       outlined-focus-outline-color: var(--dsw-focus),
+      outlined-input-text-color: var(--mat-sys-on-surface),
       outlined-input-text-placeholder-color: var(--mat-sys-on-surface-variant),
-      container-height: 36px,
-      container-vertical-padding: 8px,
+      outlined-label-text-color: var(--mat-sys-on-surface-variant),
+      outlined-hover-label-text-color: var(--mat-sys-on-surface),
+      outlined-focus-label-text-color: var(--mat-sys-primary),
+      outlined-caret-color: var(--mat-sys-primary),
+      error-text-color: var(--dsw-danger),
+      outlined-error-outline-color: var(--dsw-danger),
+      outlined-error-focus-outline-color: var(--dsw-danger),
+      outlined-error-label-text-color: var(--dsw-danger),
+      outlined-error-focus-label-text-color: var(--dsw-danger),
+      leading-icon-color: var(--mat-sys-on-surface-variant),
+      trailing-icon-color: var(--mat-sys-on-surface-variant),
+      container-height: var(--dsw-control-lg),
+      container-vertical-padding: var(--dsw-space-2),
+      container-text-font: var(--mat-sys-body-large-font),
+      container-text-size: var(--mat-sys-body-large-size),
+      container-text-line-height: var(--mat-sys-body-large-line-height),
+      container-text-weight: var(--mat-sys-body-large-weight),
+      container-text-tracking: var(--mat-sys-body-large-tracking),
+      subscript-text-font: var(--mat-sys-body-small-font),
+      subscript-text-size: var(--mat-sys-body-small-size),
+      subscript-text-line-height: var(--mat-sys-body-small-line-height),
+      subscript-text-weight: var(--mat-sys-body-small-weight),
+      subscript-text-tracking: var(--mat-sys-body-small-tracking),
     )
   );
   @include mat.button-toggle-overrides(
@@ -499,6 +596,21 @@ samp {
     )
   );
 
+  // Dialog (kit DswDialog / DswConfirm): Material's surface, 2px radius and Zendiff's spacing (24px sides, 20px
+  // content padding, 16px action rows, 6px/13px title padding) through the knobs above.
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--mat-sys-surface),
+      container-shape: var(--dsw-radius),
+      container-elevation-shadow: none,
+      container-max-width: var(--dsw-dialog-max-width),
+      headline-padding: var(--dsw-dialog-title-padding),
+      content-padding: var(--dsw-dialog-content-padding),
+      with-actions-content-padding: var(--dsw-dialog-content-padding-with-actions),
+      actions-padding: var(--dsw-dialog-actions-padding),
+    )
+  );
+
   // Tooltips: one short label on the inverse surface (dark on light, light on dark), 2px corners like every
   // DSW surface, 12px/16px medium text in the UI font. Behaviour comes from MAT_TOOLTIP_DEFAULT_OPTIONS.
   @include mat.tooltip-overrides(
@@ -507,12 +619,209 @@ samp {
       container-shape: var(--mat-sys-corner-small),
       supporting-text-color: var(--mat-sys-inverse-on-surface),
       supporting-text-font: var(--mat-sys-body-small-font),
-      supporting-text-size: 12px,
-      supporting-text-weight: 500,
-      supporting-text-line-height: 16px,
+      supporting-text-size: var(--mat-sys-body-small-size),
+      supporting-text-weight: var(--mat-sys-label-medium-weight),
+      supporting-text-line-height: var(--mat-sys-body-small-line-height),
       supporting-text-tracking: 0.01em,
     )
   );
+
+  // Material catalogue mapping (kit.md "Components"): every Material control takes its colours, radius and typography
+  // from kit roles through its public *-overrides mixin. No raw colours or sizes: --mat-sys-* and --dsw-* only.
+  // Progress: indeterminate and determinate bars, and the spinner inside a busy button.
+  @include mat.progress-bar-overrides(
+    (
+      active-indicator-color: var(--mat-sys-primary),
+      track-color: var(--mat-sys-surface-variant),
+      track-shape: var(--mat-sys-corner-none),
+    )
+  );
+  @include mat.progress-spinner-overrides(
+    (
+      active-indicator-color: var(--mat-sys-primary),
+    )
+  );
+  // Checkbox: primary selected mark, on-surface-variant outline, body-medium label.
+  @include mat.checkbox-overrides(
+    (
+      label-text-color: var(--mat-sys-on-surface),
+      label-text-font: var(--mat-sys-body-medium-font),
+      label-text-size: var(--mat-sys-body-medium-size),
+      label-text-line-height: var(--mat-sys-body-medium-line-height),
+      label-text-weight: var(--mat-sys-body-medium-weight),
+      label-text-tracking: var(--mat-sys-body-medium-tracking),
+      selected-checkmark-color: var(--mat-sys-on-primary),
+      selected-icon-color: var(--mat-sys-primary),
+      selected-hover-icon-color: var(--mat-sys-primary),
+      selected-focus-icon-color: var(--mat-sys-primary),
+      selected-pressed-icon-color: var(--mat-sys-primary),
+      unselected-icon-color: var(--mat-sys-on-surface-variant),
+      unselected-hover-icon-color: var(--mat-sys-on-surface),
+      unselected-focus-icon-color: var(--mat-sys-on-surface),
+      disabled-label-color: color-mix(
+          in srgb,
+          var(--mat-sys-on-surface) 38%,
+          transparent
+        ),
+      disabled-selected-icon-color: color-mix(
+          in srgb,
+          var(--mat-sys-on-surface) 38%,
+          transparent
+        ),
+      disabled-unselected-icon-color: color-mix(
+          in srgb,
+          var(--mat-sys-on-surface) 38%,
+          transparent
+        ),
+      disabled-selected-checkmark-color: var(--mat-sys-surface),
+    )
+  );
+  // Radio: primary selected dot, on-surface-variant outline, body-medium label.
+  @include mat.radio-overrides(
+    (
+      label-text-color: var(--mat-sys-on-surface),
+      label-text-font: var(--mat-sys-body-medium-font),
+      label-text-size: var(--mat-sys-body-medium-size),
+      label-text-line-height: var(--mat-sys-body-medium-line-height),
+      label-text-weight: var(--mat-sys-body-medium-weight),
+      label-text-tracking: var(--mat-sys-body-medium-tracking),
+      selected-icon-color: var(--mat-sys-primary),
+      selected-hover-icon-color: var(--mat-sys-primary),
+      selected-focus-icon-color: var(--mat-sys-primary),
+      selected-pressed-icon-color: var(--mat-sys-primary),
+      unselected-icon-color: var(--mat-sys-on-surface-variant),
+      unselected-hover-icon-color: var(--mat-sys-on-surface),
+      unselected-focus-icon-color: var(--mat-sys-on-surface),
+      unselected-pressed-icon-color: var(--mat-sys-on-surface),
+      disabled-label-color: color-mix(
+          in srgb,
+          var(--mat-sys-on-surface) 38%,
+          transparent
+        ),
+      disabled-selected-icon-color: color-mix(
+          in srgb,
+          var(--mat-sys-on-surface) 38%,
+          transparent
+        ),
+      disabled-unselected-icon-color: color-mix(
+          in srgb,
+          var(--mat-sys-on-surface) 38%,
+          transparent
+        ),
+      ripple-color: var(--mat-sys-on-surface),
+      checked-ripple-color: var(--mat-sys-primary),
+    )
+  );
+  // Slide toggle: primary selected track, on-primary handle, surface-variant unselected track, 2px handle and track.
+  @include mat.slide-toggle-overrides(
+    (
+      label-text-color: var(--mat-sys-on-surface),
+      label-text-font: var(--mat-sys-body-medium-font),
+      label-text-size: var(--mat-sys-body-medium-size),
+      label-text-line-height: var(--mat-sys-body-medium-line-height),
+      label-text-weight: var(--mat-sys-body-medium-weight),
+      label-text-tracking: var(--mat-sys-body-medium-tracking),
+      selected-track-color: var(--mat-sys-primary),
+      selected-hover-track-color: var(--mat-sys-primary),
+      selected-focus-track-color: var(--mat-sys-primary),
+      selected-pressed-track-color: var(--mat-sys-primary),
+      selected-handle-color: var(--mat-sys-on-primary),
+      selected-hover-handle-color: var(--mat-sys-primary-container),
+      selected-focus-handle-color: var(--mat-sys-primary-container),
+      selected-pressed-handle-color: var(--mat-sys-primary-container),
+      selected-icon-color: var(--mat-sys-on-primary-container),
+      unselected-track-color: var(--mat-sys-surface-variant),
+      unselected-hover-track-color: var(--mat-sys-surface-variant),
+      unselected-focus-track-color: var(--mat-sys-surface-variant),
+      unselected-pressed-track-color: var(--mat-sys-surface-variant),
+      unselected-handle-color: var(--mat-sys-outline),
+      unselected-hover-handle-color: var(--mat-sys-on-surface-variant),
+      unselected-focus-handle-color: var(--mat-sys-on-surface-variant),
+      unselected-pressed-handle-color: var(--mat-sys-on-surface-variant),
+      track-outline-color: var(--mat-sys-outline),
+      handle-shape: var(--mat-sys-corner-full),
+      track-shape: var(--mat-sys-corner-full),
+    )
+  );
+  // Dialog surface: the flat surface with 2px corners and no shadow; subhead and body from the type roles.
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--mat-sys-surface),
+      container-shape: var(--mat-sys-corner-large),
+      container-elevation-shadow: none,
+      subhead-color: var(--mat-sys-on-surface),
+      subhead-font: var(--mat-sys-headline-small-font),
+      subhead-size: var(--mat-sys-headline-small-size),
+      subhead-line-height: var(--mat-sys-headline-small-line-height),
+      subhead-weight: var(--mat-sys-headline-small-weight),
+      subhead-tracking: var(--mat-sys-headline-small-tracking),
+      supporting-text-color: var(--mat-sys-on-surface-variant),
+      supporting-text-font: var(--mat-sys-body-medium-font),
+      supporting-text-size: var(--mat-sys-body-medium-size),
+      supporting-text-line-height: var(--mat-sys-body-medium-line-height),
+      supporting-text-weight: var(--mat-sys-body-medium-weight),
+      supporting-text-tracking: var(--mat-sys-body-medium-tracking),
+    )
+  );
+  // Side panel (sidenav): surface-container panel, surface content, hairline divider, 2px corners.
+  @include mat.sidenav-overrides(
+    (
+      container-shape: var(--mat-sys-corner-medium),
+      container-background-color: var(--mat-sys-surface-container),
+      container-text-color: var(--mat-sys-on-surface-variant),
+      container-divider-color: var(--mat-sys-outline-variant),
+      container-elevation-shadow: none,
+      content-background-color: var(--mat-sys-surface),
+      content-text-color: var(--mat-sys-on-surface),
+      scrim-color: color-mix(in srgb, var(--mat-sys-scrim) 40%, transparent),
+    )
+  );
+  // Date picker: surface-container-high calendar, 2px corners, primary selection and body/title-small roles.
+  @include mat.datepicker-overrides(
+    (
+      calendar-container-elevation-shadow: none,
+      calendar-container-shape: var(--mat-sys-corner-large),
+      calendar-container-background-color: var(--mat-sys-surface-container-high),
+      calendar-container-text-color: var(--mat-sys-on-surface),
+      calendar-body-label-text-color: var(--mat-sys-on-surface),
+      calendar-date-text-color: var(--mat-sys-on-surface),
+      calendar-date-selected-state-background-color: var(--mat-sys-primary),
+      calendar-date-selected-state-text-color: var(--mat-sys-on-primary),
+      calendar-date-today-outline-color: var(--mat-sys-primary),
+      calendar-date-today-selected-state-outline-color: var(--mat-sys-primary),
+      calendar-date-preview-state-outline-color: var(--mat-sys-primary),
+      calendar-date-in-range-state-background-color: var(
+          --mat-sys-primary-container
+        ),
+      calendar-date-in-comparison-range-state-background-color: var(
+          --mat-sys-tertiary-container
+        ),
+      calendar-date-in-overlap-range-state-background-color: var(
+          --mat-sys-secondary-container
+        ),
+      calendar-date-in-overlap-range-selected-state-background-color: var(
+          --mat-sys-secondary
+        ),
+      calendar-header-text-color: var(--mat-sys-on-surface-variant),
+      calendar-navigation-button-icon-color: var(--mat-sys-on-surface-variant),
+      calendar-period-button-text-color: var(--mat-sys-on-surface-variant),
+      calendar-period-button-icon-color: var(--mat-sys-on-surface-variant),
+      calendar-header-divider-color: transparent,
+      calendar-date-outline-color: transparent,
+      toggle-icon-color: var(--mat-sys-on-surface-variant),
+      toggle-active-state-icon-color: var(--mat-sys-primary),
+      range-input-separator-color: var(--mat-sys-on-surface),
+      calendar-text-font: var(--mat-sys-body-medium-font),
+      calendar-text-size: var(--mat-sys-body-medium-size),
+      calendar-body-label-text-size: var(--mat-sys-title-small-size),
+      calendar-body-label-text-weight: var(--mat-sys-title-small-weight),
+      calendar-header-text-size: var(--mat-sys-title-small-size),
+      calendar-header-text-weight: var(--mat-sys-title-small-weight),
+      calendar-period-button-text-size: var(--mat-sys-title-small-size),
+      calendar-period-button-text-weight: var(--mat-sys-title-small-weight),
+    )
+  );
+  // Snack bar: off. The kit toast (DswToast) is the one notification surface (kit.md "Components").
 
   // Touch screens restore Material's density 0 defaults (48px tap targets via touch targets).
   // mat.theme((density: 0)) emits no density tokens, so each component is overridden explicitly.
@@ -525,6 +834,14 @@ samp {
     --dsw-control-md: 2.75rem;
     --dsw-control-lg: 2.75rem;
     --dsw-control-row: 2.75rem;
+    &:root[data-dsw-density="comfortable"] {
+      --dsw-control-xs: 2.75rem;
+      --dsw-control-sm: 2.75rem;
+      --dsw-control-md: 2.75rem;
+      --dsw-control-lg: 2.75rem;
+    }
+    --dsw-list-height-sm: 2.75rem;
+    --dsw-list-height-md: 2.75rem;
     @include mat.button-overrides(
       (
         filled-container-height: 40px,
@@ -607,16 +924,25 @@ samp {
   }
 
   @media (prefers-color-scheme: light) {
-    &:not(.dark) {
+    &:not(.dark):not([data-dsw-theme="dark"]) {
       @include _light-tokens($light);
     }
   }
 
-  &.light {
+  &.light,
+  &:root[data-dsw-theme="light"] {
     @include _light-tokens($light);
   }
 
-  &.dark {
+  &.dark,
+  &[data-dsw-theme="dark"] {
     color-scheme: dark;
+  }
+
+  // Accent choice on the root: data-dsw-accent="jade|teal|blue|iris"; jade (Zendiff's green #34d399) is the default.
+  @each $name, $pair in $accents {
+    &:root[data-dsw-accent="#{$name}"] {
+      @include _accent-data($pair);
+    }
   }
 }

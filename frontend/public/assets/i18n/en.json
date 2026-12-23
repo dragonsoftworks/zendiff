@@ -1,6 +1,8 @@
 {
   "locale": "en-US",
   "translations": {
+    "dsw.dialog.cancel": "Cancel",
+    "dsw.form-field.clear": "Clear",
     "dsw.toolbar.more": "More",
     "dsw.toolbar.moreTooltip": "More",
     "dsw.error-message.retry-after": "Try again in {$INTERPOLATION} s.",
