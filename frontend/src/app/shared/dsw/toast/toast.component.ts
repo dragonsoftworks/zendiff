@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from "@angular/core";
+import { ButtonDirective } from "../button/button";
 
 /** Default time a toast stays on screen, in milliseconds. */
 export const DSW_TOAST_TIMEOUT_MS = 5000;
@@ -30,6 +31,7 @@ function inOverlay(target: EventTarget | null): boolean {
  */
 @Component({
   selector: "dsw-toast",
+  imports: [ButtonDirective],
   template: `
     <div
       class="toast"
@@ -39,8 +41,13 @@ function inOverlay(target: EventTarget | null): boolean {
     >
       <span class="message">{{ message() }}</span>
       @if (action()) {
-        <!-- dsw-exception: kit action button; move to dswButton when the kit button directive lands -->
-        <button type="button" class="action" (click)="actionTriggered.emit()">
+        <button
+          dswButton="quiet"
+          size="sm"
+          class="action"
+          type="button"
+          (click)="actionTriggered.emit()"
+        >
           {{ action() }}
         </button>
       }

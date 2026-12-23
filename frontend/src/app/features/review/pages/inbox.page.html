@@ -9,8 +9,8 @@
     <mat-form-field
       #field
       class="search"
-      [appearance]="'outline'"
-      [subscriptSizing]="'dynamic'"
+      appearance="outline"
+      subscriptSizing="dynamic"
     >
       <svg
         appIcon
@@ -126,28 +126,31 @@
     i18n-aria-label="@@inbox.list.label"
     aria-label="Open pull requests"
   >
-    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- keys and focus live on the listbox (aria-activedescendant); rows never take focus -->
-    <div
-      *cdkVirtualFor="let pr of rows(); trackBy: trackId"
-      class="row"
-      [id]="pr.rowId"
-      [class.selected]="pr.id === selectedId()"
-      (click)="onOpen(pr.id)"
-      role="option"
-      [attr.aria-selected]="pr.id === selectedId()"
-    >
-      <div class="body">
-        <div class="line1">
+    <dsw-list size="lg">
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- keys and focus live on the listbox (aria-activedescendant); rows never take focus -->
+      <div
+        *cdkVirtualFor="let pr of rows(); trackBy: trackId"
+        dswListItem
+        [value]="pr.rowId"
+        class="row"
+        [id]="pr.rowId"
+        [class.selected]="pr.id === selectedId()"
+        [selected]="pr.id === selectedId()"
+        (click)="onOpen(pr.id)"
+        role="option"
+        [attr.aria-selected]="pr.id === selectedId()"
+      >
+        <span class="line1" dswListTitle>
           <span class="title">{{ pr.title }}</span>
           @if (pr.draft) {
           <app-draft-badge />
           }
-        </div>
-        <div class="line2 muted">
+        </span>
+        <span class="line2 muted" dswListMeta>
           <span class="pr-id">#{{ pr.id }}</span>
           <button
+            dswTag
             type="button"
-            class="tag tag-button"
             [attr.aria-label]="pr.repoFilterLabel"
             (click)="onFilterRepo($event, pr.repo)"
           >
@@ -221,20 +224,22 @@
             } }
           </span>
           }
-        </div>
+        </span>
+        <span class="row-trailing" dswListTrailing>
+          <span class="age" [title]="pr.updatedLabel">{{ pr.age }}</span>
+          @if (pr.url; as url) {
+          <a
+            class="open-link"
+            [href]="url"
+            (click)="onOpenLink($event, url)"
+            [attr.aria-label]="pr.openLabel"
+          >
+            <svg appIcon name="external-link" [size]="14"></svg>
+          </a>
+          }
+        </span>
       </div>
-      <span class="age" [title]="pr.updatedLabel">{{ pr.age }}</span>
-      @if (pr.url; as url) {
-      <a
-        class="open-link"
-        [href]="url"
-        (click)="onOpenLink($event, url)"
-        [attr.aria-label]="pr.openLabel"
-      >
-        <svg appIcon name="external-link" [size]="14"></svg>
-      </a>
-      }
-    </div>
+    </dsw-list>
   </cdk-virtual-scroll-viewport>
   } }
 </div>

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 // Tree on Angular Aria Tree: rows as tall as the control model's row (--dsw-tree-row-height, 30px like Zendiff's file
 // row), 16px indent per level (--dsw-tree-indent), Zendiff row hover/selected/edge/focus colours, clickable chevron.
 :host {
@@ -98,13 +98,65 @@ svg[appIcon].chevron-icon.expanded {
 }
 
 .item:focus-visible > .row {
-  outline: var(--dsw-focus-width) solid var(--dsw-focus);
+  outline: var(--dsw-focus-outline);
   outline-offset: calc(-1 * var(--dsw-focus-width));
 }
 
 .item[aria-disabled="true"] > .row {
   opacity: 0.38;
   cursor: not-allowed;
+}
+
+// `rowEndReveal="hover"` / `handleReveal="hover"`: the slot stays focusable (opacity, not display) and shows on row
+// hover or focus.
+.slot[data-reveal="hover"] {
+  opacity: 0;
+}
+
+.row:hover > .slot[data-reveal="hover"],
+.row:focus-within > .slot[data-reveal="hover"],
+.item:focus > .row > .slot[data-reveal="hover"] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .slot[data-reveal="hover"] {
+    opacity: 1;
+  }
+}
+
+// Reorder drop indicator (only present while a `reorderable` drag hovers a row).
+.item.dragging {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.item[data-drop] > .row {
+  position: relative;
+}
+
+.item[data-drop="inside"] > .row {
+  background-color: var(--dsw-row-selected);
+  outline: var(--dsw-row-edge-width) solid var(--dsw-row-edge);
+  outline-offset: calc(-1 * var(--dsw-row-edge-width));
+}
+
+.item[data-drop="before"] > .row::after,
+.item[data-drop="after"] > .row::after {
+  position: absolute;
+  inset-inline: 0;
+  block-size: var(--dsw-row-edge-width);
+  background-color: var(--dsw-row-edge);
+  pointer-events: none;
+  content: "";
+}
+
+.item[data-drop="before"] > .row::after {
+  inset-block-start: 0;
+}
+
+.item[data-drop="after"] > .row::after {
+  inset-block-end: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

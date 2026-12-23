@@ -1,0 +1,11 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
+// Dialog slots (kit DswDialog): Material lays out title, content and actions through its public token overrides in
+// dsw.theme.scss; the action row keeps its dswButton actions one space-2 apart in Material's label-large type.
+.dsw-dialog-actions {
+  gap: var(--dsw-space-2);
+
+  .dsw-button {
+    --dsw-button-font: var(--mat-sys-label-large);
+    --dsw-button-tracking: var(--mat-sys-label-large-tracking);
+  }
+}

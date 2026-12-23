@@ -1,4 +1,3 @@
-import { MyDecisionIcon } from "../data/my-decision";
 import { DecimalPipe } from "@angular/common";
 import {
   CdkVirtualScrollViewport,
@@ -32,10 +31,16 @@ import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skelet
 import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { isApplePlatform } from "../../../shared/util/platform";
 import type { QuickFilter } from "../data/review.facade";
-import { ReviewFacade, setRepoFilter } from "../data/review.facade";
+import {
+  MyDecisionIcon,
+  ReviewFacade,
+  setRepoFilter,
+} from "../data/review.facade";
 import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
 import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { DSW_LIST } from "../../../shared/dsw/list/list.component";
+import { DSW_TAG } from "../../../shared/dsw/tag/tag.component";
 
 /** Height in px of one list row; the viewport and the row style must agree. */
 const ROW_HEIGHT = 52;
@@ -65,6 +70,8 @@ enum ListView {
     MatInputModule,
     HintPanelComponent,
     RowSkeletonComponent,
+    DSW_LIST,
+    DSW_TAG,
   ],
   templateUrl: "./inbox.page.html",
   styleUrl: "./inbox.page.scss",
@@ -108,9 +115,13 @@ export class InboxPage {
   private readonly hint = viewChild.required(HintPanelComponent);
   private readonly filterInput =
     viewChild.required<ElementRef<HTMLInputElement>>("filterInput");
-  protected readonly fieldElement = computed(
-    (): Element => this.field().nativeElement,
-  );
+  protected readonly fieldElement = computed((): Element => {
+    const el: unknown = this.field().nativeElement;
+    if (!(el instanceof Element)) {
+      throw new Error("Filter field origin is missing");
+    }
+    return el;
+  });
   protected readonly text = this.facade.text;
   protected readonly quick = this.facade.quick;
   protected readonly quickFilters = this.facade.quickFilters;
@@ -280,13 +291,13 @@ export class InboxPage {
 
   protected reconnect(): void {
     const id = this.facade.rejectedConnection()?.id ?? this.switcher.activeId();
-    if (id !== undefined) {
-      void this.router.navigate(["connections", id], {
-        queryParams: { focus: "token" },
-      });
-    } else {
+    if (id === undefined) {
       void this.router.navigate(["/connections"]);
+      return;
     }
+    void this.router.navigate(["connections", id], {
+      queryParams: { focus: "token" },
+    });
   }
 
   /** A click on a row opens its review, like Enter. */

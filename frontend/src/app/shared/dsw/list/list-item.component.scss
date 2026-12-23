@@ -1,0 +1,152 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
+// A list row (kit.md Components, "list"): Zendiff's 30px file, 32px nav and 52px inbox rows from tokens only.
+// The selected emerald start edge and tint come from --dsw-row-*, hover from --dsw-row-hover.
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--dsw-list-height-md);
+  padding: var(--dsw-space-1h) var(--dsw-space-3);
+  border: 0 solid transparent;
+  border-block-end: 0 solid var(--mat-sys-outline-variant);
+  border-inline-start: var(--dsw-row-edge-width) solid transparent;
+  border-radius: 0;
+  font: var(--mat-sys-body-medium);
+  letter-spacing: normal;
+  text-align: start;
+  color: var(--mat-sys-on-surface);
+  background-color: transparent;
+  cursor: pointer;
+  user-select: none;
+}
+
+:host(.dsw-list-item-sm) {
+  gap: var(--dsw-space-1h);
+  min-block-size: var(--dsw-list-height-sm);
+  padding: var(--dsw-space-1h) var(--dsw-space-3) var(--dsw-space-1h)
+    var(--dsw-pad-row);
+}
+
+:host(.dsw-list-item-lg) {
+  min-block-size: var(--dsw-list-height-lg);
+  padding: var(--dsw-space-1) var(--dsw-space-2) var(--dsw-space-1)
+    var(--dsw-pad-row);
+  border-block-end-width: var(--dsw-hairline);
+}
+
+:host(:hover) {
+  background-color: var(--dsw-row-hover);
+}
+
+:host(:focus-visible) {
+  outline: var(--dsw-focus-outline);
+  outline-offset: calc(-1 * var(--dsw-focus-width));
+}
+
+:host(.dsw-list-item-active) {
+  color: var(--mat-sys-on-secondary-container);
+  background-color: var(--mat-sys-secondary-container);
+}
+
+:host(.dsw-list-item-active) .title {
+  color: var(--mat-sys-on-secondary-container);
+}
+
+:host(.dsw-list-item-selected) {
+  border-inline-start-color: var(--dsw-row-edge);
+  background-color: var(--dsw-row-selected);
+}
+
+:host(.dsw-list-item-selected) .title {
+  color: var(--mat-sys-on-surface);
+}
+
+:host([aria-disabled="true"]) {
+  background-color: transparent;
+  opacity: 0.38;
+  cursor: default;
+}
+
+.leading,
+.trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.leading {
+  justify-content: center;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.trailing {
+  gap: var(--dsw-space-1h);
+  font: var(--mat-sys-label-medium);
+  letter-spacing: normal;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--dsw-space-1h);
+  min-inline-size: 0;
+}
+
+.title,
+.meta {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  flex: 0 1 auto;
+  font: var(--mat-sys-body-medium);
+  letter-spacing: normal;
+  color: var(--mat-sys-on-surface);
+}
+
+.meta {
+  flex: 0 1 auto;
+  font: var(--mat-sys-body-small);
+  letter-spacing: normal;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+:host(.dsw-list-item-sm) .title {
+  flex: none;
+  font-weight: var(--mat-sys-label-large-weight);
+  line-height: 1.29;
+}
+
+:host(.dsw-list-item-md) .title {
+  flex: 1 1 auto;
+  font-weight: var(--mat-sys-body-medium-weight);
+}
+
+:host(.dsw-list-item-lg) .body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--dsw-space-1);
+}
+
+:host(.dsw-list-item-lg) .title {
+  font-weight: var(--mat-sys-label-large-weight-prominent);
+  line-height: 1.15;
+}
+
+:host(.dsw-list-item-lg) .meta {
+  flex: none;
+}
+
+.leading:empty,
+.title:empty,
+.meta:empty,
+.trailing:empty {
+  display: none;
+}

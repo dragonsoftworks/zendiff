@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 // Tabs on Angular Aria Tabs: the Zendiff segmented quick filter (28px list, 12/16 500 label, 10px inset, outline-variant
 // hairline, surface-container-high selected in dark, surface with an inset outline in light) at the control scale.
 :host {
@@ -52,6 +52,7 @@
 }
 
 .tab:focus-visible {
+  outline: var(--dsw-focus-tab-outline);
   box-shadow: inset 0 0 0 var(--dsw-focus-width) var(--dsw-focus);
 }
 

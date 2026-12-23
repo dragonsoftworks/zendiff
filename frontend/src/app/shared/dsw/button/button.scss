@@ -1,6 +1,6 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 // The kit button (kit.md "Buttons"): tokens only. Loaded once, globally, from the app's styles.scss.
-// Knobs: --dsw-button-height, --dsw-button-fg, --dsw-button-bg, --dsw-button-border.
+// Knobs: --dsw-button-quiet-font (set by a context, the top bar), --dsw-button-tracking, --dsw-button-height, --dsw-button-fg, --dsw-button-bg, --dsw-button-border.
 
 // One class, so the size, kind and tone classes below (same specificity, later in the file) override these defaults.
 .dsw-button {
@@ -10,6 +10,7 @@
   --dsw-button-border: transparent;
   --dsw-button-pad: var(--dsw-pad-bar);
   --dsw-button-font: var(--dsw-font-bar);
+  --dsw-button-tracking: normal;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -21,6 +22,7 @@
   border: 0 solid var(--dsw-button-border);
   border-radius: var(--dsw-radius);
   font: var(--dsw-button-font);
+  letter-spacing: var(--dsw-button-tracking);
   text-decoration: none;
   white-space: nowrap;
   color: var(--dsw-button-fg);
@@ -53,7 +55,7 @@
   &.cdk-keyboard-focused,
   &.cdk-program-focused,
   &:focus-visible {
-    outline: var(--dsw-focus-width) solid var(--dsw-focus);
+    outline: var(--dsw-focus-outline);
     outline-offset: var(--dsw-focus-offset);
   }
 
@@ -113,10 +115,10 @@
 
 .dsw-button-danger {
   --dsw-button-bg: var(--mat-sys-error);
-  --dsw-button-fg: var(--mat-sys-on-error);
+  --dsw-button-fg: var(--mat-sys-surface);
 }
 
-// Tones of a secondary decision button colour the label and glyph; the border stays the outline.
+// Tones of a secondary or quiet button colour the label and glyph; the border stays as the kind set it.
 .dsw-button-success {
   --dsw-button-fg: var(--dsw-success);
 }
@@ -135,6 +137,56 @@
 
 .dsw-button-neutral {
   --dsw-button-fg: var(--mat-sys-on-surface-variant);
+}
+
+// Filled and outlined buttons at md and lg use Material's 24px horizontal padding (Zendiff's dialog actions) and its
+// label-large weight 500 (mat-flat-button, mat-stroked-button); quiet text buttons keep the bar's 12px inset and
+// 400 font.
+.dsw-button-md.dsw-button-primary,
+.dsw-button-md.dsw-button-secondary,
+.dsw-button-md.dsw-button-danger,
+.dsw-button-lg.dsw-button-primary,
+.dsw-button-lg.dsw-button-secondary,
+.dsw-button-lg.dsw-button-danger {
+  --dsw-button-pad: var(--dsw-space-4);
+  --dsw-button-font: var(--dsw-font-label);
+}
+
+// Filled and outlined buttons at sm, md and lg track as Material's label-large (0.006rem; Zendiff's decision buttons,
+// mat-stroked-button); xs and quiet text buttons stay at normal.
+.dsw-button-sm.dsw-button-primary,
+.dsw-button-sm.dsw-button-secondary,
+.dsw-button-sm.dsw-button-danger,
+.dsw-button-md.dsw-button-primary,
+.dsw-button-md.dsw-button-secondary,
+.dsw-button-md.dsw-button-danger,
+.dsw-button-lg.dsw-button-primary,
+.dsw-button-lg.dsw-button-secondary,
+.dsw-button-lg.dsw-button-danger {
+  --dsw-button-tracking: var(--mat-sys-label-large-tracking);
+}
+
+// Quiet md text buttons are Material text buttons (label font, 500); the top bar sets --dsw-button-quiet-font to
+// the bar font (400) for its children.
+.dsw-button-md.dsw-button-quiet {
+  --dsw-button-font: var(--dsw-button-quiet-font, var(--dsw-font-label));
+}
+
+// Pressed (aria-pressed="true"): the selected fill of the toggle button group (same tokens).
+.dsw-button-pressed {
+  --dsw-button-bg: light-dark(
+    var(--mat-sys-surface),
+    var(--mat-sys-surface-container-high)
+  );
+  box-shadow: inset 0 0 0 var(--dsw-hairline)
+    var(--dsw-segment-selected-outline);
+}
+
+// Block: full width, content at the start (bar-style button).
+.dsw-button-block {
+  display: flex;
+  justify-content: flex-start;
+  inline-size: 100%;
 }
 
 // Icon-only: square at the control size.

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 import { A11yModule } from "@angular/cdk/a11y";
 import type { ConnectedPosition, OverlayRef } from "@angular/cdk/overlay";
 import { Overlay, OverlayConfig } from "@angular/cdk/overlay";
@@ -18,14 +18,13 @@ import {
   output,
   signal,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
 import {
   MAT_FORM_FIELD_DEFAULT_OPTIONS,
   type MatFormFieldDefaultOptions,
 } from "@angular/material/form-field";
 import type { Subscription } from "rxjs";
+import { ButtonDirective } from "../button/button";
 import { IconComponent } from "../icon/icon.component";
-import { SmallIconButtonDirective } from "../variants/variants";
 import { bindPopoverOverlay } from "./popover-overlay";
 
 /** Below the origin with start edges aligned; above when there is no room below; end-aligned when no room inline. */
@@ -156,13 +155,7 @@ export class DswPopoverTriggerDirective {
  */
 @Component({
   selector: "dsw-popover",
-  imports: [
-    A11yModule,
-    IconComponent,
-    MatButtonModule,
-    NgTemplateOutlet,
-    SmallIconButtonDirective,
-  ],
+  imports: [A11yModule, ButtonDirective, IconComponent, NgTemplateOutlet],
   providers: [
     {
       provide: MAT_FORM_FIELD_DEFAULT_OPTIONS,
@@ -185,8 +178,9 @@ export class DswPopoverTriggerDirective {
         }
       </div>
       <button
-        mat-icon-button
-        dswSmallIconButton
+        dswButton="quiet"
+        size="xs"
+        icon
         class="close"
         type="button"
         aria-label="Close"

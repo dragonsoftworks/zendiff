@@ -1,0 +1,22 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
+// The kit button group (kit.md "Components"): a joined row of 28px segmented items.
+// Knobs: --dsw-button-group-height, --dsw-button-group-border, --dsw-button-group-fg, --dsw-button-group-fg-selected.
+:host {
+  --dsw-button-group-height: var(--dsw-control-sm);
+  --dsw-button-group-border: var(--mat-sys-outline-variant);
+  --dsw-button-group-fg: var(--mat-sys-on-surface-variant);
+  --dsw-button-group-fg-selected: var(--mat-sys-on-surface);
+  display: inline-flex;
+  flex-wrap: wrap;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  border: var(--dsw-hairline) solid var(--dsw-button-group-border);
+  border-radius: var(--dsw-radius);
+  overflow: hidden;
+  color: var(--dsw-button-group-fg);
+}
+
+// Material's mat-button-toggle-group promotes its own layer.
+:host([data-variant="toggle"]) {
+  transform: translateZ(0);
+}

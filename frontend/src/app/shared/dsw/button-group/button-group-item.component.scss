@@ -1,0 +1,99 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
+// One item of the kit button group: joined outer corners come from the group's radius and overflow clip.
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  block-size: var(--dsw-button-group-height, var(--dsw-control-sm));
+  padding: 0 var(--dsw-pad-decision);
+  border: 0;
+  border-inline-start: var(--dsw-hairline) solid
+    var(--dsw-button-group-border, var(--mat-sys-outline-variant));
+  border-radius: 0;
+  font-size: var(--mat-sys-body-small-size);
+  font-weight: var(--mat-sys-label-large-weight);
+  line-height: var(--mat-sys-body-small-line-height);
+  letter-spacing: normal;
+  white-space: nowrap;
+  color: var(--dsw-button-group-fg, var(--mat-sys-on-surface-variant));
+  background-color: transparent;
+  background-image: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+:host(:first-child) {
+  border-inline-start-width: 0;
+}
+
+:host([data-variant="toggle"]) {
+  padding: 0 var(--dsw-space-2h);
+  letter-spacing: var(--mat-sys-label-large-tracking);
+}
+
+:host(:hover) {
+  color: var(--dsw-button-group-fg-selected, var(--mat-sys-on-surface));
+  background-color: var(--dsw-row-hover);
+  background-image: none;
+}
+
+:host([data-variant="toggle"]:hover) {
+  background-color: transparent;
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent),
+    color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent)
+  );
+}
+
+:host([aria-pressed="true"]) {
+  color: var(--dsw-button-group-fg-selected, var(--mat-sys-on-surface));
+  background-color: var(--mat-sys-surface-container-high);
+  background-image: none;
+  box-shadow: none;
+}
+
+:host([data-variant="toggle"][aria-pressed="true"]) {
+  background-color: light-dark(
+    var(--mat-sys-surface),
+    var(--mat-sys-surface-container-high)
+  );
+  box-shadow: inset 0 0 0 var(--dsw-hairline)
+    var(--dsw-segment-selected-outline);
+}
+
+:host([data-variant="toggle"][aria-pressed="true"]:hover) {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent),
+    color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent)
+  );
+}
+
+:host(:focus-visible) {
+  z-index: var(--dsw-z-raised);
+  outline: var(--dsw-focus-outline);
+  outline-offset: calc(-1 * var(--dsw-focus-width));
+}
+
+:host([aria-disabled="true"]) {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.text {
+  min-inline-size: 0;
+}
+
+// The label and the count are inline text of one flex item (Zendiff's "All (12)" is one text node).
+.label {
+  display: inline;
+}
+
+.count {
+  white-space: pre;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.count-segmented {
+  margin-inline-start: var(--dsw-space-1);
+}

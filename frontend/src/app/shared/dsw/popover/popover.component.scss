@@ -1,4 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// The dsw popover panel reads its knobs from the theme: --dsw-popover-width, --dsw-popover-padding, --dsw-popover-gap.
 :host {
   display: block;
 }
@@ -7,9 +8,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--dsw-space-2);
+  gap: var(--dsw-popover-gap);
   max-inline-size: var(--dsw-popover-width);
-  padding: var(--dsw-space-3);
+  padding: var(--dsw-popover-padding);
   border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
   border-radius: var(--mat-sys-corner-medium);
   color: var(--mat-sys-on-surface);
@@ -19,7 +20,7 @@
 .content {
   display: flex;
   flex-direction: column;
-  gap: var(--dsw-space-2);
+  gap: var(--dsw-popover-gap);
   min-inline-size: 0;
 }
 

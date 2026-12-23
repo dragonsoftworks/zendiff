@@ -7,8 +7,8 @@ import {
   signal,
   untracked,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
+import { MatButtonModule } from "@angular/material/button";
 import { MatDividerModule } from "@angular/material/divider";
 import { MatMenuModule } from "@angular/material/menu";
 import {
@@ -32,11 +32,14 @@ import { SyncStatus } from "./sync-status";
 import { Theme } from "../theme/theme";
 import { TopBar } from "./top-bar";
 import { IconComponent } from "../../shared/ui/icon/icon.component";
+import { ButtonDirective } from "../../shared/dsw/button/button";
+import { TopBarComponent } from "../../shared/dsw/top-bar/top-bar.component";
 
 /** App frame: top bar, the routed page and the footer. Pages fill the sync, status and hint slots. */
 @Component({
   selector: "app-shell",
   imports: [
+    ButtonDirective,
     IconComponent,
     ErrorMessageComponent,
     LogoMark,
@@ -47,53 +50,30 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
     RouterLink,
     RouterOutlet,
     SyncIndicator,
+    TopBarComponent,
   ],
   template: `
-    <header class="topbar">
-      <strong class="logo">
+    <dsw-top-bar class="topbar">
+      <strong class="logo" dswTopBarStart>
         <svg appLogoMark></svg>
         <span i18n="@@shell.logo">ZenDiff</span>
       </strong>
       @if (!topBar.bare()) {
+        <!-- dsw-exception: Zendiff v1.2.0 connection button kept for the kit letter-spacing gap -->
         <button
           mat-button
           type="button"
           class="connection"
+          dswTopBarStart
           [matMenuTriggerFor]="connectionMenu"
           [attr.aria-label]="switcher.activeName() || connectionLabel"
         >
           <span class="connection-content">
-            <svg appIcon name="plug" [size]="16"></svg>
+            <svg appIcon name="plug"></svg>
             <span class="name">{{ switcher.activeName() }}</span>
-            <svg appIcon name="chevron-down" class="chevron" [size]="16"></svg>
+            <svg appIcon name="chevron-down" class="chevron"></svg>
           </span>
         </button>
-        <mat-menu #connectionMenu="matMenu">
-          @for (item of switcher.items(); track item.id) {
-            <button
-              mat-menu-item
-              type="button"
-              class="item"
-              (click)="pick(item)"
-            >
-              <span class="check">
-                @if (item.active) {
-                  <svg appIcon name="check" [size]="16"></svg>
-                }
-              </span>
-              <span>{{ item.name }}</span>
-            </button>
-          }
-          <mat-divider />
-          <a mat-menu-item routerLink="/connections/new" class="add">
-            <span class="check"></span>
-            <span i18n="@@shell.connection.add">Add connection…</span>
-          </a>
-          <a mat-menu-item routerLink="/connections" class="manage">
-            <span class="check"></span>
-            <span i18n="@@shell.connection.manage">Manage connections…</span>
-          </a>
-        </mat-menu>
       }
       <!-- After the logo and connection, so neither moves when a page adds it. -->
       @if (topBar.back(); as back) {
@@ -103,25 +83,48 @@ import { IconComponent } from "../../shared/ui/icon/icon.component";
           <kbd>{{ back.shortcut }}</kbd>
         </a>
       }
-      <span class="spacer"></span>
       @if (!topBar.bare() && sync.available()) {
-        <app-sync-indicator />
+        <app-sync-indicator dswTopBarEnd />
       }
       <button
-        mat-icon-button
+        dswButton="quiet"
+        size="md"
+        icon
         type="button"
         class="theme"
+        dswTopBarEnd
         [attr.aria-label]="themeLabel"
         [matTooltip]="themeLabel"
         (click)="theme.toggle()"
       >
         @if (theme.light()) {
-          <svg appIcon name="sun" [size]="18"></svg>
+          <svg appIcon name="sun"></svg>
         } @else {
-          <svg appIcon name="moon" [size]="18"></svg>
+          <svg appIcon name="moon"></svg>
         }
       </button>
-    </header>
+    </dsw-top-bar>
+    <mat-menu #connectionMenu="matMenu">
+      @for (item of switcher.items(); track item.id) {
+        <button mat-menu-item type="button" class="item" (click)="pick(item)">
+          <span class="check">
+            @if (item.active) {
+              <svg appIcon name="check"></svg>
+            }
+          </span>
+          <span>{{ item.name }}</span>
+        </button>
+      }
+      <mat-divider />
+      <a mat-menu-item routerLink="/connections/new" class="add">
+        <span class="check"></span>
+        <span i18n="@@shell.connection.add">Add connection…</span>
+      </a>
+      <a mat-menu-item routerLink="/connections" class="manage">
+        <span class="check"></span>
+        <span i18n="@@shell.connection.manage">Manage connections…</span>
+      </a>
+    </mat-menu>
     @if (switchError() ?? listError(); as error) {
       <div class="switch-error">
         <app-error-message [error]="error" />

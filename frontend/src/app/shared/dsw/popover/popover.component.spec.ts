@@ -1,10 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormField, MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { By } from "@angular/platform-browser";
+import { ButtonDirective } from "../button/button";
 import {
   DSW_POPOVER,
   DSW_POPOVER_POSITIONS,
@@ -12,7 +13,7 @@ import {
 } from "./popover.component";
 
 @Component({
-  imports: [DSW_POPOVER, MatButtonModule],
+  imports: [DSW_POPOVER, ButtonDirective, MatButtonModule],
   template: `
     <button class="trigger" type="button" [dswPopoverTrigger]="panel">
       {{ label }}
@@ -21,7 +22,9 @@ import {
     <ng-template #panel dswPopover>
       <button class="field" mat-button type="button">{{ label }}</button>
       <div dswPopoverActions>
-        <button mat-button type="button">{{ label }}</button>
+        <button dswButton="quiet" size="sm" type="button">
+          {{ label }}
+        </button>
       </div>
     </ng-template>
   `,
@@ -107,6 +110,8 @@ describe("DswPopover panel", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     expect(document.querySelector(".cdk-overlay-backdrop")).toBeNull();
     expect(closeButton().getAttribute("aria-label")).toBe("Close");
+    expect(closeButton().classList.contains("dsw-button-quiet")).toBe(true);
+    expect(closeButton().classList.contains("dsw-button-icon")).toBe(true);
     expect(closeButton().querySelector("svg[appIcon]")).not.toBeNull();
   });
 
@@ -174,12 +179,12 @@ describe("DswPopover content and defaults", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("puts the action row in the kit's end-aligned action class", async () => {
+  it("puts the action row in the kit's end-aligned action class with kit buttons", async () => {
     const { open } = await render();
     await open();
-    expect(
-      document.querySelector("dsw-popover .dsw-popover-actions"),
-    ).not.toBeNull();
+    const actions = document.querySelector("dsw-popover .dsw-popover-actions");
+    expect(actions).not.toBeNull();
+    expect(actions?.querySelector("button.dsw-button-quiet")).not.toBeNull();
   });
 
   it("defaults fields to outline with dynamic subscript sizing", async () => {

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-901-gaa37226; do not edit, rerun bin/preset.
 import {
   afterNextRender,
   booleanAttribute,
@@ -45,6 +45,14 @@ export enum DswButtonSize {
   Lg = "lg",
 }
 
+/** Which kinds take a tone on their label. */
+const TONED: Record<`${DswButtonKind}`, boolean> = {
+  primary: false,
+  secondary: true,
+  quiet: true,
+  danger: false,
+};
+
 /**
  * The kit button (kit.md "Buttons"): a plain `<button>` or `<a>` styled by `button.scss` from tokens, which `styles.scss`
  * loads once: `@use "./app/shared/dsw/button/button";`.
@@ -61,22 +69,20 @@ export enum DswButtonSize {
     "[class.dsw-button-secondary]": "resolved() === 'secondary'",
     "[class.dsw-button-quiet]": "resolved() === 'quiet'",
     "[class.dsw-button-danger]": "resolved() === 'danger'",
-    "[class.dsw-button-success]":
-      "tone() === 'success' && resolved() === 'secondary'",
-    "[class.dsw-button-warning]":
-      "tone() === 'warning' && resolved() === 'secondary'",
-    "[class.dsw-button-tone-danger]":
-      "tone() === 'danger' && resolved() === 'secondary'",
-    "[class.dsw-button-accent]":
-      "tone() === 'accent' && resolved() === 'secondary'",
-    "[class.dsw-button-neutral]":
-      "tone() === 'neutral' && resolved() === 'secondary'",
+    "[class.dsw-button-success]": "tone() === 'success' && toned()",
+    "[class.dsw-button-warning]": "tone() === 'warning' && toned()",
+    "[class.dsw-button-tone-danger]": "tone() === 'danger' && toned()",
+    "[class.dsw-button-accent]": "tone() === 'accent' && toned()",
+    "[class.dsw-button-neutral]": "tone() === 'neutral' && toned()",
     "[class.dsw-button-xs]": "size() === 'xs'",
     "[class.dsw-button-sm]": "size() === 'sm'",
     "[class.dsw-button-md]": "size() === 'md'",
     "[class.dsw-button-lg]": "size() === 'lg'",
     "[class.dsw-button-icon]": "icon()",
     "[class.dsw-button-busy]": "busy()",
+    "[class.dsw-button-pressed]": "pressed() === true",
+    "[class.dsw-button-block]": "block()",
+    "[attr.aria-pressed]": "ariaPressed()",
     "[attr.aria-disabled]": "disabled() ? 'true' : null",
     "[attr.aria-busy]": "busy() ? 'true' : null",
   },
@@ -87,7 +93,7 @@ export class ButtonDirective {
 
   /** `primary` (default), `secondary`, `quiet` or `danger`; the attribute value. */
   readonly kind = input<`${DswButtonKind}` | "">("", { alias: "dswButton" });
-  /** `success`, `warning`, `danger`, `neutral` or `accent`: the colour of a `secondary` decision button. */
+  /** A tone colours the label of a `secondary` or `quiet` button. */
   readonly tone = input<`${DswButtonTone}` | "">("");
   /** `xs`, `sm`, `md` or `lg`; unset follows the size the surrounding container sets, else sm. */
   readonly size = input<`${DswButtonSize}` | "">("");
@@ -95,12 +101,27 @@ export class ButtonDirective {
   readonly icon = input(false, { transform: booleanAttribute });
   /** Waiting on a result: aria-busy, same width, clicks ignored. */
   readonly busy = input(false, { transform: booleanAttribute });
+  /** A toggle button: sets aria-pressed and, when true, the selected fill of the toggle button group. Unset: no aria-pressed. */
+  readonly pressed = input<boolean | null, boolean | string | null | undefined>(
+    null,
+    {
+      transform: (value) =>
+        value === null || value === undefined ? null : booleanAttribute(value),
+    },
+  );
+  /** Full width of the container, content start-aligned (a bar-style button). */
+  readonly block = input(false, { transform: booleanAttribute });
   /** Disabled with aria-disabled, so the button keeps focus. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
   protected readonly resolved = computed(
     (): `${DswButtonKind}` => this.kind() || DswButtonKind.Primary,
   );
+  protected readonly ariaPressed = computed(() => {
+    const pressed = this.pressed();
+    return pressed === null ? null : pressed ? "true" : "false";
+  });
+  protected readonly toned = computed(() => TONED[this.resolved()]);
 
   constructor() {
     inject(FocusMonitor).monitor(this.el);
