@@ -1,0 +1,46 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// The compact kit input: <input dswInput> is the 34 px plain field (Zendiff's files filter). Tokens only.
+// Add `trailing` (or the trailing class) when suffix content sits beside it: the inline end padding grows to 64 px.
+// Knobs: --dsw-pad-trailing, --dsw-pad-prefix.
+
+input[dswInput] {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--dsw-control-field);
+  margin: 0;
+  padding: var(--dsw-space-1h) var(--dsw-space-2);
+  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--dsw-font-bar);
+  color: var(--mat-sys-on-surface);
+  background-color: var(--mat-sys-surface);
+  appearance: none;
+
+  &::placeholder {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &:hover {
+    border-color: var(--mat-sys-outline);
+  }
+
+  &:focus-visible {
+    border-color: var(--dsw-focus);
+    outline: var(--dsw-focus-width) solid var(--dsw-focus);
+    outline-offset: 0;
+  }
+
+  &:disabled {
+    color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);
+    cursor: not-allowed;
+  }
+}
+
+input[dswInput].dsw-input-prefix {
+  padding-inline-start: var(--dsw-pad-prefix);
+}
+
+input[dswInput].dsw-input-trailing {
+  padding-inline-end: var(--dsw-pad-trailing);
+}

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 import {
   afterNextRender,
   booleanAttribute,
@@ -45,6 +45,14 @@ export enum DswButtonSize {
   Lg = "lg",
 }
 
+/** Which kinds take a tone on their label. */
+const TONED: Record<`${DswButtonKind}`, boolean> = {
+  primary: false,
+  secondary: true,
+  quiet: true,
+  danger: false,
+};
+
 /**
  * The kit button (kit.md "Buttons"): a plain `<button>` or `<a>` styled by `button.scss` from tokens, which `styles.scss`
  * loads once: `@use "./app/shared/dsw/button/button";`.
@@ -61,16 +69,11 @@ export enum DswButtonSize {
     "[class.dsw-button-secondary]": "resolved() === 'secondary'",
     "[class.dsw-button-quiet]": "resolved() === 'quiet'",
     "[class.dsw-button-danger]": "resolved() === 'danger'",
-    "[class.dsw-button-success]":
-      "tone() === 'success' && resolved() === 'secondary'",
-    "[class.dsw-button-warning]":
-      "tone() === 'warning' && resolved() === 'secondary'",
-    "[class.dsw-button-tone-danger]":
-      "tone() === 'danger' && resolved() === 'secondary'",
-    "[class.dsw-button-accent]":
-      "tone() === 'accent' && resolved() === 'secondary'",
-    "[class.dsw-button-neutral]":
-      "tone() === 'neutral' && resolved() === 'secondary'",
+    "[class.dsw-button-success]": "tone() === 'success' && toned()",
+    "[class.dsw-button-warning]": "tone() === 'warning' && toned()",
+    "[class.dsw-button-tone-danger]": "tone() === 'danger' && toned()",
+    "[class.dsw-button-accent]": "tone() === 'accent' && toned()",
+    "[class.dsw-button-neutral]": "tone() === 'neutral' && toned()",
     "[class.dsw-button-xs]": "size() === 'xs'",
     "[class.dsw-button-sm]": "size() === 'sm'",
     "[class.dsw-button-md]": "size() === 'md'",
@@ -87,7 +90,7 @@ export class ButtonDirective {
 
   /** `primary` (default), `secondary`, `quiet` or `danger`; the attribute value. */
   readonly kind = input<`${DswButtonKind}` | "">("", { alias: "dswButton" });
-  /** `success`, `warning`, `danger`, `neutral` or `accent`: the colour of a `secondary` decision button. */
+  /** A tone colours the label of a `secondary` or `quiet` button. */
   readonly tone = input<`${DswButtonTone}` | "">("");
   /** `xs`, `sm`, `md` or `lg`; unset follows the size the surrounding container sets, else sm. */
   readonly size = input<`${DswButtonSize}` | "">("");
@@ -101,6 +104,7 @@ export class ButtonDirective {
   protected readonly resolved = computed(
     (): `${DswButtonKind}` => this.kind() || DswButtonKind.Primary,
   );
+  protected readonly toned = computed(() => TONED[this.resolved()]);
 
   constructor() {
     inject(FocusMonitor).monitor(this.el);

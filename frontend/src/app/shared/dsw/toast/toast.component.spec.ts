@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { DSW_TOAST_TIMEOUT_MS, ToastComponent } from "./toast.component";
@@ -77,6 +77,12 @@ describe("ToastComponent live region", () => {
     expect(region(root(), "button.action")?.getAttribute("type")).toBe(
       "button",
     );
+    expect(
+      region(root(), "button.action")?.classList.contains("dsw-button-quiet"),
+    ).toBe(true);
+    expect(
+      region(root(), "button.action")?.classList.contains("dsw-button-sm"),
+    ).toBe(true);
     expect(region(root(), "button.action")?.textContent?.trim()).toBe("Undo");
 
     host.error.set(true);

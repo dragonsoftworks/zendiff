@@ -1,0 +1,101 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+@use "./input";
+
+:host {
+  display: block;
+  inline-size: 100%;
+}
+
+.field {
+  inline-size: 100%;
+}
+
+.field-prefix {
+  margin-inline: var(--dsw-pad-bar) var(--dsw-space-2);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.suffix {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--dsw-control-xs);
+  block-size: var(--dsw-control-xs);
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius);
+  color: var(--mat-sys-on-surface-variant);
+  background-color: transparent;
+  cursor: pointer;
+
+  &:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--mat-sys-on-surface) 12%,
+      transparent
+    );
+  }
+
+  &:focus-visible {
+    outline: var(--dsw-focus-width) solid var(--dsw-focus);
+    outline-offset: var(--dsw-focus-offset);
+  }
+
+  svg[appIcon] {
+    inline-size: var(--dsw-icon-sm);
+    block-size: var(--dsw-icon-sm);
+  }
+}
+
+.clear-suffix {
+  display: inline-flex;
+}
+
+.compact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-1);
+}
+
+.compact-disabled {
+  opacity: 0.7;
+}
+
+.label {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.compact-prefix {
+  position: absolute;
+  inset-inline-start: var(--dsw-space-2);
+  color: var(--mat-sys-on-surface-variant);
+  pointer-events: none;
+}
+
+.trailing {
+  position: absolute;
+  inset-inline-end: var(--dsw-space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsw-space-1);
+}
+
+.subscript {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.subscript-error {
+  color: var(--dsw-danger);
+}

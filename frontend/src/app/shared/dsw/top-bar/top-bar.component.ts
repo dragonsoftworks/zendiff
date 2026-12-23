@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 
 /**
@@ -7,13 +7,14 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
  *     <dsw-top-bar>
  *       <strong dswTopBarStart>…brand…</strong>
  *       <a class="back">…crumbs or search…</a>
- *       <button mat-icon-button dswBarButton dswTopBarEnd>…</button>
+ *       <button dswButton="quiet" size="md" icon dswTopBarEnd aria-label="Undo">…</button>
  *     </dsw-top-bar>
  *
  * Start (`dswTopBarStart`): brand and app switchers. Middle (anything else): search or crumbs; it takes the free width.
  * End (`dswTopBarEnd`): actions and the account, right-aligned in a slot at least `--dsw-top-bar-slot` wide, so a
  * signed-out bar keeps start and middle where the signed-in bar has them. Block size: `--dsw-top-bar-height`.
- * Bar buttons take the kit's `dswBarButton` look.
+ * Bar actions are the kit's quiet md buttons (`dswButton="quiet" size="md"`, `icon` alone), which the bar's control
+ * size also sets for un-sized children.
  */
 @Component({
   selector: "dsw-top-bar",

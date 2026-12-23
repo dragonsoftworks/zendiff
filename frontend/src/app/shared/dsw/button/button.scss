@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
 // The kit button (kit.md "Buttons"): tokens only. Loaded once, globally, from the app's styles.scss.
 // Knobs: --dsw-button-height, --dsw-button-fg, --dsw-button-bg, --dsw-button-border.
 
@@ -113,10 +113,10 @@
 
 .dsw-button-danger {
   --dsw-button-bg: var(--mat-sys-error);
-  --dsw-button-fg: var(--mat-sys-on-error);
+  --dsw-button-fg: var(--mat-sys-surface);
 }
 
-// Tones of a secondary decision button colour the label and glyph; the border stays the outline.
+// Tones of a secondary or quiet button colour the label and glyph; the border stays as the kind set it.
 .dsw-button-success {
   --dsw-button-fg: var(--dsw-success);
 }
@@ -135,6 +135,14 @@
 
 .dsw-button-neutral {
   --dsw-button-fg: var(--mat-sys-on-surface-variant);
+}
+
+// Filled and outlined buttons at md use Material's 24px horizontal padding (Zendiff's dialog actions); quiet
+// text buttons keep the bar's 12px inset.
+.dsw-button-md.dsw-button-primary,
+.dsw-button-md.dsw-button-secondary,
+.dsw-button-md.dsw-button-danger {
+  --dsw-button-pad: var(--dsw-space-4);
 }
 
 // Icon-only: square at the control size.
