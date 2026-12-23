@@ -6,9 +6,9 @@ import {
   input,
   output,
 } from "@angular/core";
+import { DSW_LIST } from "../../../shared/dsw/list/list.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
-import { isGenerated } from "../data/changed-files";
-import { ChangeKind } from "../data/file-content";
+import { ChangeKind, isGenerated } from "../data/review-ui.facade";
 import {
   changeKindIcon,
   changeKindLabel,
@@ -20,21 +20,25 @@ import type { FileChangeDisplay } from "./file-display";
 /** One focusable row of the changed-files list (UI.md §4). */
 @Component({
   selector: "app-changed-file-row",
-  imports: [DecimalPipe, IconComponent],
+  imports: [DecimalPipe, DSW_LIST, IconComponent],
   host: {
-    role: "option",
     "[attr.aria-selected]": "selected()",
-    "[attr.tabindex]": "tabIndex()",
     "[attr.data-kind]": "file().kind",
-    "[class.selected]": "selected()",
     "[class.viewed]": "viewed()",
     "[class.generated]": "isDimmed()",
     "(click)": "onActivate()",
-    "(keydown)": "onKeydown($event)",
   },
   template: `
-    <div class="main-line">
+    <button
+      dswListItem
+      [value]="file().path"
+      type="button"
+      class="file-row"
+      [selected]="selected()"
+      [attr.tabindex]="tabIndex()"
+    >
       <svg
+        dswListLeading
         appIcon
         [name]="kindIcon()"
         [size]="14"
@@ -45,15 +49,15 @@ import type { FileChangeDisplay } from "./file-display";
         [label]="kindLabel()"
       ></svg>
 
-      <span class="file-label" [title]="titleText()">
+      <span dswListTitle class="file-label" [title]="titleText()">
         <!-- Renames show the new name; the rename icon and the tooltip carry the old path. -->
         <span class="name">{{ parts().name }}</span>
-        @if (showDir() && parts().dir) {
-          <span class="dir">{{ parts().dir }}</span>
-        }
       </span>
+      @if (showDir() && parts().dir) {
+        <span dswListMeta class="dir">{{ parts().dir }}</span>
+      }
 
-      <span class="indicators">
+      <span dswListTrailing class="indicators">
         @if (threadCount() > 0) {
           <span class="thread-badge" [attr.aria-label]="threadAriaLabel()">
             <svg appIcon name="message-square" [size]="12"></svg>
@@ -71,7 +75,7 @@ import type { FileChangeDisplay } from "./file-display";
           ></svg>
         }
       </span>
-    </div>
+    </button>
   `,
   styleUrl: "./changed-file-row.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,7 +89,7 @@ export class ChangedFileRowComponent {
   readonly generated = input<boolean>();
   readonly tabIndex = input(0);
 
-  readonly activated = output<void>();
+  readonly activated = output();
 
   protected readonly ChangeKind = ChangeKind;
   protected readonly parts = computed(() => splitFilePath(this.file().path));
@@ -98,9 +102,9 @@ export class ChangedFileRowComponent {
   protected readonly renameOldPath = computed(() => hasRenamePath(this.file()));
   protected readonly titleText = computed(() => {
     const oldPath = this.renameOldPath();
-    return oldPath !== undefined
-      ? `${oldPath} → ${this.file().path}`
-      : this.file().path;
+    return oldPath === undefined
+      ? this.file().path
+      : `${oldPath} → ${this.file().path}`;
   });
   protected readonly isDimmed = computed(
     () => this.generated() ?? isGenerated(this.file().path),
@@ -114,15 +118,5 @@ export class ChangedFileRowComponent {
 
   protected onActivate(): void {
     this.activated.emit();
-  }
-
-  protected onKeydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented) {
-      return;
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      this.activated.emit();
-    }
   }
 }

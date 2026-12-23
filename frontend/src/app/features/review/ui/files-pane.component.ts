@@ -91,7 +91,7 @@ export class FilesPaneComponent {
       () => {
         this.host.nativeElement
           .querySelector<HTMLElement>(
-            ".overview-row.selected, app-changed-file-row.selected .file-row",
+            ".overview-row, app-changed-file-row .file-row.dsw-list-item-selected",
           )
           ?.focus();
       },
