@@ -20,7 +20,7 @@
 
   <div class="field">
     <label for="cf-provider" i18n="@@connections.form.provider">Provider</label>
-    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-select id="cf-provider" formControlName="providerKind">
         @for (provider of providers(); track provider.kind) {
         <mat-option [value]="provider.kind"
@@ -28,7 +28,7 @@
         >
         }
       </mat-select>
-      @if (message(Field.Provider); as text) {
+      @if (messages().provider; as text) {
       <mat-error>{{ text }}</mat-error>
       }
     </mat-form-field>
@@ -36,7 +36,7 @@
 
   <div class="field">
     <label for="cf-url" i18n="@@connections.form.url">Server URL</label>
-    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <input
         id="cf-url"
         matInput
@@ -47,7 +47,7 @@
       />
       @if (urlHint(); as hint) {
       <mat-hint>{{ hint }}</mat-hint>
-      } @if (message(Field.ServerUrl); as text) {
+      } @if (messages().serverUrl; as text) {
       <mat-error>{{ text }}</mat-error>
       }
     </mat-form-field>
@@ -55,7 +55,7 @@
 
   <div class="field">
     <label for="cf-project" i18n="@@connections.form.project">Project</label>
-    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'fixed'">
+    <mat-form-field appearance="outline" subscriptSizing="fixed">
       <input
         id="cf-project"
         matInput
@@ -78,7 +78,9 @@
       ></svg>
       } @if (projects().length > 0) {
       <button
-        mat-icon-button
+        dswButton="quiet"
+        size="md"
+        icon
         matSuffix
         type="button"
         class="project-toggle"
@@ -111,7 +113,7 @@
       <mat-hint class="projects-idle" i18n="@@connections.form.project.idle"
         >Enter the server and token to pick from your projects.</mat-hint
       >
-      } @if (message(Field.Project); as text) {
+      } @if (messages().project; as text) {
       <mat-error>{{ text }}</mat-error>
       }
     </mat-form-field>
@@ -122,7 +124,7 @@
     <label for="cf-token" i18n="@@connections.form.token"
       >Personal access token</label
     >
-    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <input
         id="cf-token"
         matInput
@@ -132,7 +134,9 @@
         [type]="showToken() ? 'text' : 'password'"
       />
       <button
-        mat-icon-button
+        dswButton="quiet"
+        size="md"
+        icon
         matSuffix
         type="button"
         class="reveal"
@@ -162,7 +166,7 @@
         <app-token-link [url]="url" />
         } }
       </mat-hint>
-      @if (message(Field.Token); as text) {
+      @if (messages().token; as text) {
       <mat-error
         >{{ text }} @if (scopeLink() && (scopeErrorUrl() ?? tokenUrl()); as url)
         {
@@ -176,7 +180,7 @@
 
   <div class="field">
     <label for="cf-name" i18n="@@connections.form.name">Name</label>
-    <mat-form-field [appearance]="'outline'" [subscriptSizing]="'dynamic'">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <input
         id="cf-name"
         matInput
@@ -184,7 +188,7 @@
         autocomplete="off"
         [placeholder]="namePlaceholder()"
       />
-      @if (message(Field.Name); as text) {
+      @if (messages().name; as text) {
       <mat-error>{{ text }}</mat-error>
       }
     </mat-form-field>

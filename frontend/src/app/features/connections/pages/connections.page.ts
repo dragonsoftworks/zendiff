@@ -21,11 +21,13 @@ import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionRow } from "../data/connections.facade";
 import { ConnectionsFacade } from "../data/connections.facade";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
 
 /** Lists the saved connections; each row opens its inbox, its pencil the edit page. */
 @Component({
   selector: "app-connections-page",
   imports: [
+    ButtonDirective,
     IconComponent,
     ErrorMessageComponent,
     MatButtonModule,
@@ -64,8 +66,9 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
         />
       } @else {
         <ul class="rows" role="list" (keydown)="onKey($event)">
-          @for (row of rows(); track row.id) {
+          @for (row of viewRows(); track row.id) {
             <li class="row">
+              <!-- dsw-exception: connection row action is a custom list-row button with its own layout -->
               <button type="button" class="open" (click)="open(row)">
                 <span class="text">
                   <span class="name">{{ row.name }}</span>
@@ -83,10 +86,12 @@ import { IconComponent } from "../../../shared/ui/icon/icon.component";
                 }
               </button>
               <a
-                mat-icon-button
+                dswButton="quiet"
+                size="md"
+                icon
                 class="edit"
                 [routerLink]="['/connections', row.id]"
-                [attr.aria-label]="editLabel(row.name)"
+                [attr.aria-label]="row.editLabel"
               >
                 <svg appIcon name="pencil" [size]="18"></svg>
               </a>
@@ -114,6 +119,12 @@ export class ConnectionsPage {
   protected readonly openError = signal<AppError | undefined>(undefined);
   protected readonly activeLabel = $localize`:@@connections.list.active:Active`;
   protected readonly rows = this.facade.rows;
+  protected readonly viewRows = computed(() =>
+    this.rows().map((row) => ({
+      ...row,
+      editLabel: $localize`:@@connections.list.edit:Edit ${row.name}:name:`,
+    })),
+  );
   protected readonly loading = this.facade.loading;
   protected readonly listError = this.facade.listError;
 
@@ -147,10 +158,6 @@ export class ConnectionsPage {
     } catch (error) {
       this.openError.set(AppError.from(error));
     }
-  }
-
-  protected editLabel(name: string): string {
-    return $localize`:@@connections.list.edit:Edit ${name}:name:`;
   }
 
   protected onEscape(event: Event): void {

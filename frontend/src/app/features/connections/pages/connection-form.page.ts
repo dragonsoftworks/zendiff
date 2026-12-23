@@ -30,6 +30,7 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { DswDialog } from "../../../shared/dsw/dialog/dialog";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { AppError } from "../../../shared/util/app-error";
 import { errorText } from "../../../shared/util/error-text";
 import type {
@@ -71,6 +72,7 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
   selector: "app-connection-form-page",
   imports: [
     TokenLinkComponent,
+    ButtonDirective,
     IconComponent,
     ErrorMessageComponent,
     MatAutocompleteModule,
@@ -285,9 +287,29 @@ export class ConnectionFormPage {
     if (match && control.value !== match.name) control.setValue(match.name);
   }
 
-  protected message(name: FormField): string {
-    return fieldMessage(name, this.form.controls[name].errors);
-  }
+  private readonly formEvents = toSignal(this.form.events, {
+    initialValue: undefined,
+  });
+  protected readonly messages = computed(() => {
+    this.values();
+    this.formEvents();
+    return {
+      provider: fieldMessage(
+        FormField.Provider,
+        this.form.controls.providerKind.errors,
+      ),
+      serverUrl: fieldMessage(
+        FormField.ServerUrl,
+        this.form.controls.serverUrl.errors,
+      ),
+      project: fieldMessage(
+        FormField.Project,
+        this.form.controls.project.errors,
+      ),
+      token: fieldMessage(FormField.Token, this.form.controls.token.errors),
+      name: fieldMessage(FormField.Name, this.form.controls.name.errors),
+    };
+  });
 
   protected async submit(): Promise<void> {
     if (this.testing() || !this.ready()) return;
