@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "sass:meta";
 @use "@angular/material" as mat;
@@ -388,9 +388,11 @@ samp {
   // Density role: compact (-2, Material density -2 and Zendiff's dense chrome) or comfortable (0); root data attribute,
   // tokens only. Comfortable raises the kit control scale and the top bar; coarse pointers still get 44px targets.
   --dsw-density: -2;
-  // Control fonts: bar (md text button, 14/20 400) and decision (sm, 12 500).
+  // Control fonts: bar (md text button, 14/20 400), decision (sm, 12 500) and label (filled/outlined md, lg: Material's
+  // label-large weight 500 at 14px, line height normal as mat-button computes it).
   --dsw-font-bar: 400 0.875rem / 1.25rem system-ui;
   --dsw-font-decision: 500 0.75rem / normal system-ui;
+  --dsw-font-label: 500 0.875rem / normal system-ui;
   // Control paddings: bar button 12px, decision button 10px.
   --dsw-pad-bar: 0.75rem;
   --dsw-pad-decision: 0.625rem;

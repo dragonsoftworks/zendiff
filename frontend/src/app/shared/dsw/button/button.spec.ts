@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
 import { Component, ErrorHandler, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { ButtonDirective, ButtonSplitDirective } from "./button";
@@ -107,6 +107,23 @@ class Host {
 
 @Component({
   imports: [ButtonDirective],
+  template: `
+    <button dswButton class="p-unset" type="button">{{ label }}</button>
+    <button dswButton class="p-off" type="button" [pressed]="false">
+      {{ label }}
+    </button>
+    <button dswButton class="p-on" type="button" [pressed]="true">
+      {{ label }}
+    </button>
+    <button dswButton class="blk" type="button" block>{{ label }}</button>
+  `,
+})
+class PressedHost {
+  readonly label = "x";
+}
+
+@Component({
+  imports: [ButtonDirective],
   template: `<button dswButton icon type="button">{{ label }}</button>`,
 })
 class UnlabelledIcon {
@@ -193,6 +210,41 @@ describe("ButtonDirective", () => {
       "md",
     );
     expect(b.className).not.toMatch(/dsw-button-(xs|sm|md|lg)/);
+  });
+});
+
+describe("ButtonDirective pressed and block", () => {
+  async function renderPressed(): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(PressedHost);
+    await fixture.whenStable();
+    const el: unknown = fixture.nativeElement;
+    if (!(el instanceof HTMLElement)) throw new Error("no element");
+    return el;
+  }
+
+  it("has no aria-pressed unless pressed is bound", async () => {
+    const el = await renderPressed();
+    const b = pick(el, ".p-unset");
+    expect(b.hasAttribute("aria-pressed")).toBe(false);
+    expect(b.classList.contains("dsw-button-pressed")).toBe(false);
+  });
+
+  it("sets aria-pressed and the selected class from pressed", async () => {
+    const el = await renderPressed();
+    const off = pick(el, ".p-off");
+    expect(off.getAttribute("aria-pressed")).toBe("false");
+    expect(off.classList.contains("dsw-button-pressed")).toBe(false);
+    const on = pick(el, ".p-on");
+    expect(on.getAttribute("aria-pressed")).toBe("true");
+    expect(on.classList.contains("dsw-button-pressed")).toBe(true);
+  });
+
+  it("block adds the full-width class only when set", async () => {
+    const el = await renderPressed();
+    expect(pick(el, ".blk").classList.contains("dsw-button-block")).toBe(true);
+    expect(pick(el, ".p-unset").classList.contains("dsw-button-block")).toBe(
+      false,
+    );
   });
 });
 

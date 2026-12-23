@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
 @use "./input";
 
 :host {
@@ -51,6 +51,7 @@
   }
 }
 
+.slot-suffix,
 .clear-suffix {
   display: inline-flex;
 }

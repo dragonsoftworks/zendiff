@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
 import { Component, ErrorHandler, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
@@ -92,6 +92,50 @@ class Host {
 class UnlabelledToolbar {
   readonly label = "One";
 }
+
+@Component({
+  imports: [DSW_TOOLBAR, ButtonDirective, IconComponent],
+  template: `
+    <dsw-toolbar
+      class="bar"
+      aria-label="Ended"
+      i18n-aria-label="@@dsw.toolbar.spec.ended"
+    >
+      <dsw-toolbar-group>
+        @for (n of [1, 2, 3]; track n) {
+          <button
+            dswToolbarItem
+            dswButton="quiet"
+            size="md"
+            icon
+            type="button"
+            [attr.aria-label]="'Item ' + n"
+            [class]="'e' + n"
+            data-width="32"
+          >
+            <svg appIcon name="copy"></svg>
+          </button>
+        }
+      </dsw-toolbar-group>
+      <span dswToolbarEnd data-width="32">
+        <button
+          dswToolbarItem
+          dswButton="quiet"
+          size="md"
+          icon
+          type="button"
+          aria-label="Theme"
+          i18n-aria-label="@@dsw.toolbar.spec.theme"
+          class="fixed"
+          data-width="32"
+        >
+          <svg appIcon name="moon"></svg>
+        </button>
+      </span>
+    </dsw-toolbar>
+  `,
+})
+class EndedToolbar {}
 
 class FakeResizeObserver implements ResizeObserver {
   static instances: FakeResizeObserver[] = [];
@@ -439,5 +483,58 @@ describe("DswToolbar More menu", () => {
     item(el, "dsw-toolbar .more").click();
     await stable();
     expect(menuItems()[1]?.getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
+describe("DswToolbar fixed trailing slot", () => {
+  async function renderEnded(width: number): Promise<{
+    el: HTMLElement;
+    stable: () => Promise<void>;
+  }> {
+    const fixture = TestBed.createComponent(EndedToolbar);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: unknown = fixture.nativeElement;
+    if (!(el instanceof HTMLElement)) throw new Error("no element");
+    const observer = FakeResizeObserver.instances.at(-1);
+    if (!observer) throw new Error("no ResizeObserver");
+    setWidth(el, width);
+    observer.trigger();
+    const stable = async (): Promise<void> => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await stable();
+    return { el, stable };
+  }
+
+  it("never folds the end item into More, and folds the others around it", async () => {
+    const { el, stable } = await renderEnded(150);
+    expect(item(el, ".fixed").style.display).toBe("");
+    expect(item(el, ".e1").style.display).toBe("");
+    expect(item(el, ".e3").style.display).toBe("none");
+    const more = item(el, "dsw-toolbar .more");
+    more.click();
+    await stable();
+    expect(menuItems().map((node) => node.textContent?.trim())).not.toContain(
+      "Theme",
+    );
+    more.click();
+  });
+
+  it("shows no More when only the end slot would not fit", async () => {
+    const { el } = await renderEnded(400);
+    expect(el.querySelector("dsw-toolbar .more")).toBeNull();
+    expect(item(el, ".fixed").style.display).toBe("");
+  });
+
+  it("keeps the end item in roving focus after More", async () => {
+    const { el } = await renderEnded(150);
+    const more = item(el, "dsw-toolbar .more");
+    const fixed = item(el, ".fixed");
+    fixed.focus();
+    key(fixed, "ArrowLeft");
+    expect(document.activeElement).toBe(more);
   });
 });
