@@ -12,7 +12,7 @@ import {
   reviewResponse,
 } from "../data/review-page.testing";
 import { ReviewPageFacade } from "../data/review-page.facade";
-import { EntryKind } from "../data/review-page.model";
+import { EntryKind } from "../data/review-ui.facade";
 import { ReviewPage } from "./review.page";
 
 async function setup() {
@@ -62,8 +62,7 @@ function press(target: EventTarget, key: string): KeyboardEvent {
   return event;
 }
 
-const active = (): string =>
-  (document.activeElement as HTMLElement | null)?.textContent?.trim() ?? "";
+const active = (): string => document.activeElement?.textContent?.trim() ?? "";
 
 describe("ReviewPage list keys", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -89,9 +88,9 @@ describe("ReviewPage list keys", () => {
       await settle(fixture);
       const sel = facade.selected();
       order.push(sel.kind === EntryKind.File ? sel.path : sel.kind);
-      expect(document.activeElement?.matches("app-changed-file-row")).toBe(
-        true,
-      );
+      expect(
+        document.activeElement?.matches("app-changed-file-row .file-row"),
+      ).toBe(true);
     }
     expect(order).toEqual(["a.ts", "b.ts", "a.spec.ts"]);
     press(document.activeElement ?? document.body, "k");
@@ -101,9 +100,7 @@ describe("ReviewPage list keys", () => {
 
   it("goes up from Overview to the filter and down again", async () => {
     const fixture = await setup();
-    const filter = fixture.nativeElement.querySelector(
-      "input.files-filter",
-    ) as HTMLInputElement;
+    const filter = fixture.nativeElement.querySelector("input.files-filter");
     press(document.activeElement ?? document.body, "ArrowUp");
     await settle(fixture);
     expect(document.activeElement).toBe(filter);

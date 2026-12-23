@@ -25,6 +25,7 @@ describe("Layout", () => {
     expect(observe).toHaveBeenCalledWith([
       "(min-width: 600px)",
       "(min-width: 840px)",
+      "(min-width: 1200px)",
     ]);
     expect(layout.windowClass()).toBe(WindowClass.Compact);
 

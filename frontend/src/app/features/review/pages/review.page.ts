@@ -29,7 +29,6 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 import { errorText } from "../../../shared/util/error-text";
-import { inOverlay } from "../../../shared/util/overlay";
 import {
   ChangeKind,
   FileContentKind,
@@ -91,7 +90,6 @@ const DEFAULT_FILES_WIDTH = 280;
     ReviewPageThreads,
     ReviewThreadActions,
   ],
-  host: { "(document:keydown.escape)": "onEscape($event)" },
   templateUrl: "./review.page.html",
   styleUrls: ["./review.page.scss", "./review-skeleton.scss"],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -432,6 +430,8 @@ export class ReviewPage {
         this.toggleSelectedViewed();
         break;
       case ReviewShortcutAction.BackOrCancel:
+        void this.router.navigate(["/inbox"]);
+        break;
       case ReviewShortcutAction.ExpandThread:
       case ReviewShortcutAction.Sheet:
         break;
@@ -457,14 +457,6 @@ export class ReviewPage {
   private toggleSelectedViewed(): void {
     const path = this.facade.selectedFile()?.path;
     if (path !== undefined) void this.facade.toggleViewed(path);
-  }
-
-  protected onEscape(event: Event): void {
-    if (event.defaultPrevented || inOverlay(event.target)) {
-      return;
-    }
-    event.preventDefault();
-    void this.router.navigate(["/inbox"]);
   }
 }
 

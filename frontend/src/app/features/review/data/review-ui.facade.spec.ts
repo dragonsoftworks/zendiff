@@ -10,10 +10,10 @@ import {
 describe("review-ui facade", () => {
   it("re-exports the review models used by the UI", () => {
     expect(ThreadScope.Active).toBe("active");
-    expect(ThreadStatus.OPEN).toBe("open");
-    expect(ChangeKind.MODIFY).toBe("modify");
+    expect(ThreadStatus.OPEN).toBe("OPEN");
+    expect(ChangeKind.MODIFY).toBe("MODIFY");
     expect(FileClass.App).toBe("app");
-    expect(AnchorKind.LINE).toBe("line");
+    expect(AnchorKind.LINE).toBe("LINE");
     expect(ContentStatus.Ready).toBe("ready");
   });
 });

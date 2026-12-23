@@ -1,4 +1,5 @@
-import { Directive, output } from "@angular/core";
+import { DOCUMENT } from "@angular/common";
+import { DestroyRef, Directive, inject, output } from "@angular/core";
 import { inOverlay } from "../../../shared/util/overlay";
 import {
   ENTER_IGNORE_SEL,
@@ -22,6 +23,25 @@ const FILTER_SEL = "input.files-filter";
 })
 export class ReviewShortcutsDirective {
   readonly shortcut = output<ReviewShortcutAction>();
+  private readonly document = inject(DOCUMENT);
+  /** Plain kit lists stop keyboard events before they bubble; handle their rows in capture. */
+  private readonly onListKeydown = (event: KeyboardEvent): void => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest(
+        ".dsw-list:not(.dsw-list-selectable) .list-items",
+      ) !== null
+    ) {
+      this.onKey(event);
+    }
+  };
+
+  constructor() {
+    this.document.addEventListener("keydown", this.onListKeydown, true);
+    inject(DestroyRef).onDestroy(() =>
+      this.document.removeEventListener("keydown", this.onListKeydown, true),
+    );
+  }
 
   protected onKey(event: KeyboardEvent): void {
     if (event.defaultPrevented || inOverlay(event.target)) {
