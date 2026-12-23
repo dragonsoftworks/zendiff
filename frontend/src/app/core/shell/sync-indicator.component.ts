@@ -6,12 +6,12 @@ import {
   effect,
   inject,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { formatRelativeTime } from "../../shared/util/relative-time";
 import { tickingClock } from "../../shared/util/ticking-clock";
 import { CLOCK, SyncStatus } from "./sync-status";
 import { IconComponent } from "../../shared/ui/icon/icon.component";
+import { ButtonDirective } from "../../shared/dsw/button/button";
 
 /** How often the relative sync time is recomputed. */
 const TICK_MS = 30_000;
@@ -19,18 +19,20 @@ const TICK_MS = 30_000;
 /** Top bar sync slot: `Synced {age}` (`Last synced {age}` while the rows are stale) and the refresh icon. */
 @Component({
   selector: "app-sync-indicator",
-  imports: [IconComponent, MatButtonModule, MatTooltipModule],
+  imports: [ButtonDirective, IconComponent, MatTooltipModule],
   template: `
     <span class="synced">{{ text() }}</span>
     <button
-      mat-icon-button
+      dswButton="quiet"
+      size="md"
+      icon
       type="button"
       class="refresh"
       [attr.aria-label]="refreshLabel"
       [matTooltip]="refreshLabel"
       (click)="sync.refresh()"
     >
-      <svg appIcon name="refresh-cw" [size]="18"></svg>
+      <svg appIcon name="refresh-cw"></svg>
     </button>
   `,
   styleUrl: "./sync-indicator.component.scss",
