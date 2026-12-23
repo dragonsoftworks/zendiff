@@ -31,6 +31,7 @@ import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { DswDialog } from "../../../shared/dsw/dialog/dialog";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { FormFieldComponent } from "../../../shared/dsw/form-field/form-field.component";
 import { AppError } from "../../../shared/util/app-error";
 import { errorText } from "../../../shared/util/error-text";
 import type {
@@ -73,6 +74,7 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
   imports: [
     TokenLinkComponent,
     ButtonDirective,
+    FormFieldComponent,
     IconComponent,
     ErrorMessageComponent,
     MatAutocompleteModule,
@@ -102,6 +104,8 @@ export class ConnectionFormPage {
   private readonly topBar = inject(TopBar);
 
   protected readonly Field = FormField;
+  protected readonly urlFieldId = "cf-url";
+  protected readonly nameFieldId = "cf-name";
   protected readonly providers = this.facade.providers;
   protected readonly providersError = this.facade.providersError;
   private readonly saved = signal<ConnectionResponse | undefined>(undefined);

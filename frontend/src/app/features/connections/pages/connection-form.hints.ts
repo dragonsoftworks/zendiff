@@ -5,7 +5,7 @@ import {
   defaultName,
   formatScopes,
   tokenPageUrl,
-} from "../data/connection-form.model";
+} from "../data/connections.facade";
 
 /** The form values the hints read. */
 interface HintValues {

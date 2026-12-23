@@ -36,21 +36,15 @@
 
   <div class="field">
     <label for="cf-url" i18n="@@connections.form.url">Server URL</label>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <input
-        id="cf-url"
-        matInput
-        formControlName="serverUrl"
-        autocomplete="off"
-        spellcheck="false"
-        [placeholder]="urlPlaceholder()"
-      />
-      @if (urlHint(); as hint) {
-      <mat-hint>{{ hint }}</mat-hint>
-      } @if (messages().serverUrl; as text) {
-      <mat-error>{{ text }}</mat-error>
-      }
-    </mat-form-field>
+    <dsw-form-field
+      [inputId]="urlFieldId"
+      formControlName="serverUrl"
+      autocomplete="off"
+      spellcheck="false"
+      [placeholder]="urlPlaceholder()"
+      [hint]="urlHint()"
+      [error]="messages().serverUrl"
+    />
   </div>
 
   <div class="field">
@@ -180,18 +174,14 @@
 
   <div class="field">
     <label for="cf-name" i18n="@@connections.form.name">Name</label>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <input
-        id="cf-name"
-        matInput
-        formControlName="name"
-        autocomplete="off"
-        [placeholder]="namePlaceholder()"
-      />
-      @if (messages().name; as text) {
-      <mat-error>{{ text }}</mat-error>
-      }
-    </mat-form-field>
+    <dsw-form-field
+      [inputId]="nameFieldId"
+      formControlName="name"
+      autocomplete="off"
+      spellcheck="false"
+      [placeholder]="namePlaceholder()"
+      [error]="messages().name"
+    />
   </div>
 
   @if (bannerError(); as error) {
