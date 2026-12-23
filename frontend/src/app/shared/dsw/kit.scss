@@ -1,0 +1,8 @@
+// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
+// Every global kit stylesheet, in one place (blueprints/angular/kit.md "Global styles"). An app's styles.scss loads it
+// once: `@use "./app/shared/dsw/kit";`. A new global kit stylesheet is forwarded here, never listed by hand in an app.
+@forward "layout/layout";
+@forward "button/button";
+@forward "dialog/dialog";
+@forward "form-field/input";
+@forward "variants/variants";

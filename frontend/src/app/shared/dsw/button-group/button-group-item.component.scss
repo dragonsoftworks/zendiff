@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
 // One item of the kit button group: joined outer corners come from the group's radius and overflow clip.
 :host {
   display: inline-flex;
@@ -71,7 +71,7 @@
 
 :host(:focus-visible) {
   z-index: var(--dsw-z-raised);
-  outline: var(--dsw-focus-width) solid var(--dsw-focus);
+  outline: var(--dsw-focus-outline);
   outline-offset: calc(-1 * var(--dsw-focus-width));
 }
 
@@ -80,13 +80,18 @@
   cursor: not-allowed;
 }
 
-.label {
+.text {
   min-inline-size: 0;
 }
 
+// The label and the count are inline text of one flex item (Zendiff's "All (12)" is one text node).
+.label {
+  display: inline;
+}
+
 .count {
-  margin-inline-start: 0;
   white-space: pre;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .count-segmented {

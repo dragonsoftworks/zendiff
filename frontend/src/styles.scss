@@ -1,10 +1,7 @@
 @use "../dsw.skeleton" as *;
 @use "@angular/cdk" as cdk;
 @use "../dsw.theme" as dsw;
-@use "./app/shared/dsw/layout/layout";
-@use "./app/shared/dsw/button/button";
-@use "./app/shared/dsw/dialog/dialog";
-@use "./app/shared/dsw/form-field/input";
+@use "./app/shared/dsw/kit";
 
 // Visually hidden, still read by screen readers (CDK a11y).
 .cdk-visually-hidden {

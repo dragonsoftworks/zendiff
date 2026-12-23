@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "sass:meta";
 @use "@angular/material" as mat;
@@ -293,7 +293,7 @@ samp {
   --dsw-focus: light-dark(#{map.get($light, focus)}, #{map.get($dark, focus)});
 }
 
-@mixin theme($accent: jade, $scrollbar-gutter: false) {
+@mixin theme($accent: jade, $scrollbar-gutter: false, $focus: kit) {
   $key: _accent-key($accent);
   $dark: map.get($accents, $key, dark);
   $light: map.get($accents, $key, light);
@@ -409,6 +409,17 @@ samp {
   // Focus ring (kit.md "Controls"): --dsw-focus colour, this width, this offset.
   --dsw-focus-width: 2px;
   --dsw-focus-offset: 2px;
+  --dsw-focus-outline: var(--dsw-focus-width) solid var(--dsw-focus);
+  --dsw-focus-border: var(--dsw-focus);
+  --dsw-focus-tab-outline: none;
+  // $focus: native leaves the ring to the browser (outline auto, no kit colour, width or offset).
+  @if $focus == native {
+    --dsw-focus-width: 0px;
+    --dsw-focus-offset: 0px;
+    --dsw-focus-outline: auto;
+    --dsw-focus-border: var(--mat-sys-outline);
+    --dsw-focus-tab-outline: auto;
+  }
   // Context size: a control without its own size reads --dsw-control-size and --dsw-control-icon. A container sets them for its
   // children: `data-dsw-size="xs|sm|md|lg"` on any element (the top bar sets md). Default sm.
   --dsw-control-size: var(--dsw-control-sm);
@@ -945,6 +956,20 @@ samp {
   @each $name, $pair in $accents {
     &:root[data-dsw-accent="#{$name}"] {
       @include _accent-data($pair);
+    }
+  }
+  @if $focus == native {
+    // A quiet text button shows Material's focus state layer (text button: primary at the 0.1 focus opacity), no outline.
+    .dsw-button.dsw-button-quiet:not(.dsw-button-icon) {
+      &.cdk-keyboard-focused,
+      &.cdk-program-focused,
+      &:focus-visible {
+        outline: none;
+        background-image: linear-gradient(
+          color-mix(in srgb, var(--mat-sys-primary) 10%, transparent),
+          color-mix(in srgb, var(--mat-sys-primary) 10%, transparent)
+        );
+      }
     }
   }
 }

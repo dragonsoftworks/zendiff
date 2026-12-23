@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
 // The menu panel: Zendiff's mat-menu surface-container card with square corners, level-2 shadow and 112-280px width.
 // Knobs: --dsw-menu-min-width, --dsw-menu-max-width, --dsw-menu-shadow, --dsw-menu-row (set below by size).
 :host {
@@ -17,6 +17,7 @@
   background: var(--mat-sys-surface-container);
   outline: 0;
   box-shadow: var(--dsw-menu-shadow);
+  will-change: transform, opacity;
 }
 
 // Dense app chrome: control-model xs/sm rows are 32px (--dsw-control-md), raised on touch by the theme block.

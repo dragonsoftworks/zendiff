@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
 // Tree on Angular Aria Tree: rows as tall as the control model's row (--dsw-tree-row-height, 30px like Zendiff's file
 // row), 16px indent per level (--dsw-tree-indent), Zendiff row hover/selected/edge/focus colours, clickable chevron.
 :host {
@@ -98,7 +98,7 @@ svg[appIcon].chevron-icon.expanded {
 }
 
 .item:focus-visible > .row {
-  outline: var(--dsw-focus-width) solid var(--dsw-focus);
+  outline: var(--dsw-focus-outline);
   outline-offset: calc(-1 * var(--dsw-focus-width));
 }
 

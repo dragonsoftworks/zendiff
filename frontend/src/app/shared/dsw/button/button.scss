@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
 // The kit button (kit.md "Buttons"): tokens only. Loaded once, globally, from the app's styles.scss.
 // Knobs: --dsw-button-quiet-font (set by a context, the top bar), --dsw-button-tracking, --dsw-button-height, --dsw-button-fg, --dsw-button-bg, --dsw-button-border.
 
@@ -55,7 +55,7 @@
   &.cdk-keyboard-focused,
   &.cdk-program-focused,
   &:focus-visible {
-    outline: var(--dsw-focus-width) solid var(--dsw-focus);
+    outline: var(--dsw-focus-outline);
     outline-offset: var(--dsw-focus-offset);
   }
 
@@ -150,6 +150,20 @@
 .dsw-button-lg.dsw-button-danger {
   --dsw-button-pad: var(--dsw-space-4);
   --dsw-button-font: var(--dsw-font-label);
+}
+
+// Filled and outlined buttons at sm, md and lg track as Material's label-large (0.006rem; Zendiff's decision buttons,
+// mat-stroked-button); xs and quiet text buttons stay at normal.
+.dsw-button-sm.dsw-button-primary,
+.dsw-button-sm.dsw-button-secondary,
+.dsw-button-sm.dsw-button-danger,
+.dsw-button-md.dsw-button-primary,
+.dsw-button-md.dsw-button-secondary,
+.dsw-button-md.dsw-button-danger,
+.dsw-button-lg.dsw-button-primary,
+.dsw-button-lg.dsw-button-secondary,
+.dsw-button-lg.dsw-button-danger {
+  --dsw-button-tracking: var(--mat-sys-label-large-tracking);
 }
 
 // Quiet md text buttons are Material text buttons (label font, 500); the top bar sets --dsw-button-quiet-font to
