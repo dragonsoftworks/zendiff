@@ -125,6 +125,7 @@ frontend/dsw.i18n-check.mjs
 frontend/dsw.knip.mjs
 frontend/dsw.spec-exists.mjs
 frontend/dsw.stylelint.js
+frontend/dsw.zendiff-quirks.scss
 src-tauri/rustfmt.toml
 CLAUDE.md
 CLAUDE.local.md

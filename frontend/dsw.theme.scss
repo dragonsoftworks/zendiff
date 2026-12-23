@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ v1.0.0-914-gb5dfd37; do not edit, rerun bin/preset.
 @use "sass:map";
 @use "sass:meta";
 @use "@angular/material" as mat;
@@ -116,32 +116,6 @@ $breakpoints: (
 
 // The code font, bundled by bin/preset into public/assets/fonts (woff2 + OFL.txt). The fallback face has the same 0.6em advance,
 // so text set before the font loads does not reflow. Web/angular uses `swap` (Lighthouse; fallback prevents shift); `bin/preset desktop` sets `block` (Monaco measures glyphs once).
-@font-face {
-  font-family: "JetBrains Mono Fallback";
-  src: local("Courier New"), local("Liberation Mono"), local("Cousine");
-  size-adjust: 100%;
-}
-
-@font-face {
-  font-family: "JetBrains Mono";
-  font-style: normal;
-  font-weight: 600;
-  font-display: block;
-  src: url("/assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
-}
-
-// Code shows the characters typed: no ligatures (`=>` stays `=>`), as in editors (Monaco: fontLigatures false).
-// Default for unstyled code; component rules use `@include dsw.code-type` / `@include dsw.code-block-type` because a bare `font` shorthand resets ligatures.
-code,
-pre,
-kbd,
-samp {
-  font-variant-ligatures: none;
-  font-feature-settings:
-    "liga" 0,
-    "calt" 0;
-}
-
 @mixin code-type {
   font: var(--dsw-code);
   font-variant-ligatures: none;
@@ -959,10 +933,10 @@ samp {
     }
   }
   @if $focus == native {
-    // A quiet text button shows Material's focus state layer (text button: primary at the 0.1 focus opacity), no outline.
+    // A quiet text button shows Material's focus state layer (text button: primary at the 0.1 focus opacity), no outline;
+    // like Material it follows keyboard focus only, so a button focused by code (a dialog's initial focus) shows none.
     .dsw-button.dsw-button-quiet:not(.dsw-button-icon) {
       &.cdk-keyboard-focused,
-      &.cdk-program-focused,
       &:focus-visible {
         outline: none;
         background-image: linear-gradient(
@@ -970,6 +944,34 @@ samp {
           color-mix(in srgb, var(--mat-sys-primary) 10%, transparent)
         );
       }
+    }
+  }
+  // Top-level rules live here, not at module level, so a component's `@use "dsw.theme"` for tokens and mixins emits nothing.
+  @at-root {
+    @font-face {
+      font-family: "JetBrains Mono Fallback";
+      src: local("Courier New"), local("Liberation Mono"), local("Cousine");
+      size-adjust: 100%;
+    }
+
+    @font-face {
+      font-family: "JetBrains Mono";
+      font-style: normal;
+      font-weight: 600;
+      font-display: block;
+      src: url("/assets/fonts/JetBrainsMono-SemiBold.woff2") format("woff2");
+    }
+
+    // Code shows the characters typed: no ligatures (`=>` stays `=>`), as in editors (Monaco: fontLigatures false).
+    // Default for unstyled code; component rules use `@include dsw.code-type` / `@include dsw.code-block-type` because a bare `font` shorthand resets ligatures.
+    code,
+    pre,
+    kbd,
+    samp {
+      font-variant-ligatures: none;
+      font-feature-settings:
+        "liga" 0,
+        "calt" 0;
     }
   }
 }
