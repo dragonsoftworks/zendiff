@@ -1,5 +1,7 @@
 package com.dragonsoftworks.zendiff.review.internal;
 
+import com.dragonsoftworks.zendiff.core.SmallTable;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +13,7 @@ import java.util.UUID;
 
 interface ReviewDraftRepository extends JpaRepository<ReviewDraft, UUID> {
 
+    @SmallTable
     List<ReviewDraft> findByConnectionIdAndRepositoryIdAndPullRequestIdOrderByDraftKeyAsc(
             UUID connectionId, String repositoryId, long pullRequestId);
 

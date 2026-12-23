@@ -1,5 +1,7 @@
 package com.dragonsoftworks.zendiff.connections.internal;
 
+import com.dragonsoftworks.zendiff.core.SmallTable;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -8,9 +10,10 @@ import java.util.UUID;
 
 interface ConnectionRepository extends JpaRepository<SavedConnection, UUID> {
 
+    @SmallTable
     List<SavedConnection> findAllByOrderByCreatedAtAscIdAsc();
 
-    List<SavedConnection> findByActiveTrue();
+    Optional<SavedConnection> findFirstByActiveTrue();
 
     Optional<SavedConnection> findFirstByIdNotOrderByCreatedAtAscIdAsc(UUID id);
 }
