@@ -20,7 +20,6 @@ import { ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import type { MatAutocompleteTrigger } from "@angular/material/autocomplete";
 import { MatButtonModule } from "@angular/material/button";
-import { MatDialog } from "@angular/material/dialog";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
@@ -30,38 +29,35 @@ import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
+import { DswDialog } from "../../../shared/dsw/dialog/dialog";
 import { AppError } from "../../../shared/util/app-error";
 import { errorText } from "../../../shared/util/error-text";
-import {
-  clearServerErrors,
-  createConnectionForm,
-  createRequest,
-  FormField,
-  fieldMessage,
-  parseServerUrl,
-  patchFromConnection,
-  setServerErrors,
-  required,
-  updateRequest,
-} from "../data/connection-form.model";
-import type { ProjectListRequest } from "../data/connections.facade";
-import { focusField, focusFirstError } from "./connection-form.focus";
-import { providerHints } from "./connection-form.hints";
-import { placeFailure } from "../data/connection-form.failure";
 import type {
   ConnectionResponse,
+  ProjectListRequest,
   ProjectResponse,
 } from "../data/connections.facade";
 import {
-  filterProjects,
-  matchProject,
-  sameServer,
-} from "../data/project-picker";
-import {
+  clearServerErrors,
   ConnectionSavedError,
   ConnectionsFacade,
+  createConnectionForm,
+  createRequest,
   CredentialKind,
+  filterProjects,
+  FormField,
+  fieldMessage,
+  matchProject,
+  parseServerUrl,
+  patchFromConnection,
+  placeFailure,
+  required,
+  sameServer,
+  setServerErrors,
+  updateRequest,
 } from "../data/connections.facade";
+import { focusField, focusFirstError } from "./connection-form.focus";
+import { providerHints } from "./connection-form.hints";
 import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
@@ -99,7 +95,7 @@ export class ConnectionFormPage {
   private readonly switcher = inject(ConnectionSwitcher);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DswDialog);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly topBar = inject(TopBar);
 
@@ -251,7 +247,7 @@ export class ConnectionFormPage {
     if (
       connection === undefined ||
       !connection.secretSet ||
-      connection.providerKind !== providerKind ||
+      connection.providerKind.localeCompare(providerKind) !== 0 ||
       !sameServer(connection.serverUrl, serverUrl)
     )
       return undefined;
@@ -300,7 +296,10 @@ export class ConnectionFormPage {
     this.scopeErrorUrl.set(undefined);
     clearServerErrors(this.form);
     this.form.markAllAsTouched();
-    if (this.form.invalid) return this.focusFirstError();
+    if (this.form.invalid) {
+      this.focusFirstError();
+      return;
+    }
     this.testing.set(true);
     try {
       await this.save();
@@ -344,7 +343,7 @@ export class ConnectionFormPage {
     const connection = this.saved();
     if (!connection) return;
     const ref = this.dialog.open(DeleteConnectionDialogComponent, {
-      data: { name: connection.name },
+      name: connection.name,
     });
     if (!(await firstValueFrom(ref.afterClosed()))) return;
     try {

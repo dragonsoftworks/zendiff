@@ -22,6 +22,20 @@ export type {
   ProviderGuide,
   ProviderResponse,
 };
+export { placeFailure } from "./connection-form.failure";
+export {
+  clearServerErrors,
+  createConnectionForm,
+  createRequest,
+  FormField,
+  fieldMessage,
+  parseServerUrl,
+  patchFromConnection,
+  setServerErrors,
+  required,
+  updateRequest,
+} from "./connection-form.model";
+export { filterProjects, matchProject, sameServer } from "./project-picker";
 
 /** One saved connection as the manage page lists it. */
 export interface ConnectionRow {
