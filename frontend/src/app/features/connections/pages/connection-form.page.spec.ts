@@ -13,57 +13,47 @@ import type {
   ConnectionResponse,
   ProviderResponse,
 } from "../data/connections.facade";
-import {
-  ConnectionsFacade,
-  CredentialKind,
-  ProviderKind,
-} from "../data/connections.facade";
+import { ConnectionsFacade } from "../data/connections.facade";
 import { ConnectionFormPage } from "./connection-form.page";
 import {
   capabilities,
   fieldText,
+  gitProviderResponse,
+  hostElement,
   savedConnection,
   settleForm,
   typeIn,
 } from "./connection-form.testing";
 
-const caps = capabilities;
+const primaryProvider = gitProviderResponse({
+  serverUrlExamples: [
+    "https://git.example.com/org",
+    "https://onprem.example.com/tfs/Default",
+  ],
+  requiredScopes: ["Code (Read & Write)"],
+});
 
-const primaryProvider: ProviderResponse = {
-  kind: ProviderKind.azure_devops,
-  displayName: "Git Host",
-  capabilities: caps([CredentialKind.PERSONAL_ACCESS_TOKEN]),
-  guide: {
-    serverUrlExamples: [
-      "https://git.example.com/org",
-      "https://onprem.example.com/tfs/Default",
-    ],
-    tokenPageUrlTemplate: "{serverUrl}/settings/tokens",
-    requiredScopes: ["Code (Read & Write)"],
-  },
-};
-
-const altProvider: ProviderResponse = {
-  kind: "alt-host" as ProviderKind,
-  displayName: "Alt Host",
-  capabilities: caps([CredentialKind.PERSONAL_ACCESS_TOKEN]),
-  guide: {
+const altProvider = Object.assign(
+  gitProviderResponse({
     serverUrlExamples: ["https://alt.example.com"],
     tokenPageUrlTemplate: "{serverUrl}/-/tokens",
     requiredScopes: ["read_api", "write_repo"],
-  },
-};
+  }),
+  { kind: "alt-host", displayName: "Alt Host" },
+);
 
-const noTokenProvider: ProviderResponse = {
-  kind: "oauth-host" as ProviderKind,
-  displayName: "OAuth Host",
-  capabilities: caps([]),
-  guide: {
+const noTokenProvider = Object.assign(
+  gitProviderResponse({
     serverUrlExamples: ["https://oauth.example.com"],
     tokenPageUrlTemplate: "javascript:alert(1)",
     requiredScopes: [],
+  }),
+  {
+    kind: "oauth-host",
+    displayName: "OAuth Host",
+    capabilities: capabilities([]),
   },
-};
+);
 
 const saved = savedConnection({
   name: "Contoso / Platform",
@@ -116,7 +106,7 @@ async function setup(
   await settle(fixture);
   return {
     fixture,
-    el: fixture.nativeElement as HTMLElement,
+    el: hostElement(fixture),
     facade,
     switcher,
   };
@@ -148,9 +138,9 @@ describe("ConnectionFormPage guide bindings", () => {
     expect(s.el.querySelector("#cf-provider")?.textContent).toContain(
       "Git Host",
     );
-    expect(
-      (s.el.querySelector("#cf-url") as HTMLInputElement).placeholder,
-    ).toBe("https://git.example.com/org");
+    expect(s.el.querySelector<HTMLInputElement>("#cf-url")!.placeholder).toBe(
+      "https://git.example.com/org",
+    );
     expect(fieldText(s.el, "cf-url", "mat-hint")).toBe(
       "On-premises, e.g. https://onprem.example.com/tfs/Default",
     );
@@ -181,9 +171,9 @@ describe("ConnectionFormPage provider switching", () => {
     form.controls.providerKind.setValue(altProvider.kind);
     typeIn(s.el, "#cf-url", "https://alt.example.com/team");
     await settle(s.fixture);
-    expect(
-      (s.el.querySelector("#cf-url") as HTMLInputElement).placeholder,
-    ).toBe("https://alt.example.com");
+    expect(s.el.querySelector<HTMLInputElement>("#cf-url")!.placeholder).toBe(
+      "https://alt.example.com",
+    );
     expect(fieldText(s.el, "cf-url", "mat-hint")).toBe("");
     expect(fieldText(s.el, "cf-token", "mat-hint")).toContain(
       "Needs read_api, write_repo.",
@@ -227,15 +217,15 @@ describe("ConnectionFormPage validation, focus and top bar", () => {
     const s = await setup({
       providersError: new AppError(500, "network.unreachable", "down"),
     });
-    (
-      s.el.querySelector(".providers-error .retry-providers") as HTMLElement
-    ).click();
+    s.el
+      .querySelector<HTMLElement>(".providers-error .retry-providers")!
+      .click();
     expect(s.switcher.reloadProviders).toHaveBeenCalledTimes(1);
   });
 
   it("validates empty and malformed inputs without calling the server", async () => {
     const s = await setup();
-    (s.el.querySelector("button.save") as HTMLButtonElement).click();
+    s.el.querySelector<HTMLButtonElement>("button.save")!.click();
     await settle(s.fixture);
     expect(fieldText(s.el, "cf-url", "mat-error")).toBe(
       "Enter the server URL.",
@@ -245,7 +235,7 @@ describe("ConnectionFormPage validation, focus and top bar", () => {
     );
     expect(fieldText(s.el, "cf-token", "mat-error")).toBe("Enter the token.");
     typeIn(s.el, "#cf-url", "http://git.example.com/acme");
-    (s.el.querySelector("button.save") as HTMLButtonElement).click();
+    s.el.querySelector<HTMLButtonElement>("button.save")!.click();
     await settle(s.fixture);
     expect(fieldText(s.el, "cf-url", "mat-error")).toBe(
       "Enter a full URL starting with https://.",
@@ -258,8 +248,8 @@ describe("ConnectionFormPage focus and top bar", () => {
   it("focuses token on focus=token and toggles token visibility", async () => {
     const s = await setup({ id: "c1", focus: "token" });
     expect(document.activeElement?.id).toBe("cf-token");
-    const input = s.el.querySelector("#cf-token") as HTMLInputElement;
-    const toggle = s.el.querySelector("button.reveal") as HTMLButtonElement;
+    const input = s.el.querySelector<HTMLInputElement>("#cf-token")!;
+    const toggle = s.el.querySelector<HTMLButtonElement>("button.reveal")!;
     expect([
       input.type,
       toggle.getAttribute("aria-pressed"),

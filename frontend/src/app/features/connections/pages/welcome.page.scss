@@ -5,6 +5,7 @@
   align-items: center;
   justify-content: center;
   /* Optically a little above center (~44% from top). */
+  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: optical offset above center
   padding-bottom: calc(var(--dsw-space-6) * 1.5);
 }
 .panel {
@@ -14,17 +15,17 @@
   text-align: center;
 }
 .mark {
-  width: calc(var(--dsw-space-1) * 14);
-  height: calc(var(--dsw-space-1) * 14);
+  width: 3.5rem;
+  height: 3.5rem;
 }
 .word {
-  color: var(--mat-sys-primary);
-  margin-top: calc(var(--dsw-space-1) * 2);
+  margin-top: var(--dsw-space-2);
   font: var(--mat-sys-title-large);
   font-weight: var(--mat-sys-label-large-weight-prominent);
+  color: var(--mat-sys-primary);
 }
 h1 {
-  margin: calc(var(--dsw-space-1) * 8) 0 var(--dsw-space-1);
+  margin: var(--dsw-space-5) 0 var(--dsw-space-1);
   font: var(--mat-sys-headline-small);
   font-weight: var(--mat-sys-label-large-weight-prominent);
 }
@@ -37,15 +38,9 @@ h1 {
   font: var(--mat-sys-body-medium);
 }
 .hint {
-  margin-top: calc(var(--dsw-space-1) * 4);
+  margin-top: var(--dsw-space-3);
   font: var(--mat-sys-body-small);
 }
 .add {
-  height: calc(var(--dsw-space-1) * 10);
-  margin-top: calc(var(--dsw-space-1) * 6);
-}
-.add:focus,
-.add:focus-visible {
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: 2px;
+  margin-top: var(--dsw-space-4);
 }

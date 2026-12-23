@@ -7,7 +7,8 @@
   <div class="banner providers-error">
     <app-error-message [error]="error" />
     <button
-      mat-button
+      dswButton="quiet"
+      size="md"
       type="button"
       class="retry-providers"
       i18n="@@connections.form.providers.retry"
@@ -135,7 +136,7 @@
         type="button"
         class="reveal"
         [attr.aria-label]="revealLabel()"
-        [attr.aria-pressed]="showToken()"
+        [pressed]="showToken()"
         (click)="showToken.set(!showToken())"
       >
         @if (showToken()) {
@@ -192,7 +193,8 @@
 
   <div class="actions">
     <button
-      mat-flat-button
+      dswButton
+      size="md"
       type="submit"
       class="save"
       [disabled]="testing() || !ready()"
@@ -204,7 +206,8 @@
       }
     </button>
     <button
-      mat-button
+      dswButton="quiet"
+      size="md"
       type="button"
       class="cancel"
       i18n="@@connections.form.cancel"
@@ -217,7 +220,9 @@
   @if (isEdit()) {
   <hr class="divider" />
   <button
-    mat-button
+    dswButton="quiet"
+    tone="danger"
+    size="md"
     type="button"
     class="delete"
     [disabled]="!ready()"

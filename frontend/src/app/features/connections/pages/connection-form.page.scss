@@ -10,39 +10,40 @@
 }
 h1 {
   // The heading starts where the inbox heading does (layout frame).
+  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: matches the inbox heading's offset above the form
   margin: calc(
       var(--dsw-space-6) + var(--dsw-space-3) + var(--dsw-space-1) * 0.75
     )
     0 var(--dsw-space-4);
   font-size: var(--mat-sys-title-large-size);
-  line-height: var(--mat-sys-title-large-line-height);
   font-weight: var(--mat-sys-label-large-weight-prominent);
+  line-height: var(--mat-sys-title-large-line-height);
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--dsw-space-1) * 1.5);
+  gap: var(--dsw-space-1h);
   margin-bottom: var(--dsw-space-3);
 }
 label {
-  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
 }
 mat-form-field {
   width: 100%;
 }
 .banner {
   margin: 0 0 var(--dsw-space-3);
-  padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 3);
+  padding: var(--dsw-space-2) var(--dsw-space-2h);
   border: 1px solid var(--dsw-danger);
   border-radius: var(--mat-sys-corner-small);
-  color: var(--dsw-danger);
   font: var(--mat-sys-body-medium);
+  color: var(--dsw-danger);
 }
 .actions {
   display: flex;
   align-items: center;
-  gap: calc(var(--dsw-space-1) * 3);
+  gap: var(--dsw-space-2h);
   margin-top: var(--dsw-space-4);
 }
 .divider {
@@ -51,8 +52,7 @@ mat-form-field {
   border-top: 1px solid var(--mat-sys-outline-variant);
 }
 .delete {
-  --mat-button-text-label-text-color: var(--dsw-danger);
-  margin-left: calc(var(--dsw-space-1) * 3);
+  margin-left: var(--dsw-space-2h);
 }
 .project-found {
   color: var(--dsw-success);

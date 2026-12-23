@@ -4,17 +4,20 @@ import type {
   ConnectionResponse,
   ProviderResponse,
 } from "../data/connections.facade";
-import { CredentialKind, ProviderKind } from "../data/connections.facade";
+import {
+  CredentialKind,
+  MarkdownFlavor,
+  ProviderKind,
+} from "../data/connections.facade";
 
 /** Provider capabilities with every optional feature off. */
 export function capabilities(
   credentialKinds: CredentialKind[],
 ): ProviderResponse["capabilities"] {
-  return {
+  const value = {
     credentialKinds,
     decisionOptions: [],
-    markdownFlavor:
-      "COMMONMARK" as ProviderResponse["capabilities"]["markdownFlavor"],
+    markdownFlavor: MarkdownFlavor.COMMONMARK,
     multiLineAnchor: false,
     reactions: false,
     reviewerFilter: false,
@@ -22,13 +25,14 @@ export function capabilities(
     suggestions: false,
     threadStatus: false,
   };
+  return value;
 }
 
 /** A fresh "Git Host" provider that authenticates with a personal access token. */
 export function gitProviderResponse(
   guide: Partial<ProviderResponse["guide"]> = {},
 ): ProviderResponse {
-  return {
+  const value = {
     kind: ProviderKind.azure_devops,
     displayName: "Git Host",
     capabilities: capabilities([CredentialKind.PERSONAL_ACCESS_TOKEN]),
@@ -39,13 +43,14 @@ export function gitProviderResponse(
       ...guide,
     },
   };
+  return value;
 }
 
 /** A fresh saved connection; override any field. */
 export function savedConnection(
   overrides: Partial<ConnectionResponse> = {},
 ): ConnectionResponse {
-  return {
+  const value = {
     id: "c1",
     name: "Acme / Core",
     providerKind: ProviderKind.azure_devops,
@@ -55,6 +60,16 @@ export function savedConnection(
     active: true,
     ...overrides,
   };
+  return value;
+}
+
+/** The fixture's root element as an HTMLElement. */
+export function hostElement(fixture: ComponentFixture<unknown>): HTMLElement {
+  const native: unknown = fixture.nativeElement;
+  if (!(native instanceof HTMLElement)) {
+    throw new Error("Fixture root is not an HTMLElement");
+  }
+  return native;
 }
 
 /** Runs change detection until the form page has settled. */
@@ -71,7 +86,7 @@ export async function settleForm(
 
 /** Types into the input matching `sel`. */
 export function typeIn(el: HTMLElement, sel: string, val: string): void {
-  const input = el.querySelector(sel) as HTMLInputElement;
+  const input = el.querySelector<HTMLInputElement>(sel)!;
   input.value = val;
   input.dispatchEvent(new Event("input"));
 }

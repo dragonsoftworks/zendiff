@@ -9,10 +9,15 @@ import type {
   ProviderGuide,
   ProviderResponse,
 } from "../../../api";
-import { ConnectionsService, CredentialKind, ProviderKind } from "../../../api";
+import {
+  ConnectionsService,
+  CredentialKind,
+  MarkdownFlavor,
+  ProviderKind,
+} from "../../../api";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 
-export { CredentialKind, ProviderKind };
+export { CredentialKind, MarkdownFlavor, ProviderKind };
 export type {
   ConnectionCreateRequest,
   ConnectionResponse,

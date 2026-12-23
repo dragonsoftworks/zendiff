@@ -8,7 +8,6 @@ import {
   computed,
   signal,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
 import { Router, RouterLink } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
@@ -30,7 +29,6 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
     ButtonDirective,
     IconComponent,
     ErrorMessageComponent,
-    MatButtonModule,
     RouterLink,
     RowSkeletonComponent,
   ],
@@ -47,7 +45,8 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
         <div class="error">
           <app-error-message [error]="error" />
           <button
-            mat-stroked-button
+            dswButton="secondary"
+            size="md"
             type="button"
             class="retry"
             (click)="retry()"
@@ -100,7 +99,8 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
         </ul>
       }
       <a
-        mat-stroked-button
+        dswButton="secondary"
+        size="md"
         class="add"
         routerLink="/connections/new"
         i18n="@@connections.list.add"

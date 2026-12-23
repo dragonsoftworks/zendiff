@@ -19,7 +19,6 @@ import { toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
 import { MatAutocompleteModule } from "@angular/material/autocomplete";
 import type { MatAutocompleteTrigger } from "@angular/material/autocomplete";
-import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
@@ -78,7 +77,6 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
     IconComponent,
     ErrorMessageComponent,
     MatAutocompleteModule,
-    MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
