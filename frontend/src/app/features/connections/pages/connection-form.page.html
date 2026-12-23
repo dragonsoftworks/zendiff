@@ -21,18 +21,13 @@
 
   <div class="field">
     <label for="cf-provider" i18n="@@connections.form.provider">Provider</label>
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <mat-select id="cf-provider" formControlName="providerKind">
-        @for (provider of providers(); track provider.kind) {
-        <mat-option [value]="provider.kind"
-          >{{ provider.displayName }}</mat-option
-        >
-        }
-      </mat-select>
-      @if (messages().provider; as text) {
-      <mat-error>{{ text }}</mat-error>
-      }
-    </mat-form-field>
+    <dsw-form-field
+      [kind]="selectKind"
+      [inputId]="providerFieldId"
+      formControlName="providerKind"
+      [options]="providerOptions()"
+      [error]="messages().provider"
+    />
   </div>
 
   <div class="field">
@@ -50,21 +45,22 @@
 
   <div class="field">
     <label for="cf-project" i18n="@@connections.form.project">Project</label>
-    <mat-form-field appearance="outline" subscriptSizing="fixed">
-      <input
-        id="cf-project"
-        matInput
-        formControlName="project"
-        autocomplete="off"
-        spellcheck="false"
-        [matAutocomplete]="projectList"
-        #projectTrigger="matAutocompleteTrigger"
-        (focus)="openProjectsIfBlank(projectTrigger)"
-        (blur)="normalizeProject()"
-      />
+    <dsw-form-field
+      [kind]="autocompleteKind"
+      [inputId]="projectFieldId"
+      formControlName="project"
+      autocomplete="off"
+      spellcheck="false"
+      subscriptSizing="fixed"
+      [options]="projectFieldOptions()"
+      [error]="messages().project"
+      #projectField
+      (focused)="openProjectsIfBlank(projectField)"
+      (focusout)="normalizeProject()"
+    >
       @if (projectMatch()) {
       <svg
-        matSuffix
+        dswFieldSuffix
         appIcon
         name="check"
         class="project-found"
@@ -76,42 +72,35 @@
         dswButton="quiet"
         size="md"
         icon
-        matSuffix
+        dswFieldSuffix
         type="button"
         class="project-toggle"
         [attr.aria-label]="projectsToggleLabel"
-        (click)="projectTrigger.openPanel()"
+        (click)="projectField.openPanel()"
       >
         <svg appIcon name="chevron-down" [size]="18"></svg>
       </button>
       }
-      <mat-autocomplete #projectList="matAutocomplete">
-        @for (project of projectOptions(); track project.id) {
-        <mat-option [value]="project.name">{{ project.name }}</mat-option>
+      <ng-template dswFieldHint>
+        @if (projectsError()) {
+        <span class="projects-failed"
+          >{{ projectsFailedHint }} {{ projectsFailureReason() }}</span
+        >
+        } @else if (projectsLoading()) {
+        <span class="projects-loading" i18n="@@connections.form.project.loading"
+          >Listing projects…</span
+        >
+        } @else if (projects().length > 0) {
+        <span class="projects-loaded" i18n="@@connections.form.project.loaded"
+          >Pick a project, or type its name.</span
+        >
+        } @else if (listing() === undefined) {
+        <span class="projects-idle" i18n="@@connections.form.project.idle"
+          >Enter the server and token to pick from your projects.</span
+        >
         }
-      </mat-autocomplete>
-      @if (projectsError()) {
-      <mat-hint class="projects-failed"
-        >{{ projectsFailedHint }} {{ projectsFailureReason() }}</mat-hint
-      >
-      } @else if (projectsLoading()) {
-      <mat-hint
-        class="projects-loading"
-        i18n="@@connections.form.project.loading"
-        >Listing projects…</mat-hint
-      >
-      } @else if (projects().length > 0) {
-      <mat-hint class="projects-loaded" i18n="@@connections.form.project.loaded"
-        >Pick a project, or type its name.</mat-hint
-      >
-      } @else if (listing() === undefined) {
-      <mat-hint class="projects-idle" i18n="@@connections.form.project.idle"
-        >Enter the server and token to pick from your projects.</mat-hint
-      >
-      } @if (messages().project; as text) {
-      <mat-error>{{ text }}</mat-error>
-      }
-    </mat-form-field>
+      </ng-template>
+    </dsw-form-field>
   </div>
 
   @if (usesToken()) {
@@ -119,20 +108,18 @@
     <label for="cf-token" i18n="@@connections.form.token"
       >Personal access token</label
     >
-    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-      <input
-        id="cf-token"
-        matInput
-        formControlName="token"
-        autocomplete="off"
-        spellcheck="false"
-        [type]="showToken() ? 'text' : 'password'"
-      />
+    <dsw-form-field
+      [inputId]="tokenFieldId"
+      formControlName="token"
+      autocomplete="off"
+      spellcheck="false"
+      [type]="showToken() ? 'text' : 'password'"
+    >
       <button
         dswButton="quiet"
         size="md"
         icon
-        matSuffix
+        dswFieldSuffix
         type="button"
         class="reveal"
         [attr.aria-label]="revealLabel()"
@@ -145,7 +132,7 @@
         <svg appIcon name="eye" [size]="18"></svg>
         }
       </button>
-      <mat-hint>
+      <ng-template dswFieldHint>
         @if (isEdit()) {
         <span i18n="@@connections.form.token.hint.edit"
           >Stored in the system keychain. Leave empty to keep it.</span
@@ -160,16 +147,14 @@
         @if (tokenUrl(); as url) {
         <app-token-link [url]="url" />
         } }
-      </mat-hint>
-      @if (messages().token; as text) {
-      <mat-error
-        >{{ text }} @if (scopeLink() && (scopeErrorUrl() ?? tokenUrl()); as url)
-        {
+      </ng-template>
+      <ng-template dswFieldError>
+        @if (messages().token; as text) { {{ text }} @if (scopeLink() &&
+        (scopeErrorUrl() ?? tokenUrl()); as url) {
         <app-token-link [url]="url" />
-        }
-      </mat-error>
-      }
-    </mat-form-field>
+        } }
+      </ng-template>
+    </dsw-form-field>
   </div>
   }
 

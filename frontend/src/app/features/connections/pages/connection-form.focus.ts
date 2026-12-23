@@ -9,7 +9,8 @@ export function focusField(host: HTMLElement, name: FormField): boolean {
   if (!control) return false;
   const target =
     control.tagName.toLowerCase() === "dsw-form-field"
-      ? (control.querySelector<HTMLElement>("input, textarea") ?? control)
+      ? (control.querySelector<HTMLElement>("input, textarea, mat-select") ??
+        control)
       : control;
   target.focus();
   return true;

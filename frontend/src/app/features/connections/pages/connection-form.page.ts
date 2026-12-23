@@ -17,11 +17,6 @@ import {
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
-import { MatAutocompleteModule } from "@angular/material/autocomplete";
-import type { MatAutocompleteTrigger } from "@angular/material/autocomplete";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
 import { Router } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { FooterStatus } from "../../../core/shell/footer-status";
@@ -29,7 +24,13 @@ import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { DswConfirm, DswConfirmKind } from "../../../shared/dsw/dialog/dialog";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
-import { FormFieldComponent } from "../../../shared/dsw/form-field/form-field.component";
+import {
+  DswFieldErrorDirective,
+  DswFieldHintDirective,
+  DswFieldSuffixDirective,
+  FormFieldComponent,
+} from "../../../shared/dsw/form-field/form-field.component";
+import type { DswFieldOption } from "../../../shared/dsw/form-field/form-field.component";
 import { AppError } from "../../../shared/util/app-error";
 import { errorText } from "../../../shared/util/error-text";
 import type {
@@ -74,10 +75,9 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
     FormFieldComponent,
     IconComponent,
     ErrorMessageComponent,
-    MatAutocompleteModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
+    DswFieldErrorDirective,
+    DswFieldHintDirective,
+    DswFieldSuffixDirective,
     ReactiveFormsModule,
   ],
   host: { "(document:keydown.escape)": "onEscape($event)" },
@@ -100,7 +100,12 @@ export class ConnectionFormPage {
   private readonly topBar = inject(TopBar);
 
   protected readonly Field = FormField;
+  protected readonly selectKind = "select" as const;
+  protected readonly autocompleteKind = "autocomplete" as const;
+  protected readonly providerFieldId = "cf-provider";
   protected readonly urlFieldId = "cf-url";
+  protected readonly projectFieldId = "cf-project";
+  protected readonly tokenFieldId = "cf-token";
   protected readonly nameFieldId = "cf-name";
   protected readonly providers = this.facade.providers;
   protected readonly providersError = this.facade.providersError;
@@ -129,6 +134,12 @@ export class ConnectionFormPage {
     return this.providers().find((p) => p.kind === kind);
   });
   protected readonly guide = computed(() => this.selectedProvider()?.guide);
+  protected readonly providerOptions = computed<DswFieldOption[]>(() =>
+    this.providers().map((provider) => ({
+      value: provider.kind,
+      label: provider.displayName,
+    })),
+  );
   /** The token field shows when the chosen provider authenticates with a personal access token. */
   protected readonly usesToken = computed(
     () =>
@@ -162,6 +173,12 @@ export class ConnectionFormPage {
   });
   protected readonly projectOptions = computed(() =>
     filterProjects(this.projects(), this.values().project ?? ""),
+  );
+  protected readonly projectFieldOptions = computed<DswFieldOption[]>(() =>
+    this.projectOptions().map((project) => ({
+      value: project.name,
+      label: project.name,
+    })),
   );
   /** The listed project the field text names, if any. */
   protected readonly projectMatch = computed(() =>
@@ -272,12 +289,12 @@ export class ConnectionFormPage {
   });
 
   /** Opens the list on focus when there is something to pick and nothing typed yet. */
-  protected openProjectsIfBlank(trigger: MatAutocompleteTrigger): void {
+  protected openProjectsIfBlank(field: FormFieldComponent): void {
     if (
       this.projects().length > 0 &&
       (this.values().project ?? "").trim() === ""
     )
-      trigger.openPanel();
+      field.openPanel();
   }
 
   /** Writes the listed project's exact name over a differently-cased match. */
@@ -319,6 +336,7 @@ export class ConnectionFormPage {
     clearServerErrors(this.form);
     this.form.markAllAsTouched();
     if (this.form.invalid) {
+      this.touchFields();
       this.focusFirstError();
       return;
     }
@@ -411,6 +429,15 @@ export class ConnectionFormPage {
 
   private focusFirstError(): void {
     focusFirstError(this.host.nativeElement, this.form);
+  }
+
+  /** Lets each kit field mark itself touched after markAllAsTouched, so its error state updates. */
+  private touchFields(): void {
+    this.host.nativeElement
+      .querySelectorAll<HTMLElement>(
+        "dsw-form-field input, dsw-form-field textarea, dsw-form-field mat-select",
+      )
+      .forEach((element) => element.dispatchEvent(new Event("blur")));
   }
 
   private focusField(name: FormField): boolean {
