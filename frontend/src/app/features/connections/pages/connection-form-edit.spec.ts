@@ -197,7 +197,17 @@ describe("ConnectionFormPage delete", () => {
   it("keeps the connection when Cancel is chosen", async () => {
     const s = await setup({ id: "c1", confirm: false });
     await clickDelete(s);
-    expect(s.dialog.open).toHaveBeenCalled();
+    expect(s.dialog.open).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        data: expect.objectContaining({
+          kind: "danger",
+          title: "Delete “Contoso / Platform”?",
+          message: "Its token is removed from the keychain.",
+          confirmLabel: "Delete",
+        }),
+      }),
+    );
     expect(s.facade.remove).not.toHaveBeenCalled();
   });
 

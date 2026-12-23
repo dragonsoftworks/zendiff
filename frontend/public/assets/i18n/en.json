@@ -76,7 +76,6 @@
     "connections.delete.title": " Delete “{$INTERPOLATION}”? ",
     "connections.delete.body": " Its token is removed from the keychain. ",
     "connections.delete.confirm": " Delete ",
-    "connections.delete.cancel": " Cancel ",
     "inbox.status.refreshed.one": "Refreshed · 1 PR",
     "inbox.status.refreshed": "Refreshed · {$count} PRs",
     "inbox.status.loaded.one": "Loaded · 1 PR",

@@ -23,12 +23,11 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
 import { Router } from "@angular/router";
-import { firstValueFrom } from "rxjs";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
-import { DswDialog } from "../../../shared/dsw/dialog/dialog";
+import { DswConfirm, DswConfirmKind } from "../../../shared/dsw/dialog/dialog";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { FormFieldComponent } from "../../../shared/dsw/form-field/form-field.component";
 import { AppError } from "../../../shared/util/app-error";
@@ -59,7 +58,6 @@ import {
 } from "../data/connections.facade";
 import { focusField, focusFirstError } from "./connection-form.focus";
 import { providerHints } from "./connection-form.hints";
-import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 
 /** How long the server URL and token sit still before the projects are listed. */
@@ -97,7 +95,7 @@ export class ConnectionFormPage {
   private readonly switcher = inject(ConnectionSwitcher);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
-  private readonly dialog = inject(DswDialog);
+  private readonly confirm = inject(DswConfirm);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly topBar = inject(TopBar);
 
@@ -366,10 +364,13 @@ export class ConnectionFormPage {
   protected async remove(): Promise<void> {
     const connection = this.saved();
     if (!connection) return;
-    const ref = this.dialog.open(DeleteConnectionDialogComponent, {
-      name: connection.name,
+    const confirmed = await this.confirm.ask({
+      title: $localize`:@@connections.delete.title:Delete “${connection.name}”?`,
+      message: $localize`:@@connections.delete.body:Its token is removed from the keychain.`,
+      confirmLabel: $localize`:@@connections.delete.confirm:Delete`,
+      kind: DswConfirmKind.Danger,
     });
-    if (!(await firstValueFrom(ref.afterClosed()))) return;
+    if (!confirmed) return;
     try {
       await this.facade.remove(connection.id);
       this.switcher.reload();
