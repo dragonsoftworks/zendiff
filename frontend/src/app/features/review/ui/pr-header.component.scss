@@ -1,7 +1,7 @@
 :host {
   display: block;
-  min-width: 0;
   flex: 1 1 0;
+  min-width: 0;
 }
 
 .pr-header {
@@ -16,6 +16,7 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
+  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: legacy 2px gap before tokens
   gap: calc(var(--dsw-space-1) / 2);
   min-width: 0;
 }
@@ -24,7 +25,7 @@
 .line2 {
   display: flex;
   align-items: center;
-  gap: calc(var(--dsw-space-1) * 1.5);
+  gap: var(--dsw-space-1h);
   min-width: 0;
   white-space: nowrap;
 }
@@ -35,27 +36,27 @@
 
 .pr-id {
   flex: none;
-  color: var(--mat-sys-on-surface-variant);
   font-size: var(--mat-sys-body-medium-size);
   font-weight: var(--mat-sys-label-large-weight-prominent);
   font-variant-numeric: tabular-nums;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .title {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--mat-sys-on-surface);
   font-size: var(--mat-sys-title-small-size);
   font-weight: var(--mat-sys-label-large-weight-prominent);
   line-height: var(--mat-sys-title-small-line-height);
+  text-overflow: ellipsis;
+  color: var(--mat-sys-on-surface);
 }
 
 .line2 {
-  color: var(--mat-sys-on-surface-variant);
   font-size: var(--mat-sys-body-small-size);
   line-height: var(--mat-sys-body-small-line-height);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .author {
@@ -75,15 +76,16 @@
   margin: 0;
   padding: 0;
   overflow: hidden;
-  list-style: none;
   text-overflow: ellipsis;
+  list-style: none;
 }
 
 .reviewer {
   display: inline-flex;
   align-items: center;
+  margin-right: var(--dsw-space-1h);
+  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: legacy 2px chip inset before tokens
   padding-inline: calc(var(--dsw-space-1) / 2);
-  margin-right: calc(var(--dsw-space-1) * 1.5);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -93,9 +95,9 @@
 
 // The reviewer list clips its overflow (ellipsis), so the focus ring sits inside the chip.
 .reviewer:focus-visible {
+  border-radius: var(--mat-sys-corner-small);
   outline: 2px solid var(--dsw-focus);
   outline-offset: -2px;
-  border-radius: var(--mat-sys-corner-small);
 }
 
 .reviewer.required {
@@ -132,48 +134,4 @@
 
 .open-link {
   color: var(--mat-sys-on-surface-variant);
-}
-
-.mode-toggle {
-  display: inline-flex;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  overflow: hidden;
-}
-
-.mode-btn {
-  height: 1.75rem;
-  padding: 0 calc(var(--dsw-space-1) * 2.5);
-  border: 0;
-  border-right: 1px solid var(--mat-sys-outline-variant);
-  background: transparent;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: var(--mat-sys-body-small-size);
-  font-weight: var(--mat-sys-label-large-weight);
-  line-height: var(--mat-sys-body-small-line-height);
-  cursor: pointer;
-  white-space: nowrap;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.mode-btn:last-child {
-  border-right: 0;
-}
-
-.mode-btn:hover {
-  background: var(--dsw-row-hover);
-  color: var(--mat-sys-on-surface);
-}
-
-.mode-btn.active {
-  background: var(--mat-sys-surface-container-high);
-  color: var(--mat-sys-on-surface);
-}
-
-.mode-btn:focus-visible {
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: -2px;
-  z-index: 1;
 }

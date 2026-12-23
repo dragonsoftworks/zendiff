@@ -7,13 +7,18 @@ import {
 } from "@angular/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
+import { ButtonGroupComponent } from "../../../shared/dsw/button-group/button-group.component";
+import { ButtonGroupItemComponent } from "../../../shared/dsw/button-group/button-group-item.component";
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { safeHttpUrl } from "../../../shared/util/app-error";
 import { openExternalUrl } from "../../../shared/util/open-external-url";
 import type { IconName } from "../../../shared/ui/icon/icons";
-import { orderReviewers, reviewerLabel } from "../data/review-page.model";
-import { ReviewDecision } from "../data/review.facade";
+import {
+  ReviewDecision,
+  orderReviewers,
+  reviewerLabel,
+} from "../data/review.facade";
 import type {
   PullRequestDetailResponse,
   Reviewer,
@@ -147,6 +152,8 @@ interface ModeOption {
     DecisionButtonComponent,
     DraftBadgeComponent,
     IconComponent,
+    ButtonGroupComponent,
+    ButtonGroupItemComponent,
     MatButtonModule,
     MatTooltipModule,
   ],
@@ -208,6 +215,7 @@ interface ModeOption {
         }
 
         @if (safeUrl(); as url) {
+          <!-- dsw-exception: open-link migrates in the buttons commit -->
           <a
             mat-icon-button
             class="open-link"
@@ -220,24 +228,24 @@ interface ModeOption {
           </a>
         }
 
-        <div
+        <dsw-button-group
           class="mode-toggle"
-          role="group"
+          [value]="mode()"
+          (valueChange)="selectModeValue($event)"
           i18n-aria-label="@@review.header.modeLabel"
           aria-label="Diff layout"
         >
           @for (option of modeOptions; track option.id) {
             <button
+              dswButtonGroupItem
               type="button"
               class="mode-btn"
-              [class.active]="mode() === option.id"
-              [attr.aria-pressed]="mode() === option.id"
-              (click)="selectMode(option.id)"
+              [value]="option.id"
             >
               {{ option.label }}
             </button>
           }
-        </div>
+        </dsw-button-group>
       </div>
     </div>
   `,
@@ -255,7 +263,7 @@ export class PrHeaderComponent {
   readonly mode = input<DiffMode>(DiffMode.Split);
 
   readonly decide = output<ReviewDecision>();
-  readonly decisionRetry = output<void>();
+  readonly decisionRetry = output();
   readonly modeChange = output<DiffMode>();
 
   protected readonly modeOptions: readonly ModeOption[] = [
@@ -294,8 +302,14 @@ export class PrHeaderComponent {
     openExternalUrl(url);
   }
 
-  protected selectMode(next: DiffMode): void {
-    if (next === this.mode()) {
+  protected selectModeValue(value: string | readonly string[] | null): void {
+    const next =
+      value === DiffMode.Unified
+        ? DiffMode.Unified
+        : value === DiffMode.Split
+          ? DiffMode.Split
+          : undefined;
+    if (next === undefined || next === this.mode()) {
       return;
     }
     this.modeChange.emit(next);
