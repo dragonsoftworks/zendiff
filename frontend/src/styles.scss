@@ -13,7 +13,7 @@
 // --app-diff-* are plain per-scheme values, not light-dark(): the diff editor reads them with
 // getComputedStyle, which returns light-dark() unresolved.
 html {
-  @include dsw.theme();
+  @include dsw.theme($focus: native);
 
   // Monaco's own chrome (line highlight, borders, shadows) switched off; Monaco takes hex only, so not `transparent`.
   --app-editor-none: #00000000;
