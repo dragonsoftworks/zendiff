@@ -10,6 +10,7 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { ButtonGroupComponent } from "../../../shared/dsw/button-group/button-group.component";
 import { ButtonGroupItemComponent } from "../../../shared/dsw/button-group/button-group-item.component";
+import { DswTagComponent } from "../../../shared/dsw/tag/tag.component";
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
 import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { safeHttpUrl } from "../../../shared/util/app-error";
@@ -156,6 +157,7 @@ interface ModeOption {
     ButtonDirective,
     ButtonGroupComponent,
     ButtonGroupItemComponent,
+    DswTagComponent,
     MatButtonModule,
     MatTooltipModule,
   ],
@@ -175,7 +177,7 @@ interface ModeOption {
           }
         </div>
         <div class="line2">
-          <span class="tag">{{ pullRequest().repo }}</span>
+          <dsw-tag>{{ pullRequest().repo }}</dsw-tag>
           <span class="sep" aria-hidden="true">·</span>
           <span class="author">{{ pullRequest().author.displayName }}</span>
           <span class="sep" aria-hidden="true">·</span>
