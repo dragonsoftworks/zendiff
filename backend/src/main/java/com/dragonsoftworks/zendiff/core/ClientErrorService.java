@@ -1,5 +1,7 @@
 package com.dragonsoftworks.zendiff.core;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,6 +33,11 @@ public class ClientErrorService {
 
     private final Clock clock;
     private final ConcurrentMap<String, Window> windows = new ConcurrentHashMap<>();
+
+    /** Records one report, keyed by the request's peer address (rule 27: via ClientAddress). */
+    public void report(HttpServletRequest http, ClientErrorRequest report) {
+        report(ClientAddress.of(http), report);
+    }
 
     /**
      * Logs an error the frontend reports; throttled per client, so a flood is refused with a retry
