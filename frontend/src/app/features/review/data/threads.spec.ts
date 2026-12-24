@@ -12,7 +12,7 @@ import {
   scopeCounts,
   sortThreads,
 } from "./threads";
-import { makeComment, makeThread } from "./threads.testing";
+import { makeAnchor, makeComment, makeThread } from "./threads.testing";
 
 describe("isResolved", () => {
   it("maps OPEN to false and RESOLVED/WONT_FIX to true", () => {
@@ -115,13 +115,13 @@ function anchored(
 ) {
   return makeThread({
     id,
-    ...(updatedAt !== undefined ? { updatedAt } : {}),
-    anchor: {
+    ...(updatedAt === undefined ? {} : { updatedAt }),
+    anchor: makeAnchor({
       kind,
-      ...(path !== undefined ? { path } : {}),
-      ...(side !== undefined ? { side } : {}),
-      ...(line !== undefined ? { startLine: line, endLine: line } : {}),
-    },
+      ...(path === undefined ? {} : { path }),
+      ...(side === undefined ? {} : { side }),
+      ...(line === undefined ? {} : { startLine: line, endLine: line }),
+    }),
   });
 }
 

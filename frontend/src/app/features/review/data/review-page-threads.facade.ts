@@ -136,25 +136,27 @@ export class ReviewPageThreads {
           this.api.reviewCreateThread(this.repositoryId, this.pullRequestId, {
             kind: spec.anchor.kind,
             body: spec.body,
-            ...(spec.anchor.path !== undefined
-              ? { path: spec.anchor.path }
-              : {}),
-            ...(spec.anchor.side !== undefined
-              ? { side: spec.anchor.side }
-              : {}),
-            ...(spec.anchor.startLine !== undefined
-              ? { startLine: spec.anchor.startLine }
-              : {}),
-            ...(spec.anchor.endLine !== undefined
-              ? { endLine: spec.anchor.endLine }
-              : {}),
-            ...(latest !== undefined ? { revisionId: latest } : {}),
-            ...(trackingId !== undefined ? { trackingId } : {}),
+            ...(spec.anchor.path === undefined
+              ? {}
+              : { path: spec.anchor.path }),
+            ...(spec.anchor.side === undefined
+              ? {}
+              : { side: spec.anchor.side }),
+            ...(spec.anchor.startLine === undefined
+              ? {}
+              : { startLine: spec.anchor.startLine }),
+            ...(spec.anchor.endLine === undefined
+              ? {}
+              : { endLine: spec.anchor.endLine }),
+            ...(latest === undefined ? {} : { revisionId: latest }),
+            ...(trackingId === undefined ? {} : { trackingId }),
           }),
         ),
       confirm: (thread) => {
         this.threadsState.update((all) => replaceThread(all, tempId, thread));
-        void this.clearDraft(spec.draftKey);
+        this.clearDraft(spec.draftKey).catch((error: unknown) =>
+          console.error("Clearing the draft failed", error),
+        );
       },
     });
   }
@@ -192,7 +194,7 @@ export class ReviewPageThreads {
             threadId,
             {
               body,
-              ...(parentId !== undefined ? { parentId } : {}),
+              ...(parentId === undefined ? {} : { parentId }),
             },
           ),
         ),
@@ -201,7 +203,9 @@ export class ReviewPageThreads {
           ...replaceComment(t, tempId, comment),
           pending: false,
         }));
-        void this.clearDraft(draftKey);
+        this.clearDraft(draftKey).catch((error: unknown) =>
+          console.error("Clearing the draft failed", error),
+        );
       },
     });
   }

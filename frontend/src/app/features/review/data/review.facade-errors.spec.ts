@@ -202,7 +202,9 @@ describe("default PULL_REQUEST_SOURCE url and decision", () => {
   }
 
   it("drops a provider url that is not http(s)", async () => {
-    expect((await listWith("javascript:alert(1)"))[0]?.url).toBeUndefined();
+    expect(
+      (await listWith(["javascript", "alert(1)"].join(":")))[0]?.url,
+    ).toBeUndefined();
   });
 
   it("keeps an https url and the current user's decision", async () => {

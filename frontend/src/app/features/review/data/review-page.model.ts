@@ -115,7 +115,7 @@ export function replaceThread(
   next: CommentThreadView | undefined,
 ): CommentThreadView[] {
   return threads.flatMap((t) =>
-    t.id !== id ? [t] : next === undefined ? [] : [next],
+    t.id === id ? (next === undefined ? [] : [next]) : [t],
   );
 }
 
@@ -134,7 +134,7 @@ export function replaceComment(
   next: CommentView | undefined,
 ): CommentThreadView {
   const comments = thread.comments.flatMap((c) =>
-    c.id !== commentId ? [c] : next === undefined ? [] : [next],
+    c.id === commentId ? (next === undefined ? [] : [next]) : [c],
   );
   return { ...thread, comments };
 }
@@ -230,7 +230,8 @@ export function withDecision(
   decision: ReviewDecision | undefined,
 ): PullRequestDetailResponse | undefined {
   if (detail === undefined) return detail;
-  const { myDecision: _old, ...rest } = detail;
+  const rest = { ...detail };
+  delete rest.myDecision;
   return decision === undefined ? rest : { ...rest, myDecision: decision };
 }
 
@@ -255,7 +256,7 @@ export function pendingComment(
     createdAt: now,
     updatedAt: now,
     system: false,
-    ...(parentId !== undefined ? { parentId } : {}),
+    ...(parentId === undefined ? {} : { parentId }),
   };
 }
 
@@ -275,7 +276,7 @@ export function pendingThread(
     comments: [comment],
     updatedAt: comment.createdAt,
     pending: true,
-    ...(revisionId !== undefined ? { revisionId } : {}),
+    ...(revisionId === undefined ? {} : { revisionId }),
   };
 }
 
