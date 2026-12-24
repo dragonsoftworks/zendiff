@@ -11,6 +11,7 @@ import com.dragonsoftworks.zendiff.shared.provider.CommentThread;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.FileChange;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestDetail;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 import com.dragonsoftworks.zendiff.shared.provider.ReviewDecision;
@@ -49,7 +50,7 @@ public class ReviewService {
      */
     public List<PullRequestResponse> openPullRequests() {
         ProviderSession session = access.session();
-        BoundedFanOut fanOut = new BoundedFanOut(LIST_FAN_OUT);
+        BoundedFanOut fanOut = BoundedFanOut.of(LIST_FAN_OUT);
         Future<CurrentUser> user =
                 fanOut.fork(
                         () -> session.provider().currentUser(session.target(), session.secret()));
@@ -66,8 +67,8 @@ public class ReviewService {
      */
     public PullRequestReviewResponse review(PullRequestRef ref) {
         ProviderSession session = access.session();
-        var provider = session.provider();
-        BoundedFanOut fanOut = new BoundedFanOut(REVIEW_FAN_OUT);
+        PullRequestProvider provider = session.provider();
+        BoundedFanOut fanOut = BoundedFanOut.of(REVIEW_FAN_OUT);
         Future<PullRequestDetail> detail =
                 fanOut.fork(() -> provider.pullRequest(session.target(), session.secret(), ref));
         Future<List<Revision>> revisions =

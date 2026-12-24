@@ -68,7 +68,7 @@ class AzureDevOpsPullRequestReader {
             throw new ProviderFailure(Outcome.UNREACHABLE, "too many pull request thread calls");
         }
         AtomicLong threadBytes = new AtomicLong();
-        BoundedFanOut fanOut = new BoundedFanOut(limits.parallelism());
+        BoundedFanOut fanOut = BoundedFanOut.of(limits.parallelism());
         List<Future<Activity>> activity =
                 prs.stream()
                         .map(pr ->

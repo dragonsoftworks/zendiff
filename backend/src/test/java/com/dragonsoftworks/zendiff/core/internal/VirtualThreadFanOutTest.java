@@ -1,4 +1,4 @@
-package com.dragonsoftworks.zendiff.core;
+package com.dragonsoftworks.zendiff.core.internal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -16,11 +16,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
 @Timeout(10)
-class BoundedFanOutTest {
+class VirtualThreadFanOutTest {
 
     @Test
     void joinsAllResultsInForkOrder() {
-        BoundedFanOut fanOut = new BoundedFanOut(3);
+        VirtualThreadFanOut fanOut = new VirtualThreadFanOut(3);
         List<Future<Integer>> results =
                 IntStream.range(0, 20).mapToObj(i -> fanOut.fork(() -> i * i)).toList();
 
@@ -32,7 +32,7 @@ class BoundedFanOutTest {
 
     @Test
     void neverRunsMoreThanTheParallelismAtOnce() {
-        BoundedFanOut fanOut = new BoundedFanOut(2);
+        VirtualThreadFanOut fanOut = new VirtualThreadFanOut(2);
         CountDownLatch twoAtOnce = new CountDownLatch(2);
         AtomicInteger running = new AtomicInteger();
         AtomicInteger peak = new AtomicInteger();
@@ -54,7 +54,7 @@ class BoundedFanOutTest {
 
     @Test
     void neverSpawnsMoreWorkersThanParallelismForManyQueuedItems() {
-        BoundedFanOut fanOut = new BoundedFanOut(2);
+        VirtualThreadFanOut fanOut = new VirtualThreadFanOut(2);
         List<Future<Integer>> results =
                 IntStream.range(0, 100).mapToObj(i -> fanOut.fork(() -> i + 1)).toList();
 
@@ -69,7 +69,7 @@ class BoundedFanOutTest {
 
     @Test
     void firstFailureIsRethrownAndInterruptsTheOthers() throws InterruptedException {
-        BoundedFanOut fanOut = new BoundedFanOut(4);
+        VirtualThreadFanOut fanOut = new VirtualThreadFanOut(4);
         CountDownLatch started = new CountDownLatch(1);
         CountDownLatch interrupted = new CountDownLatch(1);
         Future<String> blocked =
@@ -96,7 +96,7 @@ class BoundedFanOutTest {
 
     @Test
     void checkedFailuresAreWrapped() {
-        BoundedFanOut fanOut = new BoundedFanOut(1);
+        VirtualThreadFanOut fanOut = new VirtualThreadFanOut(1);
         fanOut.fork(() -> {
             throw new IOException("disk");
         });
@@ -108,12 +108,13 @@ class BoundedFanOutTest {
 
     @Test
     void joinWithoutForksReturnsAtOnce() {
-        assertThatCode(() -> new BoundedFanOut(1).join(IllegalStateException::new))
+        assertThatCode(() -> new VirtualThreadFanOut(1).join(IllegalStateException::new))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void rejectsAParallelismBelowOne() {
-        assertThatThrownBy(() -> new BoundedFanOut(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new VirtualThreadFanOut(0))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }
