@@ -1,12 +1,6 @@
 @use "../dsw.skeleton" as *;
-@use "@angular/cdk" as cdk;
 @use "../dsw.theme" as dsw;
 @use "./app/shared/dsw/kit";
-
-// Visually hidden, still read by screen readers (CDK a11y).
-.cdk-visually-hidden {
-  @include cdk.a11y-visually-hidden();
-}
 
 // House theme (graphite + jade, light class on html) comes from dsw.theme; only ZenDiff's own tokens live here.
 // --app-diff-* are plain per-scheme values, not light-dark(): the diff editor reads them with
@@ -38,7 +32,7 @@ html.light {
 
 // Monaco's icon font (gutter, folding, minimap controls), bundled as a same-origin asset.
 @font-face {
-  font-family: codicon, sans-serif;
+  font-family: codicon;
   font-display: optional;
   src: url("/assets/fonts/codicon.ttf") format("truetype");
 }
@@ -68,22 +62,6 @@ html.light {
   src: url("/assets/fonts/JetBrainsMono-ExtraBold.woff2") format("woff2");
 }
 
-.codicon[class*="codicon-"] {
-  display: inline-block;
-  font-family: codicon, sans-serif;
-  font-size: var(--mat-sys-body-large-size);
-  font-weight: normal;
-  font-style: normal;
-  font-variant: normal;
-  line-height: 1;
-  text-align: center;
-  text-transform: none;
-  text-decoration: none;
-  user-select: none;
-  text-rendering: auto;
-  -webkit-font-smoothing: antialiased;
-}
-
 // WebKit gives form controls their own system font and size; Chromium inherits.
 // One rule for every control, so no component needs its own `font: inherit`.
 button,
@@ -91,59 +69,13 @@ input,
 select,
 textarea {
   font: inherit;
-  letter-spacing: inherit;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font: var(--dsw-text-body);
   color: var(--mat-sys-on-surface);
   background: var(--mat-sys-surface);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-.sep {
-  flex: none;
-  color: var(--mat-sys-on-surface-variant);
-  opacity: 0.6;
-}
-
-// Repository tag: the same small chip in the inbox rows and the review header.
-.tag {
-  flex: none;
-  padding: 0 var(--dsw-space-1h);
-  border-radius: var(--mat-sys-corner-small);
-  font: var(--mat-sys-label-small);
-  color: var(--mat-sys-primary);
-  background: var(--dsw-tag-bg);
-  box-shadow: inset 0 0 0 1px var(--dsw-tag-border);
-}
-
-// Thread scope counts keep tabular figures (Zendiff's scope filter).
-.scope-filter .count {
-  font-variant-numeric: tabular-nums;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-}
-
-// Files filter: kept on the pre-kit input (v1.2.0) because the kit input's fixed height shifts the
-// placeholder text down 1px (gap: input files filter text vertical kit=34px fixed zendiff=auto).
-// dsw-allow 66: legacy files filter class shared with the v1.2.0 input kept for parity
-.files-filter {
-  box-sizing: border-box;
-  width: 100%;
-  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: legacy 64px shortcut inset
-  padding: var(--dsw-space-1h) calc(var(--dsw-space-1) * 16) var(--dsw-space-1h)
-    var(--dsw-space-2);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  font: var(--mat-sys-body-medium);
-  color: var(--mat-sys-on-surface);
-  background: var(--mat-sys-surface);
-  appearance: none;
 }
