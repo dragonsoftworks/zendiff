@@ -1,3 +1,4 @@
+import { host } from "../../util/dom.testing";
 import { TestBed } from "@angular/core/testing";
 import { MarkdownComponent } from "./markdown.component";
 import type { MarkdownInlineExtension } from "./markdown-render";
@@ -13,5 +14,5 @@ export async function renderMarkdown(
     fixture.componentRef.setInput("extensions", extensions);
   }
   await fixture.whenStable();
-  return fixture.nativeElement as HTMLElement;
+  return host(fixture);
 }
