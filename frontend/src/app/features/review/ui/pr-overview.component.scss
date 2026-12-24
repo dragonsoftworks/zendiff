@@ -1,193 +1,27 @@
 :host {
   display: block;
-  min-width: 0;
+  min-inline-size: 0;
 }
 
 .overview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dsw-space-4);
-  max-width: 57.5rem;
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  padding: calc(var(--dsw-space-1) * 5) var(--dsw-space-4);
+  max-inline-size: var(--dsw-page-width);
+  padding: var(--dsw-space-section) var(--dsw-row-pad);
 }
 
-.new-thread-content {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--dsw-space-1h);
-  transform: translateY(-0.0625rem);
-
-  svg {
-    transform: translateY(0.125rem);
-  }
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dsw-space-2h);
-}
-
-.section-title {
+.section-title,
+.empty-note {
   margin: 0;
-  font: var(--mat-sys-label-medium);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.description-body {
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  padding: calc(var(--dsw-space-1) * 3.5) var(--dsw-space-3);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface-container-low);
-}
-
-.threads-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--dsw-space-2h);
-}
-
-.spacer {
-  flex: 1 1 auto;
-}
-
-.new-thread-composer {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dsw-space-2);
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  padding: calc(var(--dsw-space-1) * 3);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface-container-low);
-}
-
-.error-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 2.5);
-  border: 1px solid var(--dsw-danger);
-  border-radius: var(--mat-sys-corner-small);
-  font-size: var(--mat-sys-body-small-size);
-  color: var(--mat-sys-on-error-container);
-  background: var(--mat-sys-error-container);
-}
-
-.error-msg {
-  flex: 1 1 auto;
-}
-
-.thread-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dsw-space-2h);
 }
 
 .empty-note {
-  margin: 0;
-  font-size: var(--mat-sys-body-medium-size);
   color: var(--mat-sys-on-surface-variant);
 }
 
-.file-thread-list {
-  display: flex;
-  flex-direction: column;
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  gap: calc(var(--dsw-space-1) / 2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+// The folders give way first; the file name and line stay whole.
+.folder {
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.file-thread-row {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2h);
-  width: 100%;
-  min-width: 0;
-  height: 2rem;
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  padding: 0 calc(var(--dsw-space-1) * 2.5);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  font: var(--mat-sys-body-small);
-  text-align: left;
-  color: var(--mat-sys-on-surface);
-  background: var(--mat-sys-surface-container-low);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--mat-sys-surface-container);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: -2px;
-  }
-
-  &.unavailable {
-    color: var(--mat-sys-on-surface-variant);
-    cursor: default;
-
-    &:hover {
-      background: var(--mat-sys-surface-container-low);
-    }
-  }
-
-  .file-ref {
-    display: inline-flex;
-    flex: 0 1 40%;
-    min-width: 0;
-    white-space: nowrap;
-  }
-
-  // The folders give way first; the file name and line always stay whole.
-  .folder {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--mat-sys-on-surface-variant);
-  }
-
-  .name,
-  .line {
-    flex: none;
-  }
-
-  .author,
-  .status,
-  .replies,
-  .gone {
-    flex: none;
-    white-space: nowrap;
-    color: var(--mat-sys-on-surface-variant);
-  }
-
-  .excerpt {
-    flex: 1 1 0;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  // A fixed author column keeps the excerpts aligned.
-  .author {
-    width: 7.5rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .replies {
-    min-width: 4rem;
-    text-align: right;
-  }
+.file-name {
+  flex: none;
 }

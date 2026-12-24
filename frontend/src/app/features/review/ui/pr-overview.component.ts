@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,9 +7,14 @@ import {
   model,
   output,
 } from "@angular/core";
-import { NgTemplateOutlet } from "@angular/common";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { CardDirective } from "../../../shared/dsw/card/card";
+import { ErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
+import { EyebrowDirective } from "../../../shared/dsw/eyebrow/eyebrow";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_LIST } from "../../../shared/dsw/list/list.component";
+import { TruncateDirective } from "../../../shared/dsw/truncate/truncate";
 import { adoMentionExtension } from "./ado-mention";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
 import {
@@ -117,19 +123,29 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
     NgTemplateOutlet,
     TokenLinkComponent,
     CommentComposerComponent,
-    IconComponent,
+    CardDirective,
+    ErrorMessageComponent,
+    EyebrowDirective,
+    TruncateDirective,
+    ...DSW_ICON,
+    ...DSW_LAYOUT,
+    ...DSW_LIST,
     MarkdownComponent,
     ButtonDirective,
     ThreadCardComponent,
     ThreadScopeFilterComponent,
   ],
   template: `
-    <div class="overview">
-      <section class="section description-section">
-        <h2 class="section-title" i18n="@@review.overview.description">
+    <div class="overview" dswStack gap="section">
+      <section class="description-section" dswStack gap="card">
+        <h2
+          class="section-title"
+          dswEyebrow
+          i18n="@@review.overview.description"
+        >
           Description
         </h2>
-        <div class="description-body">
+        <div dswCard fill="filled">
           @if (hasDescription()) {
             <app-markdown
               [source]="description()"
@@ -143,9 +159,9 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
         </div>
       </section>
 
-      <section class="section threads-section">
-        <div class="threads-header">
-          <h2 class="section-title" i18n="@@review.overview.threads">
+      <section class="threads-section" dswStack gap="card">
+        <div dswCluster gap="card">
+          <h2 class="section-title" dswEyebrow i18n="@@review.overview.threads">
             Comments
           </h2>
           <app-thread-scope-filter
@@ -153,28 +169,29 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
             [counts]="counts()"
             (scopeChange)="scope.set($event)"
           />
-          <span class="spacer"></span>
+          <span dswClusterFill></span>
           @if (canComment() && !composerOpen()) {
             <button
               dswButton="secondary"
-              size="sm"
               tone="accent"
               type="button"
               class="new-thread-btn"
               (click)="composerOpen.set(true)"
             >
-              <span class="new-thread-content"
-                ><svg appIcon name="message-square" [size]="14"></svg
-                ><span i18n="@@review.overview.newComment"
-                  >New comment</span
-                ></span
-              >
+              <svg appIcon name="message-square"></svg>
+              <span i18n="@@review.overview.newComment">New comment</span>
             </button>
           }
         </div>
 
         @if (canComment() && composerOpen()) {
-          <div class="new-thread-composer">
+          <div
+            class="new-thread-composer"
+            dswCard
+            dswStack
+            fill="filled"
+            gap="label"
+          >
             <app-comment-composer
               [draft]="newThreadDraft()"
               [offline]="offline()"
@@ -184,30 +201,26 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
               (submitted)="newThread.emit($event)"
               (cancelled)="composerOpen.set(false)"
             />
-            @if (newThreadError(); as err) {
-              <div class="error-bar" role="alert">
-                <svg appIcon name="circle-alert" [size]="14"></svg>
-                <span class="error-msg">{{ err }}</span>
-                @if (newThreadTokenUrl(); as url) {
-                  <app-token-link [url]="url" />
-                }
-                <button
-                  dswButton="secondary"
-                  size="xs"
-                  tone="accent"
-                  type="button"
-                  class="retry-btn"
-                  (click)="newThreadRetry.emit()"
-                  i18n="@@review.overview.retry"
-                >
-                  Retry
-                </button>
-              </div>
-            }
+            <dsw-error-message inline [message]="newThreadError()">
+              @if (newThreadTokenUrl(); as url) {
+                <app-token-link dswErrorActions [url]="url" />
+              }
+              <button
+                dswErrorActions
+                dswButton="secondary"
+                tone="accent"
+                type="button"
+                class="retry-btn"
+                (click)="newThreadRetry.emit()"
+                i18n="@@review.overview.retry"
+              >
+                Retry
+              </button>
+            </dsw-error-message>
           </div>
         }
 
-        <div class="thread-list">
+        <div dswStack gap="card">
           @for (view of threadViews(); track view.thread.id) {
             <app-thread-card
               [thread]="view.thread"
@@ -241,60 +254,76 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
       </section>
 
       @if (fileThreadsSorted().length > 0 && fileRows().length > 0) {
-        <section class="section file-threads-section">
-          <h2 class="section-title" i18n="@@review.overview.fileThreads">
+        <section class="file-threads-section" dswStack gap="card">
+          <h2
+            id="file-threads-title"
+            class="section-title"
+            dswEyebrow
+            i18n="@@review.overview.fileThreads"
+          >
             Comments on files
           </h2>
-          <ul class="file-thread-list">
+          <dsw-list size="lg" aria-labelledby="file-threads-title">
             @for (row of fileRows(); track row.id) {
-              <li>
-                @if (row.available) {
-                  <!-- dsw-exception: full-width file comment row -->
-                  <button
-                    type="button"
-                    class="file-thread-row"
-                    (click)="openFileThread(row)"
-                  >
+              @if (row.available) {
+                <button
+                  dswListItem
+                  type="button"
+                  class="file-thread-row"
+                  (click)="openFileThread(row)"
+                >
+                  <span dswListTitle dswCluster nowrap gap="none">
                     <ng-container
-                      *ngTemplateOutlet="rowBody; context: { $implicit: row }"
+                      *ngTemplateOutlet="rowTitle; context: { $implicit: row }"
                     />
-                  </button>
-                } @else {
-                  <div class="file-thread-row unavailable">
+                  </span>
+                  <span dswListMeta>{{ row.author }} · {{ row.excerpt }}</span>
+                  <span dswListTrailing>
                     <ng-container
-                      *ngTemplateOutlet="rowBody; context: { $implicit: row }"
+                      *ngTemplateOutlet="rowState; context: { $implicit: row }"
                     />
-                    <span class="gone" i18n="@@review.overview.fileGone"
+                  </span>
+                </button>
+              } @else {
+                <div dswListItem class="file-thread-row">
+                  <span dswListTitle dswCluster nowrap gap="none">
+                    <ng-container
+                      *ngTemplateOutlet="rowTitle; context: { $implicit: row }"
+                    />
+                  </span>
+                  <span dswListMeta>{{ row.author }} · {{ row.excerpt }}</span>
+                  <span dswListTrailing>
+                    <ng-container
+                      *ngTemplateOutlet="rowState; context: { $implicit: row }"
+                    />
+                    <span i18n="@@review.overview.fileGone"
                       >file not in this version</span
                     >
-                  </div>
-                }
-              </li>
+                  </span>
+                </div>
+              }
             }
-          </ul>
+          </dsw-list>
         </section>
       }
 
-      <ng-template #rowBody let-row>
-        <span class="file-ref">
-          <span class="folder">{{ row.folder }}</span><span class="name">{{
-            row.name
-          }}</span>
-          @if (row.line !== undefined) {
-            <span class="line">:{{ row.line }}</span>
-          }
-        </span>
-        <span class="author">{{ row.author }}</span>
-        <span class="excerpt">{{ row.excerpt }}</span>
-        <span class="status">{{ row.status }}</span>
-        <span class="replies">
-          @if (row.replies > 0) {
-            <ng-container i18n="@@review.overview.replies">{row.replies, plural,
-              =1 {1 reply}
-              other {{{ row.replies }} replies}
-            }</ng-container>
-          }
-        </span>
+      <ng-template #rowTitle let-row>
+        <span class="folder" dswTruncate>{{ row.folder }}</span><span
+          class="file-name"
+          >{{ row.name }}</span
+        >
+        @if (row.line !== undefined) {
+          <span class="file-name">:{{ row.line }}</span>
+        }
+      </ng-template>
+      <ng-template #rowState let-row>
+        <span>{{ row.status }}</span>
+        @if (row.replies > 0) {
+          <span i18n="@@review.overview.replies">{row.replies, plural,
+            =1 {1 reply}
+            other {{{ row.replies }} replies}
+          }</span>
+        }
       </ng-template>
     </div>
   `,
