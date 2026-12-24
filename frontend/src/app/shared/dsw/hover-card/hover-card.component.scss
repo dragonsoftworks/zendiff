@@ -1,0 +1,35 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
+@use "../popover/panel";
+
+// The dsw hover card: the popover's panel, width and padding knobs included.
+:host {
+  display: block;
+  min-inline-size: 0;
+  transition: opacity var(--dsw-duration-panel) var(--dsw-ease-panel);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+// On its way out it no longer catches the pointer.
+:host(.is-leaving) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel {
+  @include panel.look;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-popover-gap);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    transition: none;
+  }
+}

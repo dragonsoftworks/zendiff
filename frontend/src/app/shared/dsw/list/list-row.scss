@@ -1,0 +1,189 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
+// A list row of dsw-list and dsw-listbox: the row scale: sm --dsw-row-dense, md --dsw-row, lg --dsw-row-two-line.
+// The selected emerald start edge and tint come from --dsw-row-*, the hover of a control from --dsw-row-hover.
+@use "../../../../../dsw.theme" as dsw;
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-label);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--dsw-row);
+  padding-block: 0;
+  padding-inline: var(--dsw-row-pad-start) var(--dsw-row-pad);
+  border: 0 solid transparent;
+  border-block-end: 0 solid var(--mat-sys-outline-variant);
+  border-inline-start: var(--dsw-row-edge-width) solid transparent;
+  border-radius: 0;
+  font: var(--dsw-text-body);
+  letter-spacing: normal;
+  text-align: start;
+  text-decoration: none;
+  color: var(--mat-sys-on-surface);
+  background-color: transparent;
+  cursor: default;
+  user-select: none;
+}
+
+:host(.dsw-list-item-sm) {
+  gap: var(--dsw-space-line);
+  min-block-size: var(--dsw-row-dense);
+}
+
+:host(.dsw-list-item-lg) {
+  min-block-size: var(--dsw-row-two-line);
+  border-block-end-width: var(--dsw-hairline);
+}
+
+:host(.dsw-list-item-control) {
+  --_row-hover: var(--dsw-row-hover);
+  cursor: pointer;
+}
+
+:host(:hover) {
+  background-color: var(--_row-hover, transparent);
+}
+
+:host(:focus-visible) {
+  outline: var(--dsw-focus-outline);
+  outline-offset: var(--dsw-focus-inset);
+}
+
+:host(.dsw-list-item-active) {
+  color: var(--mat-sys-on-secondary-container);
+  background-color: var(--mat-sys-secondary-container);
+}
+
+:host(.dsw-list-item-active) .title {
+  color: var(--mat-sys-on-secondary-container);
+}
+
+:host(.dsw-list-item-selected) {
+  border-inline-start-color: var(--dsw-row-edge);
+  background-color: var(--dsw-row-selected);
+}
+
+:host(.dsw-list-item-selected) .title {
+  color: var(--mat-sys-on-surface);
+}
+
+:host([aria-disabled="true"]) {
+  background-color: transparent;
+  opacity: var(--dsw-disabled-opacity);
+  cursor: default;
+}
+
+// Inside a dswListRow the wrapper draws the shades, which cover the action too.
+:host(.dsw-list-item-in-row) {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline-end: var(--dsw-space-label);
+  background-color: transparent;
+}
+
+.leading,
+.trailing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.leading {
+  justify-content: center;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.trailing {
+  gap: var(--dsw-space-line);
+  font: var(--dsw-text-label);
+  letter-spacing: normal;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--dsw-space-line);
+  min-inline-size: 0;
+}
+
+.title,
+.meta {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.title {
+  flex: 0 1 auto;
+  font: var(--dsw-text-body);
+  letter-spacing: normal;
+  color: var(--mat-sys-on-surface);
+}
+
+.meta {
+  flex: 0 1 auto;
+  font: var(--dsw-text-detail);
+  letter-spacing: normal;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+:host(.dsw-list-item-sm) .title {
+  flex: 0 1 auto;
+  line-height: 1.29;
+}
+
+// The name is what identifies a row, so the detail gives way first.
+:host(.dsw-list-item-sm) .meta {
+  flex: 0 999 auto;
+}
+
+:host(.dsw-list-item-md) .title {
+  flex: 1 1 auto;
+}
+
+:host(.dsw-list-item-lg) .body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--dsw-space-line);
+}
+
+:host(.dsw-list-item-lg) .title {
+  font-weight: bold;
+  line-height: 1.15;
+}
+
+:host(.dsw-list-item-lg) .meta {
+  flex: none;
+}
+
+.leading:empty,
+.title:empty,
+.meta:empty,
+.trailing:empty {
+  display: none;
+}
+
+// The room kept for the edge mark is transparent, which forced colours paint as a line: it takes the page's colour.
+@media (forced-colors: active) {
+  :host {
+    border-inline-start-color: Canvas;
+  }
+
+  :host(.dsw-list-item-active) {
+    @include dsw.forced-state(current);
+
+    border-inline-start-color: var(--dsw-row-edge);
+  }
+
+  :host(.dsw-list-item-selected) {
+    @include dsw.forced-state(selected);
+  }
+
+  :host(:focus-visible) {
+    @include dsw.forced-state(focus);
+  }
+}

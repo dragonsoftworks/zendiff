@@ -1,0 +1,23 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// The kit toolbar: one horizontal row of items in groups a group gap apart, trailing More when items fold.
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-group);
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--dsw-control-size);
+}
+
+.more {
+  flex: none;
+}
+
+// Never folds and never shrinks: the items before it fold to leave its full width.
+.end {
+  flex: none;
+
+  &:empty {
+    display: none;
+  }
+}

@@ -45,7 +45,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
@@ -84,7 +84,7 @@
         "responses" : {
           "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ConnectionResponse"
                 }
@@ -122,7 +122,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
@@ -153,7 +153,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
@@ -221,7 +221,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ConnectionResponse"
                 }
@@ -266,7 +266,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ConnectionResponse"
                 }
@@ -303,7 +303,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ConnectionResponse"
                 }
@@ -331,7 +331,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
@@ -364,7 +364,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -372,13 +374,15 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         } ],
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PullRequestReviewResponse"
                 }
@@ -408,7 +412,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -416,14 +422,18 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         }, {
           "in" : "query",
           "name" : "path",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 0
           }
         }, {
           "in" : "query",
@@ -431,6 +441,8 @@
           "required" : false,
           "schema" : {
             "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0,
             "nullable" : true
           }
         }, {
@@ -438,7 +450,9 @@
           "name" : "commit",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
           }
         }, {
           "in" : "query",
@@ -452,7 +466,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FileContentResponse"
                 }
@@ -482,7 +496,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -490,7 +506,9 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         } ],
         "requestBody" : {
@@ -529,7 +547,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -537,13 +557,15 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         } ],
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "type" : "array",
                   "items" : {
@@ -574,7 +596,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -582,7 +606,9 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         }, {
           "in" : "query",
@@ -630,7 +656,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -638,7 +666,9 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         } ],
         "requestBody" : {
@@ -654,7 +684,7 @@
         "responses" : {
           "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CommentThreadResponse"
                 }
@@ -684,7 +714,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -692,14 +724,18 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         }, {
           "in" : "path",
           "name" : "threadId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
           }
         } ],
         "requestBody" : {
@@ -738,7 +774,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -746,14 +784,18 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         }, {
           "in" : "path",
           "name" : "threadId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
           }
         } ],
         "requestBody" : {
@@ -769,7 +811,7 @@
         "responses" : {
           "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CommentResponse"
                 }
@@ -799,7 +841,9 @@
           "name" : "repositoryId",
           "required" : true,
           "schema" : {
-            "type" : "string"
+            "type" : "string",
+            "maxLength" : 256,
+            "minLength" : 0
           }
         }, {
           "in" : "path",
@@ -807,7 +851,9 @@
           "required" : true,
           "schema" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "maximum" : 2147483647,
+            "minimum" : 1
           }
         } ],
         "requestBody" : {
@@ -844,7 +890,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PreferencesResponse"
                 }
@@ -880,7 +926,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PreferencesResponse"
                 }
@@ -916,7 +962,8 @@
             "type" : "string"
           },
           "detail" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "errors" : {
             "type" : "array",
@@ -937,13 +984,15 @@
             }
           },
           "instance" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "requiredScopes" : {
             "type" : "array",
             "items" : {
               "type" : "string"
-            }
+            },
+            "x-omitted-when-null" : true
           },
           "status" : {
             "type" : "integer",
@@ -953,13 +1002,15 @@
             "type" : "string"
           },
           "tokenPageUrl" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "type" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           }
         },
-        "required" : [ "code", "errors", "status", "title", "type" ]
+        "required" : [ "code", "errors", "status", "title" ]
       },
       "Capabilities" : {
         "type" : "object",
@@ -1025,7 +1076,8 @@
           "stack" : {
             "type" : "string",
             "maxLength" : 4000,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "appVersion", "message", "route" ]
@@ -1047,7 +1099,8 @@
             "type" : "string"
           },
           "parentId" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "system" : {
             "type" : "boolean"
@@ -1078,7 +1131,8 @@
             "type" : "boolean"
           },
           "revisionId" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "status" : {
             "$ref" : "#/components/schemas/ThreadStatus"
@@ -1096,7 +1150,8 @@
           "name" : {
             "type" : "string",
             "maxLength" : 100,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           },
           "project" : {
             "type" : "string",
@@ -1154,7 +1209,8 @@
           "name" : {
             "type" : "string",
             "maxLength" : 100,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           },
           "project" : {
             "type" : "string",
@@ -1173,7 +1229,8 @@
           "token" : {
             "type" : "string",
             "maxLength" : 1024,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "project", "providerKind", "serverUrl" ]
@@ -1225,19 +1282,23 @@
             "$ref" : "#/components/schemas/ChangeKind"
           },
           "newObjectId" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "oldObjectId" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "oldPath" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "path" : {
             "type" : "string"
           },
           "trackingId" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "kind", "path" ]
@@ -1261,7 +1322,8 @@
             "format" : "int64"
           },
           "text" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "kind", "lineCount", "sizeBytes" ]
@@ -1296,7 +1358,8 @@
           "endLine" : {
             "type" : "integer",
             "format" : "int32",
-            "minimum" : 1
+            "minimum" : 1,
+            "x-omitted-when-null" : true
           },
           "kind" : {
             "$ref" : "#/components/schemas/AnchorKind"
@@ -1304,27 +1367,32 @@
           "path" : {
             "type" : "string",
             "maxLength" : 2048,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           },
           "revisionId" : {
             "type" : "string",
             "maxLength" : 128,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           },
           "side" : {
             "allOf" : [ {
               "$ref" : "#/components/schemas/Side"
-            } ]
+            } ],
+            "x-omitted-when-null" : true
           },
           "startLine" : {
             "type" : "integer",
             "format" : "int32",
-            "minimum" : 1
+            "minimum" : 1,
+            "x-omitted-when-null" : true
           },
           "trackingId" : {
             "type" : "string",
             "maxLength" : 128,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "body", "kind" ]
@@ -1352,7 +1420,8 @@
         "properties" : {
           "connectionId" : {
             "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "x-omitted-when-null" : true
           },
           "providerKind" : {
             "$ref" : "#/components/schemas/ProviderKind"
@@ -1366,7 +1435,8 @@
           "token" : {
             "type" : "string",
             "maxLength" : 1024,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "providerKind", "serverUrl" ]
@@ -1456,7 +1526,8 @@
           "myDecision" : {
             "allOf" : [ {
               "$ref" : "#/components/schemas/ReviewDecision"
-            } ]
+            } ],
+            "x-omitted-when-null" : true
           },
           "repo" : {
             "type" : "string"
@@ -1522,7 +1593,8 @@
           "myDecision" : {
             "allOf" : [ {
               "$ref" : "#/components/schemas/ReviewDecision"
-            } ]
+            } ],
+            "x-omitted-when-null" : true
           },
           "repo" : {
             "type" : "string"
@@ -1571,7 +1643,8 @@
             "$ref" : "#/components/schemas/PullRequestDetailResponse"
           },
           "revisionId" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "revisions" : {
             "type" : "array",
@@ -1613,7 +1686,8 @@
           "parentId" : {
             "type" : "string",
             "maxLength" : 128,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "body" ]
@@ -1632,7 +1706,8 @@
             "$ref" : "#/components/schemas/Identity"
           },
           "isRequired" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "decision", "identity" ]
@@ -1658,7 +1733,8 @@
             "format" : "int32"
           },
           "startSha" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "baseSha", "createdAt", "headSha", "id", "ordinal" ]
@@ -1676,22 +1752,26 @@
         "properties" : {
           "endLine" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "x-omitted-when-null" : true
           },
           "kind" : {
             "$ref" : "#/components/schemas/AnchorKind"
           },
           "path" : {
-            "type" : "string"
+            "type" : "string",
+            "x-omitted-when-null" : true
           },
           "side" : {
             "allOf" : [ {
               "$ref" : "#/components/schemas/Side"
-            } ]
+            } ],
+            "x-omitted-when-null" : true
           },
           "startLine" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "x-omitted-when-null" : true
           }
         },
         "required" : [ "kind" ]

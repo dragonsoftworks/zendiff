@@ -381,18 +381,16 @@ public final class DemoWorld {
         boolean add = "add".equals(spec.type());
         String oldPath = spec.originalPath() != null ? spec.originalPath() : spec.path();
         Map<String, Object> item = new LinkedHashMap<>();
-        if (!delete) {
+        if (delete) {
+            item.put("path", null);
+            entry.put("originalPath", spec.path());
+        } else {
             item.put("objectId", store(dir + "after" + spec.path()));
+            item.put("gitObjectType", "blob");
+            item.put("path", spec.path());
         }
         if (!add) {
             item.put("originalObjectId", store(dir + "before" + oldPath));
-        }
-        if (!delete) {
-            item.put("gitObjectType", "blob");
-            item.put("path", spec.path());
-        } else {
-            item.put("path", null);
-            entry.put("originalPath", spec.path());
         }
         entry.put("item", item);
         entry.put("changeType", spec.type());

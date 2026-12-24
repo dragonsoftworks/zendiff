@@ -1,0 +1,175 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
+:host {
+  --_shell-inset: var(--_keyboard-inset, 0);
+  display: grid;
+  grid-template:
+    "header header header" auto
+    "start main end" minmax(0, 1fr)
+    "dock dock dock" auto
+    / auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  block-size: var(--dsw-window-block-size);
+  padding-block-end: var(--_shell-inset);
+  overflow: hidden;
+}
+
+.header {
+  grid-area: header;
+}
+
+.start {
+  position: relative;
+  grid-area: start;
+  box-sizing: border-box;
+  inline-size: var(--dsw-shell-panel-width);
+  min-inline-size: 0;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+}
+
+.end {
+  position: relative;
+  grid-area: end;
+  box-sizing: border-box;
+  inline-size: var(--dsw-shell-panel-width);
+  min-inline-size: 0;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+}
+
+.dock {
+  grid-area: dock;
+}
+
+// The one scroll region and the skip-link target: focusing it by script never draws a ring.
+.main {
+  position: relative;
+  grid-area: main;
+  min-inline-size: 0;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.start.is-lined {
+  border-inline-end: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+.end.is-lined {
+  border-inline-start: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+// A drawer shares the grid cells it covers, from the header down, so nothing needs a position.
+.is-drawer {
+  --dsw-tree-surface: var(--mat-sys-surface-container);
+  z-index: var(--dsw-z-popover);
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+  justify-self: start;
+  inline-size: var(--dsw-shell-drawer-width);
+  max-inline-size: 85%;
+  background: var(--dsw-tree-surface);
+  transition: transform var(--dsw-duration-panel) var(--dsw-ease-panel);
+
+  &:focus {
+    outline: none;
+  }
+
+  // Closed, it waits past its own edge, inert.
+  &:not(.is-open) {
+    transform: translateX(var(--_away));
+  }
+}
+
+// A closed panel leaves its column, so main takes the width at once, and waits past its own edge, over main.
+.is-closed {
+  z-index: var(--dsw-z-popover);
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: start;
+  background: var(--mat-sys-surface);
+  transform: translateX(var(--_away));
+}
+
+.end.is-closed {
+  justify-self: end;
+}
+
+.is-sliding {
+  transition: transform var(--dsw-duration-panel) var(--dsw-ease-panel);
+}
+
+.start.is-drawer,
+.start.is-closed,
+.start.is-sliding,
+.end.is-drawer:dir(rtl),
+.end.is-closed:dir(rtl),
+.end.is-sliding:dir(rtl) {
+  --_away: -100%;
+}
+
+.end.is-drawer,
+.end.is-closed,
+.end.is-sliding,
+.start.is-drawer:dir(rtl),
+.start.is-closed:dir(rtl),
+.start.is-sliding:dir(rtl) {
+  --_away: 100%;
+}
+
+.end.is-drawer {
+  justify-self: end;
+}
+
+.scrim {
+  z-index: var(--dsw-z-popover);
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+  background: color-mix(in srgb, var(--mat-sys-scrim) 40%, transparent);
+  transition: opacity var(--dsw-duration-panel) var(--dsw-ease-panel);
+
+  &:not(.is-open) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-drawer,
+  .is-sliding,
+  .scrim {
+    transition: none;
+  }
+}
+
+// A slot the app does not fill takes no space; an element left in a panel keeps the panel's width, also while it is empty.
+.header:empty,
+.start:empty,
+.end:empty,
+.dock:empty {
+  display: none;
+}
+
+// Paper has no scroll region: main is as long as its content, and what only serves the screen stays out.
+@media print {
+  :host {
+    display: block;
+    block-size: auto;
+    overflow: visible;
+  }
+
+  .main {
+    overflow: visible;
+  }
+
+  .header,
+  .start,
+  .end,
+  .dock,
+  .scrim {
+    display: none;
+  }
+}

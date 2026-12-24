@@ -18,7 +18,7 @@ import {
   reviewResponse,
 } from "../data/review-page.testing";
 import { ReviewPageFacade } from "../data/review-page.facade";
-import { EntryKind } from "../data/review-page.model";
+import { EntryKind } from "../data/review-ui.facade";
 import { ReviewPage } from "./review.page";
 
 async function settle(fixture: ComponentFixture<ReviewPage>): Promise<void> {
@@ -64,25 +64,41 @@ async function setup() {
   return { fixture, facade };
 }
 
-const editorOf = (fixture: ComponentFixture<ReviewPage>) =>
+const editorOf = (
+  fixture: ComponentFixture<ReviewPage>,
+): DiffEditorComponent | undefined =>
   fixture.debugElement.query(By.directive(DiffEditorComponent))
-    ?.componentInstance as DiffEditorComponent | undefined;
+    ?.componentInstance;
+
+/** Selects an entry and lets it settle. */
+async function open(
+  fixture: ComponentFixture<ReviewPage>,
+  facade: ReviewPageFacade,
+  entry: Parameters<ReviewPageFacade["select"]>[0],
+): Promise<void> {
+  const selected = facade.select(entry);
+  await settle(fixture);
+  await selected;
+}
 
 describe("ReviewPage diff editor lifetime", () => {
   beforeEach(() => vi.useFakeTimers());
 
   afterEach(() => {
     vi.useRealTimers();
-    document.body.innerHTML = "";
+    document.body.replaceChildren();
   });
 
   it("shows the skeleton while the editor is not painted", async () => {
     const { fixture, facade } = await setup();
-    void facade.select({ kind: EntryKind.File, path: "a.ts" });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.File, path: "a.ts" });
     const el: HTMLElement = fixture.nativeElement;
     expect(editorOf(fixture)?.painted()).toBe(false);
-    expect(el.querySelector("app-diff-skeleton")).not.toBeNull();
+    const skeleton = el.querySelector(".diff-body > dsw-document-skeleton");
+    expect(skeleton?.classList.contains("cover")).toBe(true);
+    expect(skeleton?.getAttribute("aria-busy")).toBe("true");
+    expect(skeleton?.getAttribute("aria-label")).toBe("Loading file");
+    expect(skeleton?.querySelectorAll(".code-column").length).toBe(2);
     expect(
       el.querySelector("app-diff-editor")?.classList.contains("diff-hidden"),
     ).toBe(true);
@@ -90,40 +106,32 @@ describe("ReviewPage diff editor lifetime", () => {
 
   it("keeps the same editor across Overview and back to a file", async () => {
     const { fixture, facade } = await setup();
-    void facade.select({ kind: EntryKind.File, path: "a.ts" });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.File, path: "a.ts" });
     const editor = editorOf(fixture);
     expect(editor).toBeDefined();
-    void facade.select({ kind: EntryKind.Overview });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.Overview });
     expect(editorOf(fixture)).toBe(editor);
-    void facade.select({ kind: EntryKind.File, path: "c.ts" });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.File, path: "c.ts" });
     expect(editorOf(fixture)).toBe(editor);
   });
 
   it("keeps the same editor across a placeholder file", async () => {
     const { fixture, facade } = await setup();
-    void facade.select({ kind: EntryKind.File, path: "a.ts" });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.File, path: "a.ts" });
     const editor = editorOf(fixture);
-    void facade.select({ kind: EntryKind.File, path: "b.bin" });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.File, path: "b.bin" });
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector("app-file-placeholder")).not.toBeNull();
     expect(editorOf(fixture)).toBe(editor);
-    void facade.select({ kind: EntryKind.File, path: "c.ts" });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.File, path: "c.ts" });
     expect(editorOf(fixture)).toBe(editor);
   });
 
   it("keeps the hidden editor's comment zones while a placeholder shows", async () => {
     const { fixture, facade } = await setup();
-    void facade.select({ kind: EntryKind.File, path: "a.ts" });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.File, path: "a.ts" });
     expect(editorOf(fixture)?.zones().length).toBe(1);
-    void facade.select({ kind: EntryKind.File, path: "b.bin" });
-    await settle(fixture);
+    await open(fixture, facade, { kind: EntryKind.File, path: "b.bin" });
     expect(editorOf(fixture)?.zones().length).toBe(1);
   });
 });

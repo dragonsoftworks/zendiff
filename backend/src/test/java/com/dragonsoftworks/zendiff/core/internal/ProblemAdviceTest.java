@@ -12,7 +12,9 @@ import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.test.json.AbstractJsonContentAssert;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResultAssert;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Duration;
 import java.util.List;
 
-/** The advice alone (spring.md section 3): app exceptions and {@code Retry-After} handling. */
+/** The advice alone (docs/spring/errors.md): app exceptions and {@code Retry-After} handling. */
 class ProblemAdviceTest {
 
     static MockMvcTester mvc() {
@@ -79,7 +81,7 @@ class ProblemAdviceTest {
 
     @Test
     void appExceptionWithAFieldCarriesAnErrorsEntry() {
-        var body =
+        AbstractJsonContentAssert<?> body =
                 assertThat(mvc.get().uri("/field-error"))
                         .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
                         .bodyJson();
@@ -100,7 +102,7 @@ class ProblemAdviceTest {
 
     @Test
     void unexpectedExceptionIs500WithCodeAndNoLeak() {
-        var response =
+        MvcTestResultAssert response =
                 assertThat(mvc.get().uri("/boom")).hasStatus(HttpStatus.INTERNAL_SERVER_ERROR);
         response.bodyJson().extractingPath("$.code").isEqualTo("http.500");
         response.bodyText().doesNotContain("secret user text");

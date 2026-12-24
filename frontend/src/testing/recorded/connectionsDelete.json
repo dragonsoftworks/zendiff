@@ -1,0 +1,7 @@
+{
+  "detail": "Connection not found",
+  "status": 404,
+  "title": "Not Found",
+  "code": "connections.not-found",
+  "errors": []
+}

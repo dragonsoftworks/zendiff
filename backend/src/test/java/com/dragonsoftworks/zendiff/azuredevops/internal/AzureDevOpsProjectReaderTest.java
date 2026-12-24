@@ -23,6 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.response.DefaultResponseCreator;
 import org.springframework.web.client.RestClient;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -52,7 +53,7 @@ class AzureDevOpsProjectReaderTest {
     }
 
     private void expectFirst(String body, String continuation) {
-        var response = withSuccess(body, MediaType.APPLICATION_JSON);
+        DefaultResponseCreator response = withSuccess(body, MediaType.APPLICATION_JSON);
         if (continuation != null) {
             response.header(AzureDevOpsProjectReader.CONTINUATION_HEADER, continuation);
         }

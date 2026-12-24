@@ -42,8 +42,8 @@ class ConnectionModuleTest {
 
     @Test
     void firstConnectionIsActiveSecondIsNot() {
-        var first = add("a");
-        var second = add("b");
+        ConnectionResponse first = add("a");
+        ConnectionResponse second = add("b");
 
         assertThat(first.active()).isTrue();
         assertThat(second.active()).isFalse();
@@ -53,7 +53,7 @@ class ConnectionModuleTest {
 
     @Test
     void tokenLivesOnlyInTheSecretStore() {
-        var saved = add("s3cret");
+        ConnectionResponse saved = add("s3cret");
 
         assertThat(secrets.get("connection." + saved.id())).contains("s3cret");
         assertThat(saved.toString()).doesNotContain("s3cret");
@@ -61,9 +61,9 @@ class ConnectionModuleTest {
 
     @Test
     void updateWithEmptyTokenKeepsStoredOne() {
-        var saved = add("keep-me");
+        ConnectionResponse saved = add("keep-me");
 
-        var updated =
+        ConnectionResponse updated =
                 service.update(
                         saved.id(),
                         new ConnectionUpdateRequest(
@@ -80,8 +80,8 @@ class ConnectionModuleTest {
 
     @Test
     void setActiveMovesTheFlag() {
-        var first = add("a");
-        var second = add("b");
+        ConnectionResponse first = add("a");
+        ConnectionResponse second = add("b");
 
         service.setActive(second.id());
 
@@ -91,8 +91,8 @@ class ConnectionModuleTest {
 
     @Test
     void deletingTheActiveOneActivatesAnotherAndRemovesTheSecret() {
-        var first = add("a");
-        var second = add("b");
+        ConnectionResponse first = add("a");
+        ConnectionResponse second = add("b");
 
         service.delete(first.id());
 
@@ -103,7 +103,7 @@ class ConnectionModuleTest {
 
     @Test
     void deletingTheLastOneLeavesNoneActive() {
-        var only = add("a");
+        ConnectionResponse only = add("a");
         service.delete(only.id());
         assertThat(service.list()).isEmpty();
         assertThat(activeConnections.active()).isEmpty();
@@ -111,8 +111,8 @@ class ConnectionModuleTest {
 
     @Test
     void activateThenDeleteRemovesSecretAndLeavesOtherActive() {
-        var first = add("a");
-        var second = add("b");
+        ConnectionResponse first = add("a");
+        ConnectionResponse second = add("b");
 
         assertThat(service.setActive(second.id()).active()).isTrue();
         service.delete(second.id());
@@ -128,10 +128,10 @@ class ConnectionModuleTest {
 
     @Test
     void activeReturnsTargetProviderAndSecretWithoutLeakingInToString() {
-        var first = add("top-secret-1");
+        ConnectionResponse first = add("top-secret-1");
         add("top-secret-2");
 
-        var active = activeConnections.active().orElseThrow();
+        ActiveConnection active = activeConnections.active().orElseThrow();
 
         assertThat(active.providerKind()).isEqualTo(ProviderKind.AZURE_DEVOPS);
         assertThat(active.target().serverUrl()).isEqualTo(first.serverUrl());
@@ -142,17 +142,17 @@ class ConnectionModuleTest {
 
     @Test
     void activeWithMissingSecretStillReturnsConnectionWithEmptySecret() {
-        var first = add("top-secret-1");
+        ConnectionResponse first = add("top-secret-1");
         secrets.delete("connection." + first.id());
 
-        var active = activeConnections.active().orElseThrow();
+        ActiveConnection active = activeConnections.active().orElseThrow();
 
         assertThat(active.secret()).isEmpty();
     }
 
     @Test
     void deleteRemovesRowAndSecret() {
-        var saved = add("gone");
+        ConnectionResponse saved = add("gone");
 
         service.delete(saved.id());
 
@@ -168,7 +168,7 @@ class ConnectionModuleTest {
 
     @Test
     void updateWithANewTokenOverwritesTheStoredOne() {
-        var saved = add("old");
+        ConnectionResponse saved = add("old");
 
         service.update(
                 saved.id(),
@@ -180,8 +180,8 @@ class ConnectionModuleTest {
 
     @Test
     void secondActiveRowIsRejectedByTheDatabase() {
-        var first = add("a");
-        var second = add("b");
+        ConnectionResponse first = add("a");
+        ConnectionResponse second = add("b");
         assertThat(first.active()).isTrue();
         assertThatThrownBy(() ->
                         jdbc.update("UPDATE connection SET active = 1 WHERE id = ?", second.id()))

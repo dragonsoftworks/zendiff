@@ -1,0 +1,11 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The kit theme switch (kit.md Components, "theme switch"): a button group whose items carry an icon and a label.
+:host {
+  display: inline-flex;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsw-space-line);
+}

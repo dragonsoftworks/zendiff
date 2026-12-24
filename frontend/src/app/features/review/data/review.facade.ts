@@ -10,24 +10,21 @@ import {
 import type { PullRequestRow, QuickFilterCount } from "./review.model";
 
 export { PULL_REQUEST_SOURCE, TOKEN_REJECTED } from "./review-sync.facade";
+export { MyDecisionIcon } from "./my-decision";
 export {
   PullRequestState,
-  QUICK_FILTERS,
   QuickFilter,
   ReviewDecision,
-  parsePullRequestFilter,
   setRepoFilter,
 } from "./review.model";
 export type {
-  ParsedPullRequestFilter,
   PullRequest,
   PullRequestDetailResponse,
   PullRequestRow,
   QuickFilterCount,
-  QuickFilterDef,
   Reviewer,
-  ReviewerSummary,
 } from "./review.model";
+export { orderReviewers, reviewerLabel } from "./review-page.model";
 
 /** Review inbox state: the open pull requests, the filters and the selection. */
 @Injectable({ providedIn: "root" })
@@ -171,9 +168,14 @@ function sameCounts(
 ): boolean {
   return (
     a.length === b.length &&
-    a.every(
-      (f, i) =>
-        f.id === b[i]?.id && f.count === b[i]?.count && f.label === b[i]?.label,
-    )
+    a.every((f, i) => {
+      const other = b[i];
+      return (
+        other !== undefined &&
+        f.id === other.id &&
+        f.count === other.count &&
+        f.label === other.label
+      );
+    })
   );
 }

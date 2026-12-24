@@ -14,7 +14,9 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Writes backend/openapi.json (spring.md section 6); CI fails when the committed file differs. */
+/**
+ * Writes backend/openapi.json (docs/spring/testing.md); CI fails when the committed file differs.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class OpenApiSpecTest {
 

@@ -13,12 +13,12 @@ import { ReviewService } from "../../../api";
 import { CLOCK } from "../../../core/shell/sync-status";
 import type {
   DraftResponse,
-  PullRequestDetailResponse,
   PullRequestReviewResponse,
   ReviewDecision,
   RevisionResponse,
 } from "../../../api";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
+import { keepPrevious } from "../../../shared/dsw/keep-previous/keep-previous";
 import { AppError } from "../../../shared/util/app-error";
 import {
   filterIndexed,
@@ -56,6 +56,8 @@ import type { ThreadStatus } from "./threads";
 import { PlacementKind } from "./thread-anchoring";
 import type { AnchoredThread } from "./thread-anchoring";
 
+export { reviewFooterSummary } from "./review-page.model";
+
 /** Where the screen's load stands. */
 export enum LoadStatus {
   Idle = "idle",
@@ -75,15 +77,6 @@ interface LoadResult {
   readonly review: PullRequestReviewResponse;
   readonly drafts: readonly DraftResponse[];
 }
-
-interface LoadSnapshot {
-  readonly value: LoadResult | undefined;
-  readonly request: LoadParams | undefined;
-  readonly loading: boolean;
-}
-
-const samePullRequest = (a: LoadParams, b: LoadParams): boolean =>
-  a.repositoryId === b.repositoryId && a.id === b.id;
 
 /** State and actions of one review screen; provided by the page, so each visit starts clean. */
 @Injectable()
@@ -114,22 +107,13 @@ export class ReviewPageFacade {
    * The loaded review of the current request. While the same pull request reloads, the last one stays on
    * screen; switching to another pull request or a failed load clears it.
    */
-  private readonly loaded = linkedSignal<LoadSnapshot, LoadResult | undefined>({
-    source: () => ({
-      value: this.resource.hasValue() ? this.resource.value() : undefined,
-      request: this.request(),
-      loading: this.resource.isLoading(),
+  private readonly loaded = keepPrevious(this.resource, {
+    resetOn: computed(() => {
+      const request = this.request();
+      return request === undefined
+        ? undefined
+        : `${request.repositoryId}:${request.id}`;
     }),
-    computation: ({ value, request, loading }, previous) => {
-      if (value !== undefined) return value;
-      const last = previous?.value;
-      return loading &&
-        last !== undefined &&
-        request !== undefined &&
-        samePullRequest(last.params, request)
-        ? last
-        : undefined;
-    },
   });
   private readonly review = computed(() => this.loaded()?.review);
 
@@ -297,7 +281,11 @@ export class ReviewPageFacade {
     // When a review arrives, open the selected entry (the default one unless the user chose).
     effect(() => {
       if (this.loaded() !== undefined)
-        untracked(() => void this.openSelected());
+        untracked(() => {
+          this.openSelected().catch((error: unknown) =>
+            console.error("Opening the selected entry failed", error),
+          );
+        });
     });
   }
 

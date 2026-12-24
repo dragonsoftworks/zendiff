@@ -9,14 +9,19 @@ import {
   input,
   output,
 } from "@angular/core";
-import { MatInputModule } from "@angular/material/input";
-import { FileClass, isViewed } from "../data/changed-files";
+import { EyebrowDirective } from "../../../shared/dsw/eyebrow/eyebrow";
+import { DswInputDirective } from "../../../shared/dsw/form-field/form-field.component";
+import { KbdDirective } from "../../../shared/dsw/kbd/kbd";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_LIST } from "../../../shared/dsw/list/list.component";
+import { RowSkeletonComponent } from "../../../shared/dsw/row-skeleton/row-skeleton.component";
+import { FileClass, isViewed } from "../data/review-ui.facade";
 import type {
   FileChange,
   FileGroup,
   HeaderCounts,
   ViewedMarks,
-} from "../data/changed-files";
+} from "../data/review-ui.facade";
 import { ChangedFileRowComponent } from "./changed-file-row.component";
 import { isApplePlatform } from "../../../shared/util/platform";
 import { splitFilePath } from "./file-display";
@@ -24,7 +29,15 @@ import { splitFilePath } from "./file-display";
 /** The changed-files pane: filter field, counts, Overview entry and the grouped file rows. */
 @Component({
   selector: "app-files-pane",
-  imports: [ChangedFileRowComponent, MatInputModule],
+  imports: [
+    ChangedFileRowComponent,
+    DSW_LAYOUT,
+    DSW_LIST,
+    DswInputDirective,
+    EyebrowDirective,
+    KbdDirective,
+    RowSkeletonComponent,
+  ],
   templateUrl: "./files-pane.component.html",
   styleUrl: "./files-pane.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,11 +56,10 @@ export class FilesPaneComponent {
   readonly threadCounts = input.required<ReadonlyMap<string, number>>();
 
   readonly filterChange = output<string>();
-  readonly overviewSelect = output<void>();
+  readonly overviewSelect = output();
   readonly fileSelect = output<string>();
 
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
-  protected readonly skeletonWidths = [58, 72, 44, 66, 52, 80, 40, 62, 48, 70];
   protected readonly FileClass = FileClass;
 
   /** The groups with each row's display state, so moving the selection only changes `selected`. */
@@ -90,7 +102,7 @@ export class FilesPaneComponent {
       () => {
         this.host.nativeElement
           .querySelector<HTMLElement>(
-            ".overview-row.selected, app-changed-file-row.selected",
+            ".overview-row.selected, app-changed-file-row .file-row.dsw-list-item-selected",
           )
           ?.focus();
       },

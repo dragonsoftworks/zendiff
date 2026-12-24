@@ -2,13 +2,11 @@
   flex: none;
 }
 .add {
-  fill: var(--app-logo-add);
-  stroke: var(--app-logo-add);
+  color: var(--app-logo-add);
 }
 .remove {
-  fill: var(--app-logo-remove);
-  stroke: var(--app-logo-remove);
+  color: var(--app-logo-remove);
 }
 .cut {
-  stroke: var(--app-logo-cut);
+  color: var(--app-logo-cut);
 }

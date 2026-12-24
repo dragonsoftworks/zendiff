@@ -34,6 +34,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.response.DefaultResponseCreator;
 import org.springframework.web.client.RestClient;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -304,7 +305,7 @@ class AzureDevOpsWriterTest {
                     new Case(HttpStatus.NOT_FOUND, null, Outcome.NOT_FOUND, null)
                 }) {
             server.reset();
-            var response = withStatus(c.status());
+            DefaultResponseCreator response = withStatus(c.status());
             if (c.retryAfter() != null) {
                 response.header(HttpHeaders.RETRY_AFTER, c.retryAfter());
             }

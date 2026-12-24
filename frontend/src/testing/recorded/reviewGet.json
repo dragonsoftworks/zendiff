@@ -1,0 +1,345 @@
+{
+  "pullRequest": {
+    "id": 42,
+    "title": "Add inbox filtering",
+    "draft": false,
+    "state": "OPEN",
+    "repositoryId": "33333333-4444-5555-6666-777777777777",
+    "repo": "sample repo",
+    "author": {
+      "id": "11111111-2222-3333-4444-555555555555",
+      "displayName": "Alex Reviewer",
+      "isGroup": false
+    },
+    "reviewers": [
+      {
+        "identity": {
+          "id": "22222222-3333-4444-5555-666666666666",
+          "displayName": "Dana Developer",
+          "isGroup": false
+        },
+        "isRequired": true,
+        "decision": "APPROVE"
+      },
+      {
+        "identity": {
+          "id": "55555555-6666-7777-8888-999999999999",
+          "displayName": "Sam Maintainer",
+          "isGroup": false
+        },
+        "isRequired": false,
+        "decision": "RESET"
+      },
+      {
+        "identity": {
+          "id": "77777777-8888-9999-aaaa-bbbbbbbbbbbb",
+          "displayName": "[Sample Project]\\Sample Project Team",
+          "isGroup": true
+        },
+        "isRequired": false,
+        "decision": "WAIT"
+      }
+    ],
+    "source": "feat/inbox-filter",
+    "target": "main",
+    "createdAt": "2026-12-10T09:15:30.123456700Z",
+    "updatedAt": "2026-12-10T09:15:30.123456700Z",
+    "commentCount": 0,
+    "mine": true,
+    "url": "https://dev.azure.com/sample-org/Sample%20Project/_git/sample%20repo/pullrequest/42",
+    "description": "Adds client-side fuzzy filtering across open pull requests so reviewers can narrow a crowded inbox by title or author without waiting on extra API calls.\n\nThis change introduces a pure `matchesFilter` helper, updates the query parser module, removes the deprecated legacy filter, and adds unit tests covering case-insensitive matching and blank queries.\n\nExample usage:\n\n```ts\nconst visible = rows.filter((row) => matchesFilter(row, query));\n```\n\nDesign context and edge cases are documented in the [inbox filtering notes](https://example.test/docs/inbox-filter).\n\ncc @<22222222-3333-4444-5555-666666666666> for feedback on the query parser rename and lockfile update."
+  },
+  "revisions": [
+    {
+      "id": "1",
+      "ordinal": 1,
+      "baseSha": "650443eb4e028c9940493fe8afc60a3d7bd29b5d",
+      "headSha": "bec57fd00361677ead4818f73773e6628145a0ec",
+      "createdAt": "2026-12-10T09:15:30.123456700Z"
+    },
+    {
+      "id": "2",
+      "ordinal": 2,
+      "baseSha": "650443eb4e028c9940493fe8afc60a3d7bd29b5d",
+      "headSha": "cf131a9a22da4a67e6c995e734cc99d1215c0ca0",
+      "createdAt": "2026-12-11T14:22:08.456789100Z"
+    }
+  ],
+  "revisionId": "2",
+  "files": [
+    {
+      "path": "/src/app/inbox/filter.ts",
+      "kind": "MODIFY",
+      "oldObjectId": "2c5d6bbf33299f2f1b41ff10b143ca869e9cdab3",
+      "newObjectId": "2dd8a26f73f69b5bb4ccdd0194c807085dbeb740",
+      "trackingId": "1"
+    },
+    {
+      "path": "/src/app/inbox/filter.test.ts",
+      "kind": "ADD",
+      "newObjectId": "b325703fd1f57eb5976db6e6e39188f05c99bddf",
+      "trackingId": "2"
+    },
+    {
+      "path": "/src/app/inbox/queryParser.ts",
+      "oldPath": "/src/app/inbox/search.ts",
+      "kind": "RENAME",
+      "oldObjectId": "395e985bae15f6aed34f98eec83d907872f188f1",
+      "newObjectId": "43474aca3c96e1a9334311480deac8b135192b7e",
+      "trackingId": "3"
+    },
+    {
+      "path": "/src/app/inbox/legacyFilter.ts",
+      "kind": "DELETE",
+      "oldObjectId": "29377e184ccf059fc6c327c04479a2bf298db512",
+      "trackingId": "4"
+    },
+    {
+      "path": "/src/app/inbox/filterTypes.ts",
+      "oldPath": "/src/app/inbox/types.ts",
+      "kind": "RENAME",
+      "oldObjectId": "34de01786429fa9987541c2ec9e8397fc8c75977",
+      "newObjectId": "54300de555bd73ff54b08bc4e86492d9500f60e1",
+      "trackingId": "5"
+    },
+    {
+      "path": "/assets/inbox-empty.png",
+      "kind": "ADD",
+      "newObjectId": "e927cf8fa242655834d2bfb320d0e84f5c0a5796",
+      "trackingId": "6"
+    },
+    {
+      "path": "/pnpm-lock.yaml",
+      "kind": "MODIFY",
+      "oldObjectId": "0dd8e6c8a61396995ece6b21def04c1363bf8dce",
+      "newObjectId": "ae3aec245b58716643424b3708898becb13207c8",
+      "trackingId": "7"
+    },
+    {
+      "path": "/src/app/inbox/README.md",
+      "kind": "ADD",
+      "newObjectId": "9be291683705886b43619cedabeca09121061926"
+    }
+  ],
+  "skippedFiles": 1,
+  "threads": [
+    {
+      "id": "201",
+      "anchor": {
+        "kind": "LINE",
+        "path": "/src/app/inbox/filter.ts",
+        "side": "RIGHT",
+        "startLine": 8,
+        "endLine": 8
+      },
+      "revisionId": "2",
+      "status": "OPEN",
+      "resolvable": true,
+      "comments": [
+        {
+          "id": "1",
+          "author": {
+            "id": "22222222-3333-4444-5555-666666666666",
+            "displayName": "Dana Developer",
+            "isGroup": false
+          },
+          "body": "Should we lowercase the query once before looping over rows?",
+          "createdAt": "2026-12-11T15:00:00.123456700Z",
+          "updatedAt": "2026-12-11T15:00:00.123456700Z",
+          "system": false
+        },
+        {
+          "id": "2",
+          "parentId": "1",
+          "author": {
+            "id": "11111111-2222-3333-4444-555555555555",
+            "displayName": "Alex Reviewer",
+            "isGroup": false
+          },
+          "body": "Good catch — I will hoist that normalization into the caller next.",
+          "createdAt": "2026-12-11T15:40:00.250Z",
+          "updatedAt": "2026-12-11T15:40:00.250Z",
+          "system": false
+        }
+      ],
+      "updatedAt": "2026-12-11T16:15:10.765432100Z"
+    },
+    {
+      "id": "202",
+      "anchor": {
+        "kind": "LINE",
+        "path": "/src/app/inbox/filter.ts",
+        "side": "LEFT",
+        "startLine": 2,
+        "endLine": 4
+      },
+      "revisionId": "1",
+      "status": "OPEN",
+      "resolvable": true,
+      "comments": [
+        {
+          "id": "1",
+          "author": {
+            "id": "22222222-3333-4444-5555-666666666666",
+            "displayName": "Dana Developer",
+            "isGroup": false
+          },
+          "body": "Double-checking whether dropping these old fields breaks saved presets.",
+          "createdAt": "2026-12-10T11:20:00.500Z",
+          "updatedAt": "2026-12-10T11:20:00.500Z",
+          "system": false
+        },
+        {
+          "id": "2",
+          "parentId": "1",
+          "author": {
+            "id": "11111111-2222-3333-4444-555555555555",
+            "displayName": "Alex Reviewer",
+            "isGroup": false
+          },
+          "body": "Saved presets only store the raw query string, not the row shape.",
+          "createdAt": "2026-12-10T11:35:00Z",
+          "updatedAt": "2026-12-10T11:35:00Z",
+          "system": false
+        }
+      ],
+      "updatedAt": "2026-12-10T11:35:00Z"
+    },
+    {
+      "id": "203",
+      "anchor": {
+        "kind": "FILE",
+        "path": "/src/app/inbox/filter.test.ts"
+      },
+      "revisionId": "2",
+      "status": "RESOLVED",
+      "resolvable": true,
+      "comments": [
+        {
+          "id": "1",
+          "author": {
+            "id": "22222222-3333-4444-5555-666666666666",
+            "displayName": "Dana Developer",
+            "isGroup": false
+          },
+          "body": "Please add a case for whitespace-only queries in this test file.",
+          "createdAt": "2026-12-11T16:20:00Z",
+          "updatedAt": "2026-12-11T16:45:00Z",
+          "system": false
+        }
+      ],
+      "updatedAt": "2026-12-11T16:45:00Z"
+    },
+    {
+      "id": "204",
+      "anchor": {
+        "kind": "PULL_REQUEST"
+      },
+      "status": "WONT_FIX",
+      "resolvable": true,
+      "comments": [
+        {
+          "id": "1",
+          "author": {
+            "id": "55555555-6666-7777-8888-999999999999",
+            "displayName": "Sam Maintainer",
+            "isGroup": false
+          },
+          "body": "Should we also add server-side query filtering in this PR?",
+          "createdAt": "2026-12-10T13:00:00Z",
+          "updatedAt": "2026-12-10T13:00:00Z",
+          "system": false
+        },
+        {
+          "id": "2",
+          "parentId": "1",
+          "author": {
+            "id": "11111111-2222-3333-4444-555555555555",
+            "displayName": "Alex Reviewer",
+            "isGroup": false
+          },
+          "body": "Out of scope for this PR; keeping filtering strictly client-side.",
+          "createdAt": "2026-12-10T13:25:00Z",
+          "updatedAt": "2026-12-10T13:25:00Z",
+          "system": false
+        }
+      ],
+      "updatedAt": "2026-12-10T13:25:00Z"
+    },
+    {
+      "id": "205",
+      "anchor": {
+        "kind": "LINE",
+        "path": "/src/app/inbox/queryParser.ts",
+        "side": "RIGHT",
+        "startLine": 1,
+        "endLine": 1
+      },
+      "revisionId": "2",
+      "status": "RESOLVED",
+      "resolvable": true,
+      "comments": [
+        {
+          "id": "1",
+          "author": {
+            "id": "22222222-3333-4444-5555-666666666666",
+            "displayName": "Dana Developer",
+            "isGroup": false
+          },
+          "body": "The rename from search.ts reads much more clearly now.",
+          "createdAt": "2026-12-11T17:00:00Z",
+          "updatedAt": "2026-12-11T17:10:00Z",
+          "system": false
+        }
+      ],
+      "updatedAt": "2026-12-11T17:10:00Z"
+    },
+    {
+      "id": "206",
+      "anchor": {
+        "kind": "PULL_REQUEST"
+      },
+      "status": "RESOLVED",
+      "resolvable": true,
+      "comments": [
+        {
+          "id": "1",
+          "author": {
+            "id": "22222222-3333-4444-5555-666666666666",
+            "displayName": "Dana Developer",
+            "isGroup": false
+          },
+          "body": "Matching only title and author intentionally leaves branch names out.",
+          "createdAt": "2026-12-11T18:00:00Z",
+          "updatedAt": "2026-12-11T18:20:00Z",
+          "system": false
+        }
+      ],
+      "updatedAt": "2026-12-11T18:20:00Z"
+    },
+    {
+      "id": "208",
+      "anchor": {
+        "kind": "PULL_REQUEST"
+      },
+      "status": "OPEN",
+      "resolvable": false,
+      "comments": [
+        {
+          "id": "1",
+          "author": {
+            "id": "22222222-3333-4444-5555-666666666666",
+            "displayName": "Dana Developer",
+            "isGroup": false
+          },
+          "body": "Dana Developer voted 10",
+          "createdAt": "2026-12-11T19:00:00.123Z",
+          "updatedAt": "2026-12-11T19:00:00.123Z",
+          "system": true
+        }
+      ],
+      "updatedAt": "2026-12-11T19:00:00.123Z"
+    }
+  ],
+  "viewed": []
+}

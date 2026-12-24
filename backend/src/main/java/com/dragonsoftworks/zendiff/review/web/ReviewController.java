@@ -20,6 +20,8 @@ import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -52,17 +54,19 @@ class ReviewController {
     private final ReviewNotesService notes;
 
     @GetMapping
-    PullRequestReviewResponse get(@PathVariable String repositoryId, @PathVariable long id) {
+    PullRequestReviewResponse get(
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id) {
         return review.review(new PullRequestRef(repositoryId, id));
     }
 
     @GetMapping("/content")
     FileContentResponse content(
-            @PathVariable String repositoryId,
-            @PathVariable long id,
-            @RequestParam String path,
-            @RequestParam(required = false) @Nullable String objectId,
-            @RequestParam String commit,
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
+            @RequestParam @Size(max = 2048) String path,
+            @RequestParam(required = false) @Nullable @Size(max = 128) String objectId,
+            @RequestParam @Size(max = 64) String commit,
             @RequestParam(defaultValue = "false") boolean full) {
         return contents.content(new PullRequestRef(repositoryId, id), path, objectId, commit, full);
     }
@@ -70,8 +74,8 @@ class ReviewController {
     @PostMapping("/threads")
     @ResponseStatus(HttpStatus.CREATED)
     CommentThreadResponse createThread(
-            @PathVariable String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @Valid @RequestBody NewThreadRequest request) {
         return actions.createThread(new PullRequestRef(repositoryId, id), request);
     }
@@ -79,9 +83,9 @@ class ReviewController {
     @PostMapping("/threads/{threadId}/comments")
     @ResponseStatus(HttpStatus.CREATED)
     CommentResponse reply(
-            @PathVariable String repositoryId,
-            @PathVariable long id,
-            @PathVariable String threadId,
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
+            @PathVariable @Size(max = 128) String threadId,
             @Valid @RequestBody ReplyRequest request) {
         return actions.reply(new PullRequestRef(repositoryId, id), threadId, request);
     }
@@ -89,9 +93,9 @@ class ReviewController {
     @PatchMapping("/threads/{threadId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void setThreadStatus(
-            @PathVariable String repositoryId,
-            @PathVariable long id,
-            @PathVariable String threadId,
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
+            @PathVariable @Size(max = 128) String threadId,
             @Valid @RequestBody ThreadStatusRequest request) {
         actions.setThreadStatus(new PullRequestRef(repositoryId, id), threadId, request.status());
     }
@@ -99,8 +103,8 @@ class ReviewController {
     @PutMapping("/decision")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void setDecision(
-            @PathVariable String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @Valid @RequestBody DecisionRequest request) {
         actions.setDecision(new PullRequestRef(repositoryId, id), request.decision());
     }
@@ -108,22 +112,24 @@ class ReviewController {
     @PutMapping("/viewed")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void setViewed(
-            @PathVariable String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @Valid @RequestBody ViewedRequest request) {
         notes.setViewed(new PullRequestRef(repositoryId, id), request);
     }
 
     @GetMapping("/drafts")
-    List<DraftResponse> drafts(@PathVariable String repositoryId, @PathVariable long id) {
+    List<DraftResponse> drafts(
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id) {
         return notes.drafts(new PullRequestRef(repositoryId, id));
     }
 
     @PutMapping("/drafts")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void saveDraft(
-            @PathVariable String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @RequestParam @NotBlank @Size(max = 4096) String key,
             @Valid @RequestBody DraftRequest request) {
         notes.saveDraft(new PullRequestRef(repositoryId, id), key, request.body());

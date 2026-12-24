@@ -1,144 +1,34 @@
 :host {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
-  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
 }
 
 .files-pane {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--mat-sys-surface);
+  min-block-size: 0;
+  background-color: var(--mat-sys-surface);
 }
 
 .filter-wrap {
-  position: relative;
-  flex: none;
-  margin: var(--dsw-space-2) var(--dsw-space-3) var(--dsw-space-1);
-}
-
-.files-filter {
-  box-sizing: border-box;
-  width: 100%;
-  // Room for the shortcut tip on the right.
-  padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 16)
-    calc(var(--dsw-space-1) * 1.5) var(--dsw-space-2);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-  // WebKit draws type=search as a native search field, ignoring border and background.
-  appearance: none;
-}
-
-.filter-wrap:focus-within .filter-shortcut {
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-primary);
-}
-
-.filter-shortcut {
-  position: absolute;
-  top: 50%;
-  right: 0.5rem;
-  padding: 0 calc(var(--dsw-space-1) * 1.5);
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: var(--mat-sys-corner-small);
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-small);
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
-// Same 1.875rem pitch as the real rows.
-.files-skeleton {
-  flex: 1;
-  overflow: hidden;
-}
-
-// Holds the counts line's place, so the rows below land where the real ones do.
-.sk-counts {
-  display: flex;
-  align-items: center;
-  height: 1rem;
-  margin: 0;
-  padding: calc(var(--dsw-space-1) / 2) var(--dsw-space-3)
-    calc(var(--dsw-space-1) * 1.5);
-  box-sizing: content-box;
-}
-
-.sk-counts .dsw-bar {
-  width: 45%;
-  height: 0.5rem;
-}
-
-.sk-row {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  height: 1.875rem;
-  padding: 0 var(--dsw-space-3);
-}
-
-// The Overview row and the group label are 2rem and 1.625rem tall, like the real ones.
-.sk-overview {
-  height: 2rem;
-}
-
-.sk-group {
-  height: 1.625rem;
-}
-
-.sk-icon {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-}
-
-.sk-name {
-  max-width: 100%;
-}
-
-.files-counts,
-.files-skipped {
-  flex: none;
-  margin: 0;
-  padding: calc(var(--dsw-space-1) / 2) var(--dsw-space-3)
-    calc(var(--dsw-space-1) * 1.5);
-  font: var(--mat-sys-label-small);
-  color: var(--mat-sys-on-surface-variant);
+  padding: var(--dsw-space-label) var(--dsw-row-pad);
 }
 
 .files-list {
   flex: 1;
-  min-height: 0;
-  overflow: auto;
+  min-block-size: 0;
 }
 
-.overview-row {
-  display: block;
-  width: 100%;
-  padding: calc(var(--dsw-space-1) * 1.5) var(--dsw-space-3);
-  border: 0;
-  background: transparent;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-  text-align: left;
-  cursor: pointer;
-
-  &.selected {
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
-  }
+.files-counts,
+.files-skipped {
+  margin: 0;
+  padding: var(--dsw-space-line) var(--dsw-row-pad);
+  font: var(--dsw-text-label);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .group-title {
-  display: flex;
-  gap: calc(var(--dsw-space-1) * 1.5);
-  margin: var(--dsw-space-2) 0 calc(var(--dsw-space-1) / 2);
-  padding: 0 var(--dsw-space-3);
-  font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
+  margin: 0;
+  padding: var(--dsw-space-label) var(--dsw-row-pad);
 }

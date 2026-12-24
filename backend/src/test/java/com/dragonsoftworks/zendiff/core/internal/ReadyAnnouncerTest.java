@@ -15,7 +15,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
-/** The stdout line Tauri parses (desktop.md section 2 step 4). */
+/** The stdout line Tauri parses (docs/shell.md). */
 class ReadyAnnouncerTest {
 
     @Test
@@ -32,14 +32,14 @@ class ReadyAnnouncerTest {
 
     @Test
     void staysSilentWithoutAWebServer() {
-        var event = mock(ApplicationReadyEvent.class);
+        ApplicationReadyEvent event = mock(ApplicationReadyEvent.class);
         when(event.getApplicationContext()).thenReturn(mock(ConfigurableApplicationContext.class));
         assertThat(announceWith(new MockEnvironment(), event)).isEmpty();
     }
 
     private static String announceWith(MockEnvironment environment) {
-        var context = mock(ServletWebServerApplicationContext.class);
-        var event = mock(ApplicationReadyEvent.class);
+        ServletWebServerApplicationContext context = mock(ServletWebServerApplicationContext.class);
+        ApplicationReadyEvent event = mock(ApplicationReadyEvent.class);
         when(event.getApplicationContext()).thenReturn(context);
         return announceWith(environment, event);
     }

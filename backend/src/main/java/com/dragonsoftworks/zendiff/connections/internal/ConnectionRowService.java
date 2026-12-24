@@ -32,7 +32,7 @@ public class ConnectionRowService {
     }
 
     public Optional<ConnectionRow> active() {
-        return connections.findByActiveTrue().stream().findFirst().map(mapper::toRow);
+        return connections.findFirstByActiveTrue().map(mapper::toRow);
     }
 
     private SavedConnection find(UUID id) {
@@ -55,7 +55,7 @@ public class ConnectionRowService {
 
     @Transactional
     public ConnectionRow update(UUID id, ConnectionUpdateRequest request, ConnectionTarget target) {
-        var connection = find(id);
+        SavedConnection connection = find(id);
         connection.update(
                 nameOrDefault(request.name(), target),
                 request.providerKind(),
@@ -66,10 +66,11 @@ public class ConnectionRowService {
 
     @Transactional
     public ConnectionRow setActive(UUID id) {
-        var target = find(id);
-        connections.findByActiveTrue().stream()
+        SavedConnection target = find(id);
+        connections
+                .findFirstByActiveTrue()
                 .filter(c -> !c.getId().equals(id))
-                .forEach(c -> c.setActive(false));
+                .ifPresent(c -> c.setActive(false));
         connections.flush();
         target.setActive(true);
         return mapper.toRow(connections.saveAndFlush(target));
@@ -78,7 +79,7 @@ public class ConnectionRowService {
     /** Removes the row; an active connection hands over to another, if any. */
     @Transactional
     public void delete(UUID id) {
-        var connection = find(id);
+        SavedConnection connection = find(id);
         boolean wasActive = connection.isActive();
         connections.delete(connection);
         connections.flush();

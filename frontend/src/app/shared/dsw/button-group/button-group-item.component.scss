@@ -1,0 +1,128 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// One item of the kit button group. The button is the clickable box, as high as the control; .segment is what shows, as high as
+// the size's fill, so on touch the box grows and the look does not. The frame is an outline on the segment: neighbours share
+// one line, in the hairline of padding each item (and the group, before the first) keeps for it.
+@use "../../../../../dsw.theme" as dsw;
+
+:host {
+  --_item-pad: var(--dsw-hairline);
+  --dsw-control-icon: var(--dsw-control-icon-beside, var(--dsw-icon-beside-md));
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--dsw-control-size);
+  padding: 0;
+  padding-inline-end: var(--_item-pad);
+  border: 0;
+  font: var(--dsw-text-control);
+  letter-spacing: normal;
+  white-space: nowrap;
+  color: var(--_button-group-fg, var(--mat-sys-on-surface-variant));
+  background: none;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+:host(:hover) {
+  color: var(--_button-group-fg-selected, var(--mat-sys-on-surface));
+}
+
+:host([aria-pressed="true"]) {
+  color: var(--_button-group-fg-selected, var(--mat-sys-on-surface));
+}
+
+// Above its neighbours, whose frames would cover the ring.
+:host(:focus-visible) {
+  z-index: var(--dsw-z-raised);
+}
+
+:host([aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+.segment {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  block-size: calc(var(--dsw-control-fill) - 2 * var(--dsw-hairline));
+  padding: 0 var(--dsw-control-pad);
+  outline: var(--dsw-hairline) solid
+    var(--_button-group-border, var(--mat-sys-outline-variant));
+}
+
+:host(:first-child) .segment {
+  border-start-start-radius: var(--dsw-radius);
+  border-end-start-radius: var(--dsw-radius);
+}
+
+:host(:last-child) .segment {
+  border-start-end-radius: var(--dsw-radius);
+  border-end-end-radius: var(--dsw-radius);
+}
+
+:host(:hover) .segment {
+  background-color: var(--dsw-row-hover);
+}
+
+:host([data-variant="toggle"]:hover) .segment {
+  background-color: transparent;
+  background-image: linear-gradient(
+    var(--dsw-state-hover),
+    var(--dsw-state-hover)
+  );
+}
+
+:host([aria-pressed="true"]) .segment {
+  background-color: var(--mat-sys-surface-container-high);
+}
+
+:host([data-variant="toggle"][aria-pressed="true"]) .segment {
+  background-color: light-dark(
+    var(--mat-sys-surface),
+    var(--mat-sys-surface-container-high)
+  );
+  box-shadow: inset 0 0 0 var(--dsw-hairline)
+    var(--dsw-segment-selected-outline);
+}
+
+:host(:focus-visible) .segment {
+  outline: var(--dsw-focus-outline);
+  outline-offset: var(--dsw-focus-inset);
+}
+
+// The segment fades with its text; its frame belongs to the group and stays.
+:host([aria-disabled="true"]) .text {
+  opacity: var(--dsw-disabled-opacity);
+}
+
+// Boxes, not running text: an icon in the label is centred, not set on the baseline.
+.text,
+.label {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.count {
+  white-space: pre;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.count-segmented {
+  margin-inline-start: var(--dsw-space-line);
+}
+
+@media (forced-colors: active) {
+  :host([aria-pressed="true"]) .segment,
+  :host([data-variant="toggle"][aria-pressed="true"]) .segment {
+    @include dsw.forced-state(pressed);
+  }
+
+  :host(:focus-visible) .segment {
+    @include dsw.forced-state(focus);
+  }
+}

@@ -87,7 +87,7 @@ class ConnectionServiceTest {
         UUID id = UUID.randomUUID();
         when(rows.create(any(), any(), eq(true))).thenReturn(saved(id, URL));
 
-        var response = service.create(create());
+        ConnectionResponse response = service.create(create());
 
         assertThat(provider.lastSecret.get()).isEqualTo("pat");
         assertThat(response.secretSet()).isTrue();
@@ -130,7 +130,7 @@ class ConnectionServiceTest {
         when(rows.create(any(), eq(new ConnectionTarget(URL, "Web")), eq(false)))
                 .thenReturn(inactive);
 
-        var response = service.create(create());
+        ConnectionResponse response = service.create(create());
 
         assertThat(response.active()).isFalse();
         assertThat(secrets.data).containsEntry("connection." + id, "pat");

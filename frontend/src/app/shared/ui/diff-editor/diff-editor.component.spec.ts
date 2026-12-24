@@ -8,9 +8,16 @@ import type {
 import { createDiffFixture, createMonacoHarness } from "./diff-editor.testing";
 import type { MonacoTestHarness } from "./diff-editor.testing";
 
-const ref = vi.hoisted(() => ({
-  current: undefined as unknown as MonacoTestHarness,
-}));
+const ref = vi.hoisted(() => {
+  let harness: MonacoTestHarness | undefined;
+  return {
+    set: (next: MonacoTestHarness) => (harness = next),
+    get current(): MonacoTestHarness {
+      if (!harness) throw new Error("no Monaco harness");
+      return harness;
+    },
+  };
+});
 
 vi.mock("monaco-editor/editor/editor.api.js", () => ({
   editor: {
@@ -41,7 +48,7 @@ vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
 vi.mock("monaco-editor/languages/features/json/register.js", () => ({}));
 
 const mocks = createMonacoHarness();
-ref.current = mocks;
+ref.set(mocks);
 
 function setupHooks(): void {
   beforeEach(() => {

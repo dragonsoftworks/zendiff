@@ -1,3 +1,4 @@
+import { element } from "../../../shared/util/dom.testing";
 import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 import {} from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -70,12 +71,16 @@ export async function setup(): Promise<Setup> {
   const viewportDebug = fixture.debugElement.query(
     By.directive(CdkVirtualScrollViewport),
   );
+  const viewport: unknown = viewportDebug.componentInstance;
+  if (!(viewport instanceof CdkVirtualScrollViewport)) {
+    throw new Error("no virtual viewport");
+  }
   return {
     fixture,
     facade,
     footer,
-    list: viewportDebug.nativeElement as HTMLElement,
-    viewport: viewportDebug.componentInstance as CdkVirtualScrollViewport,
+    list: element(viewportDebug.nativeElement),
+    viewport,
   };
 }
 
@@ -94,7 +99,7 @@ export function stubScrollTo(): () => void {
     if (original) {
       Object.defineProperty(HTMLElement.prototype, "scrollTo", original);
     } else {
-      delete (HTMLElement.prototype as { scrollTo?: unknown }).scrollTo;
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollTo");
     }
   };
 }

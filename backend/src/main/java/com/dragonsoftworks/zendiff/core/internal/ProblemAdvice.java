@@ -5,6 +5,9 @@ import com.dragonsoftworks.zendiff.core.Throttled;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.MessageSourceResolvable;
+import org.springframework.core.MethodParameter;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
@@ -12,20 +15,25 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.method.ParameterErrors;
+import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * The one error advice (spring.md section 3): every error leaves as a ProblemDetail with a code.
+ * The one error advice (docs/spring/errors.md): every error leaves as a ProblemDetail with a code.
  */
 @Slf4j
 @RestControllerAdvice
@@ -42,11 +50,11 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
                     e.getCode(),
                     e.getCause());
         }
-        var message =
+        String message =
                 e.getStatus().is5xxServerError()
                         ? serverErrorDetail(e.getStatus())
                         : e.getMessage();
-        var problem = Problems.of(e.getStatus(), e.getCode(), message);
+        ProblemDetail problem = Problems.of(e.getStatus(), e.getCode(), message);
         e.getProperties().forEach(problem::setProperty);
         if (e.getField() != null) {
             problem.setProperty(
@@ -85,7 +93,7 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
 
     /** Whole seconds, rounded up so a positive wait never reads as "retry now". */
     private static long retryAfterSeconds(Throttled e) {
-        var wait = e.getRetryAfter();
+        Duration wait = e.getRetryAfter();
         if (wait.isNegative()) {
             return 0;
         }
@@ -98,7 +106,7 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
             HttpHeaders headers,
             HttpStatusCode status,
             WebRequest request) {
-        var problem =
+        ProblemDetail problem =
                 Problems.of(HttpStatus.CONTENT_TOO_LARGE, "upload.too-large", "Upload too large");
         return ResponseEntity.status(status).headers(headers).body(problem);
     }
@@ -119,7 +127,8 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
             HttpHeaders headers,
             HttpStatusCode status,
             WebRequest request) {
-        var problem = Problems.of(HttpStatus.BAD_REQUEST, "validation", "Invalid request");
+        ProblemDetail problem =
+                Problems.of(HttpStatus.BAD_REQUEST, "validation", "Invalid request");
         List<Map<String, String>> errors =
                 ex.getBindingResult().getFieldErrors().stream()
                         .map(f ->
@@ -130,6 +139,75 @@ class ProblemAdvice extends ResponseEntityExceptionHandler {
                         .toList();
         problem.setProperty(Problems.ERRORS, errors);
         return ResponseEntity.badRequest().headers(headers).body(problem);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        ProblemDetail problem =
+                Problems.of(HttpStatus.BAD_REQUEST, "validation", "Invalid request");
+        List<Map<String, String>> errors = new ArrayList<>();
+        for (ParameterValidationResult result : ex.getParameterValidationResults()) {
+            if (result instanceof ParameterErrors parameterErrors) {
+                parameterErrors
+                        .getFieldErrors()
+                        .forEach(fieldError ->
+                                errors.add(
+                                        validationError(
+                                                fieldError.getField(),
+                                                fieldError.getCode(),
+                                                fieldError.getDefaultMessage())));
+                parameterErrors
+                        .getGlobalErrors()
+                        .forEach(error ->
+                                errors.add(
+                                        validationError(
+                                                fieldName(result),
+                                                validationCode(error),
+                                                error.getDefaultMessage())));
+            } else {
+                result.getResolvableErrors()
+                        .forEach(error ->
+                                errors.add(
+                                        validationError(
+                                                fieldName(result),
+                                                validationCode(error),
+                                                error.getDefaultMessage())));
+            }
+        }
+        problem.setProperty(Problems.ERRORS, errors);
+        return ResponseEntity.badRequest().headers(headers).body(problem);
+    }
+
+    private static Map<String, String> validationError(
+            String field, @Nullable String constraint, @Nullable String message) {
+        return Map.of(
+                "field", field,
+                "code", fieldCode(constraint),
+                "message", Objects.toString(message, ""));
+    }
+
+    private static String fieldName(ParameterValidationResult result) {
+        MethodParameter parameter = result.getMethodParameter();
+        String name = parameter.getParameterName();
+        return name == null ? "param" + (parameter.getParameterIndex() + 1) : name;
+    }
+
+    private static String validationCode(MessageSourceResolvable error) {
+        String[] codes = error.getCodes();
+        if (codes != null) {
+            for (String code : codes) {
+                int dot = code.indexOf('.');
+                String head = dot < 0 ? code : code.substring(0, dot);
+                if (!head.isEmpty() && Character.isUpperCase(head.charAt(0))) {
+                    return fieldCode(head);
+                }
+            }
+        }
+        return fieldCode(null);
     }
 
     /** {@code NotBlank} becomes {@code validation.not-blank} (the frontend's message id). */

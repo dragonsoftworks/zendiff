@@ -3,9 +3,16 @@ import { DiffDecorationKind, DiffSide } from "./diff-editor.component";
 import { ZoneHostComponent, createMonacoHarness } from "./diff-editor.testing";
 import type { MonacoTestHarness } from "./diff-editor.testing";
 
-const ref = vi.hoisted(() => ({
-  current: undefined as unknown as MonacoTestHarness,
-}));
+const ref = vi.hoisted(() => {
+  let harness: MonacoTestHarness | undefined;
+  return {
+    set: (next: MonacoTestHarness) => (harness = next),
+    get current(): MonacoTestHarness {
+      if (!harness) throw new Error("no Monaco harness");
+      return harness;
+    },
+  };
+});
 
 vi.mock("monaco-editor/editor/editor.api.js", () => ({
   editor: {
@@ -36,7 +43,17 @@ vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
 vi.mock("monaco-editor/languages/features/json/register.js", () => ({}));
 
 const mocks = createMonacoHarness();
-ref.current = mocks;
+ref.set(mocks);
+
+function diffHost(fixture: { nativeElement: unknown }): HTMLElement {
+  const root = fixture.nativeElement;
+  const el =
+    root instanceof Element
+      ? root.querySelector<HTMLElement>(".diff-editor")
+      : null;
+  if (!el) throw new Error("no diff editor host");
+  return el;
+}
 
 async function setup() {
   const fixture = TestBed.createComponent(ZoneHostComponent);
@@ -115,9 +132,8 @@ it("marks thread ranges per side and clears them when the list empties", async (
 it("reveals a zone, focuses its control, and reports unknown zones", async () => {
   const fixture = await setup();
   const editor = fixture.componentInstance.editor();
-  const node = [...mocks.getModifiedEditor().zones.values()].map(
-    (z) => z.domNode,
-  )[0] as HTMLElement;
+  const node = [...mocks.getModifiedEditor().zones.values()][0]?.domNode;
+  if (!node) throw new Error("no zone");
   document.body.appendChild(node);
   const button = node.querySelector("button");
 
@@ -136,13 +152,11 @@ describe("first render", () => {
       toFake: ["requestAnimationFrame"],
     });
     const fixture = await setup();
-    const host = fixture.nativeElement.querySelector(
-      ".diff-editor",
-    ) as HTMLElement;
-    expect(host.classList.contains("diff-editor--awaiting-diff")).toBe(true);
+    const host = diffHost(fixture);
+    expect(host.classList.contains("awaiting-diff")).toBe(true);
     mocks.emitDiffUpdated();
     await vi.advanceTimersByTimeAsync(40);
-    expect(host.classList.contains("diff-editor--awaiting-diff")).toBe(false);
+    expect(host.classList.contains("awaiting-diff")).toBe(false);
   });
 
   it("is not painted until the computed diff is painted", async () => {
@@ -159,9 +173,7 @@ describe("first render", () => {
 describe("model swap", () => {
   const swap = async () => {
     const fixture = await setup();
-    const host = fixture.nativeElement.querySelector(
-      ".diff-editor",
-    ) as HTMLElement;
+    const host = diffHost(fixture);
     const painted = document.createElement("div");
     painted.textContent = "old diff";
     host.appendChild(painted);
@@ -177,7 +189,7 @@ describe("model swap", () => {
     return host;
   };
   const hidden = (host: HTMLElement) =>
-    host.classList.contains("diff-editor--awaiting-diff");
+    host.classList.contains("awaiting-diff");
 
   afterEach(() => vi.useRealTimers());
 
@@ -200,12 +212,11 @@ describe("model swap", () => {
 
   it("covers the swap with a copy of the old diff until the new one shows", async () => {
     const host = await swap();
-    const snapshot = () =>
-      host.parentElement?.querySelector(".diff-editor-snapshot");
+    const snapshot = () => host.parentElement?.querySelector(".snapshot");
     expect(snapshot()?.textContent).toBe("old diff");
     expect(snapshot()?.getAttribute("aria-hidden")).toBe("true");
     mocks.emitDiffUpdated();
     await vi.advanceTimersByTimeAsync(40);
-    expect(snapshot()).toBeNull();
+    expect(snapshot()?.childElementCount).toBe(0);
   });
 });

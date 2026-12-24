@@ -1,0 +1,98 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
+// A menu row: --dsw-row tall, 0 16px padding, body text on-surface,
+// leading icon beside text, trailing hint or submenu chevron, check slot for radio/checkbox items.
+// Dense xs/sm menus set --_menu-row to --dsw-row-dense.
+@use "../../../../../dsw.theme" as dsw;
+
+:host {
+  --dsw-control-icon: var(--dsw-control-icon-beside, var(--dsw-icon-beside-md));
+
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-label);
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--_menu-row, var(--dsw-row));
+  padding: 0 var(--dsw-row-pad);
+  border: 0;
+  border-radius: 0;
+  font: var(--dsw-text-body);
+  text-align: start;
+  text-decoration: none;
+  color: var(--mat-sys-on-surface);
+  background: none;
+  outline: 0;
+  outline-offset: var(--dsw-focus-inset);
+  cursor: pointer;
+  user-select: none;
+
+  svg[appIcon] {
+    flex: none;
+    inline-size: var(--dsw-control-icon);
+    block-size: var(--dsw-control-icon);
+  }
+
+  &:not([aria-disabled="true"]):hover {
+    background: var(--dsw-state-hover);
+  }
+
+  &:not([aria-disabled="true"]).cdk-keyboard-focused,
+  &:not([aria-disabled="true"]).cdk-program-focused,
+  &:not([aria-disabled="true"]):focus-visible {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
+  }
+}
+
+:host(.dsw-menu-item-danger) {
+  color: var(--dsw-danger);
+
+  &:not([aria-disabled="true"]):hover {
+    background: var(--dsw-state-hover);
+  }
+
+  &:not([aria-disabled="true"]).cdk-keyboard-focused,
+  &:not([aria-disabled="true"]).cdk-program-focused,
+  &:not([aria-disabled="true"]):focus-visible {
+    background: color-mix(in srgb, var(--dsw-danger) 12%, transparent);
+  }
+}
+
+:host([aria-disabled="true"]) {
+  background: none;
+  opacity: var(--dsw-disabled-opacity);
+  cursor: default;
+}
+
+.label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hint {
+  font: var(--dsw-text-detail);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.submenu {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Radio and checkbox items keep the Check icon's space while unchecked, so labels line up.
+.check {
+  visibility: hidden;
+}
+
+:host([aria-checked="true"]) .check {
+  visibility: visible;
+}
+
+@media (forced-colors: active) {
+  :host(.cdk-keyboard-focused),
+  :host(.cdk-program-focused),
+  :host(:focus-visible) {
+    @include dsw.forced-state(focus);
+  }
+}

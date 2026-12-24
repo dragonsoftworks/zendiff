@@ -1,4 +1,4 @@
-import { ChangeKind } from "../data/file-content";
+import { ChangeKind } from "../data/review-ui.facade";
 import {
   ByteUnit,
   binaryIconName,

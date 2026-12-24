@@ -1,0 +1,5 @@
+- Tenancy: off (`app.tenancy.enabled: false`).
+- Image hosts allowed in `img-src`: none.
+- Error codes: prefixed by the module the user acts in (`connections.*`, `review.*`), not by the provider module that raised them.
+- `ReviewEndToEndTest` is the one deliberate `@SpringBootTest` beyond the spec and core web tests: it drives review → connections → provider over HTTP with fake providers.
+- Monaco's `codicon.ttf` ships as a same-origin asset: Monaco draws its own icons with it; app icons stay Lucide via `appIcon`.

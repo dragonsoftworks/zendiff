@@ -27,7 +27,7 @@ export function codeFontFamily(): string {
 }
 
 /** SemiBold: owner's choice, Regular reads too thin; bold tokens get the ExtraBold face (styles.scss). */
-export const CODE_FONT_WEIGHT = "600";
+const CODE_FONT_WEIGHT = "600";
 
 /** The user-facing choices the diff editor is created with. */
 export interface DiffEditorChoices {

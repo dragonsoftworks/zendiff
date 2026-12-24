@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Locale;
 
-/** Prints {@code APP_THEME} lines to stdout, read by Tauri (desktop.md section 2 step 4). */
+/** Prints {@code APP_THEME} lines to stdout, read by Tauri (docs/shell.md). */
 @Component
 class StdoutLaunchLines implements LaunchLines {
 

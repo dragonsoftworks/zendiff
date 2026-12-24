@@ -41,9 +41,16 @@ class ConnectionKeychainModuleTest {
                         null));
     }
 
+    private MemorySecretStore memoryStore() {
+        if (secrets instanceof MemorySecretStore memory) {
+            return memory;
+        }
+        throw new AssertionError("the module test runs on the in-memory secret store");
+    }
+
     @Test
     void keychainFailureOnSaveRollsBackTheRow() {
-        var store = (MemorySecretStore) secrets;
+        MemorySecretStore store = memoryStore();
         store.broken.set(true);
         try {
             assertThatThrownBy(() -> add("x"))
@@ -63,8 +70,8 @@ class ConnectionKeychainModuleTest {
 
     @Test
     void keychainFailureOnUpdateWithNewTokenLeavesTheRowUnchanged() {
-        var saved = add("old");
-        var store = (MemorySecretStore) secrets;
+        ConnectionResponse saved = add("old");
+        MemorySecretStore store = memoryStore();
         store.broken.set(true);
         try {
             assertKeychainDown(() ->
@@ -85,8 +92,8 @@ class ConnectionKeychainModuleTest {
 
     @Test
     void keychainFailureOnReadPathsIs502AndDeleteKeepsRowAndSecret() {
-        var saved = add("a");
-        var store = (MemorySecretStore) secrets;
+        ConnectionResponse saved = add("a");
+        MemorySecretStore store = memoryStore();
         store.broken.set(true);
         try {
             assertKeychainDown(() -> service.list());

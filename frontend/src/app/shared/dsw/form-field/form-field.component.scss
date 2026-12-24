@@ -1,0 +1,68 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// The theme sizes and colours the frame (mat.form-field-overrides). Here: the clickable box and what sits in the frame.
+// The box is as high as the size's control, the frame as high as its fill and centred in it, so on touch the box grows
+// and the look does not.
+
+:host {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+
+// Label, frame and message start on one line. The label stands above, so the value has the frame to itself.
+.label {
+  display: block;
+  margin-block-end: var(--dsw-space-line);
+  font: var(--dsw-text-label);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.box {
+  display: grid;
+  align-items: center;
+  min-block-size: var(--dsw-control-size);
+}
+
+// The label is part of the clickable box, so on touch it stays as near to the frame.
+.label + .box {
+  min-block-size: 0;
+}
+
+// The box has the room the theme gives a mat-form-field.
+.field {
+  inline-size: 100%;
+  margin-block: 0;
+}
+
+.message {
+  margin-block-start: var(--dsw-space-line);
+  font: var(--dsw-text-detail);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error {
+  color: var(--dsw-danger);
+}
+
+// One line high, and the input fills it: a native date or time box is lower than its line and would sit too high.
+.line {
+  display: flex;
+  block-size: var(--dsw-field-line);
+}
+
+.field-prefix {
+  // Material adds the rest of the gap to the text.
+  margin-inline: var(--dsw-space-card) var(--dsw-space-line);
+}
+
+// One line, no higher than the text: a button in it, whose box is larger on touch, cannot stretch the field.
+.suffixes {
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--dsw-fill-xs);
+  margin-inline: var(--dsw-space-line);
+}
+
+.suffix {
+  margin-inline-end: var(--dsw-space-label);
+}

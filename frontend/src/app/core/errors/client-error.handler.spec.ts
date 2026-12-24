@@ -1,13 +1,8 @@
-import { provideHttpClient } from "@angular/common/http";
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from "@angular/common/http/testing";
 import { ErrorHandler } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
-import { throwError } from "rxjs";
-import { provideApi } from "../../api";
+import { of, throwError } from "rxjs";
+import { ClientErrorsService } from "../../api";
 import {
   APP_VERSION,
   CLIENT_ERROR_REPORTER,
@@ -101,27 +96,24 @@ describe("ClientErrorHandler reporting", () => {
     expect(() => rxHandler.handleError(new Error("boom"))).not.toThrow();
   });
 
-  it("sends reports to POST /api/client-errors by default", () => {
+  it("sends reports through the client-errors service by default", () => {
+    const clientErrorsReport = vi.fn(() => of(null));
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: { url: "/a?x=1" } },
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideApi(""),
+        { provide: ClientErrorsService, useValue: { clientErrorsReport } },
         provideClientErrorHandler(),
       ],
     });
     TestBed.inject(ErrorHandler).handleError(new Error("boom"));
 
-    const request = TestBed.inject(HttpTestingController).expectOne(
-      "/api/client-errors",
+    expect(clientErrorsReport).toHaveBeenCalledTimes(1);
+    expect(clientErrorsReport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "boom",
+        route: "/a",
+        appVersion: "dev",
+      }),
     );
-    expect(request.request.method).toBe("POST");
-    expect(request.request.body).toMatchObject({
-      message: "boom",
-      route: "/a",
-      appVersion: "dev",
-    });
-    request.flush(null, { status: 204, statusText: "No Content" });
   });
 });

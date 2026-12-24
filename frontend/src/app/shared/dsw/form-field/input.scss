@@ -1,0 +1,84 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// The plain kit input: <input dswInput> looks as the frame of dsw-form-field does, at the size of its context (md without
+// one). Tokens only.
+// The input is the clickable box; what shows is as high as the size's fill and centred. An input has no ::before, so its
+// transparent block borders take the rest of the box and an inset shadow inside them draws the line.
+// Add `leading` for an icon over its start and `trailing` for content over its end: the padding there makes room.
+
+input[dswInput] {
+  --_input-box: var(--dsw-control-size);
+  --_input-frame: var(--dsw-control-fill);
+  --_input-inset: calc((var(--_input-box) - var(--_input-frame)) / 2);
+  --_input-line: var(--dsw-field-border);
+  --_input-line-width: var(--dsw-hairline);
+
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--_input-box);
+  margin: 0;
+  padding: 0 var(--dsw-space-group);
+  border: 0 solid transparent;
+  border-block-width: var(--_input-inset);
+  border-radius: var(--dsw-radius);
+  font: var(--dsw-text-field);
+  color: var(--mat-sys-on-surface);
+  caret-color: var(--mat-sys-primary);
+  background: none;
+  outline: none;
+  box-shadow: inset 0 0 0 var(--_input-line-width) var(--_input-line);
+  appearance: none;
+
+  &::placeholder {
+    color: var(--mat-sys-on-surface-variant);
+    opacity: 1;
+  }
+
+  &:hover {
+    --_input-line: var(--mat-sys-on-surface-variant);
+  }
+
+  &:focus {
+    --_input-line: var(--dsw-focus);
+    --_input-line-width: var(--dsw-field-focus-width);
+  }
+
+  &[aria-invalid="true"] {
+    --_input-line: var(--dsw-danger);
+  }
+
+  &:disabled {
+    --_input-line: var(--mat-sys-outline-variant);
+
+    color: color-mix(
+      in srgb,
+      var(--mat-sys-on-surface) calc(var(--dsw-disabled-opacity) * 100%),
+      transparent
+    );
+    cursor: default;
+
+    &::placeholder {
+      color: inherit;
+    }
+  }
+}
+
+input[dswInput].dsw-input-prefix {
+  padding-inline-start: var(--dsw-input-pad-prefix);
+}
+
+input[dswInput].dsw-input-trailing {
+  padding-inline-end: var(--dsw-input-pad-trailing);
+}
+
+// Forced colours drop shadows: the line is an outline inside the box.
+@media (forced-colors: active) {
+  input[dswInput] {
+    outline: var(--dsw-hairline) solid;
+    outline-offset: var(--dsw-focus-inset);
+
+    &:focus {
+      outline: var(--dsw-focus-outline);
+    }
+  }
+}

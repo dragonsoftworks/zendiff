@@ -1,4 +1,15 @@
 import { Component, signal, viewChild } from "@angular/core";
+import type { Mock } from "vitest";
+import type {
+  DecorationCollection,
+  DecorationEditor,
+  HoverEvent,
+  KeyPressEvent,
+  PressEvent,
+  SelectionEvent,
+} from "./diff-editor-decorations";
+import type { ViewportEditor } from "./diff-editor-view-zone-viewport";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { TestBed } from "@angular/core/testing";
 import { DiffEditorComponent, DiffMode } from "./diff-editor.component";
 import type {
@@ -16,9 +27,10 @@ export interface MockModel {
   dispose: ReturnType<typeof vi.fn>;
 }
 
-export interface MockZone {
+interface MockZone {
   afterLineNumber: number;
   heightInPx?: number;
+  suppressMouseDown?: boolean;
   domNode: HTMLElement;
 }
 
@@ -29,6 +41,19 @@ export interface MockLineChange {
   modifiedEndLineNumber: number;
 }
 
+interface MockDecorationCollection extends DecorationCollection {
+  items: unknown[];
+}
+
+interface HarnessState {
+  zoneSeq: number;
+  resizeCb: ((entries: ResizeObserverEntry[]) => void) | undefined;
+  activeOriginal: MockModel | undefined;
+  activeModified: MockModel | undefined;
+  lineChanges: MockLineChange[];
+  diffUpdateHandlers: (() => void)[];
+}
+
 export interface MockSideEditor {
   zones: Map<string, MockZone>;
   layoutCalls: string[];
@@ -36,13 +61,19 @@ export interface MockSideEditor {
   decorations: unknown[];
   collections: { items: unknown[] }[];
   handlers: {
-    mouseMove: ((e: unknown) => void)[];
+    mouseMove: ((e: HoverEvent) => void)[];
     mouseLeave: ((e: unknown) => void)[];
-    mouseDown: ((e: unknown) => void)[];
-    selection: ((e: unknown) => void)[];
-    keyDown: ((e: unknown) => void)[];
+    mouseDown: ((e: PressEvent) => void)[];
+    selection: ((e: SelectionEvent) => void)[];
+    keyDown: ((e: KeyPressEvent) => void)[];
     cursor: ((e: unknown) => void)[];
+    layout: Parameters<ViewportEditor["onDidLayoutChange"]>[0][];
+    scroll: Parameters<ViewportEditor["onDidScrollChange"]>[0][];
   };
+  getLayoutInfo: ViewportEditor["getLayoutInfo"];
+  getScrollLeft: ViewportEditor["getScrollLeft"];
+  onDidLayoutChange: Mock<ViewportEditor["onDidLayoutChange"]>;
+  onDidScrollChange: Mock<ViewportEditor["onDidScrollChange"]>;
   getPosition: ReturnType<typeof vi.fn>;
   getVisibleRanges: ReturnType<typeof vi.fn>;
   onDidChangeCursorPosition: ReturnType<typeof vi.fn>;
@@ -50,13 +81,17 @@ export interface MockSideEditor {
   getModel: () => MockModel | undefined;
   changeViewZones: ReturnType<typeof vi.fn>;
   revealLineInCenter: ReturnType<typeof vi.fn>;
-  createDecorationsCollection: ReturnType<typeof vi.fn>;
+  createDecorationsCollection: Mock<
+    DecorationEditor["createDecorationsCollection"]
+  >;
   updateOptions: ReturnType<typeof vi.fn>;
-  onMouseMove: ReturnType<typeof vi.fn>;
-  onMouseLeave: ReturnType<typeof vi.fn>;
-  onMouseDown: ReturnType<typeof vi.fn>;
-  onDidChangeCursorSelection: ReturnType<typeof vi.fn>;
-  onKeyDown: ReturnType<typeof vi.fn>;
+  onMouseMove: Mock<DecorationEditor["onMouseMove"]>;
+  onMouseLeave: Mock<DecorationEditor["onMouseLeave"]>;
+  onMouseDown: Mock<DecorationEditor["onMouseDown"]>;
+  onDidChangeCursorSelection: Mock<
+    DecorationEditor["onDidChangeCursorSelection"]
+  >;
+  onKeyDown: Mock<DecorationEditor["onKeyDown"]>;
 }
 
 function makeAccessor(
@@ -91,19 +126,37 @@ function makeCursorStub(onDidChangeCursorPosition: ReturnType<typeof vi.fn>) {
   };
 }
 
-export function makeSideEditorStub(
-  getModel: () => MockModel | undefined,
-  onDispose: () => void,
-  nextId: () => string,
-): MockSideEditor {
-  const handlers: MockSideEditor["handlers"] = {
+function emptyHandlers(): MockSideEditor["handlers"] {
+  return {
     mouseMove: [],
     mouseLeave: [],
     mouseDown: [],
     selection: [],
     keyDown: [],
     cursor: [],
+    layout: [],
+    scroll: [],
   };
+}
+
+function makeViewportStub(
+  onDidLayoutChange: MockSideEditor["onDidLayoutChange"],
+  onDidScrollChange: MockSideEditor["onDidScrollChange"],
+) {
+  return {
+    getLayoutInfo: () => ({ contentWidth: 600, verticalScrollbarWidth: 14 }),
+    getScrollLeft: () => 0,
+    onDidLayoutChange,
+    onDidScrollChange,
+  };
+}
+
+export function makeSideEditorStub(
+  getModel: () => MockModel | undefined,
+  onDispose: () => void,
+  nextId: () => string,
+): MockSideEditor {
+  const handlers = emptyHandlers();
   const disposables: ReturnType<typeof vi.fn>[] = [];
   const reg = <T>(list: T[]) =>
     vi.fn((fn: T) => {
@@ -127,11 +180,12 @@ export function makeSideEditorStub(
     ),
     revealLineInCenter: vi.fn(),
     createDecorationsCollection: vi.fn(() => {
-      const collection = {
-        items: [] as unknown[],
-        set: vi.fn((items: unknown[]) => {
-          collection.items = items;
-          side.decorations = items;
+      const collection: MockDecorationCollection = {
+        items: [],
+        set: vi.fn((items: Parameters<DecorationCollection["set"]>[0]) => {
+          collection.items = [...items];
+          side.decorations = collection.items;
+          return [];
         }),
         clear: vi.fn(() => {
           collection.items = [];
@@ -147,6 +201,7 @@ export function makeSideEditorStub(
     onMouseDown: reg(handlers.mouseDown),
     onDidChangeCursorSelection: reg(handlers.selection),
     onKeyDown: reg(handlers.keyDown),
+    ...makeViewportStub(reg(handlers.layout), reg(handlers.scroll)),
     ...makeCursorStub(reg(handlers.cursor)),
   };
   return side;
@@ -159,9 +214,9 @@ function makeResizeObserverClass(
   onDisconnect: () => void,
   onCreate: (cb: (entries: ResizeObserverEntry[]) => void) => void,
 ) {
-  return class FakeResizeObserver {
-    constructor(cb: (entries: ResizeObserverEntry[]) => void) {
-      onCreate(cb);
+  return class FakeResizeObserver implements ResizeObserver {
+    constructor(cb: ResizeObserverCallback) {
+      onCreate((entries) => cb(entries, this));
     }
     observe(el: Element): void {
       observed.add(el);
@@ -173,9 +228,7 @@ function makeResizeObserverClass(
       observed.clear();
       onDisconnect();
     }
-  } as unknown as new (
-    cb: (entries: ResizeObserverEntry[]) => void,
-  ) => ResizeObserver;
+  };
 }
 
 function makeHarnessState() {
@@ -184,14 +237,13 @@ function makeHarnessState() {
   const observedElements = new Set<Element>();
   const resizeObserverDisconnect = vi.fn();
   const goToDiff = vi.fn();
-  const state = {
+  const state: HarnessState = {
     zoneSeq: 0,
-    resizeCb: undefined as
-      ((entries: ResizeObserverEntry[]) => void) | undefined,
-    activeOriginal: undefined as MockModel | undefined,
-    activeModified: undefined as MockModel | undefined,
-    lineChanges: [] as MockLineChange[],
-    diffUpdateHandlers: [] as (() => void)[],
+    resizeCb: undefined,
+    activeOriginal: undefined,
+    activeModified: undefined,
+    lineChanges: [],
+    diffUpdateHandlers: [],
   };
   const nextId = () => `z-${++state.zoneSeq}`;
   const noop = () => undefined;
@@ -316,13 +368,16 @@ export function createMonacoHarness() {
     FakeResizeObserver,
     getOriginalEditor: () => h.originalEditor,
     getModifiedEditor: () => h.modifiedEditor,
-    triggerResize: (target: Element, height: number) =>
-      h.state.resizeCb?.([
-        {
-          target,
-          contentRect: { height } as DOMRectReadOnly,
-        } as ResizeObserverEntry,
-      ]),
+    triggerResize: (target: Element, height: number) => {
+      const entry: ResizeObserverEntry = {
+        target,
+        contentRect: new DOMRect(0, 0, 0, height),
+        borderBoxSize: [],
+        contentBoxSize: [],
+        devicePixelContentBoxSize: [],
+      };
+      h.state.resizeCb?.([entry]);
+    },
     setLineChanges: (next: MockLineChange[]) => {
       h.state.lineChanges = next;
     },
@@ -332,7 +387,7 @@ export function createMonacoHarness() {
 }
 
 @Component({
-  imports: [DiffEditorComponent],
+  imports: [DiffEditorComponent, ...DSW_BUTTON],
   template: `
     <app-diff-editor
       [original]="original()"
@@ -346,7 +401,7 @@ export function createMonacoHarness() {
     >
       <ng-template let-zone>
         <div class="thread-card" [attr.data-id]="zone.id">
-          <button type="button">{{ zone.id }}</button>
+          <button dswButton type="button">{{ zone.id }}</button>
         </div>
       </ng-template>
     </app-diff-editor>

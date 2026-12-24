@@ -1,3 +1,4 @@
+import { host } from "../../../shared/util/dom.testing";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { Location } from "@angular/common";
 import { signal } from "@angular/core";
@@ -12,14 +13,15 @@ import type {
 import { ConnectionsFacade } from "../data/connections.facade";
 import { ConnectionFormPage } from "./connection-form.page";
 import {
-  fieldText,
+  find,
   gitProviderResponse,
+  hintOf,
   savedConnection,
   settleForm,
   typeIn,
 } from "./connection-form.testing";
 
-const PROJECTS: ProjectResponse[] = [
+const PROJECTS = [
   { id: "1", name: "Api" },
   { id: "2", name: "Billing Portal" },
   { id: "3", name: "Web" },
@@ -64,7 +66,7 @@ async function setup(
   document.body.appendChild(fixture.nativeElement);
   fixture.detectChanges();
   await settleForm(fixture);
-  return { fixture, el: fixture.nativeElement as HTMLElement, facade };
+  return { fixture, el: host(fixture), facade };
 }
 
 /** Types, then lets the debounce and the listing run on fake time. */
@@ -78,8 +80,7 @@ async function fill(
   await settleForm(s.fixture);
 }
 
-const project = (el: HTMLElement) =>
-  el.querySelector("#cf-project") as HTMLInputElement;
+const project = (el: HTMLElement) => find(el, "#cf-project", HTMLInputElement);
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
 afterEach(() => {
@@ -127,13 +128,9 @@ describe("ConnectionFormPage project picker options and fallback", () => {
     const form = s.fixture.componentInstance["form"];
     expect(form.controls.project.value).toBe("");
     const names = () =>
-      (
-        s.fixture.componentInstance as unknown as {
-          projectOptions: () => ProjectResponse[];
-        }
-      )
-        .projectOptions()
-        .map((p) => p.name);
+      s.fixture.componentInstance["projectOptions"]().map(
+        (p: ProjectResponse) => p.name,
+      );
     expect(names()).toEqual(["Api", "Billing Portal", "Web"]);
     typeIn(s.el, "#cf-project", "billing");
     await settleForm(s.fixture);
@@ -172,7 +169,7 @@ describe("ConnectionFormPage project picker failure", () => {
       projects: () => Promise.reject(new Error("unreachable")),
     });
     await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
-    expect(fieldText(s.el, "cf-project", "mat-hint")).toBe(
+    expect(hintOf(s.el, "cf-project")).toBe(
       "Couldn't list projects; type the name. unreachable",
     );
     typeIn(s.el, "#cf-project", "Typed");
@@ -180,7 +177,7 @@ describe("ConnectionFormPage project picker failure", () => {
     expect(s.fixture.componentInstance["form"].controls.project.value).toBe(
       "Typed",
     );
-    expect(s.el.querySelector("mat-error")).toBeNull();
+    expect(s.el.querySelector(".message.error")).toBeNull();
   });
 
   it("clears the hint after a later listing succeeds", async () => {
@@ -196,13 +193,12 @@ describe("ConnectionFormPage project picker failure", () => {
   });
 
   it("reserves the hint space so the form does not shift", async () => {
-    const s = await setup({
-      projects: () => Promise.reject(new Error("down")),
-    });
-    const field = s.el
-      .querySelector("#cf-project")
-      ?.closest("mat-form-field") as HTMLElement;
-    expect(field.className).not.toContain("subscript-dynamic-size");
+    const s = await setup({ projects: () => Promise.resolve([]) });
+    await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
+    const field = find(s.el, "#cf-project", HTMLElement).closest(
+      "dsw-form-field",
+    );
+    expect(field?.querySelector(".message")?.textContent).toBe("\u00a0");
   });
 });
 
@@ -247,7 +243,7 @@ describe("ConnectionFormPage project picker when editing", () => {
 
 describe("ConnectionFormPage project picker hints and chevron", () => {
   const hint = (s: Awaited<ReturnType<typeof setup>>) =>
-    fieldText(s.el, "cf-project", "mat-hint");
+    hintOf(s.el, "cf-project");
 
   it("tells what to enter before the server and token are filled", async () => {
     const s = await setup();
@@ -288,7 +284,7 @@ describe("ConnectionFormPage project picker hints and chevron", () => {
     const s = await setup();
     await fill(s, { "#cf-url": URL, "#cf-token": "pat" });
     expect(document.querySelector("mat-option")).toBeNull();
-    (s.el.querySelector(".project-toggle") as HTMLButtonElement).click();
+    find(s.el, ".project-toggle", HTMLButtonElement).click();
     await settleForm(s.fixture);
     expect(document.querySelectorAll("mat-option")).toHaveLength(3);
   });
@@ -305,7 +301,7 @@ describe("ConnectionFormPage project picker hints and chevron", () => {
 describe("ConnectionFormPage project picker reopen and match", () => {
   const found = (el: HTMLElement) => el.querySelector(".project-found");
   const open = async (s: Awaited<ReturnType<typeof setup>>) => {
-    (s.el.querySelector(".project-toggle") as HTMLButtonElement).click();
+    find(s.el, ".project-toggle", HTMLButtonElement).click();
     await settleForm(s.fixture);
   };
 
@@ -345,7 +341,7 @@ describe("ConnectionFormPage project picker reopen and match", () => {
     typeIn(s.el, "#cf-project", "billing portal");
     await settleForm(s.fixture);
     expect(found(s.el)).not.toBeNull();
-    project(s.el).dispatchEvent(new Event("blur"));
+    project(s.el).dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
     await settleForm(s.fixture);
     expect(project(s.el).value).toBe("Billing Portal");
   });

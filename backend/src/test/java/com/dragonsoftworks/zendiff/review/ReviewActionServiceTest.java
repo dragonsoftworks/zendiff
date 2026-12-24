@@ -73,7 +73,7 @@ class ReviewActionServiceTest {
 
     @Test
     void statusWithoutThreadStatusCapabilityIs400() {
-        var base = provider.capabilities();
+        Capabilities base = provider.capabilities();
         provider.capabilitiesOverride.set(
                 new Capabilities(
                         false,

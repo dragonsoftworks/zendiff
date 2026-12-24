@@ -3,11 +3,14 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  ErrorHandler,
   afterNextRender,
   inject,
   viewChild,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { EmptyStateComponent } from "../../../shared/dsw/empty-state/empty-state.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { Router } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { inOverlay } from "../../../shared/util/overlay";
@@ -17,30 +20,37 @@ import { LogoMark } from "../../../core/shell/logo-mark.component";
 /** First launch: one action, add a connection. */
 @Component({
   selector: "app-welcome-page",
-  imports: [LogoMark, MatButtonModule],
+  imports: [...DSW_BUTTON, EmptyStateComponent, ...DSW_LAYOUT, LogoMark],
   host: { "(document:keydown.enter)": "onEnter($event)" },
   template: `
-    <section class="panel">
-      <svg appLogoMark class="mark"></svg>
-      <strong class="word" i18n="@@connections.welcome.word">ZenDiff</strong>
-      <h1 i18n="@@connections.welcome.title">Connect to your pull requests</h1>
-      <p class="lead" i18n="@@connections.welcome.lead">
-        ZenDiff reads open pull requests from your code host. Add a connection
-        to start.
-      </p>
-      <button
-        #addButton
-        mat-flat-button
-        type="button"
-        class="add"
-        i18n="@@connections.welcome.add"
-        (click)="add()"
-      >
-        Add connection
-      </button>
-      <p class="hint" i18n="@@connections.welcome.keychain">
-        Your token stays in the system keychain.
-      </p>
+    <section dswCenter vertical>
+      <div dswStack align="center" gap="card">
+        <svg appLogoMark></svg>
+        <strong i18n="@@connections.welcome.word">ZenDiff</strong>
+        <h1 i18n="@@connections.welcome.title">
+          Connect to your pull requests
+        </h1>
+        <dsw-empty-state>
+          <ng-container i18n="@@connections.welcome.lead">
+            ZenDiff reads open pull requests from your code host. Add a
+            connection to start.
+          </ng-container>
+          <button
+            #addButton
+            dswEmptyStateAction
+            dswButton
+            type="button"
+            class="add"
+            i18n="@@connections.welcome.add"
+            (click)="add()"
+          >
+            Add connection
+          </button>
+        </dsw-empty-state>
+        <p i18n="@@connections.welcome.keychain">
+          Your token stays in the system keychain.
+        </p>
+      </div>
     </section>
   `,
   styleUrl: "./welcome.page.scss",
@@ -48,6 +58,7 @@ import { LogoMark } from "../../../core/shell/logo-mark.component";
 })
 export class WelcomePage {
   private readonly router = inject(Router);
+  private readonly errors = inject(ErrorHandler);
   private readonly button = viewChild.required("addButton", {
     read: ElementRef,
   });
@@ -85,6 +96,8 @@ export class WelcomePage {
   }
 
   protected add(): void {
-    void this.router.navigate(["/connections/new"]);
+    this.router
+      .navigate(["/connections/new"])
+      .catch((error: unknown) => this.errors.handleError(error));
   }
 }

@@ -26,7 +26,7 @@ describe("DecisionButtonComponent selection", () => {
     const resetItem = items.find(
       (el) => el.getAttribute("data-decision") === ReviewDecision.RESET,
     );
-    expect(resetItem?.disabled).toBe(true);
+    expect(resetItem?.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("shows the current decision with tone, emits Reset on main click, and marks it in the menu", () => {
@@ -37,7 +37,7 @@ describe("DecisionButtonComponent selection", () => {
 
     const main = h.mainButton();
     expect(main?.textContent?.trim()).toBe("Approved");
-    expect(main?.classList.contains("tone-success")).toBe(true);
+    expect(main?.classList.contains("dsw-button-success")).toBe(true);
     main?.click();
     expect(h.decisions).toEqual([ReviewDecision.RESET]);
 
@@ -68,13 +68,15 @@ describe("DecisionButtonComponent states", () => {
     });
 
     expect(h.mainButton()?.textContent?.trim()).toBe("Waiting for author");
-    expect(h.mainButton()?.classList.contains("tone-warning")).toBe(true);
+    expect(h.mainButton()?.classList.contains("dsw-button-warning")).toBe(true);
     h.mainButton()?.click();
     expect(h.decisions).toEqual([ReviewDecision.APPROVE]);
 
     h.setInputs({ decision: ReviewDecision.REJECT });
     expect(h.mainButton()?.textContent?.trim()).toBe("Rejected");
-    expect(h.mainButton()?.classList.contains("tone-danger")).toBe(true);
+    expect(h.mainButton()?.classList.contains("dsw-button-tone-danger")).toBe(
+      true,
+    );
   });
 
   it("disables actions and shows Sending… while pending", () => {
@@ -83,9 +85,9 @@ describe("DecisionButtonComponent states", () => {
       pending: true,
     });
 
-    expect(h.mainButton()?.disabled).toBe(true);
+    expect(h.mainButton()?.getAttribute("aria-disabled")).toBe("true");
     expect(h.mainButton()?.getAttribute("aria-busy")).toBe("true");
-    expect(h.toggleButton()?.disabled).toBe(true);
+    expect(h.toggleButton()?.getAttribute("aria-disabled")).toBe("true");
     expect(h.root.querySelector('[role="status"]')?.textContent?.trim()).toBe(
       "Sending…",
     );

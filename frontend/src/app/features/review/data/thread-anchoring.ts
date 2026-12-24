@@ -30,7 +30,7 @@ export type Placement =
     };
 
 /** Provider-neutral thread anchor captured when the comment thread was created. */
-export interface AnchorInput {
+interface AnchorInput {
   readonly threadId: string;
   readonly file: string;
   readonly side: Side;
@@ -46,7 +46,7 @@ export interface AnchoredThread {
 }
 
 /** View-zone descriptor positioned beneath an anchored line range in a Monaco diff pane. */
-export interface ThreadViewZoneSpec {
+interface ThreadViewZoneSpec {
   readonly threadId: string;
   readonly side: Side;
   readonly afterLineNumber: number;
@@ -58,7 +58,7 @@ export interface ThreadViewZoneSpec {
 }
 
 /** Monaco decorations and view-zone specs targeting one pane of `IStandaloneDiffEditor`. */
-export interface SideEditorAnnotations {
+interface SideEditorAnnotations {
   readonly decorations: Monaco.editor.IModelDeltaDecoration[];
   readonly viewZones: ThreadViewZoneSpec[];
 }

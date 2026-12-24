@@ -16,15 +16,14 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.security.MessageDigest;
-import java.util.Optional;
 
 /**
- * The launch token and the stdin lifeline (desktop.md section 2 step 3): Tauri writes the token as
- * the first stdin line and keeps stdin open; end of file means Tauri is gone, so the app exits.
+ * The launch token and the stdin lifeline (docs/shell.md): Tauri writes the token as the first
+ * stdin line and keeps stdin open; end of file means Tauri is gone, so the app exits.
  */
 @Slf4j
 @Component
-class LaunchChannel {
+public class LaunchChannel {
 
     private final byte[] token;
 
@@ -36,10 +35,9 @@ class LaunchChannel {
     /** For tests: the stream and the end-of-input action are injected. */
     @SuppressWarnings("PMD.CloseResource") // stdin is the lifeline and stays open
     LaunchChannel(AppProperties properties, InputStream in, Runnable onEndOfInput) {
-        Optional<String> fromEnv =
-                Optional.ofNullable(properties.launchToken()).filter(t -> !t.isBlank());
-        if (fromEnv.isPresent()) {
-            this.token = bytes(fromEnv.get());
+        String fromEnv = properties.launchToken();
+        if (fromEnv != null && !fromEnv.isBlank()) {
+            this.token = bytes(fromEnv);
             return;
         }
         BufferedReader stdin = new BufferedReader(new InputStreamReader(in, UTF_8));
@@ -70,7 +68,7 @@ class LaunchChannel {
 
     private static void shutDown(ConfigurableApplicationContext context) {
         int code = SpringApplication.exit(context);
-        System.exit(code); // NOPMD: desktop.md section 2 step 3, no orphan JVM
+        System.exit(code); // NOPMD: docs/shell.md, no orphan JVM
     }
 
     private static String readLine(BufferedReader stdin) {

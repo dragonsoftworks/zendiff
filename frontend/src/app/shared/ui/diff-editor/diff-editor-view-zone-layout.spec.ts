@@ -36,7 +36,7 @@ function makeEditor() {
         },
       });
     },
-  } as unknown as Monaco.editor.IStandaloneCodeEditor;
+  };
   return { editor, zones, ops };
 }
 
@@ -98,8 +98,8 @@ it("builds view zones with optional height and measures overflowing height", () 
   Object.defineProperty(node, "scrollHeight", { value: 142.2 });
   const entry = {
     target: node,
-    contentRect: { height: 120 } as DOMRectReadOnly,
-  } as unknown as ResizeObserverEntry;
+    contentRect: { height: 120 },
+  };
   expect(measuredZoneHeight(entry)).toBe(143);
 });
 

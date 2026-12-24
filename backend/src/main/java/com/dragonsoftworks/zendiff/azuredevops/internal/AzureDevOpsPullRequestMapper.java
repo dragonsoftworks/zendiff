@@ -147,8 +147,7 @@ interface AzureDevOpsPullRequestMapper {
     default String webUrl(String base, String project, AdoPullRequest pr) {
         String repo = repoName(pr.repository());
         // The base is already an encoded URI: encode only the segments added here.
-        UriComponentsBuilder url =
-                UriComponentsBuilder.fromUriString(base).pathSegment(segment(project));
+        UriComponentsBuilder url = AzureDevOpsUriGuard.web(base).pathSegment(segment(project));
         if (!repo.isBlank() && AzureDevOpsHttp.isSafeSegment(repo)) {
             url.pathSegment("_git", segment(repo));
         }

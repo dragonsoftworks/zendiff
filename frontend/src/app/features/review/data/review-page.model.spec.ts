@@ -38,11 +38,25 @@ import { WriteKind } from "./review-writes";
 import type { WriteFailure } from "./review-writes";
 import { AnchorKind, Side, ThreadStatus } from "./threads";
 import { PlacementKind } from "./thread-anchoring";
-import { BASE_TIME_MS, makeComment, makeThread } from "./threads.testing";
-import { change, lineThread } from "./review-page.testing";
+import {
+  BASE_TIME_MS,
+  makeAnchor,
+  makeComment,
+  makeIdentity,
+  makeThread,
+} from "./threads.testing";
+import {
+  change,
+  lineThread,
+  makeReviewer,
+  reviewResponse,
+} from "./review-page.testing";
 
 const prThread = (id = "pr-1") =>
-  makeThread({ id, anchor: { kind: AnchorKind.PULL_REQUEST } });
+  makeThread({
+    id,
+    anchor: makeAnchor({ kind: AnchorKind.PULL_REQUEST }),
+  });
 
 const group = (id: FileClass, ...paths: string[]): FileGroup => ({
   id,
@@ -141,7 +155,8 @@ describe("viewedMarks", () => {
   });
 
   it("skips a listed file without a current object id", () => {
-    const { newObjectId: _drop, ...noId } = change("a.ts");
+    const noId = change("a.ts");
+    delete noId.newObjectId;
     expect(viewedMarks([noId], ["a.ts"]).size).toBe(0);
   });
 });
@@ -182,15 +197,23 @@ describe("lineThreads", () => {
     const other = lineThread("other", "b.ts", 3, "r1");
     const file = makeThread({
       id: "file",
-      anchor: { kind: AnchorKind.FILE, path: "a.ts" },
+      anchor: makeAnchor({ kind: AnchorKind.FILE, path: "a.ts" }),
     });
     const noSide = makeThread({
       id: "noSide",
-      anchor: { kind: AnchorKind.LINE, path: "a.ts", startLine: 2 },
+      anchor: makeAnchor({
+        kind: AnchorKind.LINE,
+        path: "a.ts",
+        startLine: 2,
+      }),
     });
     const noLine = makeThread({
       id: "noLine",
-      anchor: { kind: AnchorKind.LINE, path: "a.ts", side: Side.LEFT },
+      anchor: makeAnchor({
+        kind: AnchorKind.LINE,
+        path: "a.ts",
+        side: Side.LEFT,
+      }),
     });
     const out = lineThreads(
       [keep, other, file, noSide, noLine, prThread()],
@@ -202,13 +225,13 @@ describe("lineThreads", () => {
 
 describe("sideOf / anchorOf / placedAt / anchored", () => {
   const left = makeThread({
-    anchor: {
+    anchor: makeAnchor({
       kind: AnchorKind.LINE,
       path: "a.ts",
       side: Side.LEFT,
       startLine: 4,
       endLine: 6,
-    },
+    }),
   });
 
   it("maps the side, defaulting to right", () => {
@@ -229,7 +252,11 @@ describe("sideOf / anchorOf / placedAt / anchored", () => {
       endLine: 1,
     });
     const noEnd = makeThread({
-      anchor: { kind: AnchorKind.LINE, startLine: 9, side: Side.RIGHT },
+      anchor: makeAnchor({
+        kind: AnchorKind.LINE,
+        startLine: 9,
+        side: Side.RIGHT,
+      }),
     });
     expect(anchorOf(noEnd).endLine).toBe(9);
   });
@@ -278,11 +305,10 @@ describe("withEntry", () => {
 });
 
 describe("withDecision", () => {
-  const detail = {
-    id: 7,
-    title: "T",
-    myDecision: ReviewDecision.WAIT,
-  } as unknown as PullRequestDetailResponse;
+  const detail: PullRequestDetailResponse = reviewResponse().pullRequest;
+  detail.id = 7;
+  detail.title = "T";
+  detail.myDecision = ReviewDecision.WAIT;
 
   it("sets, replaces or clears my decision", () => {
     expect(withDecision(detail, ReviewDecision.APPROVE)?.myDecision).toBe(
@@ -350,7 +376,11 @@ describe("pendingComment / pendingThread", () => {
   it("omits the revision id when unknown", () => {
     const t = pendingThread(
       "t1",
-      { anchor: { kind: AnchorKind.PULL_REQUEST }, draftKey: "pr", body: "x" },
+      {
+        anchor: makeAnchor({ kind: AnchorKind.PULL_REQUEST }),
+        draftKey: "pr",
+        body: "x",
+      },
       BASE_TIME_MS,
       undefined,
     );
@@ -395,18 +425,18 @@ describe("activeThreadCounts", () => {
     const resolved = makeThread({
       id: "c",
       status: ThreadStatus.RESOLVED,
-      anchor: {
+      anchor: makeAnchor({
         kind: AnchorKind.LINE,
         path: "a.ts",
         side: Side.RIGHT,
         startLine: 3,
-      },
+      }),
     });
     const pendingResolved = makeThread({
       id: "d",
       status: ThreadStatus.WONT_FIX,
       pending: true,
-      anchor: { kind: AnchorKind.FILE, path: "b.ts" },
+      anchor: makeAnchor({ kind: AnchorKind.FILE, path: "b.ts" }),
     });
     const counts = activeThreadCounts([
       open,
@@ -473,11 +503,12 @@ describe("orderReviewers", () => {
     name: string,
     decision: ReviewDecision,
     isRequired?: boolean,
-  ): Reviewer => ({
-    identity: { id: name, displayName: name, isGroup: false },
-    decision,
-    ...(isRequired === undefined ? {} : { isRequired }),
-  });
+  ): Reviewer =>
+    makeReviewer({
+      identity: makeIdentity({ id: name, displayName: name }),
+      decision,
+      ...(isRequired === undefined ? {} : { isRequired }),
+    });
 
   it("puts required first, then reject, wait, suggestions, approve, none, then name", () => {
     const ordered = orderReviewers([

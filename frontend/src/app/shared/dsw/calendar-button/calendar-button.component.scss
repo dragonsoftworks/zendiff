@@ -1,0 +1,19 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// One icon: shown only with a fine pointer in a browser whose own picker icon can be hidden, as Material's input hides it.
+// Elsewhere (touch, Firefox) the browser's own picker stays.
+:host {
+  display: none;
+}
+
+@supports selector(::-webkit-calendar-picker-indicator) {
+  @media (pointer: fine) {
+    :host {
+      display: inline-flex;
+    }
+  }
+}
+
+// A calendar fills its container, so this width sets the size of a day.
+.calendar {
+  inline-size: var(--dsw-calendar-width);
+}

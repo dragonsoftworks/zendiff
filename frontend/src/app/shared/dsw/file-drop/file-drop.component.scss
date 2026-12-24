@@ -1,0 +1,147 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// The kit file drop (kit.md Components, "file drop"): dashed drop zone, file rows, native progress bar; tokens only.
+:host {
+  display: grid;
+  gap: var(--dsw-space-label);
+}
+
+.zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dsw-space-label);
+  padding: var(--dsw-space-card);
+  border: var(--dsw-hairline) dashed var(--mat-sys-outline);
+  border-radius: var(--dsw-radius);
+  font: var(--dsw-text-body);
+  color: var(--mat-sys-on-surface-variant);
+  background-color: transparent;
+}
+
+.zone.over {
+  border-color: var(--mat-sys-primary);
+  color: var(--mat-sys-primary);
+  background-color: var(--mat-sys-surface-container);
+}
+
+// The button dims itself.
+.zone.disabled .hint {
+  opacity: var(--dsw-disabled-opacity);
+}
+
+.picker {
+  display: none;
+}
+
+.files {
+  display: grid;
+  gap: var(--dsw-space-label);
+}
+
+.errors,
+.files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// The list is always there, so its live region announces the first error; each error brings its own space, so an empty
+// list takes none.
+.error {
+  padding-block-start: var(--dsw-space-label);
+  font: var(--dsw-text-detail);
+  color: var(--dsw-danger);
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-label);
+  min-inline-size: 0;
+  font: var(--dsw-text-body);
+  color: var(--mat-sys-on-surface);
+}
+
+.thumb {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--dsw-fill-lg);
+  block-size: var(--dsw-fill-lg);
+  border-radius: var(--dsw-radius);
+  overflow: hidden;
+  color: var(--mat-sys-on-surface-variant);
+  background-color: var(--mat-sys-surface-container);
+}
+
+.thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.size,
+.status {
+  flex: none;
+  font: var(--dsw-text-detail);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.status.ok {
+  color: var(--dsw-success);
+}
+
+.status.bad {
+  color: var(--dsw-danger);
+}
+
+.bar {
+  flex: 0 0 25%;
+  inline-size: 25%;
+  block-size: var(--dsw-space-line);
+  border: 0;
+  border-radius: var(--dsw-radius);
+  accent-color: var(--mat-sys-primary);
+  background-color: var(--mat-sys-surface-variant);
+  appearance: none;
+}
+
+.bar::-webkit-progress-bar {
+  border-radius: var(--dsw-radius);
+  background-color: var(--mat-sys-surface-variant);
+}
+
+.bar::-webkit-progress-value {
+  border-radius: var(--dsw-radius);
+  background-color: var(--mat-sys-primary);
+}
+
+.bar::-moz-progress-bar {
+  border-radius: var(--dsw-radius);
+  background-color: var(--mat-sys-primary);
+}
+
+// A bar drawn by its background needs system colours in forced colours.
+@media (forced-colors: active) {
+  .bar {
+    outline: var(--dsw-hairline) solid CanvasText;
+  }
+
+  .bar::-webkit-progress-value {
+    background-color: Highlight;
+  }
+
+  .bar::-moz-progress-bar {
+    background-color: Highlight;
+  }
+}

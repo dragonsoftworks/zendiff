@@ -1,80 +1,57 @@
-import type { ViewContainerRef } from "@angular/core";
-import type * as Monaco from "monaco-editor/editor/editor.api.js";
+import { TestBed } from "@angular/core/testing";
+import { DiffMode, DiffSide } from "./diff-editor.component";
 import {
-  applyZoneViewport,
   bindSideViewport,
   visibleZoneWidth,
-  zoneScrollTransform,
 } from "./diff-editor-view-zone-viewport";
-import {
-  DiffMode,
-  DiffSide,
-  DiffViewZoneManager,
-} from "./diff-editor-view-zones";
+import type {
+  SideViewport,
+  ViewportEditor,
+} from "./diff-editor-view-zone-viewport";
+import { ZoneHostComponent, createMonacoHarness } from "./diff-editor.testing";
+import type { MonacoTestHarness } from "./diff-editor.testing";
 
-interface FakeSide {
-  editor: Monaco.editor.IStandaloneCodeEditor;
-  zones: Map<string, Monaco.editor.IViewZone>;
-  emitLayout: (contentWidth: number, verticalScrollbarWidth: number) => void;
-  emitScroll: (scrollLeft: number, scrollLeftChanged: boolean) => void;
-  disposed: ReturnType<typeof vi.fn>;
-}
-
-function makeFakeSide(
-  contentWidth: number,
-  verticalScrollbarWidth: number,
-  scrollLeft: number,
-): FakeSide {
-  const zones = new Map<string, Monaco.editor.IViewZone>();
-  let seq = 0;
-  let layoutCb: ((e: Monaco.editor.EditorLayoutInfo) => void) | undefined;
-  let scrollCb: ((e: Monaco.IScrollEvent) => void) | undefined;
-  const disposed = vi.fn();
-
-  const editor = {
-    getLayoutInfo: () => ({ contentWidth, verticalScrollbarWidth }),
-    getScrollLeft: () => scrollLeft,
-    onDidLayoutChange: (cb: (e: Monaco.editor.EditorLayoutInfo) => void) => {
-      layoutCb = cb;
-      return { dispose: disposed };
-    },
-    onDidScrollChange: (cb: (e: Monaco.IScrollEvent) => void) => {
-      scrollCb = cb;
-      return { dispose: disposed };
-    },
-    changeViewZones: (
-      cb: (accessor: Monaco.editor.IViewZoneChangeAccessor) => void,
-    ) => {
-      cb({
-        addZone: (z) => {
-          const id = `z-${++seq}`;
-          zones.set(id, z);
-          return id;
-        },
-        removeZone: (id) => {
-          zones.delete(id);
-        },
-        layoutZone: () => undefined,
-      });
-    },
-  } as unknown as Monaco.editor.IStandaloneCodeEditor;
-
+const ref = vi.hoisted(() => {
+  let harness: MonacoTestHarness | undefined;
   return {
-    editor,
-    zones,
-    disposed,
-    emitLayout: (cw, sb) =>
-      layoutCb?.({
-        contentWidth: cw,
-        verticalScrollbarWidth: sb,
-      } as Monaco.editor.EditorLayoutInfo),
-    emitScroll: (sl, changed) =>
-      scrollCb?.({
-        scrollLeft: sl,
-        scrollLeftChanged: changed,
-      } as Monaco.IScrollEvent),
+    set: (next: MonacoTestHarness) => (harness = next),
+    get current(): MonacoTestHarness {
+      if (!harness) throw new Error("no Monaco harness");
+      return harness;
+    },
   };
-}
+});
+
+vi.mock("monaco-editor/editor/editor.api.js", () => ({
+  editor: {
+    remeasureFonts: () => undefined,
+    createModel: (...args: Parameters<MonacoTestHarness["createModel"]>) =>
+      ref.current.createModel(...args),
+    createDiffEditor: (
+      ...args: Parameters<MonacoTestHarness["createDiffEditor"]>
+    ) => ref.current.createDiffEditor(...args),
+    setModelLanguage: (
+      ...args: Parameters<MonacoTestHarness["setModelLanguage"]>
+    ) => ref.current.setModelLanguage(...args),
+    defineTheme: (...args: Parameters<MonacoTestHarness["defineTheme"]>) =>
+      ref.current.defineTheme(...args),
+    setTheme: (...args: Parameters<MonacoTestHarness["setTheme"]>) =>
+      ref.current.setTheme(...args),
+    MouseTargetType: {
+      UNKNOWN: 0,
+      GUTTER_GLYPH_MARGIN: 2,
+      GUTTER_LINE_NUMBERS: 3,
+      CONTENT_TEXT: 6,
+    },
+  },
+  languages: { getLanguages: () => ref.current.getLanguages() },
+  KeyCode: { Escape: 9 },
+}));
+vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
+vi.mock("monaco-editor/languages/features/json/register.js", () => ({}));
+
+const mocks = createMonacoHarness();
+ref.set(mocks);
 
 describe("view-zone viewport helpers", () => {
   it("computes visible width as contentWidth minus scrollbar, clamped to zero", () => {
@@ -86,96 +63,91 @@ describe("view-zone viewport helpers", () => {
     ).toBe(0);
   });
 
-  it("formats counter-scroll transform only for positive scrollLeft", () => {
-    expect(zoneScrollTransform(0)).toBe("");
-    expect(zoneScrollTransform(-5)).toBe("");
-    expect(zoneScrollTransform(120)).toBe("translateX(120px)");
-  });
+  it("reports the first viewport, then layout and sideways scroll changes", () => {
+    let layout: Parameters<ViewportEditor["onDidLayoutChange"]>[0] | undefined;
+    let scroll: Parameters<ViewportEditor["onDidScrollChange"]>[0] | undefined;
+    const dispose = vi.fn();
+    const editor: ViewportEditor = {
+      getLayoutInfo: () => ({ contentWidth: 500, verticalScrollbarWidth: 14 }),
+      getScrollLeft: () => 0,
+      onDidLayoutChange: (listener) => {
+        layout = listener;
+        return { dispose };
+      },
+      onDidScrollChange: (listener) => {
+        scroll = listener;
+        return { dispose };
+      },
+    };
+    const changes: SideViewport[] = [];
+    const disposables = bindSideViewport(editor, (next) => changes.push(next));
 
-  it("applies width, max-width backstop, and transform on the content node", () => {
-    const node = document.createElement("div");
-    applyZoneViewport(node, 512, 48);
-    expect(node.style.width).toBe("512px");
-    expect(node.style.maxWidth).toBe("512px");
-    expect(node.style.transform).toBe("translateX(48px)");
+    scroll?.({ scrollLeft: 20, scrollLeftChanged: false });
+    scroll?.({ scrollLeft: 20, scrollLeftChanged: true });
+    layout?.({ contentWidth: 400, verticalScrollbarWidth: 10 });
 
-    applyZoneViewport(node, undefined, 0);
-    expect(node.style.transform).toBe("");
-  });
-
-  it("ignores scroll events that did not change scrollLeft", () => {
-    const side = makeFakeSide(500, 14, 0);
-    const changes: unknown[] = [];
-    const { disposables } = bindSideViewport(side.editor, (next) =>
-      changes.push({ ...next }),
-    );
-    side.emitScroll(20, false);
-    expect(changes).toEqual([]);
-    side.emitScroll(20, true);
-    expect(changes).toEqual([{ width: 486, scrollLeft: 20 }]);
-    side.emitLayout(400, 10);
     expect(changes).toEqual([
+      { width: 486, scrollLeft: 0 },
       { width: 486, scrollLeft: 20 },
       { width: 390, scrollLeft: 20 },
     ]);
-    for (const d of disposables) d.dispose();
-    expect(side.disposed).toHaveBeenCalledTimes(2);
+    for (const disposable of disposables) disposable.dispose();
+    expect(dispose).toHaveBeenCalledTimes(2);
   });
 });
 
-describe("DiffViewZoneManager viewport sizing and scroll pinning", () => {
-  it("sizes zones to the visible width, tracks layout/scroll per side, and disposes listeners", () => {
-    const orig = makeFakeSide(420, 12, 16);
-    const mod = makeFakeSide(600, 14, 0);
-    const diffEditor = {
-      getOriginalEditor: () => orig.editor,
-      getModifiedEditor: () => mod.editor,
-      getLineChanges: () => [],
-    } as unknown as Monaco.editor.IStandaloneDiffEditor;
-    const manager = new DiffViewZoneManager(diffEditor, {} as ViewContainerRef);
+describe("DiffEditorComponent view zone viewport bindings", () => {
+  beforeEach(() => {
+    vi.stubGlobal("ResizeObserver", mocks.FakeResizeObserver);
+    mocks.reset();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-    manager.sync(
-      [
-        { id: "orig-1", side: DiffSide.Original, afterLine: 2 },
-        { id: "mod-1", side: DiffSide.Modified, afterLine: 3 },
-      ],
-      DiffMode.Split,
-      undefined,
+  it("binds each side's width and offset on the host and marks each zone with its side", async () => {
+    const fixture = TestBed.createComponent(ZoneHostComponent);
+    fixture.componentInstance.zones.set([
+      { id: "orig-1", side: DiffSide.Original, afterLine: 2 },
+      { id: "mod-1", side: DiffSide.Modified, afterLine: 3 },
+    ]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const root: unknown = fixture.nativeElement;
+    const host =
+      root instanceof Element
+        ? root.querySelector<HTMLElement>("app-diff-editor")
+        : null;
+    const value = (name: string) => host?.style.getPropertyValue(name);
+    const content = () =>
+      [mocks.getOriginalEditor(), mocks.getModifiedEditor()]
+        .flatMap((side) => [...side.zones.values()])
+        .find((zone) => zone.domNode.dataset["zoneId"] === "orig-1")
+        ?.domNode.querySelector<HTMLElement>(".diff-editor-view-zone-content");
+
+    expect(value("--app-diff-original-width")).toBe("586px");
+    expect(value("--app-diff-modified-width")).toBe("586px");
+    expect(value("--app-diff-modified-offset")).toBe("");
+    expect(content()?.dataset["side"]).toBe(DiffSide.Original);
+
+    const modified = mocks.getModifiedEditor().handlers;
+    modified.layout.forEach((listener) =>
+      listener({ contentWidth: 500, verticalScrollbarWidth: 10 }),
     );
-
-    const origContent = [...orig.zones.values()]
-      .find((z) => z.domNode.dataset["zoneId"] === "orig-1")
-      ?.domNode.querySelector<HTMLElement>(".diff-editor-view-zone-content");
-    const modContent = [...mod.zones.values()]
-      .find((z) => z.domNode.dataset["zoneId"] === "mod-1")
-      ?.domNode.querySelector<HTMLElement>(".diff-editor-view-zone-content");
-
-    expect(origContent?.style.width).toBe("408px");
-    expect(origContent?.style.maxWidth).toBe("408px");
-    expect(origContent?.style.transform).toBe("translateX(16px)");
-    expect(modContent?.style.width).toBe("586px");
-    expect(modContent?.style.maxWidth).toBe("586px");
-    expect(modContent?.style.transform).toBe("");
-
-    mod.emitLayout(500, 10);
-    mod.emitScroll(90, true);
-    expect(modContent?.style.width).toBe("490px");
-    expect(modContent?.style.maxWidth).toBe("490px");
-    expect(modContent?.style.transform).toBe("translateX(90px)");
-    expect(origContent?.style.width).toBe("408px");
-    expect(origContent?.style.transform).toBe("translateX(16px)");
-
-    manager.sync(
-      [{ id: "orig-1", side: DiffSide.Original, afterLine: 2 }],
-      DiffMode.Unified,
-      undefined,
+    modified.scroll.forEach((listener) =>
+      listener({ scrollLeft: 90, scrollLeftChanged: true }),
     );
-    expect(origContent?.style.width).toBe("490px");
-    expect(origContent?.style.maxWidth).toBe("490px");
-    expect(origContent?.style.transform).toBe("translateX(90px)");
+    await fixture.whenStable();
+    expect(value("--app-diff-modified-width")).toBe("490px");
+    expect(value("--app-diff-modified-offset")).toBe("90px");
+    expect(value("--app-diff-original-width")).toBe("586px");
+    expect(value("--app-diff-original-offset")).toBe("");
 
-    manager.dispose();
-    expect(orig.disposed).toHaveBeenCalledTimes(2);
-    expect(mod.disposed).toHaveBeenCalledTimes(2);
+    fixture.componentInstance.mode.set(DiffMode.Unified);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(content()?.dataset["side"]).toBe(DiffSide.Modified);
+    fixture.destroy();
   });
 });

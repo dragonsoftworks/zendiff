@@ -1,0 +1,22 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// dswLink: inline links are underlined; quiet links are never underlined, take the accent on hover and the kit
+// focus ring on keyboard focus. Loaded once from kit.scss.
+
+.dsw-link {
+  text-decoration: underline;
+  color: var(--mat-sys-primary);
+}
+
+.dsw-link.dsw-link-quiet {
+  text-decoration: none;
+  color: inherit;
+}
+
+.dsw-link.dsw-link-quiet:hover {
+  color: var(--mat-sys-primary);
+}
+
+.dsw-link.dsw-link-quiet:focus-visible {
+  outline: var(--dsw-focus-outline);
+  outline-offset: var(--dsw-focus-offset);
+}

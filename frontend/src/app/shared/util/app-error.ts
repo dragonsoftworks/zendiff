@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from "@angular/common/http";
 import { errorText } from "./error-text";
 
-export interface FieldError {
+interface FieldError {
   field: string;
   code: string;
   message: string;
@@ -101,15 +101,12 @@ function cleanScopes(
 
 /** Returns `url` only when it parses as an `http:` or `https:` URL. */
 export function safeHttpUrl(url: string | undefined): string | undefined {
-  if (!url) return undefined;
-  try {
-    const parsed = new URL(url.trim());
-    return parsed.protocol === "https:" || parsed.protocol === "http:"
-      ? parsed.toString()
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  const text = url?.trim();
+  if (!text || !URL.canParse(text)) return undefined;
+  const parsed = new URL(text);
+  return parsed.protocol === "https:" || parsed.protocol === "http:"
+    ? parsed.toString()
+    : undefined;
 }
 
 function retryAfter(error: HttpErrorResponse): number | undefined {

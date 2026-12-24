@@ -6,13 +6,13 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * {@code app.*}; {@code launchToken} binds {@code APP_LAUNCH_TOKEN}, set only by the dev loop, the
- * AOT training run and tests (desktop.md section 2 step 3).
+ * AOT training run and tests (docs/shell.md).
  */
 @Validated
 @ConfigurationProperties("app")
 public record AppProperties(@Nullable String launchToken) {
 
-    /** Hides the launch token: the default record toString() would log it (spring.md rule 18). */
+    /** Hides the launch token: the default record toString() would log it. */
     @Override
     public String toString() {
         return "AppProperties[launchToken=" + (launchToken == null ? "unset" : "***") + "]";

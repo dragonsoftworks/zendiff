@@ -1,4 +1,3 @@
-import type * as Monaco from "monaco-editor/editor/editor.api.js";
 import {
   DiffDecorationKind,
   DiffEditorDecorations,
@@ -22,7 +21,7 @@ const fakeMonaco = {
     },
   },
   KeyCode: { Escape: 9 },
-} as unknown as typeof Monaco;
+} as const;
 
 function attachController() {
   const clicks: DiffLineClick[] = [];
@@ -36,11 +35,7 @@ function attachController() {
     () => undefined,
     () => "z-1",
   );
-  controller.attachSide(
-    fakeMonaco,
-    mod as unknown as Monaco.editor.IStandaloneCodeEditor,
-    DiffSide.Modified,
-  );
+  controller.attachSide(fakeMonaco, mod, DiffSide.Modified);
   return { controller, mod, clicks, ranges };
 }
 

@@ -1,12 +1,20 @@
 import { Subject, of, throwError } from "rxjs";
 import {
   AnchorKind,
+  ChangeKind,
   FileContentKind,
   ReviewDecision,
   Side,
   ThreadStatus,
 } from "../../../api";
-import type { CommentResponse, CommentThreadResponse } from "../../../api";
+import type {
+  CommentResponse,
+  CommentThreadResponse,
+  FileContentResponse,
+} from "../../../api";
+import { recorded } from "../../../../testing/recorded.testing";
+import reviewContent from "../../../../testing/recorded/reviewContent.json";
+import reviewCreateThread from "../../../../testing/recorded/reviewCreateThread.json";
 import { AppError } from "../../../shared/util/app-error";
 import { LoadStatus } from "./review-page.facade";
 import { ContentStatus, EntryKind, fileDraftKey } from "./review-page.model";
@@ -21,7 +29,7 @@ import {
   text,
 } from "./review-page.testing";
 import { OutdatedReason, PlacementKind } from "./thread-anchoring";
-import { makeComment, makeThread } from "./threads.testing";
+import { makeAnchor, makeComment, makeThread } from "./threads.testing";
 
 const problem = (code: string) => new AppError(403, code, "denied");
 
@@ -54,10 +62,15 @@ describe("ReviewPageFacade load", () => {
 
   it("selects the Overview for a PR-level thread without a description", async () => {
     const pr = reviewResponse().pullRequest;
+    pr.description = " ";
     const { facade } = setup(
       reviewResponse({
-        pullRequest: { ...pr, description: " " },
-        threads: [makeThread({ anchor: { kind: AnchorKind.PULL_REQUEST } })],
+        pullRequest: pr,
+        threads: [
+          makeThread({
+            anchor: makeAnchor({ kind: AnchorKind.PULL_REQUEST }),
+          }),
+        ],
       }),
     );
     await loadReview(facade);
@@ -69,9 +82,8 @@ describe("ReviewPageFacade load", () => {
 describe("ReviewPageFacade load (2)", () => {
   it("selects the first file when there is nothing for the Overview", async () => {
     const pr = reviewResponse().pullRequest;
-    const { facade, api } = setup(
-      reviewResponse({ pullRequest: { ...pr, description: "" } }),
-    );
+    pr.description = "";
+    const { facade, api } = setup(reviewResponse({ pullRequest: pr }));
     await loadReview(facade);
     expect(facade.selected()).toEqual({ kind: EntryKind.File, path: "a.ts" });
     expect(facade.fileView()?.status).toBe(ContentStatus.Ready);
@@ -153,14 +165,11 @@ describe("ReviewPageFacade content", () => {
   });
 
   it("skips the missing side of an add and a delete", async () => {
+    const added = change("new.ts", { kind: ChangeKind.ADD });
+    delete added.oldObjectId;
     const { api, facade } = setup(
       reviewResponse({
-        files: [
-          change("new.ts", {
-            kind: "ADD" as never,
-            oldObjectId: undefined as never,
-          }),
-        ],
+        files: [added],
       }),
     );
     await loadReview(facade);
@@ -174,12 +183,16 @@ describe("ReviewPageFacade content (2)", () => {
   it("shows binary and too-large states and loads a large file on request", async () => {
     const { api, facade } = setup(reviewResponse(), {
       "head-r2:a.ts": {
+        ...recorded<FileContentResponse>(reviewContent),
         kind: FileContentKind.TOO_LARGE,
+        text: "",
         sizeBytes: 2_000_000,
         lineCount: 30_000,
       },
       "head-r2:b.ts": {
+        ...recorded<FileContentResponse>(reviewContent),
         kind: FileContentKind.BINARY,
+        text: "",
         sizeBytes: 10,
         lineCount: 0,
       },
@@ -307,17 +320,17 @@ describe("ReviewPageFacade outdated threads (2)", () => {
     const left = makeThread({
       id: "tl",
       revisionId: "r1",
-      anchor: {
+      anchor: makeAnchor({
         kind: AnchorKind.LINE,
         path: "a.ts",
         side: Side.LEFT,
         startLine: 1,
         endLine: 1,
-      },
+      }),
     });
     const { facade } = setup(
       reviewResponse({
-        files: [change("a.ts", { kind: "ADD" as never })],
+        files: [change("a.ts", { kind: ChangeKind.ADD })],
         threads: [left],
       }),
     );
@@ -328,23 +341,18 @@ describe("ReviewPageFacade outdated threads (2)", () => {
   });
 });
 
-const server = (id: string): CommentThreadResponse => ({
-  id,
-  anchor: {
-    kind: AnchorKind.LINE,
-    path: "a.ts",
-    side: Side.RIGHT,
-    startLine: 3,
-    endLine: 3,
-  },
-  status: ThreadStatus.OPEN,
-  resolvable: true,
-  comments: [makeComment({ id: "c-server", body: "hi" })],
-  updatedAt: "2026-12-20T10:00:00.000Z",
-  revisionId: "r2",
-});
+const server = (id: string): CommentThreadResponse => {
+  const thread = recorded<CommentThreadResponse>(reviewCreateThread);
+  thread.id = id;
+  thread.anchor.startLine = 3;
+  thread.anchor.endLine = 3;
+  thread.comments = [makeComment({ id: "c-server", body: "hi" })];
+  thread.updatedAt = "2026-12-20T10:00:00.000Z";
+  thread.revisionId = "r2";
+  return thread;
+};
 
-const key = fileDraftKey("a.ts", "RIGHT" as never, 3);
+const key = fileDraftKey("a.ts", Side.RIGHT, 3);
 const spec = {
   anchor: server("x").anchor,
   draftKey: key,

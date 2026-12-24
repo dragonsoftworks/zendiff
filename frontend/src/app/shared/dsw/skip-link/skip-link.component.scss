@@ -1,0 +1,25 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The kit skip link (kit.md Components, "skip link"): out of sight until focused, then over the page's first corner.
+:host {
+  display: contents;
+}
+
+.skip {
+  position: absolute;
+  inset-block-start: var(--dsw-space-label);
+  inset-inline-start: var(--dsw-space-label);
+  z-index: var(--dsw-z-popover);
+  padding: var(--dsw-space-label) var(--dsw-row-pad);
+  border-radius: var(--dsw-radius);
+  font: var(--dsw-text-label);
+  text-decoration: none;
+  color: var(--mat-sys-on-primary);
+  background: var(--mat-sys-primary);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skip:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}

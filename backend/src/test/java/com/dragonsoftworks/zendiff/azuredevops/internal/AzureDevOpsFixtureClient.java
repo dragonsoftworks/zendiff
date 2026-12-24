@@ -7,6 +7,7 @@ import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 import com.dragonsoftworks.zendiff.shared.provider.CurrentUser;
 import com.dragonsoftworks.zendiff.shared.provider.ProjectSummary;
+import com.dragonsoftworks.zendiff.shared.provider.PullRequestProvider;
 import com.dragonsoftworks.zendiff.shared.provider.PullRequestSummary;
 
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,6 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -75,6 +75,11 @@ public final class AzureDevOpsFixtureClient {
                         new AzureDevOpsReviewThreadReader(
                                 http, json, new AzureDevOpsThreadMapperImpl()),
                         new AzureDevOpsContentReader(http));
+    }
+
+    /** The production provider wired to this fixture client. */
+    public PullRequestProvider provider() {
+        return new AzureDevOpsService(client);
     }
 
     public ConnectionCheck check(ConnectionTarget target, String secret) {
@@ -330,10 +335,8 @@ public final class AzureDevOpsFixtureClient {
         }
 
         private StatusFailure throttled() {
-            String header =
-                    Optional.ofNullable(retryAfter.get())
-                            .map(d -> String.valueOf(d.toSeconds()))
-                            .orElse(null);
+            Duration retry = retryAfter.get();
+            String header = retry == null ? null : String.valueOf(retry.toSeconds());
             return new StatusFailure(HttpStatus.TOO_MANY_REQUESTS.value(), header);
         }
 

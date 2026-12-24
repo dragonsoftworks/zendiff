@@ -3,6 +3,7 @@ package com.dragonsoftworks.zendiff.core.internal;
 import lombok.extern.slf4j.Slf4j;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfoService;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.stereotype.Component;
 
@@ -17,8 +18,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 /**
- * Backs the database up with VACUUM INTO before pending migrations run (desktop.md section 3); a
- * plain file copy would miss the WAL.
+ * Backs the database up with VACUUM INTO before pending migrations run (docs/shell.md); a plain
+ * file copy would miss the WAL.
  */
 @Slf4j
 @Component
@@ -28,7 +29,7 @@ class BackupBeforeMigrate implements FlywayMigrationStrategy {
 
     @Override
     public void migrate(Flyway flyway) {
-        var info = flyway.info();
+        MigrationInfoService info = flyway.info();
         if (info.pending().length > 0 && info.applied().length > 0) {
             backup(flyway);
         }

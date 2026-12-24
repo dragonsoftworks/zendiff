@@ -1,7 +1,6 @@
 package com.dragonsoftworks.zendiff;
 
-import com.dragonsoftworks.zendiff.azuredevops.internal.AzureDevOpsDemoClient;
-import com.dragonsoftworks.zendiff.azuredevops.internal.DemoWorld;
+import com.dragonsoftworks.zendiff.azuredevops.AzureDevOpsDemoFixtures;
 import com.dragonsoftworks.zendiff.connections.ConnectionCreateRequest;
 import com.dragonsoftworks.zendiff.connections.ConnectionService;
 import com.dragonsoftworks.zendiff.core.SecretStore;
@@ -25,11 +24,11 @@ import java.util.concurrent.ConcurrentHashMap;
 @TestConfiguration(proxyBeanMethods = false)
 class DevFixtures {
 
-    private static final DemoWorld WORLD = new DemoWorld();
+    private static final AzureDevOpsDemoFixtures WORLD = new AzureDevOpsDemoFixtures();
 
     @Bean
     static BeanPostProcessor fixtureAzureDevOps() {
-        return AzureDevOpsDemoClient.apiPostProcessor(WORLD);
+        return WORLD.apiPostProcessor();
     }
 
     @Bean

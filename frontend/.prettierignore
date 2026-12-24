@@ -6,3 +6,4 @@ dist/
 .angular/
 coverage/
 package-lock.json
+dsw-lint/

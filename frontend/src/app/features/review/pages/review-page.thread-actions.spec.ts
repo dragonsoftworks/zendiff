@@ -1,7 +1,11 @@
 import { TestBed } from "@angular/core/testing";
 import { ReviewPageFacade } from "../data/review-page.facade";
-import { WriteKind } from "../data/review-writes";
-import { AnchorKind, Side, ThreadStatus } from "../data/threads";
+import {
+  WriteKind,
+  AnchorKind,
+  Side,
+  ThreadStatus,
+} from "../data/review-ui.facade";
 import { ReviewThreadActions } from "./review-page.thread-actions";
 
 function setup(createThread = vi.fn().mockResolvedValue(true)) {
@@ -119,8 +123,7 @@ describe("ReviewThreadActions threads", () => {
   it("retries a status change when no reply was pending", async () => {
     const { actions, facade } = setup();
     facade.retryFor.mockResolvedValueOnce(false);
-    actions.retryThread("t1");
-    await vi.runAllTimersAsync();
+    await actions.retryThread("t1");
     expect(facade.retryFor).toHaveBeenNthCalledWith(1, WriteKind.Reply, "t1");
     expect(facade.retryFor).toHaveBeenNthCalledWith(2, WriteKind.Status, "t1");
   });

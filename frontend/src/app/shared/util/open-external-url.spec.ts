@@ -1,3 +1,4 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { openExternalUrl } from "./open-external-url";
 
 describe("openExternalUrl", () => {
@@ -9,18 +10,18 @@ describe("openExternalUrl", () => {
         clicked.push({ href: this.href, target: this.target });
       });
     try {
-      expect(openExternalUrl("https://example.test/pr/42")).toBe(true);
-      expect(openExternalUrl("http://example.test/pr/7")).toBe(true);
+      expect(openExternalUrl("https://example.test/a")).toBe(true);
+      expect(openExternalUrl("http://example.test/b")).toBe(true);
       expect(clicked).toEqual([
-        { href: "https://example.test/pr/42", target: "" },
-        { href: "http://example.test/pr/7", target: "" },
+        { href: "https://example.test/a", target: "" },
+        { href: "http://example.test/b", target: "" },
       ]);
     } finally {
       spy.mockRestore();
     }
   });
 
-  it("ignores missing or non-http(s) URLs without clicking", () => {
+  it("refuses missing, non-http(s), relative and malformed URLs without clicking", () => {
     const spy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => undefined);
@@ -29,9 +30,11 @@ describe("openExternalUrl", () => {
         undefined,
         "",
         "javascript:alert(1)",
+        " javascript:alert(1)",
         "data:text/html,hi",
         "file:///etc/passwd",
         "/relative/path",
+        "http://",
       ]) {
         expect(openExternalUrl(bad)).toBe(false);
       }

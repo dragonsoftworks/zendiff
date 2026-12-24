@@ -10,6 +10,8 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.ResponseEntity;
+
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Comparator;
@@ -71,7 +73,7 @@ class AzureDevOpsProjectReader {
                         "projects",
                         Outcome.UNREACHABLE,
                         api -> {
-                            var entity =
+                            ResponseEntity<byte[]> entity =
                                     token == null
                                             ? api.projects(
                                                     target.uriFactory(),

@@ -14,6 +14,7 @@ import {
 import { RouterTestingHarness } from "@angular/router/testing";
 import { filter, firstValueFrom, of, throwError } from "rxjs";
 import { routes } from "./app.routes";
+import { element, found } from "./shared/util/dom.testing";
 
 function fakeApi(connections: unknown[]) {
   return provideHttpClient(
@@ -101,10 +102,10 @@ describe("app routes first-run onboarding", () => {
     const formLoaded = firstValueFrom(
       router.events.pipe(filter((e) => e instanceof NavigationEnd)),
     );
-    (
-      harness.routeNativeElement?.querySelector(
-        "button.add",
-      ) as HTMLButtonElement
+    found(
+      element(harness.routeNativeElement),
+      "button.add",
+      HTMLButtonElement,
     ).click();
     await formLoaded;
     harness.detectChanges();

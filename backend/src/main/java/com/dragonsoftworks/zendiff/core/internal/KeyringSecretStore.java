@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -19,13 +20,11 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
 
-/** SecretStore over the OS keychain through java-keyring (desktop.md section 5). */
+/** SecretStore over the OS keychain through java-keyring (docs/shell.md). */
 @Slf4j
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class KeyringSecretStore implements SecretStore {
-
-    static final String SERVICE = "zendiff";
 
     /** Opens the OS keychain; a seam so tests can inject a fake. */
     @FunctionalInterface
@@ -34,10 +33,14 @@ class KeyringSecretStore implements SecretStore {
     }
 
     private final KeyringFactory factory;
+
+    /** The keychain service name: the app's identity comes from {@code spring.application.name}. */
+    private final Environment environment;
+
     private Keyring keyring;
 
-    KeyringSecretStore() {
-        this(Keyring::create);
+    private String service() {
+        return environment.getRequiredProperty("spring.application.name");
     }
 
     /** Windows Credential Manager: ERROR_NOT_FOUND (1168) for a missing entry. */
@@ -59,7 +62,7 @@ class KeyringSecretStore implements SecretStore {
     public Optional<String> get(String key) {
         return withKeyring(keyring -> {
             try {
-                return Optional.ofNullable(keyring.getPassword(SERVICE, key));
+                return Optional.ofNullable(keyring.getPassword(service(), key));
             } catch (PasswordAccessException e) {
                 if (isNotFound(e)) {
                     return Optional.empty();
@@ -84,7 +87,7 @@ class KeyringSecretStore implements SecretStore {
     public void put(String key, String secret) {
         withKeyring(keyring -> {
             try {
-                keyring.setPassword(SERVICE, key, secret);
+                keyring.setPassword(service(), key, secret);
                 return null;
             } catch (PasswordAccessException e) {
                 throw new SecretStoreException("Keychain write failed", e);
@@ -96,12 +99,12 @@ class KeyringSecretStore implements SecretStore {
     public void delete(String key) {
         withKeyring(keyring -> {
             try {
-                keyring.deletePassword(SERVICE, key);
+                keyring.deletePassword(service(), key);
             } catch (PasswordAccessException e) {
                 if (!isNotFound(e)) {
                     throw new SecretStoreException("Keychain delete failed", e);
                 }
-                log.debug("No secret to delete for {}", key);
+                log.debug("No stored entry to delete");
             }
             return null;
         });

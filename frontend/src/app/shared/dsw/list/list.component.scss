@@ -1,0 +1,6 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}

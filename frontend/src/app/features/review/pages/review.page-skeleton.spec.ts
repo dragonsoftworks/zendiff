@@ -24,7 +24,7 @@ describe("ReviewPage loading skeleton", () => {
   it("shows one skeleton while the pull request loads and none after", async () => {
     const api = apiStub(reviewResponse());
     const pending = new Subject<ReturnType<typeof reviewResponse>>();
-    api.reviewGet.mockReturnValue(pending as never);
+    api.reviewGet.mockReturnValue(pending);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -45,7 +45,7 @@ describe("ReviewPage loading skeleton", () => {
     fixture.detectChanges();
     await settle();
     fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
+    const el: HTMLElement = fixture.nativeElement;
 
     expect(el.querySelector(".header-skeleton")).not.toBeNull();
     expect(el.querySelector(".files-skeleton")).not.toBeNull();

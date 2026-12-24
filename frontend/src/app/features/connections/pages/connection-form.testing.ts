@@ -4,17 +4,20 @@ import type {
   ConnectionResponse,
   ProviderResponse,
 } from "../data/connections.facade";
-import { CredentialKind, ProviderKind } from "../data/connections.facade";
+import {
+  CredentialKind,
+  MarkdownFlavor,
+  ProviderKind,
+} from "../data/connections.facade";
 
 /** Provider capabilities with every optional feature off. */
 export function capabilities(
   credentialKinds: CredentialKind[],
 ): ProviderResponse["capabilities"] {
-  return {
+  const value = {
     credentialKinds,
     decisionOptions: [],
-    markdownFlavor:
-      "COMMONMARK" as ProviderResponse["capabilities"]["markdownFlavor"],
+    markdownFlavor: MarkdownFlavor.COMMONMARK,
     multiLineAnchor: false,
     reactions: false,
     reviewerFilter: false,
@@ -22,13 +25,14 @@ export function capabilities(
     suggestions: false,
     threadStatus: false,
   };
+  return value;
 }
 
 /** A fresh "Git Host" provider that authenticates with a personal access token. */
 export function gitProviderResponse(
   guide: Partial<ProviderResponse["guide"]> = {},
 ): ProviderResponse {
-  return {
+  const value = {
     kind: ProviderKind.azure_devops,
     displayName: "Git Host",
     capabilities: capabilities([CredentialKind.PERSONAL_ACCESS_TOKEN]),
@@ -39,13 +43,14 @@ export function gitProviderResponse(
       ...guide,
     },
   };
+  return value;
 }
 
 /** A fresh saved connection; override any field. */
 export function savedConnection(
   overrides: Partial<ConnectionResponse> = {},
 ): ConnectionResponse {
-  return {
+  const value = {
     id: "c1",
     name: "Acme / Core",
     providerKind: ProviderKind.azure_devops,
@@ -55,6 +60,7 @@ export function savedConnection(
     active: true,
     ...overrides,
   };
+  return value;
 }
 
 /** Runs change detection until the form page has settled. */
@@ -69,23 +75,38 @@ export async function settleForm(
   }
 }
 
+/** The `type` element matching `sel`; fails the test when there is none. */
+export function find<T extends Element>(
+  el: ParentNode,
+  sel: string,
+  type: new () => T,
+): T {
+  const found = el.querySelector(sel);
+  if (!(found instanceof type)) throw new Error(`No ${type.name} at ${sel}`);
+  return found;
+}
+
 /** Types into the input matching `sel`. */
 export function typeIn(el: HTMLElement, sel: string, val: string): void {
-  const input = el.querySelector(sel) as HTMLInputElement;
+  const input = find(el, sel, HTMLInputElement);
   input.value = val;
   input.dispatchEvent(new Event("input"));
 }
 
 /** Whitespace-normalised text of `tag` inside the form field holding `#id`. */
-export function fieldText(el: HTMLElement, id: string, tag: string): string {
+function fieldText(el: HTMLElement, id: string, tag: string): string {
   return (
-    el.querySelector(`#${id}`)?.closest("mat-form-field")?.querySelector(tag)
+    el.querySelector(`#${id}`)?.closest("dsw-form-field")?.querySelector(tag)
       ?.textContent ?? ""
   )
     .replace(/\s+/g, " ")
     .trim();
 }
 
+/** The hint text of the field `#id`. */
+export const hintOf = (el: HTMLElement, id: string): string =>
+  fieldText(el, id, ".message:not(.error)");
+
 /** The validation error text of the field `#id`. */
 export const errorOf = (el: HTMLElement, id: string): string =>
-  fieldText(el, id, "mat-error");
+  fieldText(el, id, ".message.error");

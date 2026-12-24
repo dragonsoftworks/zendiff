@@ -1,4 +1,4 @@
-import { ThreadStatus } from "../data/threads";
+import { ThreadStatus } from "../data/review-ui.facade";
 import { BASE_TIME_MS, makeComment, makeThread } from "../data/threads.testing";
 import { createPrOverview, makePrThread } from "./pr-overview.testing";
 
@@ -41,7 +41,7 @@ describe("PrOverviewComponent filtering", () => {
     );
     expect(
       scopeButtons.map((b) => b.textContent?.trim().replace(/\s+/g, " ")),
-    ).toEqual(["Active (1)", "Resolved (1)", "All (2)"]);
+    ).toEqual(["Active(1)", "Resolved(1)", "All(2)"]);
 
     scopeButtons[1]?.click();
     h.fixture.detectChanges();

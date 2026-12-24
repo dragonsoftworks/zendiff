@@ -1,0 +1,24 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
+// dswFacts: terms and values in two aligned columns. Loaded once from kit.scss.
+.dsw-facts {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--dsw-space-line) var(--dsw-space-group);
+}
+
+.dsw-facts > dt,
+.dsw-facts > dd {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.dsw-facts > dt {
+  grid-column: 1;
+  font: var(--dsw-text-label);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.dsw-facts > dd {
+  grid-column: 2;
+}

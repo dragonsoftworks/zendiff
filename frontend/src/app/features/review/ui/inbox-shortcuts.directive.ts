@@ -1,5 +1,5 @@
 import type { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
-import { Directive, inject, input } from "@angular/core";
+import { Directive, inject, input, ErrorHandler } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { inOverlay } from "../../../shared/util/overlay";
@@ -14,6 +14,7 @@ import {
   isInteractiveTarget,
 } from "./shortcut-keymap";
 import { ShortcutSheetDialogComponent } from "./shortcut-sheet-dialog.component";
+import { DswDialog } from "../../../shared/dsw/dialog/dialog";
 
 /** Document-level keyboard shortcuts and list navigation for the review inbox. */
 @Directive({
@@ -23,7 +24,9 @@ import { ShortcutSheetDialogComponent } from "./shortcut-sheet-dialog.component"
 export class InboxShortcutsDirective {
   private readonly facade = inject(ReviewFacade);
   private readonly dialog = inject(MatDialog);
+  private readonly sheetDialog = inject(DswDialog);
   private readonly router = inject(Router);
+  private readonly errors = inject(ErrorHandler);
 
   readonly filterInput = input<HTMLInputElement | undefined>(undefined);
   readonly viewport = input<CdkVirtualScrollViewport | undefined>(undefined);
@@ -79,7 +82,7 @@ export class InboxShortcutsDirective {
     if (target === input || (!typing && this.facade.text().trim() !== "")) {
       this.facade.setText("");
       if (target === input) {
-        input?.blur();
+        input.blur();
       }
     }
   }
@@ -106,7 +109,7 @@ export class InboxShortcutsDirective {
         if (this.dialog.openDialogs.length !== 0) {
           return false;
         }
-        this.dialog.open(ShortcutSheetDialogComponent);
+        this.sheetDialog.open(ShortcutSheetDialogComponent);
         return true;
       case InboxShortcutAction.NavigateNext:
       case InboxShortcutAction.NavigatePrev:
@@ -171,7 +174,9 @@ export class InboxShortcutsDirective {
     if (pr === undefined) {
       return false;
     }
-    void this.router.navigate(["/review", pr.repositoryId, pr.id]);
+    this.router
+      .navigate(["/review", pr.repositoryId, pr.id])
+      .catch((error: unknown) => this.errors.handleError(error));
     return true;
   }
 }

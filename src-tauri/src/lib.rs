@@ -1,4 +1,4 @@
-//! The shell: launch the backend, wait for it, guard navigation, stop it (desktop.md section 2).
+//! The shell: launch the backend, wait for it, guard navigation, stop it (docs/shell.md).
 
 mod backend;
 mod token;

@@ -4,7 +4,7 @@ import { MonacoLoader } from "../diff-editor/monaco-loader";
 import {
   CodeBlockComponent,
   mapFenceLanguage,
-  parseColorizedLines,
+  preformatted,
 } from "./code-block.component";
 
 describe("mapFenceLanguage", () => {
@@ -52,33 +52,22 @@ describe("mapFenceLanguage", () => {
   });
 });
 
-describe("parseColorizedLines", () => {
-  it("parses Monaco token spans, decodes NBSP, and drops trailing <br/>", () => {
+describe("preformatted", () => {
+  it("drops the trailing <br/> and makes NBSPs regular spaces", () => {
     const html =
-      '<span class="mtk6">const</span><span class="mtk1">&nbsp;a</span><br/>' +
-      '<span class="mtk6">let</span><span class="mtk1">&nbsp;b</span><br/>';
-    expect(parseColorizedLines(html)).toEqual([
-      [
-        { className: "mtk6", text: "const" },
-        { className: "mtk1", text: " a" },
-      ],
-      [
-        { className: "mtk6", text: "let" },
-        { className: "mtk1", text: " b" },
-      ],
-    ]);
-  });
-
-  it("preserves empty internal lines", () => {
-    const html =
-      '<span class="mtk1">a</span><br/><br/><span class="mtk1">b</span><br/>';
-    expect(parseColorizedLines(html)).toEqual([
-      [{ className: "mtk1", text: "a" }],
-      [],
-      [{ className: "mtk1", text: "b" }],
-    ]);
+      '<span class="mtk6">a&#160;b</span><br/><br/><span>&nbsp;c</span><br/>';
+    expect(preformatted(html)).toBe(
+      '<span class="mtk6">a b</span><br/><br/><span> c</span>',
+    );
   });
 });
+
+function root(fixture: { nativeElement: unknown }): HTMLElement {
+  if (!(fixture.nativeElement instanceof HTMLElement)) {
+    throw new TypeError("no element");
+  }
+  return fixture.nativeElement;
+}
 
 function configureWithLoader(load: ReturnType<typeof vi.fn>): void {
   TestBed.configureTestingModule({
@@ -111,7 +100,7 @@ describe("CodeBlockComponent highlighting", () => {
     fixture.componentRef.setInput("language", "ts");
     await fixture.whenStable();
 
-    const el = fixture.nativeElement as HTMLElement;
+    const el = root(fixture);
     expect(el.querySelector("pre code")?.textContent).toBe("const x = 1;");
     expect(el.querySelectorAll("pre code span").length).toBe(0);
 
@@ -142,7 +131,7 @@ describe("CodeBlockComponent highlighting", () => {
     await fixture.whenStable();
 
     expect(load).not.toHaveBeenCalled();
-    const el = fixture.nativeElement as HTMLElement;
+    const el = root(fixture);
     expect(el.querySelector("pre code")?.textContent).toBe("plain text");
     expect(el.querySelectorAll("pre code span").length).toBe(0);
   });
@@ -169,7 +158,7 @@ describe("CodeBlockComponent fallback and copy", () => {
     fixture.detectChanges();
 
     expect(colorize).toHaveBeenCalledWith("print(1)", "python", {});
-    const el = fixture.nativeElement as HTMLElement;
+    const el = root(fixture);
     expect(el.querySelector("pre code")?.textContent).toBe("print(1)");
     expect(el.querySelectorAll("pre code span").length).toBe(0);
   });
@@ -198,9 +187,9 @@ describe("CodeBlockComponent fallback and copy", () => {
     await Promise.resolve();
     fixture.detectChanges();
 
-    const button = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLButtonElement>("button.copy");
+    const button = root(fixture).querySelector<HTMLButtonElement>(
+      "dsw-copy-button button",
+    );
     button?.click();
     await Promise.resolve();
     expect(writeText).toHaveBeenCalledWith("SELECT 1;");
@@ -227,16 +216,17 @@ describe("CodeBlockComponent failed copy", () => {
       fixture.componentRef.setInput("text", "x");
       fixture.detectChanges();
 
-      fixture.nativeElement.querySelector("button.copy").click();
+      fixture.nativeElement.querySelector("dsw-copy-button button").click();
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
 
       expect(handleError).toHaveBeenCalledWith(failure);
       expect(
-        (fixture.nativeElement as HTMLElement).querySelector("[role=status]")
-          ?.textContent,
+        root(fixture).querySelector('[aria-live="polite"]')?.textContent,
       ).toContain("Copy failed");
       fixture.destroy();
+      // Work due now may still be queued; the reset timer is due later.
+      await vi.advanceTimersByTimeAsync(0);
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
@@ -266,25 +256,24 @@ describe("CodeBlockComponent copy retry", () => {
       const fixture = TestBed.createComponent(CodeBlockComponent);
       fixture.componentRef.setInput("text", "x");
       fixture.detectChanges();
-      const button = fixture.nativeElement.querySelector(
-        "button.copy",
-      ) as HTMLButtonElement;
+      const button = root(fixture).querySelector<HTMLButtonElement>(
+        "dsw-copy-button button",
+      );
       const status = () =>
-        (fixture.nativeElement as HTMLElement).querySelector("[role=status]")
-          ?.textContent ?? "";
+        root(fixture).querySelector('[aria-live="polite"]')?.textContent ?? "";
 
-      button.click();
+      button?.click();
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
       expect(status()).toContain("Copy failed");
 
-      button.click();
+      button?.click();
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
       expect(status()).toContain("Copied");
       expect(status()).not.toContain("Copy failed");
 
-      button.click();
+      button?.click();
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
       expect(status()).toContain("Copy failed");

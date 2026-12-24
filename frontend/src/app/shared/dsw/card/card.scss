@@ -1,0 +1,53 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// dswCard: a hairline surface; on a link or button the whole card is the control. Loaded once from kit.scss.
+@use "../../../../../dsw.theme" as dsw;
+
+.dsw-card {
+  padding: var(--dsw-space-card);
+  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  border-radius: var(--dsw-radius);
+}
+
+// :where() weighs nothing, so a layout primitive on the same link or button still decides its display.
+:where(a.dsw-card, button.dsw-card) {
+  display: block;
+  text-align: start;
+  text-decoration: none;
+  color: inherit;
+}
+
+:where(button).dsw-card {
+  inline-size: 100%;
+  font: inherit;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.dsw-card-filled.dsw-card {
+  background-color: var(--mat-sys-surface-container);
+}
+
+.dsw-card-floating.dsw-card {
+  background-color: var(--mat-sys-surface-container-high);
+}
+
+.dsw-card-line.dsw-card {
+  padding: var(--dsw-space-line);
+}
+
+.dsw-card-section {
+  @include dsw.from(medium) {
+    padding: var(--dsw-space-section);
+  }
+}
+
+a.dsw-card:hover,
+button.dsw-card:enabled:hover {
+  border-color: var(--mat-sys-primary);
+}
+
+a.dsw-card:focus-visible,
+button.dsw-card:focus-visible {
+  outline: var(--dsw-focus-outline);
+  outline-offset: var(--dsw-focus-offset);
+}

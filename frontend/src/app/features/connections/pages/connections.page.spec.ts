@@ -1,5 +1,7 @@
+import { host } from "../../../shared/util/dom.testing";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import { find } from "./connection-form.testing";
 import { Router, provideRouter } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
@@ -45,12 +47,16 @@ function setup(opts?: {
 describe("ConnectionsPage navigation", () => {
   it("moves focus between rows with the arrow keys", () => {
     const { fixture } = setup();
-    const el = fixture.nativeElement as HTMLElement;
+    const el = host(fixture);
     const edits = el.querySelectorAll<HTMLElement>("button.open");
     edits[0]?.focus();
-    el.querySelector("ul")?.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
-    );
+    const down = new KeyboardEvent("keydown", {
+      key: "ArrowDown",
+      bubbles: true,
+    });
+    // CDK's key manager reads keyCode, which jsdom does not fill.
+    Object.defineProperty(down, "keyCode", { get: () => 40 });
+    edits[0]?.dispatchEvent(down);
     expect(document.activeElement).toBe(edits[1]);
     el.remove();
   });
@@ -58,9 +64,7 @@ describe("ConnectionsPage navigation", () => {
   it("names each connection in the edit link aria-label", () => {
     const { fixture } = setup();
     const edits = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
-        "a.edit",
-      ),
+      host(fixture).querySelectorAll<HTMLElement>("a.edit"),
     );
     expect(edits.map((e) => e.getAttribute("aria-label"))).toEqual([
       "Edit Work",
@@ -89,7 +93,7 @@ describe("ConnectionsPage navigation", () => {
     const { fixture } = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
     const pane = document.createElement("div");
-    pane.className = "cdk-overlay-pane";
+    pane.className = "cdk-overlay-container";
     document.body.append(pane);
     pane.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
@@ -138,16 +142,14 @@ describe("ConnectionsPage open", () => {
     fixture.detectChanges();
     expect(navigate).not.toHaveBeenCalled();
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector(
-        ".open-error app-error-message",
-      ),
+      fixture.nativeElement.querySelector("app-error-message.open-error"),
     ).not.toBeNull();
     fixture.nativeElement.remove();
   });
 
   it("keeps the pencil opening the edit form", () => {
     const { fixture } = setup();
-    const edit = (fixture.nativeElement as HTMLElement).querySelector("a.edit");
+    const edit = fixture.nativeElement.querySelector("a.edit");
     expect(edit?.getAttribute("href")).toBe("/connections/a");
     fixture.nativeElement.remove();
   });
@@ -159,22 +161,18 @@ describe("ConnectionsPage states", () => {
       rows: [],
       loading: true,
     });
-    const host = fixture.nativeElement as HTMLElement;
+    const root = host(fixture);
     fixture.detectChanges();
-    expect(host.querySelectorAll("app-row-skeleton .row")).toHaveLength(3);
+    expect(root.querySelectorAll("dsw-row-skeleton .row")).toHaveLength(3);
     loading.set(false);
     listError.set(new AppError(500, "network.unreachable", "down"));
     fixture.detectChanges();
     expect(
-      (fixture.nativeElement as HTMLElement)
+      fixture.nativeElement
         .querySelector("app-error-message")
         ?.textContent?.trim(),
     ).toBe("Can't reach the local backend.");
-    (
-      (fixture.nativeElement as HTMLElement).querySelector(
-        "button.retry",
-      ) as HTMLButtonElement
-    ).click();
+    find(host(fixture), "button.retry", HTMLButtonElement).click();
     expect(reload).toHaveBeenCalledTimes(1);
     fixture.nativeElement.remove();
   });

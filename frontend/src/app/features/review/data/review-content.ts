@@ -86,7 +86,7 @@ export interface ContentCache {
 }
 
 /** Most contents kept at once; the least recently used one is dropped beyond it. */
-export const MAX_CACHED_CONTENTS = 200;
+const MAX_CACHED_CONTENTS = 200;
 
 export function createContentCache(
   fetchOne: (ref: ContentRef, full: boolean) => Promise<FileContentResponse>,

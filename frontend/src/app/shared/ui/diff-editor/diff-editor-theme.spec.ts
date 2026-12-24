@@ -4,7 +4,6 @@ import {
   diffThemeRules,
   ensureTheme,
 } from "./diff-editor-theme";
-import type * as Monaco from "monaco-editor/editor/editor.api.js";
 
 const TRANSPARENT = "#00000000";
 const tokens: Record<string, string> = {
@@ -107,7 +106,7 @@ describe("ensureTheme", () => {
     const setTheme = vi.fn();
     const fakeMonaco = {
       editor: { defineTheme, setTheme },
-    } as unknown as typeof Monaco;
+    };
 
     ensureTheme(fakeMonaco);
     ensureTheme(fakeMonaco);

@@ -1,0 +1,36 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+:host {
+  display: block;
+}
+
+:host(.dsw-nothing) {
+  display: none;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-line);
+}
+
+.message.inline {
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: var(--dsw-space-label);
+}
+
+.error {
+  margin: 0;
+  color: var(--dsw-danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dsw-space-label);
+}
+
+.actions:empty {
+  display: none;
+}

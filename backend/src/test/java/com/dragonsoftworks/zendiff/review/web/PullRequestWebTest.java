@@ -1,13 +1,13 @@
 package com.dragonsoftworks.zendiff.review.web;
 
-import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.LAUNCH_TOKEN_HEADER;
-import static com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig.withToken;
+import static com.dragonsoftworks.zendiff.core.CoreWebSliceConfig.LAUNCH_TOKEN_HEADER;
+import static com.dragonsoftworks.zendiff.core.CoreWebSliceConfig.withToken;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.dragonsoftworks.zendiff.core.internal.CoreWebSliceConfig;
+import com.dragonsoftworks.zendiff.core.CoreWebSliceConfig;
 import com.dragonsoftworks.zendiff.review.PullRequestResponse;
 import com.dragonsoftworks.zendiff.review.ReviewForbidden;
 import com.dragonsoftworks.zendiff.review.ReviewNotFound;

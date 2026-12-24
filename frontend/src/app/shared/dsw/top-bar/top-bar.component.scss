@@ -1,0 +1,68 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+:host {
+  display: block;
+  flex: none;
+}
+
+// Shell bar: one row, the bar gap between parts; its height leaves the bar pad above and below what a control shows.
+// The start takes its content's width, the end keeps its own and the middle has the rest, so the middle is the first to
+// shrink; the start shrinks only when nothing is left of the middle.
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--dsw-space-group);
+  box-sizing: border-box;
+  min-block-size: var(--dsw-top-bar-height);
+  padding-inline: var(--dsw-row-pad);
+  font: var(--dsw-text-body);
+  white-space: nowrap;
+  background: var(--dsw-bar-bg);
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the line is inside the bar, so no positioned content below covers it: an inset at the end edge is negative */
+  box-shadow: inset 0 calc(-1 * var(--dsw-hairline)) 0 var(--dsw-bar-top-line);
+}
+
+.start,
+.middle,
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-group);
+  min-inline-size: 0;
+}
+
+.end {
+  justify-content: flex-end;
+  min-inline-size: var(--dsw-top-bar-slot);
+}
+
+// On a coarse pointer neighbouring icon buttons touch, in a slot and where two slots meet: each box holds the room around
+// its icon.
+@media (pointer: coarse) {
+  .start:has(> .dsw-button-icon + .dsw-button-icon),
+  .middle:has(> .dsw-button-icon + .dsw-button-icon),
+  .end:has(> .dsw-button-icon + .dsw-button-icon) {
+    gap: 0;
+  }
+
+  .bar:has(> .start > .dsw-button-icon:last-child) {
+    &:has(> .middle > .dsw-button-icon:first-child) {
+      column-gap: 0;
+    }
+  }
+
+  .bar:has(> .middle > .dsw-button-icon:last-child) {
+    &:has(> .end > .dsw-button-icon:first-child) {
+      column-gap: 0;
+    }
+  }
+}
+
+:host(.is-middle-only) .bar {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:host(.is-middle-only) .start,
+:host(.is-middle-only) .end {
+  display: none;
+}

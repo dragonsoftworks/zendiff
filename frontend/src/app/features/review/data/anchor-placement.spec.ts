@@ -1,4 +1,7 @@
 import { ChangeKind } from "../../../api";
+import type { FileContentResponse } from "../../../api";
+import { recorded } from "../../../../testing/recorded.testing";
+import reviewContent from "../../../../testing/recorded/reviewContent.json";
 import {
   matchLines,
   placeAnchor,
@@ -8,8 +11,9 @@ import {
 } from "./anchor-placement";
 import type { ContentCache } from "./review-content";
 import { ContentStatus } from "./review-page.model";
+import { change } from "./review-page.testing";
 import { AnchorKind, Side } from "./threads";
-import { makeThread } from "./threads.testing";
+import { makeAnchor, makeThread } from "./threads.testing";
 import { OutdatedReason, PlacementKind } from "./thread-anchoring";
 
 const at = (startLine: number, endLine = startLine) => ({
@@ -124,16 +128,23 @@ const view = {
 const thread = (side: Side) =>
   makeThread({
     revisionId: "r1",
-    anchor: {
+    anchor: makeAnchor({
       kind: AnchorKind.LINE,
       path: "a.ts",
       side,
       startLine: 1,
       endLine: 1,
-    },
+    }),
   });
-const cache = (load: () => Promise<{ text: string }>) =>
-  ({ load }) as unknown as ContentCache;
+const content = (text: string): FileContentResponse => ({
+  ...recorded<FileContentResponse>(reviewContent),
+  text,
+});
+const cache = (load: () => Promise<FileContentResponse>): ContentCache => ({
+  has: () => false,
+  ready: () => false,
+  load,
+});
 
 describe("placeOutdatedThread", () => {
   it("moves an intact anchor with its lines", async () => {
@@ -142,7 +153,7 @@ describe("placeOutdatedThread", () => {
       file,
       view,
       revisions,
-      cache(() => Promise.resolve({ text: "one\ntwo" })),
+      cache(() => Promise.resolve(content("one\ntwo"))),
     );
     expect(placement.kind).toBe(PlacementKind.Placed);
     expect(placement.anchor.startLine).toBe(2);
@@ -160,10 +171,14 @@ describe("placeOutdatedThread", () => {
   });
 
   it("places on the missing side of an added file", async () => {
-    const load = vi.fn();
+    const load = vi.fn(() => Promise.resolve(content("x")));
     const placement = await placeOutdatedThread(
       thread(Side.LEFT),
-      { ...file, kind: ChangeKind.ADD },
+      change("a.ts", {
+        kind: ChangeKind.ADD,
+        oldObjectId: "o",
+        newObjectId: "n",
+      }),
       view,
       revisions,
       cache(load),

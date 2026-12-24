@@ -121,13 +121,14 @@ class AzureDevOpsConnectionProbe {
             return new AuthUserResult(
                     null, new ConnectionCheck(Outcome.UNAUTHORIZED, "missing authenticatedUser"));
         }
-        if (isAnonymous(user.get())) {
+        AuthenticatedUser authenticated = user.orElseThrow();
+        if (isAnonymous(authenticated)) {
             log.debug("Azure DevOps connectionData returned anonymous identity on {}", host);
             return new AuthUserResult(
                     null, new ConnectionCheck(Outcome.UNAUTHORIZED, "anonymous identity"));
         }
         log.debug("Azure DevOps connectionData authenticated on {}", host);
-        return new AuthUserResult(user.get(), null);
+        return new AuthUserResult(authenticated, null);
     }
 
     private static boolean isAnonymous(AuthenticatedUser user) {

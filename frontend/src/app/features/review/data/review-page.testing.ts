@@ -14,15 +14,19 @@ import type {
   FileChangeResponse,
   FileContentResponse,
   PullRequestReviewResponse,
+  Reviewer,
   RevisionResponse,
 } from "../../../api";
+import { recorded } from "../../../../testing/recorded.testing";
+import reviewContent from "../../../../testing/recorded/reviewContent.json";
+import reviewGet from "../../../../testing/recorded/reviewGet.json";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { CLOCK } from "../../../core/shell/sync-status";
 import { ReviewPageContent } from "./review-page-content.facade";
 import { ReviewPageThreads } from "./review-page-threads.facade";
 import { ReviewPageFacade } from "./review-page.facade";
 import { AnchorKind, Side } from "./threads";
-import { makeThread } from "./threads.testing";
+import { makeAnchor, makeIdentity, makeThread } from "./threads.testing";
 
 export const REPO = "repo-1";
 export const PR_ID = 7;
@@ -31,27 +35,57 @@ export const revision = (
   id: string,
   ordinal: number,
   overrides: Partial<RevisionResponse> = {},
-): RevisionResponse => ({
-  id,
-  ordinal,
-  baseSha: "base",
-  headSha: `head-${id}`,
-  createdAt: "2026-12-20T09:00:00.000Z",
-  ...overrides,
-});
+): RevisionResponse => {
+  const item = recorded<PullRequestReviewResponse>(reviewGet);
+  const rev = item.revisions[0];
+  if (rev === undefined) throw new Error("reviewGet recording has no revision");
+  rev.id = id;
+  rev.ordinal = ordinal;
+  rev.baseSha = "base";
+  rev.headSha = `head-${id}`;
+  rev.createdAt = "2026-12-20T09:00:00.000Z";
+  return Object.assign(rev, overrides);
+};
 
 export const change = (
   path: string,
   overrides: Partial<FileChangeResponse> = {},
-): FileChangeResponse => ({
-  path,
-  kind: ChangeKind.MODIFY,
-  oldObjectId: `old-${path}`,
-  newObjectId: `new-${path}`,
-  ...overrides,
-});
+): FileChangeResponse => {
+  const item = recorded<PullRequestReviewResponse>(reviewGet);
+  const file = item.files[0];
+  if (file === undefined) throw new Error("reviewGet recording has no file");
+  file.path = path;
+  file.kind = ChangeKind.MODIFY;
+  file.oldObjectId = `old-${path}`;
+  file.newObjectId = `new-${path}`;
+  delete file.oldPath;
+  delete file.trackingId;
+  return Object.assign(file, overrides);
+};
+
+/** A reviewer with defaults; override any field. */
+export function makeReviewer(overrides: Partial<Reviewer> = {}): Reviewer {
+  const reviewer =
+    recorded<PullRequestReviewResponse>(reviewGet).pullRequest.reviewers[0];
+  if (reviewer === undefined)
+    throw new Error("reviewGet recording has no reviewer");
+  reviewer.identity = makeIdentity();
+  reviewer.decision = ReviewDecision.APPROVE;
+  delete reviewer.isRequired;
+  if (overrides.identity !== undefined)
+    reviewer.identity = makeIdentity({
+      id: overrides.identity.id,
+      displayName: overrides.identity.displayName,
+      isGroup: overrides.identity.isGroup,
+    });
+  if (overrides.decision !== undefined) reviewer.decision = overrides.decision;
+  if (overrides.isRequired !== undefined)
+    reviewer.isRequired = overrides.isRequired;
+  return reviewer;
+}
 
 export const text = (body: string): FileContentResponse => ({
+  ...recorded<FileContentResponse>(reviewContent),
   kind: FileContentKind.TEXT,
   text: body,
   sizeBytes: body.length,
@@ -59,6 +93,7 @@ export const text = (body: string): FileContentResponse => ({
 });
 
 export const binary = (): FileContentResponse => ({
+  ...recorded<FileContentResponse>(reviewContent),
   kind: FileContentKind.BINARY,
   text: "",
   sizeBytes: 3,
@@ -69,33 +104,33 @@ export const binary = (): FileContentResponse => ({
 export function reviewResponse(
   overrides: Partial<PullRequestReviewResponse> = {},
 ): PullRequestReviewResponse {
-  return {
-    pullRequest: {
-      id: PR_ID,
-      title: "Fix it",
-      description: "Why",
-      draft: false,
-      state: PullRequestState.OPEN,
-      repositoryId: REPO,
-      repo: "web",
-      author: { id: "u", displayName: "Ann", isGroup: false },
-      target: "main",
-      source: "fix",
-      commentCount: 0,
-      reviewers: [],
-      createdAt: "2026-12-20T08:00:00.000Z",
-      updatedAt: "2026-12-20T08:00:00.000Z",
-      mine: false,
-      url: "https://example.test/7",
-    },
-    revisions: [revision("r1", 1), revision("r2", 2)],
-    revisionId: "r2",
-    files: [change("a.ts"), change("b.ts")],
-    skippedFiles: 0,
-    threads: [],
-    viewed: [],
-    ...overrides,
-  };
+  const item = recorded<PullRequestReviewResponse>(reviewGet);
+  const pullRequest = item.pullRequest;
+  pullRequest.id = PR_ID;
+  pullRequest.title = "Fix it";
+  pullRequest.description = "Why";
+  pullRequest.draft = false;
+  pullRequest.state = PullRequestState.OPEN;
+  pullRequest.repositoryId = REPO;
+  pullRequest.repo = "web";
+  pullRequest.author.id = "u";
+  pullRequest.author.displayName = "Ann";
+  pullRequest.author.isGroup = false;
+  pullRequest.target = "main";
+  pullRequest.source = "fix";
+  pullRequest.commentCount = 0;
+  pullRequest.reviewers = [];
+  pullRequest.createdAt = "2026-12-20T08:00:00.000Z";
+  pullRequest.updatedAt = "2026-12-20T08:00:00.000Z";
+  pullRequest.mine = false;
+  pullRequest.url = "https://example.test/7";
+  item.revisions = [revision("r1", 1), revision("r2", 2)];
+  item.revisionId = "r2";
+  item.files = [change("a.ts"), change("b.ts")];
+  item.skippedFiles = 0;
+  item.threads = [];
+  item.viewed = [];
+  return Object.assign(item, overrides);
 }
 
 /** A thread on `path` line `line` (right side) made on revision `revisionId`. */
@@ -108,13 +143,13 @@ export const lineThread = (
   makeThread({
     id,
     revisionId,
-    anchor: {
+    anchor: makeAnchor({
       kind: AnchorKind.LINE,
       path,
       side: Side.RIGHT,
       startLine: line,
       endLine: line,
-    },
+    }),
   });
 
 /** A `ReviewService` stand-in; `content` answers by `commit:path` unless a key is missing. */

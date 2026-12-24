@@ -1,44 +1,56 @@
-import { MyDecisionIcon } from "../data/my-decision";
-import { DecimalPipe } from "@angular/common";
+import { DecimalPipe, formatNumber } from "@angular/common";
 import {
   CdkVirtualScrollViewport,
   ScrollingModule,
 } from "@angular/cdk/scrolling";
 import {
+  ErrorHandler,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterRenderEffect,
-  ElementRef,
+  LOCALE_ID,
   computed,
   inject,
   signal,
   viewChild,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatTooltip } from "@angular/material/tooltip";
-import { MatInputModule } from "@angular/material/input";
 import { Router } from "@angular/router";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
-import { HintPanelComponent } from "../../../shared/ui/hint-panel/hint-panel.component";
-import type { HintItem } from "../../../shared/ui/hint-panel/hint-panel.component";
+import {
+  DSW_INSERT_PANEL,
+  DswInsertPanelComponent,
+} from "../../../shared/dsw/insert-panel/insert-panel.component";
+import type { DswInsertItem } from "../../../shared/dsw/insert-panel/insert-panel.component";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
-import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skeleton.component";
+import { RowSkeletonComponent } from "../../../shared/dsw/row-skeleton/row-skeleton.component";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { EmptyStateComponent } from "../../../shared/dsw/empty-state/empty-state.component";
+import { ErrorMessageComponent as DswErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
+import { EyebrowDirective } from "../../../shared/dsw/eyebrow/eyebrow";
+import { DswInputDirective } from "../../../shared/dsw/form-field/form-field.component";
+import { KbdDirective } from "../../../shared/dsw/kbd/kbd";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_TABS } from "../../../shared/dsw/tabs/tabs.component";
+import { TruncateDirective } from "../../../shared/dsw/truncate/truncate";
 import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { isApplePlatform } from "../../../shared/util/platform";
-import type { QuickFilter } from "../data/review.facade";
-import { ReviewFacade, setRepoFilter } from "../data/review.facade";
+import {
+  MyDecisionIcon,
+  ReviewFacade,
+  setRepoFilter,
+} from "../data/review.facade";
 import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
-import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
+import { DSW_LIST } from "../../../shared/dsw/list/list.component";
+import { DSW_TAG } from "../../../shared/dsw/tag/tag.component";
 
-/** Height in px of one list row; the viewport and the row style must agree. */
-const ROW_HEIGHT = 52;
+/** Height in px of one `lg` list row (--dsw-row-two-line); the virtual viewport must agree with the kit. */
+const ROW_HEIGHT = 48;
 
 /** What the list area shows; a failed first load shows only the banner above it. */
 enum ListView {
@@ -52,18 +64,24 @@ enum ListView {
 @Component({
   selector: "app-inbox-page",
   imports: [
-    DraftBadgeComponent,
     MatTooltip,
-    IconComponent,
+    DSW_BUTTON,
+    DSW_ICON,
+    DSW_INSERT_PANEL,
+    DSW_LAYOUT,
+    DSW_LIST,
+    DSW_TABS,
+    DSW_TAG,
+    DswErrorMessageComponent,
+    DswInputDirective,
+    EmptyStateComponent,
+    EyebrowDirective,
+    KbdDirective,
+    TruncateDirective,
     DecimalPipe,
     ErrorMessageComponent,
     InboxShortcutsDirective,
     ScrollingModule,
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatFormFieldModule,
-    MatInputModule,
-    HintPanelComponent,
     RowSkeletonComponent,
   ],
   templateUrl: "./inbox.page.html",
@@ -77,43 +95,44 @@ export class InboxPage {
   private readonly hints = inject(ShortcutHints);
   private readonly sync = inject(SyncStatus);
   private readonly router = inject(Router);
+  private readonly errors = inject(ErrorHandler);
+  private readonly locale = inject(LOCALE_ID);
   protected readonly viewport = viewChild(CdkVirtualScrollViewport);
 
   protected readonly rowHeight = ROW_HEIGHT;
   protected readonly DecisionIcon = MyDecisionIcon;
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
-  protected readonly hintHeading = $localize`:@@inbox.hint.heading:Narrow the list with`;
-  protected readonly hintItems: readonly HintItem[] = [
+  protected readonly hintHeading = $localize`:@@review.inbox.hint.heading:Narrow the list with`;
+  protected readonly hintItems: readonly DswInsertItem[] = [
     {
       code: "repo:",
       insert: "repo:",
-      text: $localize`:@@inbox.hint.repo:Only this repo`,
+      text: $localize`:@@review.inbox.hint.repo:Only this repo`,
       example: "repo:harbor-api",
     },
     {
       code: "author:",
       insert: "author:",
-      text: $localize`:@@inbox.hint.author:Only this author`,
+      text: $localize`:@@review.inbox.hint.author:Only this author`,
       example: "author:dana",
     },
     {
       code: '"…"',
       insert: '"',
-      text: $localize`:@@inbox.hint.quote:Quote names with spaces`,
+      text: $localize`:@@review.inbox.hint.quote:Quote names with spaces`,
       example: 'author:"Dana Dev"',
     },
   ];
   protected readonly hintOpen = signal(false);
-  private readonly field = viewChild.required("field", { read: ElementRef });
-  private readonly hint = viewChild.required(HintPanelComponent);
-  private readonly filterInput =
-    viewChild.required<ElementRef<HTMLInputElement>>("filterInput");
-  protected readonly fieldElement = computed(
-    (): Element => this.field().nativeElement,
-  );
+  private readonly hint = viewChild.required(DswInsertPanelComponent);
   protected readonly text = this.facade.text;
   protected readonly quick = this.facade.quick;
-  protected readonly quickFilters = this.facade.quickFilters;
+  protected readonly quickTabs = computed(() =>
+    this.facade.quickFilters().map((filter) => ({
+      value: filter.id,
+      label: `${filter.label} (${formatNumber(filter.count, this.locale)})`,
+    })),
+  );
   protected readonly selectedId = this.facade.selectedId;
   protected readonly rows = this.facade.rows;
   protected readonly initialLoading = this.facade.initialLoading;
@@ -133,33 +152,33 @@ export class InboxPage {
   protected readonly rejectedText = computed(() => {
     const provider =
       this.facade.rejectedProviderName() ||
-      $localize`:@@inbox.provider.generic:The provider`;
+      $localize`:@@review.inbox.provider.generic:The provider`;
     const name = this.facade.rejectedConnection()?.name;
     return name === undefined
-      ? $localize`:@@inbox.rejected.unnamed:${provider}:provider: rejected the token. It may have expired or been revoked.`
-      : $localize`:@@inbox.rejected:${provider}:provider: rejected the token for ${name}:name:. It may have expired or been revoked.`;
+      ? $localize`:@@review.inbox.rejected.unnamed:${provider}:provider: rejected the token. It may have expired or been revoked.`
+      : $localize`:@@review.inbox.rejected:${provider}:provider: rejected the token for ${name}:name:. It may have expired or been revoked.`;
   });
   protected readonly bannerError = computed(() => {
     const error = this.facade.error();
     return error === undefined || this.tokenRejected() ? undefined : error;
   });
-  protected readonly refreshLabel = $localize`:@@inbox.refresh:Refresh`;
+  protected readonly refreshLabel = $localize`:@@review.inbox.refresh:Refresh`;
   protected readonly retryLabel = computed(() =>
     this.bannerError()?.code === "review.not-found"
       ? this.refreshLabel
-      : $localize`:@@inbox.retry:Retry`,
+      : $localize`:@@review.inbox.retry:Retry`,
   );
   protected readonly emptyText = computed(() => {
     const scope = this.facade.activeConnectionName();
     return scope
-      ? $localize`:@@inbox.empty.scoped:No open pull requests in ${scope}:scope:.`
-      : $localize`:@@inbox.empty:No open pull requests.`;
+      ? $localize`:@@review.inbox.empty.scoped:No open pull requests in ${scope}:scope:.`
+      : $localize`:@@review.inbox.empty:No open pull requests.`;
   });
   protected readonly filteredEmptyText = computed(() => {
     const query = this.text().trim();
     return query
-      ? $localize`:@@inbox.empty.filtered:No matches for "${query}:query:".`
-      : $localize`:@@inbox.empty.quick:No pull requests match the selected filter.`;
+      ? $localize`:@@review.inbox.empty.filtered:No matches for "${query}:query:".`
+      : $localize`:@@review.inbox.empty.quick:No pull requests match the selected filter.`;
   });
   protected readonly activeRowId = computed(
     () => this.facade.selected()?.rowId ?? null,
@@ -178,7 +197,7 @@ export class InboxPage {
       refresh: () => this.facade.refresh(),
     });
     this.hints.setHints(
-      $localize`:@@inbox.hints:↑/↓ j/k Navigate · Enter/o Open · / Filter · r Refresh`,
+      $localize`:@@review.inbox.hints:↑/↓ j/k Navigate · Enter/o Open · / Filter · r Refresh`,
     );
     inject(DestroyRef).onDestroy(() => {
       const offset = this.viewport()?.measureScrollOffset();
@@ -208,13 +227,11 @@ export class InboxPage {
   /** Sends the link to the system browser without selecting the row. */
   protected onOpenLink(event: Event, url: string): void {
     event.preventDefault();
-    event.stopPropagation();
     openExternalUrl(url);
   }
 
   /** Sets `repo:` in the filter without opening the row or moving focus. */
-  protected onFilterRepo(event: Event, repo: string): void {
-    event.stopPropagation();
+  protected onFilterRepo(repo: string): void {
     this.facade.setText(setRepoFilter(this.facade.text(), repo));
   }
 
@@ -233,45 +250,23 @@ export class InboxPage {
     this.hintOpen.set(this.facade.text() === "");
   }
 
-  protected onFilterBlur(event: FocusEvent): void {
-    if (!this.hint().contains(event.relatedTarget)) {
-      this.hintOpen.set(false);
-    }
+  /** Focus coming back from the panel (Escape, an inserted chip) does not reopen it. */
+  protected onFilterFocus(event: FocusEvent): void {
+    const from = event.relatedTarget;
+    if (from instanceof Element && from.closest(`#${this.hint().id}`)) return;
+    this.openHint();
   }
 
   protected onFilterKey(event: KeyboardEvent): void {
-    if (!this.hintOpen()) return;
-    if (event.key === "Tab" && !event.shiftKey) {
+    if (this.hintOpen() && event.key === "Tab" && !event.shiftKey) {
       this.hint().focusFirst();
       event.preventDefault();
-    } else if (event.key === "Escape") {
-      this.hintOpen.set(false);
-      event.preventDefault();
     }
   }
 
-  protected onHintPicked(item: HintItem): void {
-    const text = this.facade.text();
-    const gap = text === "" || text.endsWith(" ") ? "" : " ";
-    this.facade.setText(`${text}${gap}${item.insert}`);
-    this.closeHint(true);
-  }
-
-  protected onHintDismissed(event: { readonly refocus: boolean }): void {
-    this.closeHint(event.refocus);
-  }
-
-  private closeHint(refocus: boolean): void {
-    if (refocus) {
-      const input = this.filterInput().nativeElement;
-      input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
-    }
-    this.hintOpen.set(false);
-  }
-
-  protected onQuick(value: QuickFilter): void {
-    this.facade.setQuick(value);
+  protected onQuick(value: string | undefined): void {
+    const picked = this.facade.quickFilters().find(({ id }) => id === value);
+    if (picked) this.facade.setQuick(picked.id);
   }
 
   protected refresh(): void {
@@ -280,13 +275,11 @@ export class InboxPage {
 
   protected reconnect(): void {
     const id = this.facade.rejectedConnection()?.id ?? this.switcher.activeId();
-    if (id !== undefined) {
-      void this.router.navigate(["connections", id], {
-        queryParams: { focus: "token" },
-      });
-    } else {
-      void this.router.navigate(["/connections"]);
+    if (id === undefined) {
+      this.go(["/connections"]);
+      return;
     }
+    this.go(["connections", id], { queryParams: { focus: "token" } });
   }
 
   /** A click on a row opens its review, like Enter. */
@@ -294,8 +287,14 @@ export class InboxPage {
     this.facade.select(id);
     const pr = this.facade.selected();
     if (pr !== undefined) {
-      void this.router.navigate(["/review", pr.repositoryId, pr.id]);
+      this.go(["/review", pr.repositoryId, pr.id]);
     }
+  }
+
+  private go(...to: Parameters<Router["navigate"]>): void {
+    this.router
+      .navigate(...to)
+      .catch((e: unknown) => this.errors.handleError(e));
   }
 
   private scrollToSelected(): void {

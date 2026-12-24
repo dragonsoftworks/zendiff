@@ -28,6 +28,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.response.DefaultResponseCreator;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.DefaultUriBuilderFactory;
 
@@ -143,7 +144,7 @@ class AzureDevOpsHttpTest {
     @ParameterizedTest
     @ValueSource(ints = {500, 502, 503, 504})
     void server5xxIsUnreachable(int status) {
-        var response = withStatus(HttpStatus.valueOf(status));
+        DefaultResponseCreator response = withStatus(HttpStatus.valueOf(status));
         if (status == HttpStatus.SERVICE_UNAVAILABLE.value()) {
             response.contentType(MediaType.APPLICATION_JSON).body(fixture("server-error.json"));
         }

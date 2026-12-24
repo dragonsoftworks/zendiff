@@ -1,9 +1,9 @@
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
 import { CLOCK } from "../../../core/shell/sync-status";
-import { AnchorKind } from "../data/threads";
-import type { CommentThreadView, ThreadScope } from "../data/threads";
-import { BASE_TIME_MS, makeThread } from "../data/threads.testing";
+import { AnchorKind } from "../data/review-ui.facade";
+import type { CommentThreadView, ThreadScope } from "../data/review-ui.facade";
+import { BASE_TIME_MS, makeAnchor, makeThread } from "../data/threads.testing";
 import { PrOverviewComponent } from "./pr-overview.component";
 import type {
   FileThreadOpenEvent,
@@ -16,7 +16,7 @@ export function makePrThread(
   overrides: Partial<CommentThreadView> = {},
 ): CommentThreadView {
   return makeThread({
-    anchor: { kind: AnchorKind.PULL_REQUEST },
+    anchor: makeAnchor({ kind: AnchorKind.PULL_REQUEST }),
     ...overrides,
   });
 }
@@ -136,9 +136,10 @@ export function createPrOverview(
   cmp.fileThreadOpen.subscribe((v) => fileOpens.push(v));
   fixture.detectChanges();
 
+  const root: HTMLElement = fixture.nativeElement;
   return {
     fixture,
-    root: fixture.nativeElement as HTMLElement,
+    root,
     newThreads,
     newThreadDrafts,
     newThreadRetries,

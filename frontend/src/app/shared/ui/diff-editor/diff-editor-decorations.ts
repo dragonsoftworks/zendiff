@@ -39,6 +39,55 @@ const DECORATION_CLASS: Record<DiffDecorationKind, string> = {
 
 const ADD_GLYPH_CLASS = "diff-editor-add-glyph";
 
+/** The part of the Monaco namespace the controller reads. */
+export interface DecorationMonaco {
+  readonly editor: {
+    readonly MouseTargetType: {
+      readonly GUTTER_GLYPH_MARGIN: number;
+      readonly GUTTER_LINE_NUMBERS: number;
+    };
+  };
+  readonly KeyCode: { readonly Escape: number };
+}
+
+export interface HoverEvent {
+  readonly target: {
+    readonly position: { readonly lineNumber: number } | null;
+  };
+}
+
+export interface PressEvent {
+  readonly target: HoverEvent["target"] & { readonly type: number };
+}
+
+export interface SelectionEvent {
+  readonly selection: Parameters<typeof normalizeLineSelection>[1];
+}
+
+export interface KeyPressEvent {
+  readonly keyCode: number;
+  stopPropagation(): void;
+}
+
+export type DecorationCollection = Pick<
+  Monaco.editor.IEditorDecorationsCollection,
+  "set" | "clear"
+>;
+
+/** The part of a side editor the controller drives. */
+export interface DecorationEditor {
+  createDecorationsCollection(
+    decorations: Monaco.editor.IModelDeltaDecoration[],
+  ): DecorationCollection;
+  onMouseMove(listener: (event: HoverEvent) => void): Monaco.IDisposable;
+  onMouseLeave(listener: (event: unknown) => void): Monaco.IDisposable;
+  onMouseDown(listener: (event: PressEvent) => void): Monaco.IDisposable;
+  onDidChangeCursorSelection(
+    listener: (event: SelectionEvent) => void,
+  ): Monaco.IDisposable;
+  onKeyDown(listener: (event: KeyPressEvent) => void): Monaco.IDisposable;
+}
+
 /** Converts domain decoration specs for one side into Monaco delta decorations. */
 export function buildMarkerDecorations(
   decorations: readonly DiffDecoration[],
@@ -87,13 +136,10 @@ export function normalizeLineSelection(
  * and pointer/keyboard listeners for both sides of a diff editor.
  */
 export class DiffEditorDecorations {
-  private readonly hoverDecorations = new Map<
-    DiffSide,
-    Monaco.editor.IEditorDecorationsCollection
-  >();
+  private readonly hoverDecorations = new Map<DiffSide, DecorationCollection>();
   private readonly markerDecorations = new Map<
     DiffSide,
-    Monaco.editor.IEditorDecorationsCollection
+    DecorationCollection
   >();
   private readonly listeners: Monaco.IDisposable[] = [];
   private lastSelectionKey: string | undefined;
@@ -104,18 +150,15 @@ export class DiffEditorDecorations {
   }
 
   attachSide(
-    monaco: typeof Monaco,
-    sideEditor: Monaco.editor.IStandaloneCodeEditor,
+    monaco: DecorationMonaco,
+    sideEditor: DecorationEditor,
     side: DiffSide,
   ): void {
-    const hover = sideEditor.createDecorationsCollection?.([]);
-    if (hover) {
-      this.hoverDecorations.set(side, hover);
-    }
-    const markers = sideEditor.createDecorationsCollection?.([]);
-    if (markers) {
-      this.markerDecorations.set(side, markers);
-    }
+    this.hoverDecorations.set(side, sideEditor.createDecorationsCollection([]));
+    this.markerDecorations.set(
+      side,
+      sideEditor.createDecorationsCollection([]),
+    );
 
     if (typeof sideEditor.onMouseMove === "function") {
       this.listeners.push(
@@ -151,8 +194,8 @@ export class DiffEditorDecorations {
 
   /** A press on a line number or the glyph margin opens the composer on that line. */
   private listenForGutterClicks(
-    monaco: typeof Monaco,
-    sideEditor: Monaco.editor.IStandaloneCodeEditor,
+    monaco: DecorationMonaco,
+    sideEditor: DecorationEditor,
     side: DiffSide,
   ): void {
     if (typeof sideEditor.onMouseDown === "function") {
@@ -231,7 +274,7 @@ export class DiffEditorDecorations {
 
   private handleSelectionChange(
     side: DiffSide,
-    selection: Monaco.Selection,
+    selection: SelectionEvent["selection"],
   ): void {
     const normalized = normalizeLineSelection(side, selection);
     if (!normalized) {

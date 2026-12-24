@@ -1,0 +1,9 @@
+{
+  "id": "0199e0a0-0000-7000-8000-000000000001",
+  "name": "acme / Web",
+  "providerKind": "azure-devops",
+  "serverUrl": "https://dev.azure.com/acme",
+  "project": "Web",
+  "active": true,
+  "secretSet": true
+}

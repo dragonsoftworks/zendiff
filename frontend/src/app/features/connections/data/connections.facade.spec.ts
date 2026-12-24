@@ -5,14 +5,15 @@ import { of, throwError } from "rxjs";
 import { ConnectionsService } from "../../../api";
 import type { ConnectionResponse } from "./connections.facade";
 import { ConnectionSavedError, ConnectionsFacade } from "./connections.facade";
+import connectionsGet from "../../../../testing/recorded/connectionsGet.json";
+import { recorded } from "../../../../testing/recorded.testing";
 
 const base: ConnectionResponse = {
+  ...recorded<ConnectionResponse>(connectionsGet),
   id: "c1",
   name: "n",
-  providerKind: ProviderKind.azure_devops,
   serverUrl: "https://dev.azure.com/o",
   project: "p",
-  secretSet: true,
   active: false,
 };
 
@@ -165,8 +166,7 @@ describe("ConnectionsFacade create without activation", () => {
       })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ConnectionSavedError);
-    expect((error as ConnectionSavedError).connection).toEqual(base);
-    expect((error as ConnectionSavedError).reason).toBe(failure);
+    expect(error).toMatchObject({ connection: base, reason: failure });
   });
 });
 

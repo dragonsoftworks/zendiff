@@ -3,8 +3,8 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import { TopBar } from "../../../core/shell/top-bar";
+import { reviewFooterSummary } from "../data/review-page.facade";
 import type { ReviewPageFacade } from "../data/review-page.facade";
-import { reviewFooterSummary } from "../data/review-page.model";
 
 /** Fills the shell slots (back link, hints, footer) for the review page and clears them on destroy. Call in an injection context. */
 export function registerReviewShell(

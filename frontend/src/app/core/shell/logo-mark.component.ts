@@ -18,9 +18,25 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
       </svg:g>
     </svg:defs>
     <svg:g [attr.transform]="fit">
-      <svg:use href="#zd-logo-half" class="add" />
-      <svg:use href="#zd-logo-half" class="remove" [attr.transform]="flip" />
-      <svg:g class="cut" stroke-width="13" [attr.stroke-linecap]="round">
+      <svg:use
+        href="#zd-logo-half"
+        class="add"
+        fill="currentColor"
+        stroke="currentColor"
+      />
+      <svg:use
+        href="#zd-logo-half"
+        class="remove"
+        fill="currentColor"
+        stroke="currentColor"
+        [attr.transform]="flip"
+      />
+      <svg:g
+        class="cut"
+        stroke="currentColor"
+        stroke-width="13"
+        [attr.stroke-linecap]="round"
+      >
         <svg:path [attr.d]="plus" />
         <svg:path [attr.d]="minus" />
       </svg:g>

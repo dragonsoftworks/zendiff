@@ -1,3 +1,4 @@
+import { found, host } from "../../../shared/util/dom.testing";
 import { ApplicationRef, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
@@ -93,9 +94,7 @@ function setup(
 
 function el(fixture: ComponentFixture<unknown>, selector: string) {
   fixture.detectChanges();
-  return (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
-    selector,
-  );
+  return host(fixture).querySelector<HTMLElement>(selector);
 }
 
 describe("InboxPage loading states", () => {
@@ -104,10 +103,10 @@ describe("InboxPage loading states", () => {
     try {
       const pending = new Subject<PullRequest[]>();
       const { fixture } = setup([pending]);
-      expect(el(fixture, "app-row-skeleton .row")).not.toBeNull();
+      expect(el(fixture, "dsw-row-skeleton .row")).not.toBeNull();
       pending.next([pr(1), pr(2)]);
       await vi.advanceTimersByTimeAsync(400);
-      expect(el(fixture, "app-row-skeleton")).toBeNull();
+      expect(el(fixture, "dsw-row-skeleton")).toBeNull();
       expect(el(fixture, "cdk-virtual-scroll-viewport")).not.toBeNull();
     } finally {
       vi.useRealTimers();
@@ -119,7 +118,7 @@ describe("InboxPage loading states", () => {
     const refresh = vi.spyOn(facade, "refresh");
     const empty = el(fixture, ".empty");
     expect(empty?.textContent).toContain("No open pull requests in Acme");
-    (empty?.querySelector("button") as HTMLButtonElement).click();
+    found(host(fixture), ".empty button", HTMLButtonElement).click();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -142,7 +141,7 @@ describe("InboxPage loading states", () => {
       "Can't reach the local backend.",
     );
     expect(el(fixture, "cdk-virtual-scroll-viewport")).toBeNull();
-    const button = el(fixture, ".banner button") as HTMLButtonElement;
+    const button = found(host(fixture), ".banner button", HTMLButtonElement);
     expect(button.textContent?.trim()).toBe("Retry");
     button.click();
     expect(refresh).toHaveBeenCalledTimes(1);
@@ -193,7 +192,11 @@ describe("InboxPage error banners", () => {
     expect(banner?.textContent).toContain(
       "The token lacks Code (Read & Write).",
     );
-    const link = banner?.querySelector("a.token-link") as HTMLAnchorElement;
+    const link = found(
+      host(fixture),
+      ".banner a.token-link",
+      HTMLAnchorElement,
+    );
     expect(link.textContent?.trim()).toBe("Create token");
     expect(link.getAttribute("href")).toBe(
       "https://dev.azure.com/acme/_usersSettings/tokens",
@@ -218,7 +221,7 @@ describe("InboxPage failures and refresh", () => {
     expect(banner?.textContent).toContain(
       "Azure DevOps rejected the token for Acme. It may have expired or been revoked.",
     );
-    (banner?.querySelector("button") as HTMLButtonElement).click();
+    found(host(fixture), ".banner button", HTMLButtonElement).click();
     expect(navigate).toHaveBeenCalledWith(["connections", "c1"], {
       queryParams: { focus: "token" },
     });
@@ -237,7 +240,7 @@ describe("InboxPage failures and refresh", () => {
     expect(banner?.textContent).toContain(
       "The provider rejected the token. It may have expired or been revoked.",
     );
-    (banner?.querySelector("button") as HTMLButtonElement).click();
+    found(host(fixture), ".banner button", HTMLButtonElement).click();
     expect(navigate).toHaveBeenCalledWith(["/connections"]);
   });
 

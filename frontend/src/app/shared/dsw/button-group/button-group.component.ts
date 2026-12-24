@@ -1,0 +1,119 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-262-g35f1a661; rerun bin/preset.
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  model,
+} from "@angular/core";
+import { Toolbar } from "@angular/aria/toolbar";
+
+/**
+ * The look of a kit button group.
+ *
+ * - `segmented` (default): plain segmented buttons: the look of an sm control, selected `surface-container-high` in both themes, 4px gap before a count.
+ * - `toggle`: `mat-button-toggle` groups (quick filters): the look of an sm control, selected `surface` with a 1px `outline` inset in light and
+ *   `surface-container-high` in dark, one normal space before a count.
+ */
+export enum DswButtonGroupVariant {
+  Segmented = "segmented",
+  Toggle = "toggle",
+}
+
+/** The group's value: one item value in single mode, an array in multiple mode, null when nothing is selected. */
+export type DswButtonGroupValue = string | readonly string[] | null;
+
+function selectionOf(
+  raw: DswButtonGroupValue | undefined,
+  multiple: boolean,
+): readonly string[] {
+  if (typeof raw === "string") return [raw];
+  if (raw === null || raw === undefined) return [];
+  return multiple ? raw : [];
+}
+
+/**
+ * A segmented button group on Angular Aria's toolbar: roving focus, arrow keys, Home/End and typeahead come from
+ * `ngToolbar` on the host; items are `button[dswButtonGroupItem]`.
+ *
+ *     <dsw-button-group [(value)]="scope" aria-label="Filter threads">
+ *       <button type="button" dswButtonGroupItem value="active" [count]="6">Active</button>
+ *       <button type="button" dswButtonGroupItem value="resolved" [count]="2">Resolved</button>
+ *       <button type="button" dswButtonGroupItem value="all" [count]="8">All</button>
+ *     </dsw-button-group>
+ *
+ * Single selection keeps one value (a click on the selected item keeps it); `multiple` keeps an array and toggles
+ * items. `value` is a signal model; a form reads it through `(valueChange)`. Items set
+ * `aria-pressed`; disabled items and a disabled group keep focus but ignore activation.
+ */
+@Component({
+  selector: "dsw-button-group",
+  hostDirectives: [{ directive: Toolbar, inputs: [], outputs: [] }],
+  template: `<ng-content />`,
+  styleUrl: "./button-group.component.scss",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: "dsw-button-group",
+    "[attr.data-variant]": "variant()",
+    "[attr.aria-disabled]": "disabled() ? 'true' : null",
+    "[attr.inert]": "disabled() ? '' : null",
+  },
+})
+export class ButtonGroupComponent {
+  /** Selected item value (single) or values (multiple); two-way bind with `[(value)]`. */
+  readonly value = model<DswButtonGroupValue>(null);
+  /** Multiple selection: `value` is an array and clicking an item toggles it. */
+  readonly multiple = input(false, { transform: booleanAttribute });
+  /** `segmented` (default) or `toggle`; see DswButtonGroupVariant. */
+  readonly variant = input<`${DswButtonGroupVariant}`>(
+    DswButtonGroupVariant.Segmented,
+  );
+  /** Disables the whole group. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+
+  private readonly host =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /** The selected item values in their current order (an empty list when none are valid). */
+  readonly selectedValues = computed<readonly string[]>(() =>
+    selectionOf(this.value(), this.multiple()),
+  );
+
+  constructor() {
+    // Capture listeners run before Aria's toolbar keydown and item clicks: a disabled group ignores both.
+    for (const type of ["keydown", "pointerdown", "click"]) {
+      this.host.addEventListener(
+        type,
+        (event) => {
+          if (!this.disabled()) return;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        },
+        true,
+      );
+    }
+  }
+
+  /** Whether an item value is selected. */
+  isSelected(value: string): boolean {
+    return this.selectedValues().includes(value);
+  }
+
+  /** Activates one item (a click or Enter/Space on it): select/replace in single mode, toggle in multiple mode. */
+  toggle(value: string): void {
+    if (this.disabled()) return;
+    const current = this.selectedValues();
+    if (this.multiple()) {
+      const next = current.includes(value)
+        ? current.filter((item) => item !== value)
+        : [...current, value];
+      this.value.set(next);
+      return;
+    }
+    if (current[0] === value) return;
+    this.value.set(value);
+  }
+}

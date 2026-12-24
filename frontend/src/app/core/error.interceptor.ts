@@ -12,8 +12,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   return next(req).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 401)
-        void router.navigateByUrl("/restart");
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        void router.navigateByUrl("/restart").catch((cause: unknown) => {
+          console.warn("Could not open the restart page", cause);
+        });
+      }
       return from(readBlobBody(error)).pipe(
         switchMap((e) => throwError(() => AppError.from(e))),
       );
@@ -32,7 +35,6 @@ async function readBlobBody(error: unknown): Promise<unknown> {
       error: problem,
       headers: error.headers,
       status: error.status,
-      statusText: error.statusText,
       ...(error.url === null ? {} : { url: error.url }),
     });
   } catch {

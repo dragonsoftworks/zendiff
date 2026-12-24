@@ -1,9 +1,10 @@
-import { FileContentKind } from "../../../api";
 import type { FileContentResponse } from "../../../api";
+import { recorded } from "../../../../testing/recorded.testing";
+import reviewContent from "../../../../testing/recorded/reviewContent.json";
 import { createContentCache } from "./review-content";
 
 const ref = { path: "a.ts", commit: "c1", objectId: "o1" };
-const response = { kind: FileContentKind.TEXT } as FileContentResponse;
+const response = recorded<FileContentResponse>(reviewContent);
 
 describe("ContentCache", () => {
   it("is ready only once a fetch has arrived, not while it is in flight", async () => {

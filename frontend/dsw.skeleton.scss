@@ -1,5 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-139-g57f9fe1; do not edit, rerun bin/preset.
-// Calm load states (blueprints/angular.md section 9, "Load states"). Tokens only; the app sizes the shapes.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Calm load states (blueprints/kit/ui.md, "Load states"). Tokens only; the app sizes the shapes.
 // The container appears after 120 ms, so a fast load never flashes it, and fades in over 150 ms.
 @keyframes dsw-pulse {
   0%,
@@ -21,34 +21,79 @@
 }
 
 .dsw-skeleton {
-  animation: dsw-fade 150ms ease-out 120ms both;
+  animation: dsw-fade var(--dsw-duration) var(--dsw-ease-out)
+    var(--dsw-duration-fast) both;
 }
 
 .dsw-bar,
-.dsw-block {
+.dsw-block,
+.dsw-text-bar::before {
   background: var(--mat-sys-surface-container-highest);
   border-radius: 2px;
-  animation: dsw-pulse 1.4s ease-in-out infinite;
+  animation: dsw-pulse var(--dsw-duration-pulse) var(--dsw-ease-in-out) infinite;
 }
 
 .dsw-bar {
   height: 10px;
+  inline-size: var(--_bar-length, auto);
+}
+
+// A bar as high as one line of the text it stands for, in that text's own element. The length counts in the text's size
+// where the element is only as wide as its content.
+.dsw-text-bar {
+  display: grid;
+  align-items: center;
+  /* stylelint-disable-next-line unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
+  block-size: 1lh;
+  inline-size: var(--_bar-length, 100%);
+  min-inline-size: var(--_bar-min, 0);
+
+  &::before {
+    block-size: 10px;
+    content: "";
+  }
+}
+
+// Bar length: a class on the bar, or --_bar-length set by a kit component. An app writes the class, never a width.
+.dsw-bar-short {
+  --_bar-length: 30%;
+  --_bar-min: 4em;
+}
+
+.dsw-bar-medium {
+  --_bar-length: 60%;
+  --_bar-min: 10em;
+}
+
+.dsw-bar-long {
+  --_bar-length: 85%;
+  --_bar-min: 16em;
 }
 
 // Content that replaces a skeleton.
 .dsw-fade-in {
-  animation: dsw-fade 150ms ease-out both;
+  animation: dsw-fade var(--dsw-duration) var(--dsw-ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .dsw-skeleton,
   .dsw-bar,
   .dsw-block,
+  .dsw-text-bar::before,
   .dsw-fade-in {
     animation: none;
   }
 
   .dsw-skeleton {
     opacity: 1;
+  }
+}
+
+// Shapes drawn by their background need a system colour in forced colours.
+@media (forced-colors: active) {
+  .dsw-bar,
+  .dsw-block,
+  .dsw-text-bar::before {
+    background: GrayText;
   }
 }

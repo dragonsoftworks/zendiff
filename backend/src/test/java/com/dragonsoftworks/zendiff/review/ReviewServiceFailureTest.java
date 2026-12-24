@@ -156,7 +156,7 @@ class ReviewServiceFailureTest {
     @Test
     void throttledWithoutRetryAfterUsesFallbackDuration() {
         when(provider.openPullRequests(TARGET, "pat-123")).thenReturn(List.of());
-        doThrow(new ProviderFailure(Outcome.THROTTLED, "slow down", (Duration) null))
+        doThrow(new ProviderFailure(Outcome.THROTTLED, "slow down", null, null))
                 .when(provider)
                 .currentUser(TARGET, "pat-123");
 

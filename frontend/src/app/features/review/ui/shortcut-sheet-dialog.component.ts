@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
 import { MatDialogModule } from "@angular/material/dialog";
 import { isApplePlatform } from "../../../shared/util/platform";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { DSW_DIALOG } from "../../../shared/dsw/dialog/dialog";
+import { EyebrowDirective } from "../../../shared/dsw/eyebrow/eyebrow";
+import { FactsDirective } from "../../../shared/dsw/facts/facts";
+import { KbdDirective } from "../../../shared/dsw/kbd/kbd";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { SHORTCUT_SECTIONS } from "./shortcut-keymap";
 
 interface SheetSection {
@@ -17,36 +22,43 @@ interface SheetSection {
 /** Modal reference of the Inbox and Review keyboard shortcuts (opened with `?`). */
 @Component({
   selector: "app-shortcut-sheet-dialog",
-  imports: [MatButtonModule, MatDialogModule],
+  imports: [
+    DSW_BUTTON,
+    DSW_DIALOG,
+    DSW_LAYOUT,
+    EyebrowDirective,
+    FactsDirective,
+    KbdDirective,
+    MatDialogModule,
+  ],
   template: `
-    <h2 mat-dialog-title i18n="@@review.shortcuts.title">Keyboard shortcuts</h2>
-    <mat-dialog-content>
+    <h2 dswDialogTitle i18n="@@review.shortcuts.title">Keyboard shortcuts</h2>
+    <div dswDialogContent dswStack>
       @for (section of sections; track section.id) {
-        <section class="group">
-          <h3 class="group-title">{{ section.title }}</h3>
-          <dl class="grid">
+        <section class="group" dswStack gap="label">
+          <h3 dswEyebrow>{{ section.title }}</h3>
+          <dl dswFacts>
             @for (item of section.entries; track item.id) {
               <dt>
-                <kbd>{{ item.keys }}</kbd>
+                <kbd dswKbd>{{ item.keys }}</kbd>
               </dt>
               <dd>{{ item.label }}</dd>
             }
           </dl>
         </section>
       }
-    </mat-dialog-content>
-    <mat-dialog-actions [align]="'end'">
+    </div>
+    <div dswDialogActions>
       <button
-        mat-button
+        dswButton="quiet"
         type="button"
         mat-dialog-close
         i18n="@@review.shortcuts.close"
       >
         Close
       </button>
-    </mat-dialog-actions>
+    </div>
   `,
-  styleUrl: "./shortcut-sheet-dialog.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShortcutSheetDialogComponent {

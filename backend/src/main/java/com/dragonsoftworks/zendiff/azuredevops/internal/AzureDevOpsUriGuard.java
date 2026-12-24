@@ -3,6 +3,8 @@ package com.dragonsoftworks.zendiff.azuredevops.internal;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionCheck.Outcome;
 import com.dragonsoftworks.zendiff.shared.provider.ConnectionTarget;
 
+import org.springframework.web.util.UriComponentsBuilder;
+
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.UnknownHostException;
@@ -53,9 +55,21 @@ final class AzureDevOpsUriGuard {
                 new AzureDevOpsHttp.ValidatedTarget(
                         base,
                         target.project() == null ? "" : target.project(),
-                        parsedBase.get().getHost(),
+                        parsedBase.orElseThrow().getHost(),
                         basicAuthHeader(secret)),
                 null);
+    }
+
+    /**
+     * A builder on {@code base}, an already encoded server URL that passes the target checks.
+     *
+     * @throws IllegalArgumentException for any other URL
+     */
+    static UriComponentsBuilder web(String base) {
+        if (parseBaseUri(base).isEmpty()) {
+            throw new IllegalArgumentException("not a safe server URL");
+        }
+        return UriComponentsBuilder.fromUriString(base);
     }
 
     /** A single path segment: no {@code .}, {@code ..} or path separators. */
@@ -171,7 +185,7 @@ final class AzureDevOpsUriGuard {
             if (parsed.isEmpty()) {
                 return Optional.empty();
             }
-            values[i] = parsed.get();
+            values[i] = parsed.orElseThrow();
         }
         return combineParts(values);
     }

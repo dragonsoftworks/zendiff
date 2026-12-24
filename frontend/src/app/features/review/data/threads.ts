@@ -3,12 +3,7 @@ import { AnchorKind, Side, ThreadStatus } from "../../../api";
 import type { CommentResponse, CommentThreadResponse } from "../../../api";
 
 export { AnchorKind, Side, ThreadStatus };
-export type {
-  CommentResponse,
-  CommentThreadResponse,
-  Identity,
-  ThreadAnchor,
-} from "../../../api";
+export type { Identity, ThreadAnchor } from "../../../api";
 
 /** UI scope filter for comment threads (`UI.md` section 4). */
 export enum ThreadScope {
@@ -183,13 +178,13 @@ export function sortThreads<T extends CommentThreadView>(
       return sideDiff;
     }
     const timeDiff = compareByTime(a.updatedAt, b.updatedAt);
-    return timeDiff !== 0 ? timeDiff : compareStrings(a.id, b.id);
+    return timeDiff === 0 ? compareStrings(a.id, b.id) : timeDiff;
   });
 }
 
 function compareComments(a: CommentView, b: CommentView): number {
   const timeDiff = compareByTime(a.createdAt, b.createdAt);
-  return timeDiff !== 0 ? timeDiff : compareStrings(a.id, b.id);
+  return timeDiff === 0 ? compareStrings(a.id, b.id) : timeDiff;
 }
 
 /** Orders comments oldest-first with replies placed right after their parent. */

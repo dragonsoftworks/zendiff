@@ -1,3 +1,4 @@
+import { found, host } from "../../../shared/util/dom.testing";
 import {
   CdkFixedSizeVirtualScroll,
   CdkVirtualScrollViewport,
@@ -30,21 +31,15 @@ describe("InboxPage keys", () => {
     key(document.body, { key: "ArrowUp" });
     key(document.body, { key: "ArrowUp" });
     expect(facade.selectedId()).toBe(1);
-    const toggle = fixture.nativeElement.querySelector(
-      "mat-button-toggle button",
-    ) as HTMLButtonElement;
+    const toggle = found(host(fixture), "[role='tab']", HTMLElement);
     expect(key(toggle, { key: "ArrowDown" }).defaultPrevented).toBe(false);
     expect(facade.selectedId()).toBe(1);
   });
 
   it("moves focus from the filter onto the rows on ArrowDown, keeping the selection", async () => {
     const { fixture, facade } = await setup();
-    const input = fixture.nativeElement.querySelector(
-      "input",
-    ) as HTMLInputElement;
-    const list = fixture.nativeElement.querySelector(
-      "[role='listbox']",
-    ) as HTMLElement;
+    const input = found(host(fixture), "input", HTMLInputElement);
+    const list = found(host(fixture), "[role='listbox']", HTMLElement);
     input.focus();
     expect(key(input, { key: "ArrowDown" }).defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(list);
@@ -73,9 +68,7 @@ describe("InboxPage keys", () => {
 describe("InboxPage filter keys", () => {
   it("clears a non-empty filter on Escape even when input is unfocused", async () => {
     const { fixture, facade } = await setup();
-    const input = fixture.nativeElement.querySelector(
-      "input",
-    ) as HTMLInputElement;
+    const input = found(host(fixture), "input", HTMLInputElement);
     document.body.appendChild(fixture.nativeElement);
     key(document.body, { key: "/" });
     expect(document.activeElement).toBe(input);
@@ -162,9 +155,7 @@ describe("InboxPage open and ignore shortcuts", () => {
       key(document.body, { key: "ArrowDown" });
       key(document.body, { key: "o" });
       key(document.body, { key: "Enter" });
-      const toggle = fixture.nativeElement.querySelector(
-        "mat-button-toggle button",
-      ) as HTMLButtonElement;
+      const toggle = found(host(fixture), "[role='tab']", HTMLElement);
       key(toggle, { key: "Enter" });
       expect(clicks).toEqual([]);
       expect(navigateSpy).toHaveBeenCalledTimes(2);
@@ -219,9 +210,7 @@ describe("InboxPage shortcut sheet", () => {
   it("opens the shortcut sheet dialog on ? outside text inputs", async () => {
     const { fixture } = await setup();
     const dialog = TestBed.inject(MatDialog);
-    const input = fixture.nativeElement.querySelector(
-      "input",
-    ) as HTMLInputElement;
+    const input = found(host(fixture), "input", HTMLInputElement);
     key(input, { key: "?" });
     expect(dialog.openDialogs).toHaveLength(0);
     key(document.body, { key: "?" });
@@ -247,9 +236,7 @@ describe("InboxPage list keys", () => {
 
   it("moves focus from the first row back to the filter on ArrowUp and k", async () => {
     const { fixture, facade } = await setup();
-    const input = fixture.nativeElement.querySelector(
-      "input",
-    ) as HTMLInputElement;
+    const input = found(host(fixture), "input", HTMLInputElement);
     document.body.appendChild(fixture.nativeElement);
     expect(key(document.body, { key: "ArrowUp" }).defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(input);
@@ -262,9 +249,7 @@ describe("InboxPage list keys", () => {
 
   it("keeps j and k as text while typing in the filter", async () => {
     const { fixture, facade } = await setup();
-    const input = fixture.nativeElement.querySelector(
-      "input",
-    ) as HTMLInputElement;
+    const input = found(host(fixture), "input", HTMLInputElement);
     input.focus();
     expect(key(input, { key: "j" }).defaultPrevented).toBe(false);
     expect(key(input, { key: "k" }).defaultPrevented).toBe(false);

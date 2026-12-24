@@ -1,14 +1,20 @@
-import { Injectable, computed, inject, signal } from "@angular/core";
-import type { ReviewDecision } from "../data/review.facade";
-import { ReviewPageFacade } from "../data/review-page.facade";
-import { WriteKind } from "../data/review-writes";
 import {
+  ErrorHandler,
+  Injectable,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
+import type { ReviewDecision } from "../data/review.facade";
+import {
+  AnchorKind,
   PR_DRAFT_KEY,
   fileDraftKey,
   replyDraftKey,
-} from "../data/review-page.model";
-import type { Side } from "../data/threads";
-import { AnchorKind } from "../data/threads";
+  WriteKind,
+} from "../data/review-ui.facade";
+import type { Side, CommentThreadView } from "../data/review-ui.facade";
+import { ReviewPageFacade } from "../data/review-page.facade";
 import type {
   ThreadDraftEvent,
   ThreadReplyEvent,
@@ -20,6 +26,7 @@ import type { ComposeAt } from "./review-page.zones";
 @Injectable()
 export class ReviewThreadActions {
   private readonly facade = inject(ReviewPageFacade);
+  private readonly errors = inject(ErrorHandler);
 
   /** Where the inline composer sits, if open. */
   private readonly composeState = signal<ComposeAt | undefined>(undefined);
@@ -31,8 +38,14 @@ export class ReviewThreadActions {
         .map((t) => [t.id, this.facade.draft(replyDraftKey(t.id))]),
     ),
   );
-  readonly threadsById = computed(
-    () => new Map(this.facade.threads().map((t) => [t.id, t])),
+  readonly threadsById = computed<Readonly<Record<string, CommentThreadView>>>(
+    () => {
+      const byId: Record<string, CommentThreadView> = {};
+      for (const thread of this.facade.threads()) {
+        byId[thread.id] = thread;
+      }
+      return byId;
+    },
   );
   readonly composeDraftKey = computed(() => {
     const at = this.composeState();
@@ -51,11 +64,13 @@ export class ReviewThreadActions {
   }
 
   newPrThread(body: string): void {
-    void this.facade.createThread({
-      anchor: { kind: AnchorKind.PULL_REQUEST },
-      draftKey: PR_DRAFT_KEY,
-      body,
-    });
+    this.run(
+      this.facade.createThread({
+        anchor: { kind: AnchorKind.PULL_REQUEST },
+        draftKey: PR_DRAFT_KEY,
+        body,
+      }),
+    );
   }
 
   prThreadError(): string | undefined {
@@ -67,7 +82,7 @@ export class ReviewThreadActions {
   }
 
   retryNewPrThread(): void {
-    void this.facade.retryFor(WriteKind.NewThread, "");
+    this.run(this.facade.retryFor(WriteKind.NewThread, ""));
   }
 
   inlineError(): string | undefined {
@@ -85,25 +100,26 @@ export class ReviewThreadActions {
   }
 
   replyTo(event: ThreadReplyEvent): void {
-    void this.facade.reply(
-      event.threadId,
-      replyDraftKey(event.threadId),
-      event.body,
+    this.run(
+      this.facade.reply(
+        event.threadId,
+        replyDraftKey(event.threadId),
+        event.body,
+      ),
     );
   }
 
   replyDraft(event: ThreadDraftEvent): void {
-    void this.facade.saveDraft(replyDraftKey(event.threadId), event.body);
+    this.run(this.facade.saveDraft(replyDraftKey(event.threadId), event.body));
   }
 
   setStatus(event: ThreadStatusEvent): void {
-    void this.facade.setThreadStatus(event.threadId, event.status);
+    this.run(this.facade.setThreadStatus(event.threadId, event.status));
   }
 
-  retryThread(threadId: string): void {
-    void this.facade.retryFor(WriteKind.Reply, threadId).then((sent) => {
-      if (!sent) void this.facade.retryFor(WriteKind.Status, threadId);
-    });
+  async retryThread(threadId: string): Promise<void> {
+    const sent = await this.facade.retryFor(WriteKind.Reply, threadId);
+    if (!sent) await this.facade.retryFor(WriteKind.Status, threadId);
   }
 
   /** Sends the open inline composer's body; reopens the composer when the write fails. */
@@ -127,11 +143,11 @@ export class ReviewThreadActions {
   }
 
   decide(decision: ReviewDecision): void {
-    void this.facade.setDecision(decision);
+    this.run(this.facade.setDecision(decision));
   }
 
   retryDecision(): void {
-    void this.facade.retryFor(WriteKind.Decision, "");
+    this.run(this.facade.retryFor(WriteKind.Decision, ""));
   }
 
   decisionError(): string | undefined {
@@ -140,5 +156,10 @@ export class ReviewThreadActions {
 
   decisionTokenUrl(): string | undefined {
     return this.facade.failureTokenUrl(WriteKind.Decision, "");
+  }
+
+  /** The facade records a failed write; anything it still rejects with is a bug. */
+  private run(write: Promise<unknown>): void {
+    write.catch((error: unknown) => this.errors.handleError(error));
   }
 }

@@ -1,4 +1,4 @@
-import { DatePipe } from "@angular/common";
+import { DatePipe, NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,10 +9,16 @@ import {
   linkedSignal,
   output,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatMenuModule } from "@angular/material/menu";
+import { CdkMenuItem } from "@angular/cdk/menu";
+import { AvatarComponent } from "../../../shared/dsw/avatar/avatar.component";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { CardDirective } from "../../../shared/dsw/card/card";
+import { ErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_TAG } from "../../../shared/dsw/tag/tag.component";
+import { DSW_MENU } from "../../../shared/dsw/menu/menu.component";
 import { CLOCK } from "../../../core/shell/sync-status";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { adoMentionExtension } from "./ado-mention";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
 import { LOCAL_ZONE } from "../../../shared/util/local-zone";
@@ -22,8 +28,8 @@ import {
   isResolved,
   isSystemThread,
   orderComments,
-} from "../data/threads";
-import type { CommentThreadView, CommentView } from "../data/threads";
+} from "../data/review-ui.facade";
+import type { CommentThreadView, CommentView } from "../data/review-ui.facade";
 import { tickingClock } from "../../../shared/util/ticking-clock";
 import { CommentComposerComponent } from "./comment-composer.component";
 import { systemEventText } from "./system-event";
@@ -36,19 +42,6 @@ const DEFAULT_STATUS_OPTIONS: readonly ThreadStatus[] = [
   ThreadStatus.RESOLVED,
   ThreadStatus.WONT_FIX,
 ];
-
-function initialsOf(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter((p) => p.length > 0);
-  if (parts.length === 0) {
-    return "?";
-  }
-  const first = parts[0]?.[0] ?? "";
-  const second = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
-  return `${first}${second}`.toUpperCase();
-}
 
 function statusText(status: ThreadStatus): string {
   switch (status) {
@@ -65,23 +58,30 @@ function statusText(status: ThreadStatus): string {
   }
 }
 
+import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
+
 /**
  * Presentational comment thread card rendered inside Monaco view zones, file headers, or PR overview.
  * Capability-gates reply and status controls, collapses resolved threads to a one-line summary,
  * and shows optimistic pending / failed retry states without discarding reply drafts.
  */
-import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
-
 @Component({
   selector: "app-thread-card",
   imports: [
+    AvatarComponent,
     TokenLinkComponent,
     CommentComposerComponent,
     DatePipe,
-    IconComponent,
+    NgTemplateOutlet,
     MarkdownComponent,
-    MatButtonModule,
-    MatMenuModule,
+    CardDirective,
+    ErrorMessageComponent,
+    DSW_BUTTON,
+    DSW_ICON,
+    DSW_LAYOUT,
+    DSW_MENU,
+    DSW_TAG,
+    CdkMenuItem,
   ],
   templateUrl: "./thread-card.component.html",
   styleUrl: "./thread-card.component.scss",
@@ -104,12 +104,11 @@ export class ThreadCardComponent {
 
   readonly reply = output<string>();
   readonly statusChange = output<ThreadStatus>();
-  readonly retry = output<void>();
+  readonly retry = output();
   readonly replyDraftChange = output<string>();
 
   protected readonly zone = LOCAL_ZONE;
   protected readonly ThreadStatus = ThreadStatus;
-  protected readonly statusLabel = statusText;
   protected readonly outdatedLabel = $localize`:@@review.threads.outdated:Outdated`;
   protected readonly sendingLabel = $localize`:@@review.threads.sending:Sending…`;
   protected readonly retryLabel = $localize`:@@review.threads.retry:Retry`;
@@ -130,11 +129,33 @@ export class ThreadCardComponent {
   protected readonly systemText = computed(() =>
     systemEventText(this.rootComment()?.body ?? ""),
   );
-  protected readonly rootInitials = computed(() =>
-    initialsOf(this.rootComment()?.author.displayName ?? ""),
-  );
   protected readonly replyCount = computed(() =>
     Math.max(0, this.orderedComments().length - 1),
+  );
+  protected readonly rootTime = computed(() => {
+    const entry = this.rootComment();
+    return entry === undefined ? "" : this.relativeTime(entry.createdAt);
+  });
+  protected readonly currentStatusLabel = computed(() =>
+    statusText(this.thread().status),
+  );
+  protected readonly statusMenuItems = computed(() => {
+    const status = this.thread().status;
+    return this.statusOptions().map((option) => ({
+      option,
+      label: statusText(option),
+      current: option === status,
+    }));
+  });
+  protected readonly commentViews = computed(() =>
+    this.orderedComments().map((item, index) => ({
+      id: item.comment.id,
+      comment: item.comment,
+      isReply: item.isReply,
+      depth: item.depth,
+      index,
+      time: this.relativeTime(item.comment.createdAt),
+    })),
   );
   protected readonly showStatusControl = computed(
     () =>
@@ -179,11 +200,7 @@ export class ThreadCardComponent {
       if (previous === undefined || previous.source.id !== next.id) {
         return false;
       }
-      if (
-        next.count > previous.source.count &&
-        !next.pending &&
-        next.error === undefined
-      ) {
+      if (next.count > previous.source.count && !next.pending) {
         return false;
       }
       return previous.value;

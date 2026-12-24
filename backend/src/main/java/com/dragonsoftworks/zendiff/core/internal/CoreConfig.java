@@ -2,6 +2,8 @@ package com.dragonsoftworks.zendiff.core.internal;
 
 import static org.springframework.data.web.config.EnableSpringDataWebSupport.PageSerializationMode.VIA_DTO;
 
+import com.github.javakeyring.Keyring;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -25,8 +27,8 @@ import java.util.Optional;
 class CoreConfig {
 
     @Bean
-    Clock clock() {
-        return Clock.systemUTC();
+    KeyringSecretStore.KeyringFactory keyringFactory() {
+        return Keyring::create;
     }
 
     // Audit timestamps come from the injected Clock, so a test can fix them.

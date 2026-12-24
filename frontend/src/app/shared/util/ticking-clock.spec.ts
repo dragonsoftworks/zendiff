@@ -1,9 +1,8 @@
 import {
-  Injector,
+  EnvironmentInjector,
   createEnvironmentInjector,
   runInInjectionContext,
 } from "@angular/core";
-import type { EnvironmentInjector } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tickingClock } from "./ticking-clock";
@@ -16,7 +15,7 @@ describe("tickingClock", () => {
     let time = 1;
     const env = createEnvironmentInjector(
       [],
-      TestBed.inject(Injector) as EnvironmentInjector,
+      TestBed.inject(EnvironmentInjector),
     );
     const ticker = runInInjectionContext(env, () =>
       tickingClock(() => time, 1000),

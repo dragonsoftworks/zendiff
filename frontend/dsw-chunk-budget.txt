@@ -1,0 +1,1 @@
+3MB # Monaco, the lazy diff editor, ships as one module

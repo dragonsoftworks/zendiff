@@ -1,0 +1,28 @@
+{
+  "id": "t1",
+  "anchor": {
+    "kind": "LINE",
+    "path": "a.ts",
+    "side": "RIGHT",
+    "startLine": 1,
+    "endLine": 1
+  },
+  "revisionId": "2",
+  "status": "OPEN",
+  "resolvable": true,
+  "comments": [
+    {
+      "id": "c1",
+      "author": {
+        "id": "u-1",
+        "displayName": "Alex",
+        "isGroup": false
+      },
+      "body": "Hi",
+      "createdAt": "2026-12-20T10:00:00Z",
+      "updatedAt": "2026-12-20T10:00:00Z",
+      "system": false
+    }
+  ],
+  "updatedAt": "2026-12-20T10:00:00Z"
+}

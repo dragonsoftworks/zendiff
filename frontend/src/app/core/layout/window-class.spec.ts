@@ -7,8 +7,8 @@ function state(medium: boolean, expanded: boolean): BreakpointState {
   return {
     matches: medium || expanded,
     breakpoints: {
-      "(min-width: 600px)": medium,
-      "(min-width: 840px)": expanded,
+      "(min-width: 37.5em)": medium,
+      "(min-width: 52.5em)": expanded,
     },
   };
 }
@@ -23,8 +23,9 @@ describe("Layout", () => {
 
     const layout = TestBed.inject(Layout);
     expect(observe).toHaveBeenCalledWith([
-      "(min-width: 600px)",
-      "(min-width: 840px)",
+      "(min-width: 37.5em)",
+      "(min-width: 52.5em)",
+      "(min-width: 75em)",
     ]);
     expect(layout.windowClass()).toBe(WindowClass.Compact);
 

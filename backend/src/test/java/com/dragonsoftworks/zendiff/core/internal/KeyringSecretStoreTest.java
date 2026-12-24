@@ -12,7 +12,9 @@ import com.dragonsoftworks.zendiff.core.SecretStoreException;
 import com.github.javakeyring.Keyring;
 import com.github.javakeyring.PasswordAccessException;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.env.Environment;
 
 class KeyringSecretStoreTest {
 
@@ -60,7 +62,13 @@ class KeyringSecretStoreTest {
     }
 
     private final Keyring keyring = mock(Keyring.class);
-    private final KeyringSecretStore store = new KeyringSecretStore(() -> keyring);
+    private final Environment environment = mock(Environment.class);
+    private final KeyringSecretStore store = new KeyringSecretStore(() -> keyring, environment);
+
+    @BeforeEach
+    void serviceName() {
+        when(environment.getRequiredProperty("spring.application.name")).thenReturn("zendiff");
+    }
 
     @Test
     void getMapsMissingEntryToEmptyAndLockedToFailure() throws Exception {

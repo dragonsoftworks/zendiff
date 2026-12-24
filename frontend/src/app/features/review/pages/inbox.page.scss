@@ -1,208 +1,36 @@
+// The page fills its host so that the virtual list, which needs a bounded height, can scroll.
 :host {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  block-size: 100%;
 }
 
 .inbox {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.muted {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.filter {
-  padding: calc(var(--dsw-space-1) * 3) var(--dsw-space-3) 0;
-
-  mat-form-field {
-    width: 100%;
-  }
-}
-
-.search-icon {
-  margin: 0 var(--dsw-space-2) 0 calc(var(--dsw-space-1) * 3);
-  vertical-align: middle;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.search:focus-within .search-icon,
-.search:focus-within kbd {
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-primary);
-}
-
-kbd {
-  margin-right: var(--dsw-space-2);
-  padding: 0 calc(var(--dsw-space-1) * 1.5);
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: var(--mat-sys-corner-small);
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-small);
-}
-
-.list-header {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--dsw-space-2);
-  padding: var(--dsw-space-2) var(--dsw-space-3);
-}
-
-.caption {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-medium);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-mat-button-toggle-group {
-  display: flex;
-  flex-wrap: wrap;
-  max-width: 100%;
+  min-block-size: 0;
 }
 
 .list {
   flex: 1;
-
-  // The selected row (emerald edge) is the focus indicator: aria-activedescendant listbox.
-  &:focus {
-    outline: none;
-  }
+  min-block-size: 0;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  box-sizing: border-box;
-  // Zero base width, full minimum: the row never widens the virtual scroll wrapper past the viewport.
-  width: 0;
-  min-width: 100%;
-  height: 3.25rem;
-  padding: var(--dsw-space-1) var(--dsw-space-2) var(--dsw-space-1)
-    calc(var(--dsw-space-1) * 3.5);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-  border-left: 2px solid transparent;
-  cursor: pointer;
-  user-select: none;
-
-  &:hover {
-    background: var(--dsw-row-hover);
-  }
-
-  &.selected {
-    border-left-color: var(--dsw-row-edge);
-    background: var(--dsw-row-selected);
-  }
+// No width of its own, so a long title never widens the virtual list past the window.
+.rows {
+  inline-size: 0;
+  min-inline-size: 100%;
 }
 
-.body {
-  flex: 1;
-  min-width: 0;
+// Padding of the parts above the list, level with the text of its rows.
+.inset {
+  padding: var(--dsw-space-label) var(--dsw-row-pad);
 }
 
-.open-link {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--mat-sys-corner-small);
-  opacity: 0;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.open-link:hover {
-  background: var(--mat-sys-surface-container-high);
-  color: var(--mat-sys-on-surface);
-}
-
-.open-link:focus-visible {
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: -2px;
-}
-
-.row:hover .open-link,
-.row.selected .open-link,
-.row:focus-within .open-link {
-  opacity: 1;
-}
-
-.line1,
-.line2 {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--dsw-space-1) * 1.5);
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  font-size: var(--mat-sys-body-small-size);
-  line-height: var(--mat-sys-body-small-line-height);
-  margin-top: var(--dsw-space-1);
-}
-
-.line1 .title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--mat-sys-on-surface);
-  font-size: var(--mat-sys-body-medium-size);
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-  line-height: 1.14;
-}
-
-.pr-id {
-  color: var(--mat-sys-on-surface-variant);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--mat-sys-label-large-weight);
-}
-
-.tag-button {
+// The count is part of the heading; the browser's heading margin would add air round it.
+.caption {
   margin: 0;
-  border: 0;
-  cursor: pointer;
-  font: var(--mat-sys-label-small);
-
-  &:focus-visible {
-    outline: 2px solid var(--dsw-focus);
-    outline-offset: -1px;
-  }
 }
 
-.age {
-  flex: none;
-  min-width: 3ch;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-medium);
-}
-
-.meta-item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--dsw-space-1);
-  flex: none;
-}
-
-.reviewers {
-  gap: calc(var(--dsw-space-1) * 1.5);
-}
-
-.decision {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--dsw-space-1) / 2);
-  font-variant-numeric: tabular-nums;
-}
-
+// Status colour beside its icon and count, which no kit part carries inside a row's detail line.
 .decision-approved {
   color: var(--dsw-success);
 }
@@ -213,55 +41,4 @@ mat-button-toggle-group {
 
 .decision-rejected {
   color: var(--dsw-danger);
-}
-
-.decision-pending {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.banner {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  margin: calc(var(--dsw-space-1) * 3) var(--dsw-space-3) 0;
-  padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 3);
-  border: 1px solid var(--dsw-danger);
-  border-radius: var(--mat-sys-corner-small);
-  color: var(--dsw-danger);
-  font: var(--mat-sys-body-medium);
-
-  button {
-    flex: none;
-    border-color: var(--mat-sys-outline);
-    color: var(--mat-sys-on-surface);
-  }
-}
-
-.banner-text {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  margin: var(--dsw-space-6) var(--dsw-space-3);
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-large);
-  text-align: center;
-
-  p {
-    margin: 0;
-  }
-}
-
-.empty-hint {
-  font: var(--mat-sys-body-small);
-}
-
-// Light theme: the selected quick filter gets an inset outline (our class, not Material's internal one).
-:host-context(html.light) .quick-selected {
-  box-shadow: inset 0 0 0 1px var(--mat-sys-outline);
 }

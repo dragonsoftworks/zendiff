@@ -3,7 +3,7 @@ import { rxResource } from "@angular/core/rxjs-interop";
 import { firstValueFrom, shareReplay, tap } from "rxjs";
 import type { Observable } from "rxjs";
 import { ConnectionsService } from "../../api";
-import type { ConnectionResponse } from "../../api";
+import type { ConnectionResponse, ProviderKind } from "../../api";
 import { AppError } from "../../shared/util/app-error";
 
 /** One connection as the top bar menu shows it. */
@@ -64,10 +64,13 @@ export class ConnectionSwitcher {
     if (kind === undefined || !this.providersResource.hasValue()) {
       return "";
     }
-    return (
-      this.providersResource.value().find((provider) => provider.kind === kind)
-        ?.displayName ?? ""
-    );
+    const byKind = new Map<ProviderKind, string>();
+    for (const provider of this.providersResource.value()) {
+      if (!byKind.has(provider.kind)) {
+        byKind.set(provider.kind, provider.displayName);
+      }
+    }
+    return byKind.get(kind) ?? "";
   });
   /** Id of the active connection, or undefined while the list has not loaded (or none is active). */
   readonly activeId = computed(() => this.activeConnection()?.id);

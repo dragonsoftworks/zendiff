@@ -1,4 +1,4 @@
-# One file, no production profile (desktop.md section 4). APP_DATA_DIR and APP_LOG_DIR come from Tauri.
+# One file, no production profile (docs/shell.md). APP_DATA_DIR and APP_LOG_DIR come from Tauri.
 app:
   tenancy:
     enabled: false
@@ -65,6 +65,7 @@ springdoc:
     version: openapi_3_0
   swagger-ui:
     enabled: false
+  default-produces-media-type: application/json
   model-converters:
     java-nullable-property-customizer:
       enabled: true # marks @Nullable fields nullable: true; OpenApiConfig sets required

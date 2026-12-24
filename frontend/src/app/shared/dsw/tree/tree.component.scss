@@ -1,0 +1,255 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-260-g3a909817; rerun bin/preset.
+// Tree on Angular Aria Tree: a row is its text plus equal padding (one line: --dsw-row, or --dsw-tree-row-height), 16px indent per level, bottom inset (--dsw-tree-bottom-inset), row
+// hover/selected/edge/focus colours, clickable chevron.
+// Knobs: --dsw-tree-row-height and --dsw-tree-bottom-inset (app-settable), --dsw-tree-surface (the panel the tree sits in sets it).
+@use "../../../../../dsw.theme" as dsw;
+
+:host {
+  display: block;
+}
+
+.tree {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 var(--dsw-tree-bottom-inset);
+  font: var(--dsw-text-body);
+  list-style: none;
+  color: var(--mat-sys-on-surface);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: block;
+  outline: none;
+}
+
+.row {
+  --_tree-row-bg: transparent;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-line);
+  box-sizing: border-box;
+  min-block-size: var(--dsw-tree-row-height, var(--dsw-row));
+  /* stylelint-disable-next-line declaration-property-value-allowed-list, unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
+  padding-block: calc((var(--dsw-tree-row-height, var(--dsw-row)) - 1lh) / 2);
+  padding-inline: var(--dsw-row-pad-start) var(--dsw-row-pad);
+  border-inline-start: var(--dsw-row-edge-width) solid transparent;
+  color: var(--mat-sys-on-surface-variant);
+  background-color: var(--_tree-row-bg);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--dsw-duration-fast) ease;
+}
+
+// The indent is part of the chevron's box, so a top-level chevron starts on the row's own inset.
+.chevron {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  inline-size: calc(
+    var(--_tree-level) * var(--dsw-space-group) + var(--dsw-icon-sm)
+  );
+  block-size: var(--dsw-icon-sm);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+svg[appIcon].chevron-icon {
+  inline-size: var(--dsw-icon-sm);
+  block-size: var(--dsw-icon-sm);
+  transition: transform var(--dsw-duration-fast) ease;
+}
+
+svg[appIcon].chevron-icon.expanded {
+  transform: rotate(90deg);
+}
+
+// Over the row's dswTreeLink, which covers the rest of the row.
+.chevron:has(.chevron-icon),
+.slot {
+  position: relative;
+  z-index: var(--dsw-z-raised);
+}
+
+// The row's parts after the chevron share one grid line: content, the columns for what hover reveals, then the slots
+// that stay. The content reaches under the revealed columns, so what is revealed takes no space from it.
+.main {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.content {
+  display: flex;
+  grid-column: 1 / 3;
+  grid-row: 1;
+  align-items: center;
+  gap: var(--dsw-space-line);
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot {
+  display: inline-flex;
+  grid-row: 1;
+  align-items: center;
+  // A control taller than the text line reaches into the row padding, so the row keeps its height.
+  /* stylelint-disable-next-line unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
+  block-size: 1lh;
+  margin-inline-start: var(--dsw-space-line);
+}
+
+.item:hover > .row {
+  --_tree-row-bg: var(--dsw-row-hover);
+  color: var(--mat-sys-on-surface);
+}
+
+.item[aria-selected="true"] > .row {
+  --_tree-row-bg: var(--dsw-row-selected);
+  border-inline-start-color: var(--dsw-row-edge);
+  color: var(--mat-sys-on-surface);
+}
+
+.item:focus-visible > .row {
+  color: var(--mat-sys-on-surface);
+  outline: var(--dsw-focus-outline);
+  outline-offset: var(--dsw-focus-inset);
+}
+
+.item[aria-disabled="true"] > .row {
+  opacity: var(--dsw-disabled-opacity);
+  cursor: not-allowed;
+}
+
+.menu-slot {
+  grid-column: 3;
+}
+
+.actions {
+  grid-column: 4;
+}
+
+// A row without actions has no slot: nothing covers the end of its content on hover.
+.slot:empty {
+  display: none;
+}
+
+// `rowEndReveal="hover"`: with hover, the actions move before the row menu and lie over the content's end, on the row's
+// background over the surface under the tree (--dsw-tree-surface). They stay focusable (opacity, not display). Without
+// hover they stay in the flow, visible.
+@media (hover: hover) {
+  .slot[data-reveal="hover"] {
+    // As tall as the row's content without adding to it: a control taller than the line reaches past both ends.
+    block-size: 0;
+    min-block-size: 100%;
+    margin: 0;
+    padding-inline-start: var(--dsw-space-line);
+    background-color: var(--dsw-tree-surface, var(--mat-sys-surface));
+    background-image: linear-gradient(var(--_tree-row-bg), var(--_tree-row-bg));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .actions[data-reveal="hover"] {
+    grid-column: 2;
+  }
+
+  .row:hover .slot[data-reveal="hover"],
+  .row:focus-within .slot[data-reveal="hover"],
+  .item:focus > .row .slot[data-reveal="hover"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (hover: none) {
+  .slot[data-reveal="hover"] {
+    opacity: 1;
+  }
+}
+
+// Shown only while a row drags: a clear sheet over the window that carries the cursor, so no element under it shows its own.
+.drag-shield {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grabbing;
+}
+
+// Reorder drop indicator (only present while a `reorderable` drag hovers a row).
+.item.dragging {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.item[data-drop="inside"] > .row {
+  --_tree-row-bg: var(--dsw-row-selected);
+  outline: var(--dsw-row-edge-width) solid var(--dsw-row-edge);
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- an inward drop-edge ring needs a negative outline offset */
+  outline-offset: calc(-1 * var(--dsw-row-edge-width));
+}
+
+.item[data-drop="before"] > .row::after,
+.item[data-drop="after"] > .row::after {
+  position: absolute;
+  inset-inline: 0;
+  block-size: var(--dsw-row-edge-width);
+  background-color: var(--dsw-row-edge);
+  pointer-events: none;
+  content: "";
+}
+
+.item[data-drop="before"] > .row::after {
+  inset-block-start: 0;
+}
+
+.item[data-drop="after"] > .row::after {
+  inset-block-end: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  svg[appIcon].chevron-icon {
+    transition: none;
+  }
+}
+
+// The room kept for the edge mark is transparent, which forced colours paint as a line: it takes the page's colour.
+@media (forced-colors: active) {
+  .row {
+    border-inline-start-color: Canvas;
+  }
+
+  .item[aria-selected="true"] > .row,
+  .item[aria-selected="true"] > .row .slot[data-reveal="hover"],
+  .item[data-drop="before"] > .row::after,
+  .item[data-drop="after"] > .row::after {
+    @include dsw.forced-state(selected);
+  }
+
+  .item:focus-visible > .row {
+    @include dsw.forced-state(focus);
+  }
+}

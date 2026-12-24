@@ -1,0 +1,16 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The kit copy button (kit.md Components, "copy button"): a quiet icon button plus a polite live region, tokens only.
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+.name,
+.live {
+  position: absolute;
+  inline-size: var(--dsw-hairline);
+  block-size: var(--dsw-hairline);
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}

@@ -1,0 +1,53 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// The kit empty state (kit.md Components, "empty state"): centred icon, title, text and action, tokens only.
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dsw-space-line);
+  padding: var(--dsw-space-section) var(--dsw-row-pad);
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.icon {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+:host(.dsw-empty-state-success) .icon {
+  color: var(--dsw-success);
+}
+
+:host(.dsw-empty-state-warning) .icon {
+  color: var(--dsw-warning);
+}
+
+:host(.dsw-empty-state-danger) .icon {
+  color: var(--dsw-danger);
+}
+
+.title {
+  margin: 0;
+  font: var(--dsw-text-heading);
+  color: var(--mat-sys-on-surface);
+}
+
+.text {
+  max-inline-size: 100%;
+  margin: 0;
+  font: var(--dsw-text-detail);
+}
+
+.text:empty,
+.action:empty {
+  display: none;
+}
+
+// As high as what the button shows: its clickable box, larger on touch, adds no space below.
+.action {
+  display: flex;
+  align-items: center;
+  block-size: var(--dsw-control-fill);
+  margin-block-start: var(--dsw-space-label);
+}

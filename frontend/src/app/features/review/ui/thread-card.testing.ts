@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
 import { CLOCK } from "../../../core/shell/sync-status";
-import type { CommentThreadView, ThreadStatus } from "../data/threads";
+import type { CommentThreadView, ThreadStatus } from "../data/review-ui.facade";
 import { BASE_TIME_MS } from "../data/threads.testing";
 import { ThreadCardComponent } from "./thread-card.component";
 
@@ -72,9 +72,10 @@ export function createThreadCard(
   fixture.componentInstance.replyDraftChange.subscribe((v) => drafts.push(v));
   fixture.detectChanges();
 
+  const root: HTMLElement = fixture.nativeElement;
   return {
     fixture,
-    root: fixture.nativeElement as HTMLElement,
+    root,
     replies,
     statuses,
     retries,

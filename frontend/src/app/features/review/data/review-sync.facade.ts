@@ -15,6 +15,7 @@ import type { Observable } from "rxjs";
 import { ReviewService } from "../../../api";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { CLOCK } from "../../../core/shell/sync-status";
+import { keepPrevious } from "../../../shared/dsw/keep-previous/keep-previous";
 import { AppError, safeHttpUrl } from "../../../shared/util/app-error";
 import type { PullRequest } from "./review.model";
 
@@ -101,12 +102,16 @@ export class ReviewSync {
       ),
   });
 
+  /** Counts explicit reloads: each drops the rows kept from before it. */
+  private readonly reloads = signal(0);
+  private readonly kept = keepPrevious(this.resource, {
+    resetOn: this.reloads,
+  });
+
   private readonly result = computed(() => {
-    if (
-      this.resource.hasValue() &&
-      this.resource.value().connectionId === this.loadRequest().connectionId
-    ) {
-      return this.resource.value();
+    const kept = this.kept();
+    if (kept?.connectionId === this.loadRequest().connectionId) {
+      return kept;
     }
     return this.lastGoodState();
   });
@@ -159,12 +164,12 @@ export class ReviewSync {
     const formatted = formatNumber(count, this.locale);
     if (res.refreshed) {
       return count === 1
-        ? $localize`:@@inbox.status.refreshed.one:Refreshed · 1 PR`
-        : $localize`:@@inbox.status.refreshed:Refreshed · ${formatted}:count: PRs`;
+        ? $localize`:@@review.inbox.status.refreshed.one:Refreshed · 1 PR`
+        : $localize`:@@review.inbox.status.refreshed:Refreshed · ${formatted}:count: PRs`;
     }
     return count === 1
-      ? $localize`:@@inbox.status.loaded.one:Loaded · 1 PR`
-      : $localize`:@@inbox.status.loaded:Loaded · ${formatted}:count: PRs`;
+      ? $localize`:@@review.inbox.status.loaded.one:Loaded · 1 PR`
+      : $localize`:@@review.inbox.status.loaded:Loaded · ${formatted}:count: PRs`;
   });
 
   constructor() {
@@ -232,6 +237,7 @@ export class ReviewSync {
       this.cache.delete(id);
     }
     this.lastGoodState.set(undefined);
+    this.reloads.update((n) => n + 1);
     this.nextLoad(false, id);
   }
 
@@ -242,13 +248,8 @@ export class ReviewSync {
 
   private switchConnection(id: string): void {
     const cached = this.cache.get(id);
-    if (cached !== undefined) {
-      this.lastGoodState.set(cached);
-      this.nextLoad(true, id);
-    } else {
-      this.lastGoodState.set(undefined);
-      this.nextLoad(false, id);
-    }
+    this.lastGoodState.set(cached);
+    this.nextLoad(cached !== undefined, id);
   }
 
   private nextLoad(refreshed: boolean, connectionId: string | undefined): void {

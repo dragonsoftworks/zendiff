@@ -1,4 +1,3 @@
-import { DecimalPipe } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,8 +5,22 @@ import {
   input,
   output,
 } from "@angular/core";
-import { ThreadScope } from "../data/threads";
-import type { ThreadScopeCounts } from "../data/threads";
+import { DSW_BUTTON_GROUP } from "../../../shared/dsw/button-group/button-group";
+import { ThreadScope } from "../data/review-ui.facade";
+import type { ThreadScopeCounts } from "../data/review-ui.facade";
+
+function scopeOf(value: string): ThreadScope | undefined {
+  switch (value) {
+    case "active":
+      return ThreadScope.Active;
+    case "resolved":
+      return ThreadScope.Resolved;
+    case "all":
+      return ThreadScope.All;
+    default:
+      return undefined;
+  }
+}
 
 interface ScopeOption {
   readonly id: ThreadScope;
@@ -18,29 +31,20 @@ interface ScopeOption {
 /** Active / Resolved / All segmented toggle with live counts and `aria-pressed` state. */
 @Component({
   selector: "app-thread-scope-filter",
-  imports: [DecimalPipe],
+  imports: [DSW_BUTTON_GROUP],
   template: `
-    <div
-      class="scope-filter"
-      role="group"
+    <dsw-button-group
+      [value]="scope()"
+      (valueChange)="selectValue($event)"
       i18n-aria-label="@@review.threads.scope.label"
       aria-label="Filter threads"
     >
       @for (option of options(); track option.id) {
-        <button
-          type="button"
-          class="scope-btn"
-          [class.active]="scope() === option.id"
-          [attr.aria-pressed]="scope() === option.id"
-          (click)="select(option.id)"
-        >
-          {{ option.label }}
-          <span class="count">({{ option.count | number }})</span>
-        </button>
+        <!-- prettier-ignore -->
+        <button dswButtonGroupItem type="button" class="scope-btn" [value]="option.id" [count]="option.count">{{ option.label }}</button>
       }
-    </div>
+    </dsw-button-group>
   `,
-  styleUrl: "./thread-scope-filter.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThreadScopeFilterComponent {
@@ -69,7 +73,10 @@ export class ThreadScopeFilterComponent {
     ];
   });
 
-  protected select(scope: ThreadScope): void {
-    this.scopeChange.emit(scope);
+  protected selectValue(value: string | readonly string[] | null): void {
+    const next = typeof value === "string" ? scopeOf(value) : undefined;
+    if (next !== undefined && next !== this.scope()) {
+      this.scopeChange.emit(next);
+    }
   }
 }

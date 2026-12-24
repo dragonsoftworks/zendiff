@@ -6,12 +6,14 @@ import {
   input,
   output,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
-import { RenamedBadgeComponent } from "../../../shared/ui/renamed-badge.component";
-import { ChangeKind } from "../data/file-content";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DswTagComponent } from "../../../shared/dsw/tag/tag.component";
+import { TruncateDirective } from "../../../shared/dsw/truncate/truncate";
+import { ChangeKind } from "../data/review-ui.facade";
 import {
   changeKindLabel,
   hasRenamePath,
@@ -25,72 +27,95 @@ import type { FileChangeDisplay } from "./file-display";
 @Component({
   selector: "app-file-header-bar",
   imports: [
+    ...DSW_BUTTON,
     DecimalPipe,
-    IconComponent,
-    MatButtonModule,
+    DSW_ICON,
+    DSW_LAYOUT,
+    DswTagComponent,
     MatCheckboxModule,
     MatTooltipModule,
-    RenamedBadgeComponent,
+    TruncateDirective,
   ],
   template: `
     <header
       class="file-header"
+      dswCluster
+      nowrap
+      gap="card"
       i18n-aria-label="@@review.fileHeader.label"
       aria-label="Current file"
     >
-      <div class="identity">
+      <div dswCluster dswClusterFill nowrap gap="label">
         @if (renameParts(); as r) {
-          <span class="file-path rename" [title]="fullTitle()">
+          <span
+            class="file-path rename"
+            dswCluster
+            nowrap
+            gap="none"
+            align="baseline"
+            [title]="fullTitle()"
+          >
             @if (r.prefix) {
-              <span class="shared-prefix">{{ r.prefix }}</span>
+              <span class="shared-prefix" dswTruncate>{{ r.prefix }}</span>
             }
             <span class="rename-core"
               >{{ "{" }}<span class="old-path">{{ r.oldMid }}</span>
               <span class="rename-arrow" aria-hidden="true">→</span>
-              <span class="new-path">{{ r.newMid }}</span>{{ "}"
+              <strong class="new-path">{{ r.newMid }}</strong>{{ "}"
               }}{{ r.suffix }}</span
             >
           </span>
         } @else {
-          <span class="file-path" [title]="file().path">
+          <span
+            class="file-path"
+            dswCluster
+            nowrap
+            gap="none"
+            align="baseline"
+            [title]="file().path"
+          >
             @if (parts().dir) {
-              <span class="dir">{{ parts().dir }}</span>
+              <span class="dir" dswTruncate>{{ parts().dir }}</span>
             }
-            <span class="name">{{ parts().name }}</span>
+            <strong class="name">{{ parts().name }}</strong>
           </span>
         }
 
         @if (showKindBadge()) {
           @if (file().kind === ChangeKind.RENAME) {
-            <app-renamed-badge />
+            <dsw-tag tone="neutral" i18n="@@review.file.kind.rename"
+              >Renamed</dsw-tag
+            >
           } @else {
-            <span
+            <dsw-tag
               class="kind-badge"
-              [class.added]="file().kind === ChangeKind.ADD"
-              [class.deleted]="file().kind === ChangeKind.DELETE"
-              >{{ kindLabel() }}</span
+              [tone]="file().kind === ChangeKind.ADD ? 'success' : 'danger'"
+              >{{ kindLabel() }}</dsw-tag
             >
           }
         }
       </div>
 
-      <div class="actions">
-        <!-- The slot keeps its width while counts load, so Viewed never moves. -->
+      <div dswCluster nowrap gap="label">
+        <!-- The actions sit at the end, so counts that arrive grow leftwards and Viewed never moves. -->
         <span
           class="line-stats"
+          dswCluster
+          nowrap
+          gap="label"
+          justify="end"
           [attr.aria-label]="stats() ? statsAriaLabel() : null"
         >
           @if (stats(); as counts) {
-            <span class="stat stat-add" aria-hidden="true"
+            <span class="stat-add" aria-hidden="true"
               >+{{ counts.added | number }}</span
             >
-            <span class="stat stat-remove" aria-hidden="true"
+            <span class="stat-remove" aria-hidden="true"
               >−{{ counts.removed | number }}</span
             >
           }
         </span>
         <mat-checkbox
-          class="viewed-toggle"
           [checked]="viewed()"
           (change)="viewedChange.emit($event.checked)"
           i18n="@@review.fileHeader.viewed"
@@ -98,16 +123,17 @@ import type { FileChangeDisplay } from "./file-display";
           Viewed
         </mat-checkbox>
 
-        <span class="divider" aria-hidden="true"></span>
-
         <div
-          class="nav-group"
+          dswCluster
+          nowrap
+          gap="none"
           role="group"
           i18n-aria-label="@@review.fileHeader.navLabel"
           aria-label="File navigation"
         >
           <button
-            mat-button
+            dswButton="quiet"
+            icon
             type="button"
             class="nav-btn"
             [disabled]="!canPrevious()"
@@ -115,10 +141,11 @@ import type { FileChangeDisplay } from "./file-display";
             [attr.aria-label]="previousLabel"
             [matTooltip]="previousLabel"
           >
-            <svg appIcon name="chevron-up" [size]="14"></svg>
+            <svg appIcon name="chevron-up"></svg>
           </button>
           <button
-            mat-button
+            dswButton="quiet"
+            icon
             type="button"
             class="nav-btn"
             [disabled]="!canNext()"
@@ -126,7 +153,7 @@ import type { FileChangeDisplay } from "./file-display";
             [attr.aria-label]="nextLabel"
             [matTooltip]="nextLabel"
           >
-            <svg appIcon name="chevron-down" [size]="14"></svg>
+            <svg appIcon name="chevron-down"></svg>
           </button>
         </div>
       </div>
@@ -148,22 +175,22 @@ export class FileHeaderBarComponent {
   readonly canNext = input(true);
 
   readonly viewedChange = output<boolean>();
-  readonly previous = output<void>();
-  readonly next = output<void>();
+  readonly previous = output();
+  readonly next = output();
 
   protected readonly ChangeKind = ChangeKind;
   protected readonly parts = computed(() => splitFilePath(this.file().path));
   protected readonly renameParts = computed(() => {
     const oldPath = hasRenamePath(this.file());
-    return oldPath !== undefined
-      ? renamePathParts(oldPath, this.file().path)
-      : undefined;
+    return oldPath === undefined
+      ? undefined
+      : renamePathParts(oldPath, this.file().path);
   });
   protected readonly fullTitle = computed(() => {
     const oldPath = hasRenamePath(this.file());
-    return oldPath !== undefined
-      ? renamePathText(oldPath, this.file().path)
-      : this.file().path;
+    return oldPath === undefined
+      ? this.file().path
+      : renamePathText(oldPath, this.file().path);
   });
   protected readonly showKindBadge = computed(
     () => this.file().kind !== ChangeKind.MODIFY,

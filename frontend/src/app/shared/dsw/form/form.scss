@@ -1,0 +1,54 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// The form's one layout (form.ts). Loaded once from kit.scss.
+
+.dsw-form {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: var(--dsw-form-width);
+}
+
+.dsw-form > * + * {
+  margin-block-start: var(--dsw-space-group);
+}
+
+// A group stands a section apart from what comes before and after it.
+.dsw-form > * + .dsw-form-group,
+.dsw-form > .dsw-form-group + * {
+  margin-block-start: var(--dsw-space-section);
+}
+
+.dsw-form-group {
+  display: block;
+}
+
+.dsw-form-row {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, var(--dsw-form-field-min-width)), 1fr)
+  );
+  gap: var(--dsw-space-group);
+}
+
+// A legend takes no part in its fieldset's gap, so the space under it is its own padding.
+.dsw-form-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-group);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dsw-form-legend {
+  padding: 0 0 var(--dsw-space-label);
+}
+
+.dsw-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dsw-space-label);
+}

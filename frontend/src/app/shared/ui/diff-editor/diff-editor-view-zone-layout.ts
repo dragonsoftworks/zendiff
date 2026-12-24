@@ -96,15 +96,21 @@ export function targetPrimaryEditor(
   return mode === DiffMode.Split ? spec.side : DiffSide.Modified;
 }
 
+/** The part of a side editor that view zones are added to and removed from. */
+export type ZoneEditor = Pick<
+  Monaco.editor.IStandaloneCodeEditor,
+  "changeViewZones"
+>;
+
 /** Computes the line number on `targetEditor` corresponding to `spec`. */
 export function primaryLineFor(
   spec: DiffViewZone,
   targetEditor: DiffSide,
   lineChanges: readonly Monaco.editor.ILineChange[] | null | undefined,
 ): number {
-  return targetEditor !== spec.side
-    ? mapLineToOppositeSide(spec.afterLine, spec.side, lineChanges)
-    : Math.max(0, spec.afterLine);
+  return targetEditor === spec.side
+    ? Math.max(0, spec.afterLine)
+    : mapLineToOppositeSide(spec.afterLine, spec.side, lineChanges);
 }
 
 /** Constructs a Monaco view zone descriptor with optional fixed height. */
@@ -117,6 +123,8 @@ export function buildViewZone(
     afterLineNumber,
     domNode,
     showInHiddenAreas: true,
+    // Presses belong to the thread or composer: without this option Monaco neither
+    // cancels them, focuses its input, nor starts a selection.
     suppressMouseDown: false,
   };
   if (heightPx !== undefined) {
@@ -126,15 +134,18 @@ export function buildViewZone(
 }
 
 /** Measures the effective zone height, counting overflowing content (margins, open composers). */
-export function measuredZoneHeight(entry: ResizeObserverEntry): number {
+export function measuredZoneHeight(entry: {
+  readonly target: Element;
+  readonly contentRect: Pick<DOMRectReadOnly, "height">;
+}): number {
   const target = entry.target;
   const scrollHeight = target instanceof HTMLElement ? target.scrollHeight : 0;
-  return Math.ceil(Math.max(entry.contentRect.height, scrollHeight ?? 0));
+  return Math.ceil(Math.max(entry.contentRect.height, scrollHeight));
 }
 
 /** Adds a single view zone to the given side editor and returns its assigned id. */
 export function addEditorZone(
-  editor: Monaco.editor.IStandaloneCodeEditor,
+  editor: ZoneEditor,
   zone: Monaco.editor.IViewZone,
 ): string {
   let zoneId = "";
@@ -145,10 +156,7 @@ export function addEditorZone(
 }
 
 /** Removes a single view zone from the given side editor. */
-export function removeEditorZone(
-  editor: Monaco.editor.IStandaloneCodeEditor,
-  zoneId: string,
-): void {
+export function removeEditorZone(editor: ZoneEditor, zoneId: string): void {
   editor.changeViewZones((accessor) => {
     accessor.removeZone(zoneId);
   });
@@ -156,7 +164,7 @@ export function removeEditorZone(
 
 /** Applies batched removals or layouts grouped per side editor. */
 export function applyZoneBatch(
-  editorFor: (side: DiffSide) => Monaco.editor.IStandaloneCodeEditor,
+  editorFor: (side: DiffSide) => ZoneEditor,
   refs: readonly PendingZoneRef[],
   op: (accessor: Monaco.editor.IViewZoneChangeAccessor, zoneId: string) => void,
 ): void {

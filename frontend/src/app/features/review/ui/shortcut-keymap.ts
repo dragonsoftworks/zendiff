@@ -70,7 +70,7 @@ export interface DirectiveShortcutEntry<
   readonly bindings: readonly KeyBinding<TAction>[];
 }
 
-export interface ComposerShortcutEntry<
+interface ComposerShortcutEntry<
   TAction extends string = string,
 > extends ShortcutEntryBase {
   readonly handledBy: ShortcutHandler.Composer;

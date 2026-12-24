@@ -2,6 +2,8 @@ import { TestBed } from "@angular/core/testing";
 import { Subject, finalize, of, take } from "rxjs";
 import { FileContentKind } from "../../../api";
 import type { FileContentResponse } from "../../../api";
+import { recorded } from "../../../../testing/recorded.testing";
+import reviewContent from "../../../../testing/recorded/reviewContent.json";
 import { ContentStatus } from "./review-page.model";
 import { ReviewPageContent } from "./review-page-content.facade";
 import type { OpenRequest } from "./review-page-content.facade";
@@ -159,6 +161,7 @@ describe("ReviewPageContent prefetch skips and stops", () => {
   it("skips cached refs and the second side of a binary file", async () => {
     vi.useFakeTimers();
     const binary: FileContentResponse = {
+      ...recorded<FileContentResponse>(reviewContent),
       kind: FileContentKind.BINARY,
       text: "",
       sizeBytes: 9,

@@ -71,13 +71,13 @@ class AzureDevOpsThreadReader {
                         .flatMap(t -> t.liveComments().stream())
                         .filter(AdoComment::byPerson)
                         .count();
-        Instant last =
-                live.stream()
-                        .map(AdoThread::lastUpdatedDate)
-                        .filter(Objects::nonNull)
-                        .max(Instant::compareTo)
-                        .orElse(null);
-        return new Activity(Math.toIntExact(comments), last);
+        int count = Math.toIntExact(comments);
+        return live.stream()
+                .map(AdoThread::lastUpdatedDate)
+                .filter(Objects::nonNull)
+                .max(Instant::compareTo)
+                .map(last -> new Activity(count, last))
+                .orElseGet(() -> new Activity(count, null));
     }
 
     /** Comment count and the last thread change; {@code lastUpdated} is null without threads. */

@@ -1,0 +1,241 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+@use "../../../../../dsw.theme" as dsw;
+
+// The kit data table (kit.md Components, "data table"): CDK table behaviour, kit look, tokens only.
+// Knobs: --dsw-table-max-height (scroll area; header sticks inside it).
+:host {
+  display: block;
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+// Nothing in these rows is pressed, so on touch they, and the skeleton that stands for them, stay as high as with a mouse.
+:host(.is-text) {
+  --dsw-row-dense: var(--dsw-fill-sm);
+  --dsw-row: var(--dsw-control-fill);
+}
+
+.error {
+  padding: var(--dsw-space-line) var(--dsw-row-pad);
+}
+
+// Its own stacking context, so the refresh bar lies over the header the CDK pins.
+.scroll {
+  position: relative;
+  max-block-size: var(--dsw-table-max-height, none);
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  isolation: isolate;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--dsw-text-body);
+  color: var(--mat-sys-on-surface);
+}
+
+.cell {
+  box-sizing: border-box;
+  block-size: var(--_table-row);
+  padding: 0 var(--dsw-row-pad);
+  overflow-wrap: break-word;
+  text-align: start;
+  // The line lies in the row: as a border it would come on top of a control that is as high as the row.
+  background-image: linear-gradient(
+    to top,
+    var(--mat-sys-outline-variant) var(--dsw-hairline),
+    transparent var(--dsw-hairline)
+  );
+}
+
+// A column is never narrower than the longest word in it, up to --dsw-table-word: the cap bounds what the value asks of the
+// column, and the minimum, which the column's sizing does not count, then fills whatever width the column got.
+.value {
+  min-inline-size: 100%;
+  max-inline-size: var(--dsw-table-word);
+}
+
+// Opt-in wide table: cells keep one line and the region scrolls sideways.
+:host(.is-wide) .scroll {
+  position: relative;
+  overflow: auto;
+}
+
+:host(.is-wide) .table {
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
+:host(.is-wide) .cell {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+:host(.is-wide) .value {
+  max-inline-size: none;
+}
+
+// The header sticks through CDK (`sticky: true` sets the inline position), not through this sheet.
+th.cell {
+  font: var(--dsw-text-label);
+  color: var(--mat-sys-on-surface-variant);
+  background-color: var(--mat-sys-surface-container);
+}
+
+.end {
+  text-align: end;
+}
+
+// The label of a cell shows only in a stacked row.
+.column-label {
+  display: none;
+  flex: 0 1 auto;
+  font: var(--dsw-text-label);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.select,
+.actions {
+  inline-size: 1%;
+  white-space: nowrap;
+}
+
+.row:hover {
+  background-color: var(--dsw-row-hover);
+}
+
+.row.selected {
+  background-color: var(--dsw-row-selected);
+}
+
+.sort {
+  // dswButton quiet gives the look; the header text keeps the column's weight.
+  font: inherit;
+  color: inherit;
+}
+
+// A bar, as high as the top bar.
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-block-size: var(--dsw-bar-height);
+  padding-inline: var(--dsw-row-pad);
+}
+
+// Narrow, unless `wide`: each row stacks, the checkbox and the menu at the ends of its title line, the other cells labelled
+// lines under the title. The header row is a bar of what can be pressed there: select-all and the sortable headers.
+@container (max-width: 30rem) {
+  // A grid makes blocks of the row groups; the header row then sticks in the whole table.
+  :host(:not(.is-wide)) .table {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :host(:not(.is-wide)) .table thead {
+    display: contents;
+  }
+
+  :host(:not(.is-wide)) .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--dsw-space-group);
+    border-block-end: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+    background-color: var(--mat-sys-surface-container);
+  }
+
+  :host(:not(.is-wide)) .row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    border-block-end: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  }
+
+  :host(:not(.is-wide)) .cell {
+    background-image: none;
+  }
+
+  :host(:not(.is-wide)) th.cell {
+    display: flex;
+    align-items: center;
+  }
+
+  // Still the column header of its cells to a screen reader, only out of sight.
+  :host(:not(.is-wide)) th.plain {
+    inline-size: var(--dsw-hairline);
+    block-size: var(--dsw-hairline);
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  :host(:not(.is-wide)) td.cell {
+    display: flex;
+    grid-column: 2 / -1;
+    align-items: baseline;
+    gap: var(--dsw-space-label);
+    block-size: auto;
+    padding-block: var(--dsw-space-line);
+    text-align: start;
+  }
+
+  :host(:not(.is-wide)) .value {
+    flex: 1;
+    min-inline-size: 0;
+    max-inline-size: none;
+    overflow-wrap: anywhere;
+  }
+
+  :host(:not(.is-wide)) .column-label {
+    display: block;
+  }
+
+  :host(:not(.is-wide)) td.title,
+  :host(:not(.is-wide)) td.select,
+  :host(:not(.is-wide)) td.actions {
+    grid-row: 1;
+    align-items: center;
+    block-size: var(--_table-row);
+  }
+
+  :host(:not(.is-wide)) td.title {
+    grid-column: 2;
+    block-size: auto;
+    min-block-size: var(--_table-row);
+  }
+
+  :host(:not(.is-wide)) .select {
+    inline-size: auto;
+  }
+
+  :host(:not(.is-wide)) td.select {
+    grid-column: 1;
+    padding-inline-end: 0;
+  }
+
+  :host(:not(.is-wide)) td.actions {
+    grid-column: 3;
+    padding-inline-start: 0;
+  }
+
+  :host(:not(.is-wide)) .select ~ .cell {
+    padding-inline-start: var(--dsw-space-label);
+  }
+}
+
+// Every row prints, also those scrolled out of sight.
+@media print {
+  .scroll {
+    max-block-size: none;
+    overflow: visible;
+  }
+}
+
+@media (forced-colors: active) {
+  .row.selected {
+    @include dsw.forced-state(selected);
+  }
+}

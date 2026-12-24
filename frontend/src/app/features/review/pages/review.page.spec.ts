@@ -6,7 +6,7 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
 import { TopBar } from "../../../core/shell/top-bar";
-import { ThreadStatus } from "../data/threads";
+import { ThreadStatus } from "../data/review-ui.facade";
 import { makeThread } from "../data/threads.testing";
 import { switcherStub } from "../data/review.testing";
 import {
@@ -69,10 +69,7 @@ describe("ReviewPage", () => {
   });
 
   it("registers the top-bar back link, hints and footer and clears them on destroy", async () => {
-    const base = reviewResponse();
-    const { fixture, topBar, hints, footer } = await setup({
-      ...base,
-      pullRequest: { ...base.pullRequest, draft: true },
+    const review = reviewResponse({
       threads: [
         makeThread({ id: "t1", status: ThreadStatus.OPEN }),
         makeThread({ id: "t2", status: ThreadStatus.OPEN }),
@@ -80,6 +77,8 @@ describe("ReviewPage", () => {
         makeThread({ id: "t4", status: ThreadStatus.RESOLVED }),
       ],
     });
+    review.pullRequest.draft = true;
+    const { fixture, topBar, hints, footer } = await setup(review);
     expect(topBar.back()).toEqual({
       label: "Back to Inbox",
       shortcut: "Esc",
@@ -124,7 +123,7 @@ describe("ReviewPage", () => {
 describe("ReviewPage layout", () => {
   it("has no button to hide the changed-files pane", async () => {
     const { fixture } = await setup();
-    const el = fixture.nativeElement as HTMLElement;
+    const el: HTMLElement = fixture.nativeElement;
 
     expect(el.querySelector("button.toggle-files")).toBeNull();
     expect(el.querySelector(".start")).not.toBeNull();

@@ -25,11 +25,8 @@ export function myDecisionIcon(
       return MyDecisionIcon.Rejected;
     case ReviewDecision.COMMENT:
       return MyDecisionIcon.Commented;
-    default: {
-      const exhaustive: never = decision;
+    default:
       // A value from a newer backend: no icon rather than a wrong one.
-      void exhaustive;
       return undefined;
-    }
   }
 }

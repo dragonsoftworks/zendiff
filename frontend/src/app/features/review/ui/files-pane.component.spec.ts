@@ -1,12 +1,10 @@
 import { TestBed } from "@angular/core/testing";
-import { ChangeKind } from "../data/file-content";
-import { FileClass } from "../data/changed-files";
-import type { FileGroup } from "../data/changed-files";
+import { ChangeKind, FileClass } from "../data/review-ui.facade";
 import { FilesPaneComponent } from "./files-pane.component";
 
 function setup(inputs: Record<string, unknown> = {}) {
   const fixture = TestBed.createComponent(FilesPaneComponent);
-  const groups: FileGroup[] = [
+  const groups = [
     {
       id: FileClass.App,
       files: [
@@ -38,7 +36,7 @@ function setup(inputs: Record<string, unknown> = {}) {
   fixture.componentInstance.fileSelect.subscribe((p) => files.push(p));
   fixture.componentInstance.overviewSelect.subscribe(() => overviews++);
   fixture.detectChanges();
-  const root = fixture.nativeElement as HTMLElement;
+  const root: HTMLElement = fixture.nativeElement;
   return { fixture, root, filters, files, overviews: () => overviews };
 }
 
@@ -98,7 +96,7 @@ describe("FilesPaneComponent", () => {
   it("offers the Overview entry only when available and emits on click", () => {
     const h = setup({ overviewSelected: true });
     const overview = h.root.querySelector<HTMLButtonElement>(".overview-row");
-    expect(overview?.getAttribute("aria-selected")).toBe("true");
+    expect(overview?.classList.contains("selected")).toBe(true);
     overview?.click();
     expect(h.overviews()).toBe(1);
     h.fixture.componentRef.setInput("overviewAvailable", false);

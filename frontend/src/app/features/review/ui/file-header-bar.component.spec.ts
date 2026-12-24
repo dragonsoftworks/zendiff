@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { ChangeKind } from "../data/file-content";
+import { ChangeKind } from "../data/review-ui.facade";
 import { createFileHeaderBar } from "./file-header-bar.testing";
 
 describe("FileHeaderBarComponent controls", () => {
@@ -33,8 +33,8 @@ describe("FileHeaderBarComponent controls", () => {
 
     const [prevBtn, nextBtn] = h.navButtons();
     expect(prevBtn?.querySelector("kbd")).toBeNull();
-    expect(prevBtn?.disabled).toBe(false);
-    expect(nextBtn?.disabled).toBe(false);
+    expect(prevBtn?.getAttribute("aria-disabled")).toBeNull();
+    expect(nextBtn?.getAttribute("aria-disabled")).toBeNull();
 
     prevBtn?.click();
     nextBtn?.click();
@@ -44,8 +44,12 @@ describe("FileHeaderBarComponent controls", () => {
     h.fixture.componentRef.setInput("canPrevious", false);
     h.fixture.componentRef.setInput("canNext", false);
     h.fixture.detectChanges();
-    expect(prevBtn?.disabled).toBe(true);
-    expect(nextBtn?.disabled).toBe(true);
+    expect(prevBtn?.getAttribute("aria-disabled")).toBe("true");
+    expect(nextBtn?.getAttribute("aria-disabled")).toBe("true");
+    prevBtn?.click();
+    nextBtn?.click();
+    expect(h.previousCount()).toBe(1);
+    expect(h.nextCount()).toBe(1);
   });
 
   it("shows added and removed counts right of the path with one label", () => {
@@ -84,10 +88,7 @@ describe("FileHeaderBarComponent rename path", () => {
     expect(h.pathText().replace(/\s+/g, "")).toBe(
       "src/{invoicing→billing}/Invoice.java",
     );
-    expect(
-      (h.fixture.nativeElement as HTMLElement).querySelector(
-        "app-renamed-badge",
-      ),
-    ).not.toBeNull();
+    const root: HTMLElement = h.fixture.nativeElement;
+    expect(root.querySelector("dsw-tag")?.textContent?.trim()).toBe("Renamed");
   });
 });

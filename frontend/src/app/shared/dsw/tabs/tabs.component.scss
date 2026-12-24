@@ -1,0 +1,106 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Tabs on Angular Aria Tabs: the segmented quick filter (outline-variant hairline, surface-container-high selected in dark,
+// surface with an inset outline in light) at the control scale. A tab is the clickable box, as high as the control; its
+// .segment is what shows, as high as the size's fill, so on touch the box grows and the look does not. The frame is an
+// outline on the segment: neighbours share one line, in the hairline of padding each tab (and the list, before the first) keeps.
+@use "../../../../../dsw.theme" as dsw;
+
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.tab-list {
+  --_tab-pad: var(--dsw-hairline);
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  padding-inline-start: var(--_tab-pad);
+}
+
+// Tabs that do not fit wrap onto another row; the frame stays with each tab.
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: var(--dsw-control-size);
+  padding-inline-end: var(--_tab-pad);
+  font: var(--dsw-text-control);
+  white-space: nowrap;
+  color: var(--mat-sys-on-surface-variant);
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: calc(var(--dsw-control-fill) - 2 * var(--dsw-hairline));
+  padding: 0 var(--dsw-control-pad);
+  outline: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+.tab:first-child .segment {
+  border-start-start-radius: var(--dsw-radius);
+  border-end-start-radius: var(--dsw-radius);
+}
+
+.tab:last-child .segment {
+  border-start-end-radius: var(--dsw-radius);
+  border-end-end-radius: var(--dsw-radius);
+}
+
+.tab:hover:not([aria-selected="true"]):not([aria-disabled="true"]) {
+  color: var(--mat-sys-on-surface);
+
+  .segment {
+    background-color: var(--dsw-state-hover);
+  }
+}
+
+.tab[aria-selected="true"] {
+  color: var(--mat-sys-on-surface);
+
+  .segment {
+    background-color: var(--dsw-tabs-selected-bg);
+    box-shadow: inset 0 0 0 var(--dsw-hairline) var(--dsw-tabs-selected-ring);
+  }
+}
+
+.tab:focus-visible {
+  outline: var(--dsw-focus-tab-outline);
+
+  .segment {
+    outline-offset: var(--dsw-focus-inset);
+    box-shadow: inset 0 0 0 var(--dsw-focus-width) var(--dsw-focus);
+  }
+}
+
+// The text fades; the frame belongs to the list and stays.
+.tab[aria-disabled="true"] {
+  cursor: not-allowed;
+
+  .text {
+    opacity: var(--dsw-disabled-opacity);
+  }
+}
+
+.dsw-tab-panel[inert] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .tab[aria-selected="true"] .segment {
+    @include dsw.forced-state(selected);
+  }
+
+  .tab:focus-visible .segment {
+    @include dsw.forced-state(focus);
+  }
+}

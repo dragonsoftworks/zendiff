@@ -1,0 +1,17 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+:host {
+  display: block;
+  flex: 1;
+  overflow: hidden;
+}
+.row {
+  --_row-skeleton-inset: var(--dsw-icon-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--dsw-space-line);
+  box-sizing: border-box;
+  padding: var(--dsw-space-line) var(--dsw-space-label) var(--dsw-space-line)
+    var(--_row-skeleton-inset);
+}

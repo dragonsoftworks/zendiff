@@ -1,0 +1,89 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Two panes and a divider. The divider takes one hairline of layout; its hit area is a transparent overlay of
+// --dsw-split-pane-hit centred on it, at least --dsw-target on touch, so the panes lose no room to a wide grab target.
+:host {
+  --_split-pane-line: var(--dsw-split-pane-line, var(--dsw-hairline));
+  --_split-pane-hit: var(--dsw-split-pane-hit);
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+
+  @media (pointer: coarse) {
+    --_split-pane-hit: max(var(--dsw-split-pane-hit), var(--dsw-target));
+  }
+}
+
+:host(.dsw-split-pane-vertical) {
+  flex-direction: column;
+}
+
+.start,
+.end {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.start {
+  flex: none;
+}
+
+.end {
+  flex: 1;
+}
+
+.divider {
+  position: relative;
+  z-index: var(--dsw-z-raised);
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--_split-pane-line);
+  background-color: var(--mat-sys-outline-variant);
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after {
+    position: absolute;
+    inset-block: 0;
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the hit area hangs half its width over each side of the line */
+    inset-inline: calc(var(--_split-pane-hit) / -2);
+    content: "";
+  }
+
+  &:hover,
+  &.dragging {
+    background-color: var(--mat-sys-primary);
+  }
+
+  &:focus-visible {
+    outline: var(--dsw-focus-outline);
+    outline-offset: var(--dsw-focus-offset);
+  }
+}
+
+:host(.dsw-split-pane-vertical) > .divider {
+  inline-size: auto;
+  block-size: var(--_split-pane-line);
+  cursor: row-resize;
+
+  &::after {
+    /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the hit area hangs half its width over each side of the line */
+    inset-block: calc(var(--_split-pane-hit) / -2);
+    inset-inline: 0;
+  }
+}
+
+// A line drawn by its background needs a system colour in forced colours.
+@media (forced-colors: active) {
+  .divider {
+    background-color: CanvasText;
+
+    &:hover,
+    &.dragging {
+      background-color: Highlight;
+    }
+  }
+}

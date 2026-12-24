@@ -1,0 +1,30 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
+@use "./panel";
+
+// The dsw popover panel. Knobs: --dsw-popover-width, --dsw-popover-padding, --dsw-popover-gap (app-settable).
+// The overlay is never wider than the screen less its margins; the panel shrinks with it.
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.panel {
+  @include panel.look;
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dsw-space-label);
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--dsw-popover-gap);
+  min-inline-size: 0;
+}
+
+// Beside the content, not over it.
+.close {
+  flex: none;
+}

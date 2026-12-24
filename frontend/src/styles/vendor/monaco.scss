@@ -1,0 +1,78 @@
+// The classes this app hands to Monaco (decoration options, view-zone nodes): they live in Monaco's DOM,
+// outside every component's encapsulation.
+
+.diff-editor-add-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.diff-editor-add-glyph::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--dsw-icon-sm);
+  block-size: var(--dsw-icon-sm);
+  border-radius: var(--dsw-radius);
+  font: var(--dsw-text-label);
+  color: var(--mat-sys-on-primary);
+  background-color: var(--mat-sys-primary);
+  content: "+";
+}
+
+// The thread mark is drawn inside the glyph margin, so the hover "+" beside it never reaches the line numbers.
+.diff-editor-thread-glyph {
+  border-inline-start: var(--dsw-row-edge-width) solid var(--mat-sys-primary);
+}
+
+.diff-editor-thread-outdated-glyph {
+  border-inline-start: var(--dsw-row-edge-width) dotted var(--mat-sys-outline);
+}
+
+.diff-editor-thread-line {
+  background-color: color-mix(in srgb, var(--mat-sys-primary) 5%, transparent);
+}
+
+// Outdated threads keep only their gutter mark: no extra fill on the line.
+.diff-editor-thread-outdated-line {
+  background-color: transparent;
+}
+
+// Monaco absolutely positions the zone node; the z-index lifts it above the line layer
+// so threads and the composer take clicks.
+.diff-editor-view-zone {
+  z-index: var(--dsw-z-raised);
+  inline-size: 100%;
+  overflow: visible;
+}
+
+.diff-editor-view-zone-content {
+  position: relative;
+  display: flow-root;
+  max-inline-size: 100%;
+}
+
+// The content is as wide as its side's visible area and stays put while the code scrolls sideways; the
+// diff editor component binds both lengths on its host. Monaco can scroll sideways although it wraps (a
+// line measured wider than its wrap column), and offers no placement for the content of a zone.
+.diff-editor-view-zone-content[data-side="original"] {
+  inset-inline-start: var(--app-diff-original-offset, 0);
+  inline-size: var(--app-diff-original-width);
+  max-inline-size: var(--app-diff-original-width, 100%);
+}
+
+.diff-editor-view-zone-content[data-side="modified"] {
+  inset-inline-start: var(--app-diff-modified-offset, 0);
+  inline-size: var(--app-diff-modified-width);
+  max-inline-size: var(--app-diff-modified-width, 100%);
+}
+
+// Monaco outlines every focused textarea inside the editor; the form field
+// around a composer already shows its focus. Monaco's sheet comes after this one, so
+// the selector outranks its `.monaco-editor textarea:focus` and `input[type="text"]:focus`.
+.diff-editor-view-zone
+  .diff-editor-view-zone-content
+  :is(textarea, input, input[type]):focus {
+  outline: none;
+}

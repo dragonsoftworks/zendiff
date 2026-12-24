@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { ChangeKind } from "../data/file-content";
+import { ChangeKind } from "../data/review-ui.facade";
 import { createChangedFileRow } from "./changed-file-row.testing";
 
 describe("ChangedFileRowComponent", () => {
@@ -36,8 +36,7 @@ describe("ChangedFileRowComponent", () => {
       file: { kind: ChangeKind.MODIFY, path: "src/app/main.ts" },
     });
     expect(h.dirText()).toBe("");
-    h.fixture.componentRef.setInput("showDir", true);
-    h.fixture.detectChanges();
+    h.setInput("showDir", true);
     expect(h.dirText()).toBe("src/app/");
     expect(h.host.querySelector(".file-label")?.getAttribute("title")).toBe(
       "src/app/main.ts",
@@ -54,13 +53,13 @@ describe("ChangedFileRowComponent", () => {
     });
     expect(renamed.nameText()).toBe("new.ts");
     expect(renamed.titleText()).toBe("src/old.ts → src/new.ts");
-    expect(renamed.host.querySelector("app-renamed-badge")).toBeNull();
+    expect(renamed.host.querySelector("dsw-tag")).toBeNull();
 
     const modified = createChangedFileRow({
       file: { kind: ChangeKind.MODIFY, path: "src/a.ts" },
     });
     expect(modified.titleText()).toBe("src/a.ts");
-    expect(modified.host.querySelector("app-renamed-badge")).toBeNull();
+    expect(modified.host.querySelector("dsw-tag")).toBeNull();
   });
 });
 
@@ -87,8 +86,7 @@ describe("ChangedFileRowComponent states and interaction", () => {
       "1200 threads",
     );
 
-    active.fixture.componentRef.setInput("threadCount", 1);
-    active.fixture.detectChanges();
+    active.setInput("threadCount", 1);
     expect(active.threadBadge()?.getAttribute("aria-label")).toBe("1 thread");
   });
 
@@ -116,40 +114,26 @@ describe("ChangedFileRowComponent selection and keyboard", () => {
     TestBed.configureTestingModule({});
   });
 
-  it("supports aria-selected, roving tabindex, and keyboard/pointer activation", () => {
+  it("supports aria-selected, roving tabindex, and pointer activation", () => {
     const h = createChangedFileRow({
       file: { kind: ChangeKind.MODIFY, path: "src/a.ts" },
       selected: true,
-      tabIndex: -1,
     });
 
-    expect(h.host.getAttribute("role")).toBe("option");
+    const button = h.host.querySelector<HTMLButtonElement>("button.file-row");
     expect(h.host.getAttribute("aria-selected")).toBe("true");
-    expect(h.host.getAttribute("tabindex")).toBe("-1");
-    expect(h.host.classList.contains("selected")).toBe(true);
+    expect(h.host.getAttribute("role")).toBe("listitem");
+    expect(button?.getAttribute("role")).toBeNull();
+    expect(button?.getAttribute("aria-current")).toBe("true");
+    expect(button?.classList.contains("dsw-list-item-selected")).toBe(true);
 
-    h.host.click();
-    h.host.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", cancelable: true }),
-    );
-    h.host.dispatchEvent(
-      new KeyboardEvent("keydown", { key: " ", cancelable: true }),
-    );
-    expect(h.activatedCount()).toBe(3);
+    button?.click();
+    expect(h.activatedCount()).toBe(1);
 
-    const handled = new KeyboardEvent("keydown", {
-      key: "Enter",
-      cancelable: true,
-    });
-    handled.preventDefault();
-    h.host.dispatchEvent(handled);
-    expect(h.activatedCount()).toBe(3);
-
-    h.fixture.componentRef.setInput("selected", false);
-    h.fixture.componentRef.setInput("tabIndex", 0);
-    h.fixture.detectChanges();
+    h.setInput("selected", false);
+    h.setInput("tabIndex", 0);
     expect(h.host.getAttribute("aria-selected")).toBe("false");
-    expect(h.host.getAttribute("tabindex")).toBe("0");
-    expect(h.host.classList.contains("selected")).toBe(false);
+    expect(button?.getAttribute("aria-current")).toBeNull();
+    expect(button?.classList.contains("dsw-list-item-selected")).toBe(false);
   });
 });

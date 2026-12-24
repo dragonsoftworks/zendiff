@@ -1,11 +1,12 @@
-import type { FileView } from "../data/review-content";
-import type { AnchoredThread } from "../data/thread-anchoring";
+import type { AnchoredThread } from "../data/review-ui.facade";
+import type { FileView } from "../data/review-ui.facade";
 import type { ComposeAt, DiffZones } from "./review-page.zones";
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  ErrorHandler,
   inject,
   input,
   linkedSignal,
@@ -13,8 +14,6 @@ import {
   viewChild,
   untracked,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatInputModule } from "@angular/material/input";
 import { Router } from "@angular/router";
 import {
   DiffEditorComponent,
@@ -26,14 +25,19 @@ import type {
   DiffLineSelection,
 } from "../../../shared/ui/diff-editor/diff-editor.component";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
-import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
-import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
+import { CardDirective } from "../../../shared/dsw/card/card";
+import { DocumentSkeletonComponent } from "../../../shared/dsw/document-skeleton/document-skeleton.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_SPLIT_PANE } from "../../../shared/dsw/split-pane/split-pane.component";
+import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 import { errorText } from "../../../shared/util/error-text";
-import { inOverlay } from "../../../shared/util/overlay";
-import { ChangeKind, isViewed } from "../data/changed-files";
-import type { FileChange } from "../data/changed-files";
-import { FileContentKind } from "../data/file-content";
+import {
+  ChangeKind,
+  FileContentKind,
+  isViewed,
+} from "../data/review-ui.facade";
+import type { FileChange } from "../data/review-ui.facade";
 import { LoadStatus, ReviewPageFacade } from "../data/review-page.facade";
 import { ReviewPageContent } from "../data/review-page-content.facade";
 import { ReviewPageThreads } from "../data/review-page-threads.facade";
@@ -41,7 +45,7 @@ import {
   ContentStatus,
   EntryKind,
   PR_DRAFT_KEY,
-} from "../data/review-page.model";
+} from "../data/review-ui.facade";
 import { CommentComposerComponent } from "../ui/comment-composer.component";
 import { FilesPaneComponent } from "../ui/files-pane.component";
 import { FileHeaderBarComponent } from "../ui/file-header-bar.component";
@@ -62,12 +66,13 @@ import {
 import { registerReviewShell } from "./review-page.shell";
 import { ReviewThreadActions } from "./review-page.thread-actions";
 
-const DEFAULT_FILES_WIDTH = 280;
-
 /** Reviews one pull request (`/review/:repositoryId/:id`): files pane, PR header, Overview and the diff. */
 @Component({
   selector: "app-review-page",
   imports: [
+    ...DSW_LAYOUT,
+    CardDirective,
+    DocumentSkeletonComponent,
     TokenLinkComponent,
     CommentComposerComponent,
     DiffEditorComponent,
@@ -75,13 +80,11 @@ const DEFAULT_FILES_WIDTH = 280;
     FileHeaderBarComponent,
     FilesPaneComponent,
     FilePlaceholderComponent,
-    DiffSkeletonComponent,
-    MatButtonModule,
-    MatInputModule,
+    ButtonDirective,
     PrHeaderComponent,
     PrOverviewComponent,
     ReviewShortcutsDirective,
-    SplitPaneComponent,
+    ...DSW_SPLIT_PANE,
     ThreadCardComponent,
   ],
   providers: [
@@ -90,12 +93,12 @@ const DEFAULT_FILES_WIDTH = 280;
     ReviewPageThreads,
     ReviewThreadActions,
   ],
-  host: { "(document:keydown.escape)": "onEscape($event)" },
   templateUrl: "./review.page.html",
-  styleUrls: ["./review.page.scss", "./review-skeleton.scss"],
+  styleUrl: "./review.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReviewPage {
+  private readonly errors = inject(ErrorHandler);
   /** Route param `:repositoryId`. */
   readonly repositoryId = input.required<string>();
   /** Route param `:id`. */
@@ -108,11 +111,12 @@ export class ReviewPage {
   protected readonly EntryKind = EntryKind;
   protected readonly ContentStatus = ContentStatus;
   protected readonly DiffMode = DiffMode;
+  /** More lines than a tall window shows; the cover clips the rest. */
+  protected readonly skeletonLines = 96;
   protected readonly LoadStatus = LoadStatus;
   protected readonly PR_DRAFT_KEY = PR_DRAFT_KEY;
   protected readonly COMPOSE_ZONE_ID = COMPOSE_ZONE_ID;
   protected readonly isViewed = isViewed;
-  protected readonly paragraphWidths = [96, 88, 92, 64, 90, 48];
   /** True until the pull request has arrived (and while it has not failed). */
   protected readonly loadingSkeleton = computed(
     () =>
@@ -120,7 +124,6 @@ export class ReviewPage {
       this.facade.status() !== LoadStatus.Failed,
   );
 
-  protected readonly filesWidth = signal(DEFAULT_FILES_WIDTH);
   protected readonly mode = signal(DiffMode.Split);
   protected readonly overviewComposerOpen = signal(false);
   /** The Overview thread row waiting for its file to paint, to scroll the thread into view. */
@@ -161,6 +164,29 @@ export class ReviewPage {
     if (kind === ChangeKind.ADD) return { ...counts, removed: 0 };
     if (kind === ChangeKind.DELETE) return { ...counts, added: 0 };
     return counts;
+  });
+  protected readonly prDraft = computed(() => this.facade.draft(PR_DRAFT_KEY));
+  protected readonly composeDraft = computed(() =>
+    this.facade.draft(this.threadActions.composeDraftKey()),
+  );
+  protected readonly selectedFileViewed = computed(() => {
+    const file = this.facade.selectedFile();
+    return file === undefined ? false : isViewed(file, this.facade.viewed());
+  });
+  protected readonly outdatedMap = computed<Readonly<Record<string, boolean>>>(
+    () => {
+      const map: Record<string, boolean> = {};
+      for (const id of this.diff().outdated) {
+        map[id] = true;
+      }
+      return map;
+    },
+  );
+  protected readonly selectedFailureText = computed(() => {
+    const view = this.facade.fileView();
+    return view !== undefined && view.status === ContentStatus.Failed
+      ? this.failureText(view)
+      : "";
   });
   protected readonly textFileSelected = computed(
     () =>
@@ -277,10 +303,6 @@ export class ReviewPage {
     });
   }
 
-  protected onFilesWidthChange(width: number): void {
-    this.filesWidth.set(width);
-  }
-
   protected reload(): void {
     this.facade.load(this.repositoryId(), Number(this.id()));
   }
@@ -289,19 +311,19 @@ export class ReviewPage {
   protected openFileThread(target: FileThreadOpenEvent): void {
     this.threadActions.closeCompose();
     this.pendingReveal.set(target);
-    void this.facade.select({ kind: EntryKind.File, path: target.path });
+    this.run(this.facade.select({ kind: EntryKind.File, path: target.path }));
   }
 
   protected selectOverview(): void {
     this.pendingReveal.set(undefined);
     this.threadActions.closeCompose();
-    void this.facade.select({ kind: EntryKind.Overview });
+    this.run(this.facade.select({ kind: EntryKind.Overview }));
   }
 
   protected selectFile(path: string): void {
     this.pendingReveal.set(undefined);
     this.threadActions.closeCompose();
-    void this.facade.select({ kind: EntryKind.File, path });
+    this.run(this.facade.select({ kind: EntryKind.File, path }));
   }
 
   protected retryFile(): void {
@@ -309,13 +331,20 @@ export class ReviewPage {
     if (path !== undefined) this.selectFile(path);
   }
 
+  /** Reports the failure of a started action to the app's error handler. */
+  private run(action: Promise<unknown>): void {
+    action.catch((error: unknown) => {
+      this.errors.handleError(error);
+    });
+  }
+
   protected viewedChange(file: FileChange): void {
-    void this.facade.toggleViewed(file.path);
+    this.run(this.facade.toggleViewed(file.path));
   }
 
   protected step(delta: -1 | 1): void {
     this.threadActions.closeCompose();
-    void this.facade.step(delta);
+    this.run(this.facade.step(delta));
   }
 
   /** Walks filter → Overview → files; focus always returns to the files pane. */
@@ -378,10 +407,10 @@ export class ReviewPage {
   protected onShortcut(action: ReviewShortcutAction): void {
     switch (action) {
       case ReviewShortcutAction.NextFile:
-        void this.walk(1);
+        this.run(this.walk(1));
         break;
       case ReviewShortcutAction.PrevFile:
-        void this.walk(-1);
+        this.run(this.walk(-1));
         break;
       case ReviewShortcutAction.ToggleDiffMode:
         this.toggleMode();
@@ -408,6 +437,8 @@ export class ReviewPage {
         this.toggleSelectedViewed();
         break;
       case ReviewShortcutAction.BackOrCancel:
+        this.run(this.router.navigate(["/inbox"]));
+        break;
       case ReviewShortcutAction.ExpandThread:
       case ReviewShortcutAction.Sheet:
         break;
@@ -432,15 +463,7 @@ export class ReviewPage {
 
   private toggleSelectedViewed(): void {
     const path = this.facade.selectedFile()?.path;
-    if (path !== undefined) void this.facade.toggleViewed(path);
-  }
-
-  protected onEscape(event: Event): void {
-    if (event.defaultPrevented || inOverlay(event.target)) {
-      return;
-    }
-    event.preventDefault();
-    void this.router.navigate(["/inbox"]);
+    if (path !== undefined) this.run(this.facade.toggleViewed(path));
   }
 }
 

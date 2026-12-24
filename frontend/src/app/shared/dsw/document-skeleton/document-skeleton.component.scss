@@ -1,0 +1,79 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-258-g327d808f; rerun bin/preset.
+:host {
+  display: block;
+}
+
+:host(.cover) {
+  position: absolute;
+  inset: 0;
+  z-index: var(--dsw-z-bar);
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+  pointer-events: none;
+}
+
+// One line of the document's title; an app with a larger title on wide windows sets the property there.
+.title-block {
+  width: 70%;
+  /* stylelint-disable-next-line unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
+  height: 1lh;
+  font: var(--dsw-reading-title);
+}
+
+.dek-bar {
+  height: var(--dsw-space-group);
+  margin-bottom: var(--dsw-space-page);
+}
+
+.line {
+  height: var(--dsw-icon-sm);
+  margin-bottom: var(--dsw-space-group);
+}
+
+.code-skeleton.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dsw-space-group);
+}
+
+.code-column + .code-column {
+  padding-inline-start: var(--dsw-space-group);
+  border-inline-start: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+.code-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-line);
+}
+
+.code-line {
+  display: grid;
+  grid-template-columns: var(--dsw-space-group) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--dsw-space-label);
+  block-size: var(--dsw-space-group);
+}
+
+.gutter {
+  inline-size: var(--dsw-space-card);
+  block-size: var(--dsw-icon-xs);
+}
+
+.code-body {
+  display: block;
+  min-inline-size: 0;
+}
+
+.code-body.indent-1 {
+  padding-inline-start: var(--dsw-space-group);
+}
+
+.code-body.indent-2 {
+  padding-inline-start: var(--dsw-space-section);
+}
+
+.code {
+  display: block;
+  block-size: var(--dsw-icon-xs);
+}

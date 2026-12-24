@@ -9,7 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.UUID;
 
-/** Real OS keychain; runs only in the packaging jobs (desktop.md section 5). */
+/** Real OS keychain; runs only in the packaging jobs (docs/shell.md). */
 @Tag("keychain")
 @SpringBootTest
 class SecretStoreRoundTripIT {

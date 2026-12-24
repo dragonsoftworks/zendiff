@@ -1,10 +1,20 @@
-import { Injectable, InjectionToken, computed, signal } from "@angular/core";
+import {
+  Injectable,
+  InjectionToken,
+  computed,
+  inject,
+  signal,
+} from "@angular/core";
 import type { Signal } from "@angular/core";
+import { CLOCK as SYSTEM_CLOCK } from "../clock";
 
 /** Current time in epoch ms; specs replace it with a fake clock. */
 export const CLOCK = new InjectionToken<() => number>("CLOCK", {
   providedIn: "root",
-  factory: () => () => Date.now(),
+  factory: () => {
+    const clock = inject(SYSTEM_CLOCK);
+    return () => clock.now();
+  },
 });
 
 /** What the page behind the shell offers the top bar: when its data loaded and how to reload it. */

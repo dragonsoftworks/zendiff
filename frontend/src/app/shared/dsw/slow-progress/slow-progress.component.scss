@@ -1,0 +1,20 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+:host {
+  position: relative;
+  display: block;
+  block-size: 0;
+}
+
+:host(.dsw-nothing) {
+  display: none;
+}
+
+mat-progress-bar {
+  --mat-progress-bar-active-indicator-height: calc(var(--dsw-hairline) * 2);
+  --mat-progress-bar-track-height: calc(var(--dsw-hairline) * 2);
+  --mat-progress-bar-active-indicator-color: var(--mat-sys-primary);
+  --mat-progress-bar-track-color: transparent;
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+}

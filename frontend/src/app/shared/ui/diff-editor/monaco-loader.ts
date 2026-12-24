@@ -1,5 +1,17 @@
-import { Injectable } from "@angular/core";
+import {
+  ErrorHandler,
+  inject,
+  Injectable,
+  InjectionToken,
+} from "@angular/core";
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
+import { loadStylesheet } from "../../util/load-stylesheet";
+
+/** The kit's stylesheet linker; a token because it keeps a loaded sheet for the whole page. */
+export const STYLESHEET_LOADER = new InjectionToken("stylesheet loader", {
+  providedIn: "root",
+  factory: () => loadStylesheet,
+});
 
 /**
  * Imports Monaco once per app (one shared promise), so a page can start the
@@ -9,10 +21,12 @@ import type * as Monaco from "monaco-editor/editor/editor.api.js";
  */
 @Injectable({ providedIn: "root" })
 export class MonacoLoader {
+  private readonly errors = inject(ErrorHandler);
+  private readonly linkStylesheet = inject(STYLESHEET_LOADER);
   private loading: Promise<typeof Monaco> | undefined;
 
   load(): Promise<typeof Monaco> {
-    this.loading ??= importMonaco();
+    this.loading ??= importMonaco(this.errors, this.linkStylesheet);
     this.loading.catch(() => (this.loading = undefined));
     return this.loading;
   }
@@ -26,26 +40,24 @@ const STYLESHEET_GUARD_MS = 2000;
  * Links Monaco's stylesheet. The CSS that Monaco's modules import is emitted by the
  * production build as unlinked files, and the desktop CSP (`base-uri 'none'`) blocks
  * `<base href>`, so a relative link would resolve against the current route. The
- * absolute URL is the one that holds. Prepended, so the app's own rules still win.
+ * absolute path is the one that holds. The sheet is appended: a global app rule that
+ * must beat one of Monaco's needs the higher specificity.
  * Settles on load, error or after a guard; the diff never waits longer.
  */
-function linkMonacoStylesheet(): Promise<void> {
-  if (document.querySelector(`link[href="${MONACO_STYLESHEET}"]`)) {
-    return Promise.resolve();
-  }
-  return new Promise((resolve) => {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = MONACO_STYLESHEET;
-    const done = (): void => {
-      clearTimeout(guard);
-      resolve();
-    };
-    const guard = setTimeout(done, STYLESHEET_GUARD_MS);
-    link.addEventListener("load", done, { once: true });
-    link.addEventListener("error", done, { once: true });
-    document.head.prepend(link);
+async function linkMonacoStylesheet(
+  errors: ErrorHandler,
+  linkStylesheet: typeof loadStylesheet,
+): Promise<void> {
+  let guard: ReturnType<typeof setTimeout> | undefined;
+  const guarded = new Promise<void>((resolve) => {
+    guard = setTimeout(resolve, STYLESHEET_GUARD_MS);
   });
+  // A sheet that fails leaves the diff unstyled, which is still readable.
+  const loaded = linkStylesheet(MONACO_STYLESHEET).catch((e: unknown) => {
+    errors.handleError(e);
+  });
+  await Promise.race([loaded, guarded]);
+  clearTimeout(guard);
 }
 
 /** Both weights of the code font Monaco draws with (SemiBold text, ExtraBold for bold tokens). */
@@ -60,16 +72,19 @@ const CODE_FONT_FACES = [
  * Waits for the faces (a failed load keeps the fallback) before the first editor exists.
  */
 async function loadCodeFonts(): Promise<void> {
-  if (typeof document === "undefined" || !document.fonts) return;
+  if (typeof document === "undefined" || !("fonts" in document)) return;
   await Promise.allSettled(
     CODE_FONT_FACES.map((face) => document.fonts.load(face)),
   );
 }
 
-async function importMonaco(): Promise<typeof Monaco> {
+async function importMonaco(
+  errors: ErrorHandler,
+  linkStylesheet: typeof loadStylesheet,
+): Promise<typeof Monaco> {
   const [monaco] = await Promise.all([
     import("monaco-editor/editor/editor.api.js"),
-    linkMonacoStylesheet(),
+    linkMonacoStylesheet(errors, linkStylesheet),
     loadCodeFonts(),
   ]);
   // Drops any measurement taken before the faces were ready.

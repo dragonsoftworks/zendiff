@@ -1,0 +1,12 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Icon and running text on one line (dswIconText): inline flex, centred, space-1 gap.
+.dsw-icon-text {
+  display: inline-flex;
+  // The text sets the baseline, not the icon's bottom edge, so the pair stands level with the words around it.
+  align-items: baseline;
+  gap: var(--dsw-space-line);
+
+  > svg {
+    align-self: center;
+  }
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "kind": "azure-devops",
+    "displayName": "Azure DevOps",
+    "capabilities": {
+      "threadStatus": true,
+      "multiLineAnchor": false,
+      "suggestions": false,
+      "reviewerFilter": true,
+      "decisionOptions": ["APPROVE"],
+      "stagedReviews": false,
+      "reactions": false,
+      "markdownFlavor": "COMMONMARK",
+      "credentialKinds": ["PERSONAL_ACCESS_TOKEN"]
+    },
+    "guide": {
+      "serverUrlExamples": ["https://dev.azure.com/acme"],
+      "tokenPageUrlTemplate": "{serverUrl}/_usersSettings/tokens",
+      "requiredScopes": ["Code (Read)"]
+    }
+  }
+]

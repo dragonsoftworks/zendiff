@@ -10,7 +10,6 @@ import {
   reviewResponse,
 } from "../data/review-page.testing";
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor.component";
-import { ReviewPageFacade } from "../data/review-page.facade";
 import { ReviewThreadActions } from "./review-page.thread-actions";
 import { PrHeaderComponent } from "../ui/pr-header.component";
 import { ReviewPage } from "./review.page";
@@ -83,7 +82,7 @@ describe("ReviewPage diff mode", () => {
     const fixture = await setup();
     const header = (): PrHeaderComponent =>
       fixture.debugElement.query(By.directive(PrHeaderComponent))
-        .componentInstance as PrHeaderComponent;
+        .componentInstance;
     expect(header().mode()).toBe(DiffMode.Split);
 
     press("u");
@@ -120,7 +119,7 @@ describe("ReviewPage walk keeps focus in the files pane", () => {
     "moves focus into the pane on %s even when it started on an Overview button",
     async (key) => {
       const fixture = await setup();
-      const root = fixture.nativeElement as HTMLElement;
+      const root: HTMLElement = fixture.nativeElement;
       const outside = root.querySelector<HTMLElement>(
         "app-pr-overview button, app-pr-overview",
       );
@@ -142,15 +141,15 @@ describe("ReviewPage walk keeps focus in the files pane", () => {
 describe("ReviewPage filter shortcut", () => {
   it("focuses the file filter on / and Ctrl+K", async () => {
     const fixture = await setup();
-    const filter = (fixture.nativeElement as HTMLElement).querySelector(
-      "input.files-filter",
-    ) as HTMLInputElement;
+    const root: HTMLElement = fixture.nativeElement;
+    const filter = root.querySelector<HTMLInputElement>("input.files-filter");
+    expect(filter).not.toBeNull();
 
     const slash = press("/");
     expect(slash.defaultPrevented).toBe(true);
     expect(document.activeElement).toBe(filter);
 
-    filter.blur();
+    filter?.blur();
     const ctrlK = new KeyboardEvent("keydown", {
       key: "k",
       ctrlKey: true,

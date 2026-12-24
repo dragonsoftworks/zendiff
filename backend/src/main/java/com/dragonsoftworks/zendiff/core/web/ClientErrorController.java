@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Receives the frontend's error reports (spring.md section 9, Client error reports). */
+/** Receives the frontend's error reports (docs/spring/errors.md, Client error reports). */
 @RestController
 @RequestMapping("/api/client-errors")
 @Tag(name = "client-errors")
@@ -29,6 +29,6 @@ class ClientErrorController {
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void report(@Valid @RequestBody ClientErrorRequest request, HttpServletRequest http) {
-        errors.report(http.getRemoteAddr(), request);
+        errors.report(http, request);
     }
 }
