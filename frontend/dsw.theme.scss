@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 @use "sass:list";
 @use "sass:map";
 @use "sass:math";
@@ -620,6 +620,10 @@ $breakpoints: (
     var(--dsw-reading-line-height) var(--dsw-reading-font);
   // The title of a document. The title of an app page is the compact --dsw-text-page-title.
   --dsw-reading-title: var(--mat-sys-display-small);
+  // The title of a document named elsewhere, on a card or in a list: heading size in the reading font.
+  --dsw-reading-heading: var(--mat-sys-title-medium-weight)
+    var(--mat-sys-title-medium-size) / var(--mat-sys-title-medium-line-height)
+    var(--dsw-reading-font);
   // Intro paragraph: one step up.
   --dsw-reading-lead-size: 1.375rem;
   --dsw-reading-lead-line-height: 1.5;

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 import { FlexibleConnectedPositionStrategy } from "@angular/cdk/overlay";
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -7,11 +7,10 @@ import { By } from "@angular/platform-browser";
 import { ButtonDirective } from "../button/button";
 import { DSW_POPOVER } from "./popover";
 import {
-  DSW_POPOVER_MARGIN,
-  DSW_POPOVER_POSITIONS,
   DswPopoverComponent,
   DswPopoverTriggerDirective,
 } from "./popover.component";
+import { DSW_POPOVER_MARGIN, DSW_POPOVER_POSITIONS } from "./popover-overlay";
 import { found, host } from "../../util/dom.testing";
 
 @Component({

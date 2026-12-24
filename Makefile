@@ -19,7 +19,7 @@ endif
 # jdk.crypto.mscapi (Windows-ROOT) exists only in Windows JDKs: add it when the build JDK has it.
 JLINK_EXTRA := $(if $(shell java --list-modules 2>/dev/null | grep '^jdk.crypto.mscapi@'),$(comma)jdk.crypto.mscapi)
 
-.PHONY: demo check ci hooks frontend-install frontend frontend-steps backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot
+.PHONY: demo check ci hooks frontend-install frontend frontend-steps frontend-client frontend-build backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot
 
 # Demo (docs/shell.md): the app on the fake data of DemoConfig, throwaway data dir, no real services or keychain, on PORT.
 PORT ?= 8080
@@ -46,8 +46,9 @@ check: hooks frontend-install
 	fi; \
 	exit "$$rc"
 
-# CI: the same gates without the internal bin/check.
-ci: frontend backend coverage-floor
+# CI: what a clean clone can check, without the files bin/preset installs. The dsw rules run in the commit hook and make check.
+ci: frontend-install frontend-client frontend-build backend
+	cd frontend && npm test
 
 # 0. Git pre-commit hook (.githooks/pre-commit, from bin/preset): per-change gates on staged files. Safe to rerun; git config is skipped outside git.
 hooks:
@@ -83,11 +84,17 @@ frontend-install:
 
 frontend: frontend-install frontend-steps
 
-frontend-steps:
+frontend-steps: frontend-client
+	cd frontend && npm run lint && npm run test:coverage && npm run i18n
+	@$(MAKE) --no-print-directory frontend-build
+
+frontend-client:
 	cd frontend && npm run api
 	@test -z "$$(git diff --name-only -- frontend/src/app/api; git ls-files --others --exclude-standard -- frontend/src/app/api)" || \
 		{ git status --short -- frontend/src/app/api; echo "[generated-client-fresh] The generated client is stale. Instead: run npm run api and commit frontend/src/app/api."; exit 1; }
-	cd frontend && npm run lint && npm run test:coverage && npm run i18n && npm run build
+
+frontend-build:
+	cd frontend && npm run build
 
 # 2. Backend: all tests (architecture, module tests, the spec writer), Enforcer; then the spec diff.
 backend:

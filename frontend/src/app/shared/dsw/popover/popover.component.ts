@@ -1,7 +1,7 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 import { A11yModule } from "@angular/cdk/a11y";
-import type { ConnectedPosition, OverlayRef } from "@angular/cdk/overlay";
-import { Overlay, OverlayConfig } from "@angular/cdk/overlay";
+import type { OverlayRef } from "@angular/cdk/overlay";
+import { Overlay } from "@angular/cdk/overlay";
 import { ComponentPortal } from "@angular/cdk/portal";
 import { DOCUMENT, NgTemplateOutlet } from "@angular/common";
 import type { ComponentRef } from "@angular/core";
@@ -21,21 +21,9 @@ import {
 import type { Subscription } from "rxjs";
 import { ButtonDirective } from "../button/button";
 import { IconComponent } from "../icon/icon.component";
-import { bindPopoverOverlay } from "./popover-overlay";
+import { bindPopoverOverlay, popoverOverlayConfig } from "./popover-overlay";
 
 let seq = 0;
-
-/** The px a panel keeps from every edge of the screen. */
-export const DSW_POPOVER_MARGIN = 8;
-export const DSW_POPOVER_MAX_WIDTH = `calc(100vw - ${2 * DSW_POPOVER_MARGIN}px)`;
-
-/** Below the origin with start edges aligned; above when there is no room below; end-aligned when no room inline. */
-export const DSW_POPOVER_POSITIONS: readonly ConnectedPosition[] = [
-  { originX: "start", originY: "bottom", overlayX: "start", overlayY: "top" },
-  { originX: "start", originY: "top", overlayX: "start", overlayY: "bottom" },
-  { originX: "end", originY: "bottom", overlayX: "end", overlayY: "top" },
-  { originX: "end", originY: "top", overlayX: "end", overlayY: "bottom" },
-];
 
 /** Marks a template as a popover body: `<ng-template #link dswPopover>…</ng-template>`. */
 @Directive({ selector: "ng-template[dswPopover]" })
@@ -115,20 +103,12 @@ export class DswPopoverTriggerDirective {
   }
 
   private createOverlay(): OverlayRef {
-    const positionStrategy = this.overlay
-      .position()
-      .flexibleConnectedTo(this.anchor() ?? this.host)
-      .withPositions([...DSW_POPOVER_POSITIONS])
-      .withViewportMargin(DSW_POPOVER_MARGIN)
-      .withFlexibleDimensions(true)
-      .withPush(true);
     return this.overlay.create(
-      new OverlayConfig({
-        hasBackdrop: false,
-        maxWidth: DSW_POPOVER_MAX_WIDTH,
-        positionStrategy,
-        scrollStrategy: this.overlay.scrollStrategies.reposition(),
-      }),
+      popoverOverlayConfig(
+        this.overlay,
+        this.anchor() ?? this.host,
+        this.overlay.scrollStrategies.reposition(),
+      ),
     );
   }
 

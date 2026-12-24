@@ -164,7 +164,6 @@ frontend/dsw-lint/stylelint/sheet-scope.js
 frontend/dsw-lint/stylelint/styles-values.js
 frontend/dsw-lint/stylelint/theme-transition.js
 frontend/dsw-lint/stylelint/vocabulary.js
-frontend/dsw.constraints.mjs
 frontend/dsw.coverage.mjs
 frontend/dsw.desktop.eslint.js
 frontend/dsw.eslint.js

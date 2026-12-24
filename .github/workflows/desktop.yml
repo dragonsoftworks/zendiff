@@ -1,12 +1,10 @@
-# Copied from dsw-guidelines presets/desktop @ guidelines-v1.0.0-265-g7bee9806; rerun bin/preset.
+# Copied from dsw-guidelines presets/desktop @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 # The CI workflow of a desktop app, owned by dsw-guidelines (presets/desktop/desktop.yml): bin/preset installs it, and bin/preset --diff
 # reports an edit. The gates run on Linux for every push and pull request; packaging (macOS, Windows and Linux runners, billed at
 # 10x, 2x and 1x) runs only on a release tag (v*) or a manual run.
 # The app adds steps only through its extension points: an executable .github/ci/<point>.sh the workflow runs when present.
-# Points: after-install (the preset files are in place), after-gates (make ci passed), before-package (the frontend is built).
-# The guardrail files are gitignored: the gates job checks out dsw-guidelines (token secret DSW_GUIDELINES_TOKEN; actions/checkout keeps it
-# inside the workspace, so not a sibling), installs them, then fails on drift. Build assets are committed, so the package job needs neither.
-# CI runs bin/preset --diff, the CI-safe subset of bin/check (bin/check --ci) and make ci (the frontend and backend gates), `cargo clippy -- -D warnings`, `cargo test --lib` and `cargo fmt --check` (the shell gates).
+# Points: before-gates (the checkout is in place), after-gates (make ci passed), before-package (the frontend is built).
+# CI runs what a clean clone can check: `make ci`, `cargo clippy -- -D warnings`, `cargo test --lib` and `cargo fmt --check`. The dsw rules run before that, in the commit hook and `make check`.
 name: desktop
 
 on:
@@ -26,52 +24,19 @@ permissions:
   contents: read
 
 env:
-  # The repository variable DSW_RELEASE_REQUIRES_CURRENT_PRESET set to "true": a release tag (v*) fails when dsw.lock is behind the latest guidelines-v* release (bin/preset-lock-age).
-  DSW_RELEASE_REQUIRES_CURRENT_PRESET: ${{ vars.DSW_RELEASE_REQUIRES_CURRENT_PRESET || 'false' }}
   # Pinned to the tauri crate's version (src-tauri/Cargo.toml); the cache key follows it.
   TAURI_CLI_VERSION: 2.13.1
 
 jobs:
-  # Secrets cannot be tested in a job `if`: this job turns "secret set" into an output. Fork pull requests have no secret, so the gates skip.
-  token:
-    runs-on: ubuntu-latest
-    outputs:
-      present: ${{ steps.t.outputs.present }}
-    steps:
-      - id: t
-        env:
-          DSW_GUIDELINES_TOKEN: ${{ secrets.DSW_GUIDELINES_TOKEN }}
-        run: echo "present=$([ -n "$DSW_GUIDELINES_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-
   gates:
-    needs: token
-    if: needs.token.outputs.present == 'true'
     runs-on: ubuntu-latest
+    env:
+      # The package job builds the bundled backend; here the shell compiles without it.
+      TAURI_CONFIG: '{"bundle":{"resources":[]}}'
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: dsw-guidelines
-        uses: actions/checkout@v7
-        with:
-          repository: dragonsoftworks/dsw-guidelines
-          token: ${{ secrets.DSW_GUIDELINES_TOKEN }}
-          path: dsw-guidelines
-          persist-credentials: false
-          fetch-depth: 0
-          fetch-tags: true
-      - name: Release gate, preset lock age
-        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.DSW_RELEASE_REQUIRES_CURRENT_PRESET == 'true' }}
-        run: dsw-guidelines/bin/preset-lock-age . dsw-guidelines
-      - name: Preset files and drift
-        run: |
-          dsw-guidelines/bin/preset desktop .
-          # Build assets and dsw.lock are committed: after the install they must be unchanged (the commit and tag lines of dsw.lock move with the checkout).
-          git diff --exit-code -- . ':(exclude)dsw.lock' || { echo "preset drift: commit what bin/preset desktop writes"; exit 1; }
-          if git diff -U0 -- dsw.lock | grep -E '^[+-][0-9a-f]{64}'; then echo "preset drift: dsw.lock hashes differ; rerun bin/preset desktop and commit"; exit 1; fi
-          dsw-guidelines/bin/preset --diff desktop .
-      - name: App extension point, after-install
-        run: '[ ! -x .github/ci/after-install.sh ] || .github/ci/after-install.sh'
+      - name: App extension point, before-gates
+        run: '[ ! -x .github/ci/before-gates.sh ] || .github/ci/before-gates.sh'
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -89,10 +54,12 @@ jobs:
           key: angular-cache-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
           restore-keys: |
             angular-cache-${{ runner.os }}-
-      - name: bin/check, the CI-safe subset
-        run: dsw-guidelines/bin/check --ci
       - name: make ci
-        run: make ci DSW="$GITHUB_WORKSPACE/dsw-guidelines"
+        run: make ci
+      - name: Install Linux packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev
       - name: cargo clippy
         working-directory: src-tauri
         run: cargo clippy -- -D warnings
@@ -107,8 +74,7 @@ jobs:
 
   package:
     needs: gates
-    # Gates skip without DSW_GUIDELINES_TOKEN (forks, apps without the secret); a skipped gate must not block packaging, a failed one does.
-    if: ${{ !failure() && !cancelled() && (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
     strategy:
       fail-fast: false
       matrix:
@@ -264,8 +230,7 @@ jobs:
   release:
     needs: package
     # Only when every installer was built: a cancelled package job (no macOS runner) is not a failure, yet its installer is missing.
-    # `!cancelled()` lets the job run when the gates were skipped for want of the token.
-    if: ${{ !cancelled() && needs.package.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ needs.package.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

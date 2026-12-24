@@ -1,7 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 import { CdkScrollable } from "@angular/cdk/scrolling";
 import {
   afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -12,8 +13,11 @@ import {
   Injector,
   input,
   linkedSignal,
+  model,
   type OnInit,
   signal,
+  type Signal,
+  untracked,
   viewChild,
 } from "@angular/core";
 import { Layout, WindowClass } from "../../../core/layout/window-class";
@@ -28,6 +32,14 @@ export enum DswShellPanel {
 
 /** Which side panels have a hairline towards the main region. */
 export enum DswShellLines {
+  None = "none",
+  Start = "start",
+  End = "end",
+  Both = "both",
+}
+
+/** Which side panels a wide window can close. */
+export enum DswShellClosable {
   None = "none",
   Start = "start",
   End = "end",
@@ -71,6 +83,17 @@ const panelIds = (
  * the header, that slides in from its side while main dims. The toggle opens and closes it; Escape, a click beside it and following a link close it. What it covers
  * is inert, so the keyboard stays in the header and the drawer. A panel without a toggle stays beside the main region.
  *
+ * `closable` names the panels a wide window can close too; their toggle then shows there and closes and opens them.
+ * `startClosed` and `endClosed` hold that, two-way, for the app to store or to set from its own shortcut; the shell
+ * stores nothing:
+ *
+ *     <dsw-app-shell closable="start" [(startClosed)]="sidebarClosed">
+ *
+ * A closed panel is kept, with its state and scroll position, but is inert: out of the tab order and hidden from screen
+ * readers. Focus in a panel that closes moves to its toggle. Main takes the width at once while the panel slides out
+ * over it. A panel closed from the start, or after the window changes, does not slide. Escape does not close it. The
+ * drawer is separate: it neither reads nor changes this state.
+ *
  * Widths: `--dsw-shell-panel-width` for a panel beside main (default: its content's), `--dsw-shell-drawer-width` for
  * a drawer. `panelLines` names the panels with a hairline towards main. A panel the
  * app does not fill takes no space; where its content comes and goes, keep the marked element itself in place and the
@@ -93,8 +116,12 @@ const panelIds = (
       [class.is-drawer]="startDrawer()"
       [class.is-lined]="startLined()"
       [class.is-open]="open() === 'start'"
+      [class.is-closed]="startAway()"
+      [class.is-sliding]="startSliding()"
       [attr.tabindex]="startDrawer() ? -1 : null"
-      [attr.inert]="startDrawer() && open() !== 'start' ? '' : null"
+      [attr.inert]="
+        startAway() || (startDrawer() && open() !== 'start') ? '' : null
+      "
     >
       <ng-content select="[dswShellStart]" />
     </div>
@@ -115,8 +142,10 @@ const panelIds = (
       [class.is-drawer]="endDrawer()"
       [class.is-lined]="endLined()"
       [class.is-open]="open() === 'end'"
+      [class.is-closed]="endAway()"
+      [class.is-sliding]="endSliding()"
       [attr.tabindex]="endDrawer() ? -1 : null"
-      [attr.inert]="endDrawer() && open() !== 'end' ? '' : null"
+      [attr.inert]="endAway() || (endDrawer() && open() !== 'end') ? '' : null"
     >
       <ng-content select="[dswShellEnd]" />
     </div>
@@ -137,6 +166,12 @@ export class AppShellComponent {
   readonly drawerBelow = input<`${WindowClass}`>(WindowClass.Expanded);
   /** Which side panels have a hairline towards the main region: `none`, `start`, `end` or `both`; default `none`. */
   readonly panelLines = input<`${DswShellLines}`>(DswShellLines.None);
+  /** Which side panels a wide window can close: `none`, `start`, `end` or `both`; default `none`. */
+  readonly closable = input<`${DswShellClosable}`>(DswShellClosable.None);
+  /** Whether the start panel is closed in a wide window; counts only while `closable` names it. */
+  readonly startClosed = model(false);
+  /** Whether the end rail is closed in a wide window; counts only while `closable` names it. */
+  readonly endClosed = model(false);
   /** The ids of the panels, for `aria-controls`. */
   readonly ids = panelIds(`dsw-shell-${nextShellId++}`);
   /** Pixels hidden at the bottom by an on-screen keyboard. */
@@ -166,6 +201,10 @@ export class AppShellComponent {
   );
   protected readonly startDrawer = computed(() => this.isDrawer("start"));
   protected readonly endDrawer = computed(() => this.isDrawer("end"));
+  protected readonly startAway = computed(() => this.isAway("start"));
+  protected readonly endAway = computed(() => this.isAway("end"));
+  protected readonly startSliding = this.slides("start");
+  protected readonly endSliding = this.slides("end");
   private readonly opened = linkedSignal<
     boolean,
     `${DswShellPanel}` | undefined
@@ -174,6 +213,15 @@ export class AppShellComponent {
   readonly open = this.opened.asReadonly();
 
   constructor() {
+    for (const [panel, away] of [
+      [DswShellPanel.Start, this.startAway],
+      [DswShellPanel.End, this.endAway],
+    ] as const) {
+      // After the render, before the browser takes the focus from what became inert.
+      afterRenderEffect(() => {
+        if (away()) untracked(() => this.rescueFocus(panel));
+      });
+    }
     const viewport = window.visualViewport;
     if (!viewport) return;
     const update = (): void => {
@@ -190,8 +238,25 @@ export class AppShellComponent {
     });
   }
 
-  /** Opens the drawer and moves the focus into it, or closes it. */
+  /** Whether a wide window can close the panel. */
+  isClosable(panel: `${DswShellPanel}`): boolean {
+    return [panel, "both"].includes(this.closable());
+  }
+
+  /** Whether what the panel's toggle controls is shown: the drawer, or in a wide window the closable panel. */
+  isExpanded(panel: `${DswShellPanel}`): boolean {
+    if (this.narrow() || !this.isClosable(panel)) return this.open() === panel;
+    return !this.closedModel(panel)();
+  }
+
+  /**
+   * Opens the drawer and moves the focus into it, or closes it. In a wide window it closes or opens a closable panel.
+   */
   toggle(panel: `${DswShellPanel}`): void {
+    if (!this.narrow() && this.isClosable(panel)) {
+      this.closedModel(panel).update((closed) => !closed);
+      return;
+    }
     if (this.open() === panel) {
       this.close();
       return;
@@ -237,6 +302,39 @@ export class AppShellComponent {
     );
   }
 
+  private closedModel(panel: `${DswShellPanel}`) {
+    return panel === "start" ? this.startClosed : this.endClosed;
+  }
+
+  private isAway(panel: `${DswShellPanel}`): boolean {
+    return (
+      !this.narrow() && this.isClosable(panel) && this.closedModel(panel)()
+    );
+  }
+
+  /** Whether the panel animates: once it was closed or opened in a wide window, until the window changes. */
+  private slides(panel: `${DswShellPanel}`): Signal<boolean> {
+    return linkedSignal<{ narrow: boolean; away: boolean }, boolean>({
+      source: () => ({ narrow: this.narrow(), away: this.isAway(panel) }),
+      computation: (now, before) =>
+        before !== undefined &&
+        !now.narrow &&
+        !before.source.narrow &&
+        (before.value || now.away !== before.source.away),
+    });
+  }
+
+  private rescueFocus(panel: `${DswShellPanel}`): void {
+    const element = (panel === "start" ? this.start() : this.end())
+      .nativeElement;
+    if (!element.contains(document.activeElement)) return;
+    const toggle = this.toggles().find(
+      (t) => t.dswShellToggle() === panel && !t.isInside(element),
+    );
+    if (toggle) toggle.focus();
+    else this.focusMain();
+  }
+
   protected onClick(event: Event): void {
     if (!this.open() || !(event.target instanceof Element)) return;
     if (event.target.classList.contains("scrim")) this.close();
@@ -257,16 +355,17 @@ export class AppShellComponent {
 }
 
 /**
- * The button that opens a panel of the shell as a drawer; it shows only while the window is too narrow for the panel.
- * It works anywhere inside the shell, also in the app's own header component. Give it an `aria-label`.
+ * The button that opens a panel of the shell as a drawer; it shows while the window is too narrow for the panel. For a
+ * panel the shell's `closable` names it shows in a wide window too, and closes and opens the panel there. It works anywhere inside the shell, also in the app's own header component. Give it an `aria-label`.
  *
  *     <button type="button" dswButton="quiet" icon dswShellToggle="start" aria-label="Menu">…</button>
  */
 @Directive({
   selector: "button[dswShellToggle]",
   host: {
-    "[style.display]": "shell.narrow() ? null : 'none'",
-    "[attr.aria-expanded]": "shell.open() === dswShellToggle()",
+    "[style.display]":
+      "shell.narrow() || shell.isClosable(dswShellToggle()) ? null : 'none'",
+    "[attr.aria-expanded]": "shell.isExpanded(dswShellToggle())",
     "[attr.aria-controls]": "shell.ids[dswShellToggle()]",
     "(click)": "shell.toggle(dswShellToggle())",
   },
@@ -281,6 +380,11 @@ export class ShellToggleDirective implements OnInit {
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(this.shell.register(this));
+  }
+
+  /** Whether the button sits in `element`. */
+  isInside(element: Element): boolean {
+    return element.contains(this.element);
   }
 
   /** Moves the focus to the button. */

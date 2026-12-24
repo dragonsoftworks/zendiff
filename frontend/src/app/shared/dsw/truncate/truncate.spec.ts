@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { TruncateDirective, type DswTruncateLines } from "./truncate";
@@ -42,7 +42,7 @@ describe("dswTruncate", () => {
   it("follows a bound value", async () => {
     const { fixture, find } = await render();
     expect(find(".bound").classList).not.toContain("dsw-truncate-clamp");
-    fixture.componentInstance.lines.set("2");
+    fixture.componentInstance.lines.set("4");
     await fixture.whenStable();
     expect(find(".bound").classList).toContain("dsw-truncate-clamp");
   });

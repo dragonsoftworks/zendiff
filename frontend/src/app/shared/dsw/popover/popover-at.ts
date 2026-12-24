@@ -1,6 +1,6 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 import type { OverlayRef } from "@angular/cdk/overlay";
-import { Overlay, OverlayConfig } from "@angular/cdk/overlay";
+import { Overlay } from "@angular/cdk/overlay";
 import { ComponentPortal } from "@angular/cdk/portal";
 import { DOCUMENT } from "@angular/common";
 import type { TemplateRef } from "@angular/core";
@@ -14,13 +14,10 @@ import {
 } from "@angular/core";
 import type { Subscription } from "rxjs";
 import {
-  DSW_POPOVER_MARGIN,
-  DSW_POPOVER_MAX_WIDTH,
-  DSW_POPOVER_POSITIONS,
   DswPopoverComponent,
   DswPopoverTemplateDirective,
 } from "./popover.component";
-import { bindPopoverOverlay } from "./popover-overlay";
+import { bindPopoverOverlay, popoverOverlayConfig } from "./popover-overlay";
 
 /** A box in viewport pixels: a `DOMRect`, `getBoundingClientRect()` or the caret rect of an editor selection. */
 export interface DswPopoverRect {
@@ -68,18 +65,11 @@ export class DswPopoverAtDirective {
     const { x, y, width, height } =
       target instanceof Range ? target.getBoundingClientRect() : target;
     const ref = this.overlay.create(
-      new OverlayConfig({
-        hasBackdrop: false,
-        maxWidth: DSW_POPOVER_MAX_WIDTH,
-        positionStrategy: this.overlay
-          .position()
-          .flexibleConnectedTo({ x, y, width, height })
-          .withPositions([...DSW_POPOVER_POSITIONS])
-          .withViewportMargin(DSW_POPOVER_MARGIN)
-          .withFlexibleDimensions(true)
-          .withPush(true),
-        scrollStrategy: this.overlay.scrollStrategies.reposition(),
-      }),
+      popoverOverlayConfig(
+        this.overlay,
+        { x, y, width, height },
+        this.overlay.scrollStrategies.reposition(),
+      ),
     );
     const panel = ref.attach(new ComponentPortal(DswPopoverComponent));
     const body = this.dswPopoverAt();

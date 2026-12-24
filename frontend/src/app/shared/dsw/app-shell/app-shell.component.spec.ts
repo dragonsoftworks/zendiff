@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 import { ScrollDispatcher } from "@angular/cdk/scrolling";
 import { Location } from "@angular/common";
 import { provideLocationMocks } from "@angular/common/testing";
@@ -12,7 +12,11 @@ import {
 } from "@angular/router";
 import { filter, firstValueFrom } from "rxjs";
 import { Layout, WindowClass } from "../../../core/layout/window-class";
-import { AppShellComponent, DSW_APP_SHELL } from "./app-shell.component";
+import {
+  AppShellComponent,
+  DSW_APP_SHELL,
+  type DswShellClosable,
+} from "./app-shell.component";
 import { found, host } from "../../util/dom.testing";
 
 @Component({
@@ -209,6 +213,184 @@ describe("AppShellComponent", () => {
     current.set(WindowClass.Medium);
     await settle();
     expect(find(".start").classList).not.toContain("is-open");
+  });
+});
+
+@Component({
+  imports: [DSW_APP_SHELL],
+  template: `<dsw-app-shell
+    [closable]="closable()"
+    [(startClosed)]="startClosed"
+    [(endClosed)]="endClosed"
+  >
+    <header dswShellHeader>
+      <button type="button" dswShellToggle="start">=</button>
+      <button type="button" dswShellToggle="end">?</button>
+    </header>
+    <nav dswShellStart>
+      <button type="button" class="inner">+</button>
+      <button type="button" dswShellToggle="start" class="own">*</button>
+    </nav>
+    <aside dswShellEnd><button type="button" class="rail">-</button></aside>
+  </dsw-app-shell>`,
+})
+class ClosableHost {
+  readonly closable = signal<`${DswShellClosable}`>("both");
+  readonly startClosed = signal(false);
+  readonly endClosed = signal(false);
+}
+
+async function renderClosable(
+  setUp: (state: ClosableHost) => void = () => undefined,
+) {
+  const current = signal(WindowClass.Expanded);
+  TestBed.configureTestingModule({
+    providers: [{ provide: Layout, useValue: { windowClass: current } }],
+  });
+  const fixture = TestBed.createComponent(ClosableHost);
+  const state = fixture.componentInstance;
+  setUp(state);
+  const el = host(fixture);
+  document.body.append(el);
+  await fixture.whenStable();
+  const find = (selector: string): HTMLElement =>
+    found(el, selector, HTMLElement);
+  const settle = async (): Promise<void> => {
+    await fixture.whenStable();
+  };
+  const click = async (selector: string): Promise<void> => {
+    find(selector).click();
+    await settle();
+  };
+  const resize = async (next: WindowClass): Promise<void> => {
+    current.set(next);
+    await settle();
+  };
+  return { state, find, click, settle, resize };
+}
+
+const MENU = 'header [dswShellToggle="start"]';
+const INFO = 'header [dswShellToggle="end"]';
+
+describe("AppShellComponent with closable panels", () => {
+  it("is as before by default: no toggle when wide, no class, the closed state ignored", async () => {
+    const { find } = await renderClosable((state) => {
+      state.closable.set("none");
+      state.startClosed.set(true);
+    });
+    expect(find(MENU).style.display).toBe("none");
+    expect(find(MENU).getAttribute("aria-expanded")).toBe("false");
+    expect(find(".start").classList).not.toContain("is-closed");
+    expect(find(".start").classList).not.toContain("is-sliding");
+    expect(find(".start").hasAttribute("inert")).toBe(false);
+  });
+
+  it("closes and opens each side with its toggle, through the model", async () => {
+    const { find, click, state } = await renderClosable();
+    for (const [button, panel, closed] of [
+      [MENU, ".start", state.startClosed],
+      [INFO, ".end", state.endClosed],
+    ] as const) {
+      expect(find(button).style.display).toBe("");
+      expect(find(button).getAttribute("aria-expanded")).toBe("true");
+      expect(find(button).getAttribute("aria-controls")).toBe(find(panel).id);
+      await click(button);
+      expect(closed()).toBe(true);
+      expect(find(button).getAttribute("aria-expanded")).toBe("false");
+      expect(find(panel).classList).toContain("is-closed");
+      expect(find(panel).hasAttribute("inert")).toBe(true);
+      expect(find("main").hasAttribute("inert")).toBe(false);
+      await click(button);
+      expect(closed()).toBe(false);
+      expect(find(panel).classList).not.toContain("is-closed");
+      expect(find(panel).hasAttribute("inert")).toBe(false);
+    }
+  });
+
+  it("closes only the side that is named", async () => {
+    const { find } = await renderClosable((state) => {
+      state.closable.set("end");
+      state.startClosed.set(true);
+      state.endClosed.set(true);
+    });
+    expect(find(MENU).style.display).toBe("none");
+    expect(find(".start").classList).not.toContain("is-closed");
+    expect(find(".end").classList).toContain("is-closed");
+  });
+
+  it("starts closed without a slide, and slides from the first change on", async () => {
+    const { find, state, settle } = await renderClosable((s) =>
+      s.startClosed.set(true),
+    );
+    expect(find(".start").classList).toContain("is-closed");
+    expect(find(".start").classList).not.toContain("is-sliding");
+    state.startClosed.set(false);
+    await settle();
+    expect(find(".start").classList).toContain("is-sliding");
+    expect(find(".end").classList).not.toContain("is-sliding");
+  });
+
+  it("moves the focus from a closing panel to its toggle outside it", async () => {
+    const { find, click, state, settle } = await renderClosable();
+    find(".inner").focus();
+    state.startClosed.set(true);
+    await settle();
+    expect(document.activeElement).toBe(find(MENU));
+
+    state.startClosed.set(false);
+    await settle();
+    find(".own").focus();
+    await click(".own");
+    expect(document.activeElement).toBe(find(MENU));
+
+    find(".rail").focus();
+    state.endClosed.set(true);
+    await settle();
+    expect(document.activeElement).toBe(find(INFO));
+  });
+
+  it("does not close a wide panel on Escape", async () => {
+    const { find, state, settle } = await renderClosable();
+    find(".inner").dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await settle();
+    expect(state.startClosed()).toBe(false);
+  });
+
+  it("keeps the drawer and the wide panel apart across a resize", async () => {
+    const { find, click, state, resize } = await renderClosable();
+    await click(MENU);
+    await resize(WindowClass.Compact);
+    expect(find(".start").classList).not.toContain("is-closed");
+    expect(find(".start").classList).not.toContain("is-open");
+    expect(find(MENU).getAttribute("aria-expanded")).toBe("false");
+    await click(MENU);
+    expect(find(".start").classList).toContain("is-open");
+    expect(find(".start").hasAttribute("inert")).toBe(false);
+    expect(find(MENU).getAttribute("aria-expanded")).toBe("true");
+    expect(state.startClosed()).toBe(true);
+
+    find(".inner").focus();
+    await resize(WindowClass.Expanded);
+    expect(find(".start").classList).toContain("is-closed");
+    expect(find(".start").classList).not.toContain("is-sliding");
+    expect(document.activeElement).toBe(find(MENU));
+
+    await click(MENU);
+    await resize(WindowClass.Compact);
+    expect(find(".start").classList).not.toContain("is-open");
+    expect(state.startClosed()).toBe(false);
+  });
+
+  it("takes a closed panel out of its column and slides it, except with reduced motion", async () => {
+    await renderClosable();
+    expect(css()).toMatch(/\.is-closed[^{]*\{[^}]*grid-column:1\/-1/);
+    expect(css()).toMatch(
+      /\.is-sliding[^{]*\{transition:transformvar\(--dsw-duration-panel\)var\(--dsw-ease-panel\)/,
+    );
+    const reduced = css().split("prefers-reduced-motion:reduce){")[1] ?? "";
+    expect(reduced).toMatch(/^[^{]*\.is-sliding[^{]*\{transition:none/);
   });
 });
 

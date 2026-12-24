@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-271-g2ab60fd8; rerun bin/preset.
 :host {
   --_shell-inset: var(--_keyboard-inset, 0);
   display: grid;
@@ -84,13 +84,39 @@
   }
 }
 
+// A closed panel leaves its column, so main takes the width at once, and waits past its own edge, over main.
+.is-closed {
+  z-index: var(--dsw-z-popover);
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: start;
+  background: var(--mat-sys-surface);
+  transform: translateX(var(--_away));
+}
+
+.end.is-closed {
+  justify-self: end;
+}
+
+.is-sliding {
+  transition: transform var(--dsw-duration-panel) var(--dsw-ease-panel);
+}
+
 .start.is-drawer,
-.end.is-drawer:dir(rtl) {
+.start.is-closed,
+.start.is-sliding,
+.end.is-drawer:dir(rtl),
+.end.is-closed:dir(rtl),
+.end.is-sliding:dir(rtl) {
   --_away: -100%;
 }
 
 .end.is-drawer,
-.start.is-drawer:dir(rtl) {
+.end.is-closed,
+.end.is-sliding,
+.start.is-drawer:dir(rtl),
+.start.is-closed:dir(rtl),
+.start.is-sliding:dir(rtl) {
   --_away: 100%;
 }
 
@@ -113,6 +139,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .is-drawer,
+  .is-sliding,
   .scrim {
     transition: none;
   }
