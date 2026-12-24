@@ -1,28 +1,10 @@
-:host {
-  display: block;
-}
-
-.kind-icon {
-  flex: none;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.kind-icon.added {
+.kind-icon.added,
+.viewed-mark {
   color: var(--dsw-success);
 }
 
 .kind-icon.deleted {
   color: var(--dsw-danger);
-}
-
-.kind-icon.renamed {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.name {
-  flex: none;
-  font-weight: var(--mat-sys-label-large-weight);
-  color: var(--mat-sys-on-surface);
 }
 
 :host(.viewed) .name,
@@ -32,28 +14,4 @@
 
 :host(.generated) .name {
   font-style: italic;
-}
-
-.indicators {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--dsw-space-1h);
-}
-
-.thread-badge {
-  display: inline-flex;
-  align-items: center;
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  gap: calc(var(--dsw-space-1) * 0.75);
-  font-size: var(--mat-sys-label-small-size);
-  font-weight: var(--mat-sys-body-medium-weight);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.64;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.viewed-mark {
-  flex: none;
-  color: var(--dsw-success);
 }

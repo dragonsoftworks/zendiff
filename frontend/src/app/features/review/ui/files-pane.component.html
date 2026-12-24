@@ -1,11 +1,14 @@
 <aside
   class="files-pane"
+  dswStack
+  gap="none"
   i18n-aria-label="@@review.filesLabel"
   aria-label="Changed files"
 >
-  <div class="filter-wrap">
+  <div class="filter-wrap" dswCluster nowrap gap="label">
     <input
-      matInput
+      dswInput
+      dswClusterFill
       type="search"
       class="files-filter"
       i18n-aria-label="@@review.filter.label"
@@ -19,25 +22,13 @@
   </div>
   @if (loading()) {
     <div
-      class="files-skeleton dsw-skeleton"
+      class="files-skeleton"
       role="status"
       aria-busy="true"
       i18n-aria-label="@@review.skeleton.label"
       aria-label="Loading pull request"
     >
-      <p class="sk-counts"><span class="dsw-bar"></span></p>
-      <div class="sk-row sk-overview">
-        <span class="dsw-bar sk-name" style="width: 30%"></span>
-      </div>
-      <div class="sk-row sk-group">
-        <span class="dsw-bar sk-name" style="width: 22%"></span>
-      </div>
-      @for (width of skeletonWidths; track width) {
-        <div class="sk-row">
-          <span class="dsw-bar sk-icon"></span>
-          <span class="dsw-bar sk-name" [style.width.%]="width"></span>
-        </div>
-      }
+      <dsw-row-skeleton density="dense" [count]="12" />
     </div>
   } @else {
     <p class="files-counts dsw-fade-in" role="status">
@@ -58,24 +49,27 @@
         }</ng-container>
       </p>
     }
-    <div class="files-list dsw-fade-in">
+    <div class="files-list dsw-fade-in" dswScroll>
       @if (overviewAvailable()) {
-        <!-- dsw-exception: overview row kept for v1.2.0 16px text inset (kit md adds 2px) -->
-        <button
-          type="button"
-          role="option"
-          class="overview-row"
-          [attr.aria-selected]="overviewSelected()"
-          [class.selected]="overviewSelected()"
-          (click)="overviewSelect.emit()"
-          i18n="@@review.overview"
-        >
-          Overview
-        </button>
+        <dsw-list size="sm">
+          <button
+            dswListItem
+            type="button"
+            role="option"
+            class="overview-row"
+            [selected]="overviewSelected()"
+            [class.selected]="overviewSelected()"
+            [attr.aria-selected]="overviewSelected()"
+            (click)="overviewSelect.emit()"
+            i18n="@@review.overview"
+          >
+            Overview
+          </button>
+        </dsw-list>
       }
       @for (group of rowGroups(); track group.id) {
         <div role="group" class="file-group">
-          <h3 class="group-title">
+          <h3 class="group-title" dswEyebrow dswCluster gap="label">
             @switch (group.id) {
               @case (FileClass.App) {
                 <span i18n="@@review.group.app">Application code</span>

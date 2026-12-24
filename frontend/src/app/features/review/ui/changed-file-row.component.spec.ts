@@ -122,7 +122,9 @@ describe("ChangedFileRowComponent selection and keyboard", () => {
 
     const button = h.host.querySelector<HTMLButtonElement>("button.file-row");
     expect(h.host.getAttribute("aria-selected")).toBe("true");
-    expect(button?.getAttribute("role")).toBe("listitem");
+    expect(h.host.getAttribute("role")).toBe("listitem");
+    expect(button?.getAttribute("role")).toBeNull();
+    expect(button?.getAttribute("aria-current")).toBe("true");
     expect(button?.classList.contains("dsw-list-item-selected")).toBe(true);
 
     button?.click();
@@ -131,6 +133,7 @@ describe("ChangedFileRowComponent selection and keyboard", () => {
     h.setInput("selected", false);
     h.setInput("tabIndex", 0);
     expect(h.host.getAttribute("aria-selected")).toBe("false");
+    expect(button?.getAttribute("aria-current")).toBeNull();
     expect(button?.classList.contains("dsw-list-item-selected")).toBe(false);
   });
 });
