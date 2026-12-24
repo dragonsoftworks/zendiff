@@ -25,10 +25,10 @@ import type {
   DiffLineSelection,
 } from "../../../shared/ui/diff-editor/diff-editor.component";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
-import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
 import { CardDirective } from "../../../shared/dsw/card/card";
 import { DocumentSkeletonComponent } from "../../../shared/dsw/document-skeleton/document-skeleton.component";
 import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_SPLIT_PANE } from "../../../shared/dsw/split-pane/split-pane.component";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
@@ -67,8 +67,6 @@ import {
 import { registerReviewShell } from "./review-page.shell";
 import { ReviewThreadActions } from "./review-page.thread-actions";
 
-const DEFAULT_FILES_WIDTH = 280;
-
 /** Reviews one pull request (`/review/:repositoryId/:id`): files pane, PR header, Overview and the diff. */
 @Component({
   selector: "app-review-page",
@@ -88,7 +86,7 @@ const DEFAULT_FILES_WIDTH = 280;
     PrHeaderComponent,
     PrOverviewComponent,
     ReviewShortcutsDirective,
-    SplitPaneComponent,
+    ...DSW_SPLIT_PANE,
     ThreadCardComponent,
   ],
   providers: [
@@ -126,7 +124,6 @@ export class ReviewPage {
       this.facade.status() !== LoadStatus.Failed,
   );
 
-  protected readonly filesWidth = signal(DEFAULT_FILES_WIDTH);
   protected readonly mode = signal(DiffMode.Split);
   protected readonly overviewComposerOpen = signal(false);
   /** The Overview thread row waiting for its file to paint, to scroll the thread into view. */
@@ -304,10 +301,6 @@ export class ReviewPage {
         this.facade.load(repositoryId, id);
       });
     });
-  }
-
-  protected onFilesWidthChange(width: number): void {
-    this.filesWidth.set(width);
   }
 
   protected reload(): void {
