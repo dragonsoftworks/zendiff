@@ -1,5 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import { ThreadStatus } from "../data/threads";
+import { ThreadStatus } from "../data/review-ui.facade";
 import {
   BASE_TIME,
   BASE_TIME_MS,
@@ -150,8 +150,8 @@ describe("ThreadCardComponent optimistic states", () => {
       "Sending…",
     );
     expect(
-      h.root.querySelector<HTMLButtonElement>(".status-trigger")?.disabled,
-    ).toBe(true);
+      h.root.querySelector(".status-trigger")?.getAttribute("aria-disabled"),
+    ).toBe("true");
   });
 
   it("shows inline error with Retry and keeps the reply draft text", () => {
@@ -173,7 +173,7 @@ describe("ThreadCardComponent optimistic states", () => {
     expect(h.replies).toEqual(["Keep this text"]);
 
     h.setThread(makeThread({ error: "Network error — could not post reply." }));
-    expect(h.root.querySelector(".error-bar")?.textContent).toContain(
+    expect(h.root.querySelector('[role="alert"]')?.textContent).toContain(
       "Network error",
     );
     expect(h.root.querySelector<HTMLTextAreaElement>("textarea")?.value).toBe(
