@@ -21,32 +21,46 @@ export interface DelayedLoadingState {
   readonly slow: Signal<boolean>;
 }
 
+enum TimerName {
+  Grace = "grace",
+  Hold = "hold",
+  Slow = "slowTimer",
+}
+
 interface LoadingContext {
   readonly visible: ReturnType<typeof signal<boolean>>;
   readonly slow: ReturnType<typeof signal<boolean>>;
   readonly graceMs: number;
   readonly minVisibleMs: number;
   readonly slowMs: number;
+  active: boolean;
   grace: ReturnType<typeof setTimeout> | undefined;
-  hide: ReturnType<typeof setTimeout> | undefined;
+  /** Runs while the shown indicator has not yet stayed `minVisibleMs`. */
+  hold: ReturnType<typeof setTimeout> | undefined;
   slowTimer: ReturnType<typeof setTimeout> | undefined;
-  shownAt: number | undefined;
 }
 
-function clearTimer(id: ReturnType<typeof setTimeout> | undefined): undefined {
-  if (id !== undefined) {
-    clearTimeout(id);
-  }
-  return undefined;
+function clearTimer(ctx: LoadingContext, name: TimerName): void {
+  clearTimeout(ctx[name]);
+  ctx[name] = undefined;
+}
+
+function show(ctx: LoadingContext): void {
+  ctx.grace = undefined;
+  ctx.visible.set(true);
+  ctx.hold = setTimeout(() => {
+    ctx.hold = undefined;
+    if (!ctx.active) {
+      ctx.visible.set(false);
+    }
+  }, ctx.minVisibleMs);
 }
 
 function startTimers(ctx: LoadingContext): void {
-  ctx.hide = clearTimer(ctx.hide);
+  ctx.active = true;
   if (!ctx.visible() && ctx.grace === undefined) {
     ctx.grace = setTimeout(() => {
-      ctx.grace = undefined;
-      ctx.shownAt = Date.now();
-      ctx.visible.set(true);
+      show(ctx);
     }, ctx.graceMs);
   }
   if (!ctx.slow() && ctx.slowTimer === undefined) {
@@ -58,26 +72,12 @@ function startTimers(ctx: LoadingContext): void {
 }
 
 function stopTimers(ctx: LoadingContext): void {
-  ctx.grace = clearTimer(ctx.grace);
-  ctx.slowTimer = clearTimer(ctx.slowTimer);
+  ctx.active = false;
+  clearTimer(ctx, TimerName.Grace);
+  clearTimer(ctx, TimerName.Slow);
   ctx.slow.set(false);
-  if (!ctx.visible()) {
-    return;
-  }
-  const elapsed = Date.now() - (ctx.shownAt ?? Date.now());
-  const remaining = ctx.minVisibleMs - elapsed;
-  if (remaining <= 0) {
-    ctx.hide = clearTimer(ctx.hide);
-    ctx.shownAt = undefined;
+  if (ctx.hold === undefined) {
     ctx.visible.set(false);
-    return;
-  }
-  if (ctx.hide === undefined) {
-    ctx.hide = setTimeout(() => {
-      ctx.hide = undefined;
-      ctx.shownAt = undefined;
-      ctx.visible.set(false);
-    }, remaining);
   }
 }
 
@@ -97,20 +97,26 @@ export function delayedLoading(
     minVisibleMs: options.minVisibleMs ?? DEFAULT_MIN_VISIBLE_MS,
     slowMs: options.slowMs ?? DEFAULT_SLOW_MS,
     grace: undefined,
-    hide: undefined,
+    active: false,
+    hold: undefined,
     slowTimer: undefined,
-    shownAt: undefined,
   };
 
   effect(() => {
     const active = loading();
-    untracked(() => (active ? startTimers(ctx) : stopTimers(ctx)));
+    untracked(() => {
+      if (active) {
+        startTimers(ctx);
+      } else {
+        stopTimers(ctx);
+      }
+    });
   });
 
   inject(DestroyRef).onDestroy(() => {
-    ctx.grace = clearTimer(ctx.grace);
-    ctx.hide = clearTimer(ctx.hide);
-    ctx.slowTimer = clearTimer(ctx.slowTimer);
+    clearTimer(ctx, TimerName.Grace);
+    clearTimer(ctx, TimerName.Hold);
+    clearTimer(ctx, TimerName.Slow);
   });
 
   return {
