@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
   CdkDrag,
@@ -23,6 +23,7 @@ import {
 } from "@angular/core";
 import { Tree, TreeItem, TreeItemGroup } from "@angular/aria/tree";
 import { IconComponent } from "../icon/icon.component";
+import { DswTreeLinkComponent } from "./tree-link.component";
 
 /** One node of a `dsw-tree`; `id` is the selected value, `label` the typeahead text and default row text. */
 export interface DswTreeNode {
@@ -123,6 +124,9 @@ export class DswTreeRowEndDirective {
  *       </ng-template>
  *     </dsw-tree>
  *
+ * A row that opens a page holds a `dswTreeLink`. The browser's own link drag is off, so a pointer that slips during a
+ * click still clicks.
+ *
  * `draggable` puts CDK's public `cdkDrag` on each row (data = node); wrap the tree in a `cdkDropList` and handle
  * `cdkDropListDropped` in the app. `expanded` holds the
  * ids of open parent nodes. Import `DSW_TREE`.
@@ -146,6 +150,7 @@ export class DswTreeRowEndDirective {
       [attr.aria-label]="ariaLabel() || null"
       [value]="treeValue()"
       (valueChange)="onTreeValueChange($event)"
+      (dragstart)="$event.preventDefault()"
     >
       <ng-container
         [ngTemplateOutlet]="rows"
@@ -517,4 +522,5 @@ export const DSW_TREE = [
   DswTreeRowDirective,
   DswTreeMenuDirective,
   DswTreeRowEndDirective,
+  DswTreeLinkComponent,
 ] as const;

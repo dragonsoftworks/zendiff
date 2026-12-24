@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 import { FocusKeyManager, type FocusableOption } from "@angular/cdk/a11y";
 import {
   booleanAttribute,
@@ -35,6 +35,7 @@ export enum DswListSize {
  *
  * `arrowKeys` makes the rows that act one tab stop: Up, Down, Home and End move between them, from a row or from its
  * action, and Tab goes on to that row's actions and then out of the list. It starts at the selected or current row.
+ * It moves between rendered rows, so a virtual list keeps its own keys.
  *
  *     <dsw-list size="lg" aria-label="Pull requests">
  *       <button dswListItem type="button" [selected]="open() === 'pr-1'">
@@ -129,6 +130,7 @@ export class DswListComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: "dsw-list-item",
+    draggable: "false",
     "[class.dsw-list-item-sm]": "list.size() === 'sm'",
     "[class.dsw-list-item-md]": "list.size() === 'md'",
     "[class.dsw-list-item-lg]": "list.size() === 'lg'",

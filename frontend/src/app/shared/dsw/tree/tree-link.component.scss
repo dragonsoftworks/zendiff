@@ -1,0 +1,7 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
+// The row is the containing block (tree.component.scss), so the link's target is the whole row.
+:host::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}

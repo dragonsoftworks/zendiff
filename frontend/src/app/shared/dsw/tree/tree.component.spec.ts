@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 import { found } from "../../util/dom.testing";
 import { labelOf, render, renderDefault } from "./tree.testing";
 
@@ -39,6 +39,15 @@ describe("DswTree structure and slots", () => {
     const { items, el } = await renderDefault();
     expect(items().map(labelOf)).toEqual(["src", "readme.md", "disabled"]);
     expect(el.querySelectorAll(".row-label").length).toBe(0);
+  });
+});
+
+describe("DswTree row links", () => {
+  it("refuses the browser's link drag, which would swallow a click that slips", async () => {
+    const { item } = await render();
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+    item("src").dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
   });
 });
 

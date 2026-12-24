@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 // A list row of dsw-list and dsw-listbox: the row scale: sm --dsw-row-dense, md --dsw-row, lg --dsw-row-two-line.
 // The selected emerald start edge and tint come from --dsw-row-*, the hover of a control from --dsw-row-hover.
 @use "../../../../../dsw.theme" as dsw;
@@ -19,6 +19,7 @@
   font: var(--dsw-text-body);
   letter-spacing: normal;
   text-align: start;
+  text-decoration: none;
   color: var(--mat-sys-on-surface);
   background-color: transparent;
   cursor: default;

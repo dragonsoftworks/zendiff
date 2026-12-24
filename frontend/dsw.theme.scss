@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 @use "sass:list";
 @use "sass:map";
 @use "sass:math";
@@ -577,10 +577,13 @@ $breakpoints: (
   // Motion: durations and easing for transitions and animations (raw durations are banned everywhere).
   --dsw-duration-fast: 120ms;
   --dsw-duration: 150ms;
+  --dsw-duration-panel: 400ms;
   --dsw-duration-pulse: 1.4s;
   --dsw-ease: ease;
   --dsw-ease-out: ease-out;
   --dsw-ease-in-out: ease-in-out;
+  // A drawer's slide: a quick start and a soft landing.
+  --dsw-ease-panel: cubic-bezier(0.25, 0.8, 0.25, 1);
   // Popover (kit dsw-popover): the widest a small anchored form grows, its padding and content gap.
   --dsw-popover-width: 24rem;
   --dsw-popover-padding: var(--dsw-space-card);

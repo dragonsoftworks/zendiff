@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 import {
   CDK_MENU,
   CdkMenu,
@@ -174,6 +174,7 @@ export class MenuItemBehaviorDirective {}
   styleUrl: "./menu-item.component.scss",
   host: {
     class: "dsw-menu-item",
+    draggable: "false",
     "[class.dsw-menu-item-danger]": "isDanger()",
     "[attr.aria-current]": "marked() ? 'true' : null",
   },

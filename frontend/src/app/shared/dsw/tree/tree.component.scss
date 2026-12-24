@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 // Tree on Angular Aria Tree: a row is its text plus equal padding (one line: --dsw-row, or --dsw-tree-row-height), 16px indent per level, bottom inset (--dsw-tree-bottom-inset), row
 // hover/selected/edge/focus colours, clickable chevron.
 // Knobs: --dsw-tree-row-height and --dsw-tree-bottom-inset (app-settable), --dsw-tree-surface (the panel the tree sits in sets it).
@@ -33,6 +33,7 @@
 
 .row {
   --_tree-row-bg: transparent;
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--dsw-space-line);
@@ -70,6 +71,13 @@ svg[appIcon].chevron-icon {
 
 svg[appIcon].chevron-icon.expanded {
   transform: rotate(90deg);
+}
+
+// Over the row's dswTreeLink, which covers the rest of the row.
+.chevron:has(.chevron-icon),
+.slot {
+  position: relative;
+  z-index: var(--dsw-z-raised);
 }
 
 // The row's parts after the chevron share one grid line: content, the columns for what hover reveals, then the slots
@@ -189,10 +197,6 @@ svg[appIcon].chevron-icon.expanded {
 .item.dragging {
   opacity: 0.6;
   pointer-events: none;
-}
-
-.item[data-drop] > .row {
-  position: relative;
 }
 
 .item[data-drop="inside"] > .row {

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 import { ScrollDispatcher } from "@angular/cdk/scrolling";
 import { Location } from "@angular/common";
 import { provideLocationMocks } from "@angular/common/testing";
@@ -188,6 +188,16 @@ describe("AppShellComponent", () => {
     await click(".s a");
     expect(find(".start").classList).not.toContain("is-open");
     expect(document.activeElement).toBe(find("main"));
+  });
+
+  it("slides the drawer from its side and keeps it inert while closed", async () => {
+    const { find, click } = await render(WindowClass.Compact);
+    expect(css()).toContain("transform:translateX(var(--_away))");
+    expect(find(".start").hasAttribute("inert")).toBe(true);
+    expect(find(".scrim").classList).not.toContain("is-open");
+    await click(TOGGLE);
+    expect(find(".start").hasAttribute("inert")).toBe(false);
+    expect(find(".scrim").classList).toContain("is-open");
   });
 
   it("forgets an open drawer when the window gets wide", async () => {

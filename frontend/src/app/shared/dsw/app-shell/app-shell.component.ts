@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 import { CdkScrollable } from "@angular/cdk/scrolling";
 import {
   afterNextRender,
@@ -68,7 +68,7 @@ const panelIds = (
  * on-screen keyboard hides (also set on the host, so children can read it), so the dock stays above the keyboard.
  *
  * In a window narrower than `drawerBelow` a panel that has a `dswShellToggle` is a drawer over the main region, below
- * the header. The toggle opens and closes it; Escape, a click beside it and following a link close it. What it covers
+ * the header, that slides in from its side while main dims. The toggle opens and closes it; Escape, a click beside it and following a link close it. What it covers
  * is inert, so the keyboard stays in the header and the drawer. A panel without a toggle stays beside the main region.
  *
  * Widths: `--dsw-shell-panel-width` for a panel beside main (default: its content's), `--dsw-shell-drawer-width` for
@@ -83,8 +83,8 @@ const panelIds = (
   imports: [CdkScrollable],
   template: `
     <div class="header"><ng-content select="[dswShellHeader]" /></div>
-    @if (open()) {
-      <div class="scrim"></div>
+    @if (narrow()) {
+      <div class="scrim" [class.is-open]="open()"></div>
     }
     <div
       #start
@@ -94,6 +94,7 @@ const panelIds = (
       [class.is-lined]="startLined()"
       [class.is-open]="open() === 'start'"
       [attr.tabindex]="startDrawer() ? -1 : null"
+      [attr.inert]="startDrawer() && open() !== 'start' ? '' : null"
     >
       <ng-content select="[dswShellStart]" />
     </div>
@@ -115,6 +116,7 @@ const panelIds = (
       [class.is-lined]="endLined()"
       [class.is-open]="open() === 'end'"
       [attr.tabindex]="endDrawer() ? -1 : null"
+      [attr.inert]="endDrawer() && open() !== 'end' ? '' : null"
     >
       <ng-content select="[dswShellEnd]" />
     </div>

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
 :host {
   --_shell-inset: var(--_keyboard-inset, 0);
   display: grid;
@@ -72,14 +72,26 @@
   inline-size: var(--dsw-shell-drawer-width);
   max-inline-size: 85%;
   background: var(--dsw-tree-surface);
+  transition: transform var(--dsw-duration-panel) var(--dsw-ease-panel);
 
   &:focus {
     outline: none;
   }
 
+  // Closed, it waits past its own edge, inert.
   &:not(.is-open) {
-    display: none;
+    transform: translateX(var(--_away));
   }
+}
+
+.start.is-drawer,
+.end.is-drawer:dir(rtl) {
+  --_away: -100%;
+}
+
+.end.is-drawer,
+.start.is-drawer:dir(rtl) {
+  --_away: 100%;
 }
 
 .end.is-drawer {
@@ -91,6 +103,19 @@
   grid-column: 1 / -1;
   grid-row: 2 / -1;
   background: color-mix(in srgb, var(--mat-sys-scrim) 40%, transparent);
+  transition: opacity var(--dsw-duration-panel) var(--dsw-ease-panel);
+
+  &:not(.is-open) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-drawer,
+  .scrim {
+    transition: none;
+  }
 }
 
 // A slot the app does not fill takes no space; an element left in a panel keeps the panel's width, also while it is empty.
