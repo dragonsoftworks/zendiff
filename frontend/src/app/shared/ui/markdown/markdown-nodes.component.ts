@@ -23,7 +23,7 @@ class PlainTextPipe implements PipeTransform {
     @for (node of nodes(); track node) {
       @switch (node.tag) {
         @case (Tag.Text) {
-          {{ node.text }}
+          <ng-container>{{ node.text }}</ng-container>
         }
         @case (Tag.H1) {
           <h1><app-markdown-nodes [nodes]="node.children" /></h1>

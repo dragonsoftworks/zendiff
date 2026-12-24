@@ -254,7 +254,7 @@
     "review.placeholder.loadAnyway": "Load anyway",
     "review.me": "You",
     "review.filter.label": "Filter changed files",
-    "review.filter.placeholder": "Filter files (-term excludes)",
+    "review.filter.placeholder": "Filter files, -exclude",
     "review.counts": "{$INTERPOLATION} of {$INTERPOLATION_1} files · {$INTERPOLATION_2} viewed",
     "review.skipped.hint": "Azure DevOps returned changes without a file path.",
     "review.skipped": "{VAR_PLURAL, plural, =1 {1 change could not be listed} other {{INTERPOLATION} changes could not be listed}}",

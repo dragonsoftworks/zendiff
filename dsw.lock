@@ -1,9 +1,9 @@
 # dsw.lock: written by bin/preset; commit it, never edit it. checks/preset-lock.mjs compares every file below with its hash.
-commit 35f1a661adfaa92a71093da8ce7e14fa41c1f897
+commit ae8283c63054b0e87f74b8962f80a772e6b89598
 tag -
 profile desktop
-80f06d688919f41b7bfc83cf771e064e686849c12ce8c0747e8961bc9b7e340f  .githooks/pre-commit
-00acd65493754fcd815ebe7482f3ec779a6857c20a526741bf57d9cf6861c033  .githooks/pre-merge-commit
+7994beff93fc425bd79e166195cb156745079d0b598eaee0b8dbc9d2568fecbd  .githooks/pre-commit
+d9a65a7663bc0f48412917c6e4cb54f8f1a87b28f5df0b9f1183ca0df12ae1ec  .githooks/pre-merge-commit
 e6c46ae8f42df4be3e3c280b9eb3b7430aaa5cd6fac0b83f0111bbb334d1e2bc  .github/workflows/desktop.yml
 e0311ff5497487eee14a3fdbb9ad8050fcff2fd5df921f9125fe94ce9e2b98d8  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswClockConfig.java
 3b86ab502862eae850f0b857615cd1dd07f585dbae831f2563e091ed08e8ec4a  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswEventResubmission.java
@@ -255,7 +255,7 @@ a77ac6b4acb5e90fbbb01a2924658704d7bee1b131fe7e5b99332d22d7a3b084  frontend/src/a
 118a9cc945adc7811f2770055b82e3ec0ca5075177578180d98e2c1437254615  frontend/src/app/shared/dsw/icon/icon.component.scss
 05cff24d45353f182ff9730fb247929bd14adf3cfd52d1507963dbbc25066777  frontend/src/app/shared/dsw/icon/icon.component.spec.ts
 c9b7e41951e755556bbb459e2a8f8f37221540eec2e76f4d278f9cc62a021cfe  frontend/src/app/shared/dsw/icon/icon.component.ts
-822acc0a772fe86f7eae01c5a456dc12c8c4e7a3a535118245e3f5a18787860e  frontend/src/app/shared/dsw/icon/icon.scss
+eadad8fe7094dd07c436308b53dd2592d5a2c37bbb338b52e78c3295fbd39ce4  frontend/src/app/shared/dsw/icon/icon.scss
 6629ba7af50a442719a87ff71f3883e3bb628dd43896675112f41920eeac4078  frontend/src/app/shared/dsw/icon/icons.ts
 b9614a17a4638210604988445aee0f88405398a21b684db8e0138af5339b4eae  frontend/src/app/shared/dsw/insert-panel/insert-panel.component.scss
 373537bc7c2cc5741b1719fcf6073eaff13a89764f0140e9b4d8d69759fa89ac  frontend/src/app/shared/dsw/insert-panel/insert-panel.component.spec.ts
@@ -355,7 +355,7 @@ d4f81621cf23043a44a25a88eb21bc2dbec73d49a9dd1f6d69bfa70b26249ed6  frontend/src/a
 95905abc5dbbffd2d218065f615b09f575156b89698baaddfb29113f69e5b958  frontend/src/app/shared/dsw/tree/tree.component.spec.ts
 2e0e45958f23a45d5b713251785927194012da0f21ab6dd0d84efc5802c4fcba  frontend/src/app/shared/dsw/tree/tree.component.ts
 5014c2ae6d1c33e145ee8962498800987cdcbf3ac5db0b5f9c5abe4f5c117175  frontend/src/app/shared/dsw/tree/tree.testing.ts
-e3a3d30edd9a0d53fc8544c2c8800f54abb4aa6816a62da1b896dccb23df8cf8  frontend/src/app/shared/dsw/truncate/truncate.scss
+f628933dfbd73ba3c4e89692bd70c630cab006a3742ef907a547e69fef94cbff  frontend/src/app/shared/dsw/truncate/truncate.scss
 9bb3851564e8d3e8a3d5feb5e60ef9212427730e3b01826a8c40e7f67e21b471  frontend/src/app/shared/dsw/truncate/truncate.spec.ts
 5e86988b9633b530b8047bff032e23df5a6f4500b795a75cba3bcde0f8f0ae7c  frontend/src/app/shared/dsw/truncate/truncate.ts
 58525b4f6417b2f156b8c0e06da53254126377e1707e6762f4a6837b9510f52f  frontend/src/app/shared/util/dom.testing.ts

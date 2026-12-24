@@ -4,6 +4,14 @@ All notable changes to ZenDiff. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Changed
+- Every screen is drawn from one shared set of parts, so buttons, fields, rows and spacing match across the app.
+- The theme control in the top bar shows System, Light and Dark side by side.
+- Inbox rows show the age, the repository tag and the link to the pull request together at the right edge.
+
+### Fixed
+- Links and inline code in Markdown no longer carry a stray space at their ends.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

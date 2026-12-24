@@ -4,13 +4,15 @@
 .dsw-truncate {
   min-inline-size: 0;
   max-inline-size: 100%;
-  overflow: hidden;
+  // Cut at the end only: a tight line height would lose the tails of g and y.
+  overflow: clip visible;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .dsw-truncate.dsw-truncate-clamp {
   display: -webkit-box;
+  overflow: hidden;
   white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--_truncate-lines, 2);

@@ -2,6 +2,11 @@
 // Icon and running text on one line (dswIconText): inline flex, centred, space-1 gap.
 .dsw-icon-text {
   display: inline-flex;
-  align-items: center;
+  // The text sets the baseline, not the icon's bottom edge, so the pair stands level with the words around it.
+  align-items: baseline;
   gap: var(--dsw-space-line);
+
+  > svg {
+    align-self: center;
+  }
 }

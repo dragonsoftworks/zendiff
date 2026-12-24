@@ -1,9 +1,8 @@
 // The page fills its host so that the virtual list, which needs a bounded height, can scroll.
 :host {
   display: grid;
-  flex: 1;
   grid-template-rows: minmax(0, 1fr);
-  min-block-size: 0;
+  block-size: 100%;
 }
 
 .inbox {
@@ -13,6 +12,12 @@
 .list {
   flex: 1;
   min-block-size: 0;
+}
+
+// No width of its own, so a long title never widens the virtual list past the window.
+.rows {
+  inline-size: 0;
+  min-inline-size: 100%;
 }
 
 // Padding of the parts above the list, level with the text of its rows.

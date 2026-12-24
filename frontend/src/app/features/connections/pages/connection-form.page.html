@@ -128,8 +128,7 @@
           >Stored in the system keychain. Leave empty to keep it.</span
         >
         } @else { @if (tokenScopesHint(); as scopesHint) {
-        <span>{{ scopesHint }}</span>
-        }
+        <span>{{ scopesHint }}</span>&ngsp; }
         <span class="token-org-hint" i18n="@@connections.form.token.hint.org"
           >Scope the token to this one organization. “All accessible
           organizations” tokens were retired on Dec 1, 2026.</span

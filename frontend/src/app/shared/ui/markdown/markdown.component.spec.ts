@@ -224,3 +224,14 @@ describe("fragmentNodes", () => {
     ]);
   });
 });
+
+describe("MarkdownComponent inline text", () => {
+  it("adds no space inside or around a link and inline code", async () => {
+    const el = await renderMarkdown(
+      "see ([HRB-1](https://example.test/1)) and `a`: done",
+    );
+    expect(el.querySelector("a")?.textContent).toBe("HRB-1");
+    expect(el.querySelector("code")?.textContent).toBe("a");
+    expect(el.querySelector("p")?.textContent).toBe("see (HRB-1) and a: done");
+  });
+});

@@ -1,9 +1,8 @@
+// The page fills the main region: its panes scroll, the page does not.
 :host {
   display: grid;
-  flex: 1;
   grid-template-rows: auto minmax(0, 1fr);
-  min-inline-size: 0;
-  min-block-size: 0;
+  block-size: 100%;
 }
 
 .pr-header {
