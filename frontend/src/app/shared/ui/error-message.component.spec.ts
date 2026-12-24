@@ -1,12 +1,13 @@
 import { TestBed } from "@angular/core/testing";
 import { AppError } from "../util/app-error";
 import { ErrorMessageComponent } from "./error-message.component";
+import { found, host } from "../util/dom.testing";
 
 async function render(error: AppError): Promise<HTMLElement> {
   const fixture = TestBed.createComponent(ErrorMessageComponent);
   fixture.componentRef.setInput("error", error);
   await fixture.whenStable();
-  return fixture.nativeElement as HTMLElement;
+  return host(fixture);
 }
 
 describe("ErrorMessageComponent", () => {
@@ -32,7 +33,7 @@ describe("ErrorMessageComponent", () => {
       }),
     );
     expect(el.textContent).toContain("The token lacks Code (Read & Write).");
-    const link = el.querySelector("a.token-link") as HTMLAnchorElement;
+    const link = found(el, "a.token-link", HTMLAnchorElement);
     expect(link.textContent?.trim()).toBe("Create token");
     expect(link.getAttribute("href")).toBe(
       "https://dev.azure.com/acme/_usersSettings/tokens",
@@ -50,7 +51,7 @@ describe("ErrorMessageComponent", () => {
         undefined,
         {
           requiredScopes: ["repo"],
-          tokenPageUrl: "javascript:alert(1)",
+          tokenPageUrl: "data:text/html,<script>alert(1)</script>",
         },
       ),
     );

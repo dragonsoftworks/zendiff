@@ -110,10 +110,11 @@ describe("MarkdownComponent GFM", () => {
       "Name",
       "Count",
     ]);
-    expect(headers[0]?.getAttribute("align")).toBe("left");
-    expect(headers[1]?.getAttribute("align")).toBe("right");
+    expect(headers[0]?.classList.contains("align-end")).toBe(false);
+    expect(headers[1]?.classList.contains("align-end")).toBe(true);
     const cells = Array.from(el.querySelectorAll("tbody td"));
     expect(cells.map((c) => c.textContent?.trim())).toEqual(["Alpha", "3"]);
+    expect(cells[1]?.classList.contains("align-end")).toBe(true);
   });
 
   it("renders GFM task lists as disabled checkboxes", async () => {

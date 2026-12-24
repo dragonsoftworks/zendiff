@@ -13,7 +13,6 @@ import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
 import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { DswTagComponent } from "../../../shared/dsw/tag/tag.component";
 import { TruncateDirective } from "../../../shared/dsw/truncate/truncate";
-import { RenamedBadgeComponent } from "../../../shared/ui/renamed-badge.component";
 import { ChangeKind } from "../data/review-ui.facade";
 import {
   changeKindLabel,
@@ -35,7 +34,6 @@ import type { FileChangeDisplay } from "./file-display";
     DswTagComponent,
     MatCheckboxModule,
     MatTooltipModule,
-    RenamedBadgeComponent,
     TruncateDirective,
   ],
   template: `
@@ -85,7 +83,9 @@ import type { FileChangeDisplay } from "./file-display";
 
         @if (showKindBadge()) {
           @if (file().kind === ChangeKind.RENAME) {
-            <app-renamed-badge />
+            <dsw-tag tone="neutral" i18n="@@review.file.kind.rename"
+              >Renamed</dsw-tag
+            >
           } @else {
             <dsw-tag
               class="kind-badge"

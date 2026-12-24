@@ -1,13 +1,26 @@
-import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import type { PipeTransform } from "@angular/core";
+import { ChangeDetectionStrategy, Component, input, Pipe } from "@angular/core";
 import { CodeBlockComponent } from "./code-block.component";
 import { MarkdownTag } from "./markdown-render";
 import type { MarkdownNode } from "./markdown-render";
 
+function textOf(node: MarkdownNode): string {
+  return (node.text ?? "") + node.children.map(textOf).join("");
+}
+
+/** The text of a node and everything in it, as a code block copies it. */
+@Pipe({ name: "plainText" })
+class PlainTextPipe implements PipeTransform {
+  transform(node: MarkdownNode): string {
+    return textOf(node);
+  }
+}
+
 @Component({
   selector: "app-markdown-nodes",
-  imports: [CodeBlockComponent],
+  imports: [CodeBlockComponent, PlainTextPipe],
   template: `
-    @for (node of nodes(); track $index) {
+    @for (node of nodes(); track node) {
       @switch (node.tag) {
         @case (Tag.Text) {
           {{ node.text }}
@@ -46,7 +59,12 @@ import type { MarkdownNode } from "./markdown-render";
           <code><app-markdown-nodes [nodes]="node.children" /></code>
         }
         @case (Tag.Pre) {
-          <app-code-block [text]="plainText(node)" [language]="node.language" />
+          <figure>
+            <app-code-block
+              [text]="node | plainText"
+              [language]="node.language"
+            />
+          </figure>
         }
         @case (Tag.Blockquote) {
           <blockquote>
@@ -92,12 +110,18 @@ import type { MarkdownNode } from "./markdown-render";
           </tr>
         }
         @case (Tag.Th) {
-          <th [attr.align]="node.align ?? null">
+          <th
+            [class.align-center]="node.align === 'center'"
+            [class.align-end]="node.align === 'right'"
+          >
             <app-markdown-nodes [nodes]="node.children" />
           </th>
         }
         @case (Tag.Td) {
-          <td [attr.align]="node.align ?? null">
+          <td
+            [class.align-center]="node.align === 'center'"
+            [class.align-end]="node.align === 'right'"
+          >
             <app-markdown-nodes [nodes]="node.children" />
           </td>
         }
@@ -124,10 +148,4 @@ import type { MarkdownNode } from "./markdown-render";
 export class MarkdownNodesComponent {
   readonly nodes = input.required<readonly MarkdownNode[]>();
   protected readonly Tag = MarkdownTag;
-
-  protected plainText(node: MarkdownNode): string {
-    return (
-      (node.text ?? "") + node.children.map((c) => this.plainText(c)).join("")
-    );
-  }
 }

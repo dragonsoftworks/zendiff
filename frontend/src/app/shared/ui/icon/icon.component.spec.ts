@@ -1,6 +1,7 @@
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { IconComponent } from "./icon.component";
+import { host } from "../../util/dom.testing";
 
 @Component({
   imports: [IconComponent],
@@ -8,13 +9,18 @@ import { IconComponent } from "./icon.component";
 })
 class ButtonHost {}
 
+function svgElement(node: unknown): Element {
+  if (!(node instanceof Element)) throw new Error("not an element");
+  return node;
+}
+
 async function svgOf(inputs: Record<string, unknown>): Promise<Element> {
   const fixture = TestBed.createComponent(IconComponent);
   for (const [key, value] of Object.entries(inputs)) {
     fixture.componentRef.setInput(key, value);
   }
   await fixture.whenStable();
-  return fixture.nativeElement as Element;
+  return svgElement(fixture.nativeElement);
 }
 
 describe("IconComponent", () => {
@@ -49,9 +55,7 @@ describe("IconComponent", () => {
   it("is the svg itself, so buttons and rows align it with no wrapper element", async () => {
     const fixture = TestBed.createComponent(ButtonHost);
     await fixture.whenStable();
-    const button = (fixture.nativeElement as HTMLElement).querySelector(
-      "button",
-    );
+    const button = host(fixture).querySelector("button");
     const icon = button?.firstElementChild;
     expect(icon).toBeInstanceOf(SVGSVGElement);
     expect(icon?.namespaceURI).toBe("http://www.w3.org/2000/svg");
