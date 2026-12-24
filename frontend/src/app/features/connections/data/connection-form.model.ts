@@ -23,12 +23,10 @@ export const FORM_FIELDS: readonly FormField[] = [
 
 /** A valid https URL, or undefined (the backend rejects http). */
 export function parseServerUrl(value: string): URL | undefined {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "https:" ? url : undefined;
-  } catch {
-    return undefined;
-  }
+  const text = value.trim();
+  if (!URL.canParse(text)) return undefined;
+  const url = new URL(text);
+  return url.protocol === "https:" ? url : undefined;
 }
 
 function validUrl(control: AbstractControl<string>): ValidationErrors | null {

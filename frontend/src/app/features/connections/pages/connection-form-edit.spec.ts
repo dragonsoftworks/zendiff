@@ -200,7 +200,12 @@ describe("ConnectionFormPage delete", () => {
     expect(s.dialog.open).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        data: { name: "Contoso / Platform" },
+        data: {
+          title: "Delete “Contoso / Platform”?",
+          message: "Its token is removed from the keychain.",
+          confirmLabel: "Delete",
+          kind: "danger",
+        },
       }),
     );
     expect(s.facade.remove).not.toHaveBeenCalled();
