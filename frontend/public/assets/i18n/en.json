@@ -152,8 +152,6 @@
     "error.retryAfter": "Try again in {$INTERPOLATION} s.",
     "shared.markdown.copyCode": "Copy code",
     "shared.markdown.copyCodeTitle": "Copy code",
-    "shared.markdown.copied": "Copied",
-    "shared.markdown.copyFailed": "Copy failed",
     "error.createToken": "Create token",
     "error.edit.conflict": "Someone else changed this. Reload to see it.",
     "error.network.unreachable": "Can't reach the local backend.",
