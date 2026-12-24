@@ -44,8 +44,35 @@
                 "inject": false
               }
             ],
+            "stylePreprocessorOptions": {
+              "sass": {
+                "fatalDeprecations": [
+                  "abs-percent",
+                  "adjacent-compounds",
+                  "bogus-combinators",
+                  "call-string",
+                  "color-functions",
+                  "color-module-compat",
+                  "duplicate-var-flags",
+                  "elseif",
+                  "feature-exists",
+                  "function-name",
+                  "function-units",
+                  "global-builtin",
+                  "if-function",
+                  "import",
+                  "misplaced-rest",
+                  "moz-document",
+                  "new-global",
+                  "null-alpha",
+                  "slash-div",
+                  "strict-unary",
+                  "with-private"
+                ]
+              }
+            },
             "define": {
-              "APP_BUILD_VERSION": "\"1.1.0\""
+              "APP_BUILD_VERSION": "\"dev\""
             }
           },
           "configurations": {
@@ -53,8 +80,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "750kB",
-                  "maximumError": "1.5MB"
+                  "maximumWarning": "600kB",
+                  "maximumError": "700kB"
+                },
+                {
+                  "type": "anyScript",
+                  "maximumWarning": "600kB",
+                  "maximumError": "800kB"
                 },
                 {
                   "type": "anyComponentStyle",
