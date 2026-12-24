@@ -1,128 +1,43 @@
 @use "../../../../../dsw.theme" as dsw;
 
-:host {
-  display: block;
-}
-
-.placeholder {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--dsw-space-2);
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  padding: calc(var(--dsw-space-1) * 10) var(--dsw-space-4);
-  text-align: center;
-  color: var(--mat-sys-on-surface-variant);
+.loading,
+.error {
+  padding: var(--dsw-space-section);
 }
 
 .state-icon {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.state-icon.success {
-  color: var(--dsw-success);
-}
-
-.state-icon.warning {
-  color: var(--dsw-warning);
-}
-
-.state-icon.danger {
   color: var(--dsw-danger);
 }
 
-.title {
-  margin: 0;
-  font-size: var(--mat-sys-title-small-size);
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-  color: var(--mat-sys-on-surface);
-}
-
-.meta {
-  display: inline-flex;
-  align-items: center;
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  gap: calc(var(--dsw-space-1) * 1.5);
-  margin: 0;
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  @include dsw.code-type;
-  font-size: var(--mat-sys-body-small-size);
-  font-variant-numeric: tabular-nums;
-  color: var(--mat-sys-on-surface-variant);
-}
-
 .detail {
-  max-width: 26.25rem;
   margin: 0;
-  font-size: var(--mat-sys-body-small-size);
-  line-height: 1.5;
+  font: var(--dsw-text-detail);
   color: var(--mat-sys-on-surface-variant);
 }
 
-.action-btn {
-  margin-top: var(--dsw-space-2);
+.loading .detail {
+  text-align: center;
 }
 
 .error-details {
-  width: 100%;
-  max-width: 30rem;
-  margin-top: var(--dsw-space-1);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  text-align: left;
-  background: var(--mat-sys-surface-container-low);
+  inline-size: 100%;
+  max-inline-size: var(--dsw-page-width);
+  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  border-radius: var(--dsw-radius);
+  background-color: var(--mat-sys-surface-container);
 }
 
-.error-details summary {
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  padding: calc(var(--dsw-space-1) * 1.5) calc(var(--dsw-space-1) * 2.5);
-  font-size: var(--mat-sys-body-small-size);
+.error-summary {
+  padding: var(--dsw-space-label) var(--dsw-space-card);
+  font: var(--dsw-text-detail);
   color: var(--mat-sys-on-surface-variant);
-  cursor: pointer;
-}
-
-.error-details summary:focus-visible {
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: -2px;
 }
 
 .detail-body {
-  margin: 0;
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  padding: var(--dsw-space-2) calc(var(--dsw-space-1) * 2.5);
-  border-top: 1px solid var(--mat-sys-outline-variant);
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
   @include dsw.code-type;
-  font-size: var(--mat-sys-label-small-size);
+  margin: 0;
+  padding: var(--dsw-space-label) var(--dsw-space-card);
+  border-block-start: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
   white-space: pre-wrap;
-  // stylelint-disable-next-line -- dsw-exception: legacy spacing before tokens
-  overflow-wrap: anywhere;
   color: var(--mat-sys-on-surface-variant);
-}
-
-.skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dsw-space-2);
-  width: min(22.5rem, 100%);
-  margin-bottom: var(--dsw-space-2);
-}
-
-.skeleton-line {
-  height: 0.625rem;
-  border-radius: var(--mat-sys-corner-small);
-  background: var(--mat-sys-surface-container-high);
-}
-
-.skeleton-line.wide {
-  width: 100%;
-}
-
-.skeleton-line.medium {
-  width: 78%;
-}
-
-.skeleton-line.narrow {
-  width: 54%;
 }

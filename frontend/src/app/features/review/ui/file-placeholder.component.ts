@@ -7,7 +7,12 @@ import {
   output,
 } from "@angular/core";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { DocumentSkeletonComponent } from "../../../shared/dsw/document-skeleton/document-skeleton.component";
+import { EmptyStateComponent } from "../../../shared/dsw/empty-state/empty-state.component";
+import { ErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
+import { DSW_FOCUS_RING } from "../../../shared/dsw/focus-ring/focus-ring";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { delayedLoading } from "../../../shared/util/delayed-loading";
 import { ChangeKind, FileContentKind } from "../data/review-ui.facade";
 import type { FileContentResponse } from "../data/review-ui.facade";
@@ -21,7 +26,17 @@ import {
 /** Placeholder panel for non-diffable or pending file states inside the diff pane (PRD FR-9a, UI.md §4). */
 @Component({
   selector: "app-file-placeholder",
-  imports: [DecimalPipe, IconComponent, ButtonDirective, NgTemplateOutlet],
+  imports: [
+    ButtonDirective,
+    DecimalPipe,
+    DocumentSkeletonComponent,
+    DSW_FOCUS_RING,
+    DSW_ICON,
+    DSW_LAYOUT,
+    EmptyStateComponent,
+    ErrorMessageComponent,
+    NgTemplateOutlet,
+  ],
   template: `
     <ng-template #byteSize>
       @switch (sizeDisplay().unit) {
@@ -51,12 +66,7 @@ import {
         i18n-aria-label="@@review.placeholder.loading"
         aria-label="Loading file"
       >
-        <div class="skeleton" aria-hidden="true">
-          <div class="skeleton-line dsw-block wide"></div>
-          <div class="skeleton-line dsw-block medium"></div>
-          <div class="skeleton-line dsw-block narrow"></div>
-          <div class="skeleton-line dsw-block wide"></div>
-        </div>
+        <dsw-document-skeleton shape="code" [lines]="8" [heading]="false" />
         @if (loadingState.slow()) {
           <p class="detail" i18n="@@review.placeholder.loadingSlow">
             This is taking longer than expected. Waiting for the provider to
@@ -65,90 +75,89 @@ import {
         }
       </section>
     } @else if (!loading() && error(); as err) {
-      <section class="placeholder error" role="alert">
-        <svg
-          appIcon
-          name="triangle-alert"
-          [size]="20"
-          class="state-icon danger"
-        ></svg>
-        <p class="title">{{ err }}</p>
+      <section class="placeholder error" dswStack gap="label" align="center">
+        <svg appIcon name="triangle-alert" size="lg" class="state-icon"></svg>
+        <dsw-error-message [message]="err">
+          <button
+            dswErrorActions
+            dswButton="secondary"
+            type="button"
+            (click)="retry.emit()"
+          >
+            <svg appIcon name="refresh-cw"></svg>
+            <span i18n="@@review.placeholder.retry">Retry</span>
+          </button>
+        </dsw-error-message>
         @if (errorDetail(); as detail) {
           <details class="error-details">
-            <summary i18n="@@review.placeholder.errorDetails">Details</summary>
+            <summary
+              class="error-summary"
+              dswFocusRing
+              i18n="@@review.placeholder.errorDetails"
+            >
+              Details
+            </summary>
             <pre class="detail-body">{{ detail }}</pre>
           </details>
         }
-        <button
-          dswButton="secondary"
-          size="md"
-          tone="accent"
-          type="button"
-          class="action-btn"
-          (click)="retry.emit()"
-        >
-          <svg appIcon name="refresh-cw" [size]="14"></svg>
-          <span i18n="@@review.placeholder.retry">Retry</span>
-        </button>
       </section>
     } @else if (!loading() && content(); as item) {
       @switch (item.kind) {
         @case (FileContentKind.BINARY) {
           <section class="placeholder binary">
-            <svg
-              appIcon
-              [name]="binaryIcon()"
-              [size]="20"
-              class="state-icon"
-              [class.success]="changeKind() === ChangeKind.ADD"
-              [class.danger]="changeKind() === ChangeKind.DELETE"
-            ></svg>
-            <p class="title">{{ binaryTitle() }}</p>
-            <p class="meta">
-              <ng-container [ngTemplateOutlet]="byteSize" />
-            </p>
-            <p class="detail" i18n="@@review.placeholder.binaryNote">
-              No diff is shown for binary files.
-            </p>
+            <dsw-empty-state
+              [icon]="binaryIcon()"
+              [tone]="binaryTone()"
+              [heading]="binaryTitle()"
+            >
+              <span dswStack gap="line" align="center">
+                <span class="meta">
+                  <ng-container [ngTemplateOutlet]="byteSize" />
+                </span>
+                <span class="detail" i18n="@@review.placeholder.binaryNote">
+                  No diff is shown for binary files.
+                </span>
+              </span>
+            </dsw-empty-state>
           </section>
         }
         @case (FileContentKind.TOO_LARGE) {
           <section class="placeholder too-large">
-            <svg
-              appIcon
-              name="file"
-              [size]="20"
-              class="state-icon warning"
-            ></svg>
-            <p class="title" i18n="@@review.placeholder.tooLargeTitle">
-              File collapsed because it is too large.
-            </p>
-            <p class="meta">
-              <ng-container [ngTemplateOutlet]="byteSize" />
-              <span class="sep" aria-hidden="true">·</span>
-              @if (item.lineCount === 1) {
-                <span i18n="@@review.placeholder.lineCount.one">1 line</span>
-              } @else {
-                <span i18n="@@review.placeholder.lineCount"
-                  >{{ item.lineCount | number }} lines</span
-                >
-              }
-            </p>
-            <p class="detail" i18n="@@review.placeholder.tooLargeNote">
-              Files over 1 MB or 20,000 lines are collapsed to keep reviewing
-              responsive.
-            </p>
-            <button
-              dswButton="secondary"
-              size="md"
-              tone="accent"
-              type="button"
-              class="action-btn"
-              (click)="loadAnyway.emit()"
-              i18n="@@review.placeholder.loadAnyway"
+            <dsw-empty-state
+              icon="file"
+              tone="warning"
+              i18n-heading="@@review.placeholder.tooLargeTitle"
+              heading="File collapsed because it is too large."
             >
-              Load anyway
-            </button>
+              <span dswStack gap="line" align="center">
+                <span class="meta">
+                  <ng-container [ngTemplateOutlet]="byteSize" />
+                  <span aria-hidden="true"> · </span>
+                  @if (item.lineCount === 1) {
+                    <span i18n="@@review.placeholder.lineCount.one"
+                      >1 line</span
+                    >
+                  } @else {
+                    <span i18n="@@review.placeholder.lineCount"
+                      >{{ item.lineCount | number }} lines</span
+                    >
+                  }
+                </span>
+                <span class="detail" i18n="@@review.placeholder.tooLargeNote">
+                  Files over 1 MB or 20,000 lines are collapsed to keep
+                  reviewing responsive.
+                </span>
+              </span>
+              <button
+                dswEmptyStateAction
+                dswButton="secondary"
+                type="button"
+                (click)="loadAnyway.emit()"
+                i18n="@@review.placeholder.loadAnyway"
+              >
+                Load anyway
+              </button>
+            </dsw-empty-state>
           </section>
         }
       }
@@ -167,7 +176,6 @@ export class FilePlaceholderComponent {
   readonly loadAnyway = output();
   readonly retry = output();
 
-  protected readonly ChangeKind = ChangeKind;
   protected readonly FileContentKind = FileContentKind;
   protected readonly ByteUnit = ByteUnit;
   protected readonly loadingState = delayedLoading(this.loading);
@@ -179,6 +187,18 @@ export class FilePlaceholderComponent {
   protected readonly binaryIcon = computed(() =>
     binaryIconName(this.changeKind()),
   );
+
+  protected readonly binaryTone = computed(() => {
+    switch (this.changeKind()) {
+      case ChangeKind.ADD:
+        return "success";
+      case ChangeKind.DELETE:
+        return "danger";
+      case ChangeKind.MODIFY:
+      case ChangeKind.RENAME:
+        return "neutral";
+    }
+  });
 
   protected readonly binaryTitle = computed(() =>
     binaryTitleLabel(this.changeKind()),

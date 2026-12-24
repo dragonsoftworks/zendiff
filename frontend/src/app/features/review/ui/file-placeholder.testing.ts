@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
-import type { ChangeKind, FileContentResponse } from "../data/file-content";
+import type { ChangeKind, FileContentResponse } from "../data/review-ui.facade";
 import { FilePlaceholderComponent } from "./file-placeholder.component";
 
 export interface FilePlaceholderOptions {
@@ -53,7 +53,7 @@ export function createFilePlaceholder(
   });
   fixture.detectChanges();
 
-  const root = fixture.nativeElement as HTMLElement;
+  const root: HTMLElement = fixture.nativeElement;
   const textOf = (sel: string): string =>
     root.querySelector(sel)?.textContent?.trim().replace(/\s+/g, " ") ?? "";
 
@@ -62,7 +62,7 @@ export function createFilePlaceholder(
     loadAnywayCount: () => loadAnyway,
     retryCount: () => retry,
     section: () => root.querySelector("section.placeholder"),
-    titleText: () => textOf(".title"),
+    titleText: () => textOf('[role="alert"]'),
     metaText: () => textOf(".meta"),
     detailText: () => textOf(".detail"),
     button: (label) =>
