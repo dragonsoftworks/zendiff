@@ -11,6 +11,7 @@ import {
 } from "@angular/core";
 import { EyebrowDirective } from "../../../shared/dsw/eyebrow/eyebrow";
 import { DswInputDirective } from "../../../shared/dsw/form-field/form-field.component";
+import { KbdDirective } from "../../../shared/dsw/kbd/kbd";
 import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { DSW_LIST } from "../../../shared/dsw/list/list.component";
 import { RowSkeletonComponent } from "../../../shared/dsw/row-skeleton/row-skeleton.component";
@@ -34,6 +35,7 @@ import { splitFilePath } from "./file-display";
     DSW_LIST,
     DswInputDirective,
     EyebrowDirective,
+    KbdDirective,
     RowSkeletonComponent,
   ],
   templateUrl: "./files-pane.component.html",

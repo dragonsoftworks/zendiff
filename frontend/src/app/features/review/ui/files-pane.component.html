@@ -18,7 +18,7 @@
       [value]="filterText()"
       (input)="onFilter($event)"
     />
-    <kbd class="filter-shortcut">{{ shortcut }}</kbd>
+    <kbd dswKbd class="filter-shortcut">{{ shortcut }}</kbd>
   </div>
   @if (loading()) {
     <div
