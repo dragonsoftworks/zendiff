@@ -1,3 +1,4 @@
+import { host } from "../../../shared/util/dom.testing";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { Location } from "@angular/common";
 import { signal } from "@angular/core";
@@ -15,7 +16,6 @@ import {
   find,
   gitProviderResponse,
   hintOf,
-  hostElement,
   savedConnection,
   settleForm,
   typeIn,
@@ -66,7 +66,7 @@ async function setup(
   document.body.appendChild(fixture.nativeElement);
   fixture.detectChanges();
   await settleForm(fixture);
-  return { fixture, el: hostElement(fixture), facade };
+  return { fixture, el: host(fixture), facade };
 }
 
 /** Types, then lets the debounce and the listing run on fake time. */

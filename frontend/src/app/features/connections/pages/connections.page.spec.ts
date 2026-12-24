@@ -1,6 +1,7 @@
+import { host } from "../../../shared/util/dom.testing";
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { find, hostElement } from "./connection-form.testing";
+import { find } from "./connection-form.testing";
 import { Router, provideRouter } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
@@ -46,12 +47,16 @@ function setup(opts?: {
 describe("ConnectionsPage navigation", () => {
   it("moves focus between rows with the arrow keys", () => {
     const { fixture } = setup();
-    const el = hostElement(fixture);
+    const el = host(fixture);
     const edits = el.querySelectorAll<HTMLElement>("button.open");
     edits[0]?.focus();
-    el.querySelector("dsw-list")?.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
-    );
+    const down = new KeyboardEvent("keydown", {
+      key: "ArrowDown",
+      bubbles: true,
+    });
+    // CDK's key manager reads keyCode, which jsdom does not fill.
+    Object.defineProperty(down, "keyCode", { get: () => 40 });
+    edits[0]?.dispatchEvent(down);
     expect(document.activeElement).toBe(edits[1]);
     el.remove();
   });
@@ -59,7 +64,7 @@ describe("ConnectionsPage navigation", () => {
   it("names each connection in the edit link aria-label", () => {
     const { fixture } = setup();
     const edits = Array.from(
-      hostElement(fixture).querySelectorAll<HTMLElement>("a.edit"),
+      host(fixture).querySelectorAll<HTMLElement>("a.edit"),
     );
     expect(edits.map((e) => e.getAttribute("aria-label"))).toEqual([
       "Edit Work",
@@ -156,9 +161,9 @@ describe("ConnectionsPage states", () => {
       rows: [],
       loading: true,
     });
-    const host = hostElement(fixture);
+    const root = host(fixture);
     fixture.detectChanges();
-    expect(host.querySelectorAll("dsw-row-skeleton .row")).toHaveLength(3);
+    expect(root.querySelectorAll("dsw-row-skeleton .row")).toHaveLength(3);
     loading.set(false);
     listError.set(new AppError(500, "network.unreachable", "down"));
     fixture.detectChanges();
@@ -167,7 +172,7 @@ describe("ConnectionsPage states", () => {
         .querySelector("app-error-message")
         ?.textContent?.trim(),
     ).toBe("Can't reach the local backend.");
-    find(hostElement(fixture), "button.retry", HTMLButtonElement).click();
+    find(host(fixture), "button.retry", HTMLButtonElement).click();
     expect(reload).toHaveBeenCalledTimes(1);
     fixture.nativeElement.remove();
   });

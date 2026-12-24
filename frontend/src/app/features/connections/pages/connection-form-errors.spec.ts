@@ -1,3 +1,4 @@
+import { host } from "../../../shared/util/dom.testing";
 import { Location } from "@angular/common";
 import { signal } from "@angular/core";
 import type {} from "@angular/core/testing";
@@ -21,7 +22,6 @@ import {
   errorOf,
   find,
   gitProviderResponse,
-  hostElement,
   savedConnection,
   settleForm,
   typeIn,
@@ -81,7 +81,7 @@ async function setup(
   await settle(fixture);
   return {
     fixture,
-    el: hostElement(fixture),
+    el: host(fixture),
     facade,
     providersSignal,
     router,

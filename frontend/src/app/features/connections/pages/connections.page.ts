@@ -24,13 +24,13 @@ import { AppError } from "../../../shared/util/app-error";
 import type { ConnectionRow } from "../data/connections.facade";
 import { ConnectionsFacade } from "../data/connections.facade";
 import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
-import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 
 /** Lists the saved connections; each row opens its inbox, its pencil the edit page. */
 @Component({
   selector: "app-connections-page",
   imports: [
-    ButtonDirective,
+    ...DSW_BUTTON,
     ...DSW_ICON,
     ...DSW_LAYOUT,
     ...DSW_LIST,
@@ -63,16 +63,11 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
         } @else if (loading() && rows().length === 0) {
           <dsw-row-skeleton [count]="3" [titleWidth]="40" [metaWidth]="70" />
         } @else {
-          <dsw-list
-            size="lg"
-            [attr.aria-label]="title"
-            (keydown)="onKey($event)"
-          >
+          <dsw-list size="lg" arrowKeys [attr.aria-label]="title">
             @for (row of viewRows(); track row.id) {
-              <div dswCluster nowrap gap="label">
+              <div dswListRow>
                 <button
                   dswListItem
-                  dswClusterFill
                   type="button"
                   class="open"
                   (click)="open(row)"
@@ -84,7 +79,6 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
                       dswListTrailing
                       appIcon
                       name="check"
-                      size="md"
                       [label]="activeLabel"
                     ></svg>
                   }
@@ -92,6 +86,7 @@ import { ButtonDirective } from "../../../shared/dsw/button/button";
                 <a
                   dswButton="quiet"
                   icon
+                  dswListAction
                   class="edit"
                   [routerLink]="['/connections', row.id]"
                   [attr.aria-label]="row.editLabel"
@@ -179,21 +174,5 @@ export class ConnectionsPage {
     this.router
       .navigate(["/inbox"])
       .catch((error: unknown) => this.errors.handleError(error));
-  }
-
-  /** Arrow keys move focus between the open buttons of the rows. */
-  protected onKey(event: KeyboardEvent): void {
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
-      return;
-    }
-    const host = event.currentTarget;
-    if (!(host instanceof HTMLElement)) return;
-    const buttons = Array.from(host.querySelectorAll<HTMLElement>(".open"));
-    const active = document.activeElement;
-    const at = active instanceof HTMLElement ? buttons.indexOf(active) : -1;
-    const next = event.key === "ArrowDown" ? at + 1 : at - 1;
-    const target = buttons[Math.min(Math.max(next, 0), buttons.length - 1)];
-    event.preventDefault();
-    target?.focus();
   }
 }

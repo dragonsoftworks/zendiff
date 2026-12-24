@@ -6,7 +6,7 @@ import {
   input,
   output,
 } from "@angular/core";
-import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { DocumentSkeletonComponent } from "../../../shared/dsw/document-skeleton/document-skeleton.component";
 import { EmptyStateComponent } from "../../../shared/dsw/empty-state/empty-state.component";
 import { ErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
@@ -27,7 +27,7 @@ import {
 @Component({
   selector: "app-file-placeholder",
   imports: [
-    ButtonDirective,
+    ...DSW_BUTTON,
     DecimalPipe,
     DocumentSkeletonComponent,
     DSW_FOCUS_RING,

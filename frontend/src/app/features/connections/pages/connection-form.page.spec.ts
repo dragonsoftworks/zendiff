@@ -1,3 +1,4 @@
+import { host } from "../../../shared/util/dom.testing";
 import { UnsavedChanges } from "../../../core/forms/unsaved-changes";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { Location } from "@angular/common";
@@ -21,7 +22,6 @@ import {
   find,
   gitProviderResponse,
   hintOf,
-  hostElement,
   savedConnection,
   settleForm,
   typeIn,
@@ -108,7 +108,7 @@ async function setup(
   await settle(fixture);
   return {
     fixture,
-    el: hostElement(fixture),
+    el: host(fixture),
     facade,
     switcher,
   };

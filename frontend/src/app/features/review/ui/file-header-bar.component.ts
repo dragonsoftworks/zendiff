@@ -8,7 +8,7 @@ import {
 } from "@angular/core";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
 import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { DswTagComponent } from "../../../shared/dsw/tag/tag.component";
@@ -28,7 +28,7 @@ import type { FileChangeDisplay } from "./file-display";
 @Component({
   selector: "app-file-header-bar",
   imports: [
-    ButtonDirective,
+    ...DSW_BUTTON,
     DecimalPipe,
     DSW_ICON,
     DSW_LAYOUT,

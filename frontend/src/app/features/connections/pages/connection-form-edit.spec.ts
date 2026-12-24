@@ -1,3 +1,4 @@
+import { host } from "../../../shared/util/dom.testing";
 import { Location } from "@angular/common";
 import { signal } from "@angular/core";
 import type { ComponentFixture } from "@angular/core/testing";
@@ -15,7 +16,6 @@ import {
   find,
   gitProviderResponse,
   hintOf,
-  hostElement,
   savedConnection,
   settleForm,
   typeIn,
@@ -93,7 +93,7 @@ async function setup(
   fixture.detectChanges();
   const s: EditSetup = {
     fixture,
-    el: hostElement(fixture),
+    el: host(fixture),
     facade,
     router,
     dialog,

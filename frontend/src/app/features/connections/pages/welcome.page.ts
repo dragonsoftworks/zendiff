@@ -8,7 +8,7 @@ import {
   inject,
   viewChild,
 } from "@angular/core";
-import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { EmptyStateComponent } from "../../../shared/dsw/empty-state/empty-state.component";
 import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { Router } from "@angular/router";
@@ -20,7 +20,7 @@ import { LogoMark } from "../../../core/shell/logo-mark.component";
 /** First launch: one action, add a connection. */
 @Component({
   selector: "app-welcome-page",
-  imports: [ButtonDirective, EmptyStateComponent, ...DSW_LAYOUT, LogoMark],
+  imports: [...DSW_BUTTON, EmptyStateComponent, ...DSW_LAYOUT, LogoMark],
   host: { "(document:keydown.enter)": "onEnter($event)" },
   template: `
     <section dswCenter vertical>

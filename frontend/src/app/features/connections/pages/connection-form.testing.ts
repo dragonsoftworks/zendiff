@@ -63,15 +63,6 @@ export function savedConnection(
   return value;
 }
 
-/** The fixture's root element as an HTMLElement. */
-export function hostElement(fixture: ComponentFixture<unknown>): HTMLElement {
-  const native: unknown = fixture.nativeElement;
-  if (!(native instanceof HTMLElement)) {
-    throw new Error("Fixture root is not an HTMLElement");
-  }
-  return native;
-}
-
 /** Runs change detection until the form page has settled. */
 export async function settleForm(
   fixture: ComponentFixture<unknown>,

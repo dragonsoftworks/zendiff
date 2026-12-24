@@ -24,7 +24,7 @@ import { FooterStatus } from "../../../core/shell/footer-status";
 import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { DswConfirm } from "../../../shared/dsw/dialog/dialog";
-import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { DSW_FORM } from "../../../shared/dsw/form/form";
 import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { LinkDirective } from "../../../shared/dsw/link/link";
@@ -73,7 +73,7 @@ const PROJECT_LIST_DEBOUNCE_MS = 500;
   selector: "app-connection-form-page",
   imports: [
     LinkDirective,
-    ButtonDirective,
+    ...DSW_BUTTON,
     ...DSW_FORM,
     ...DSW_FORM_FIELD,
     ...DSW_ICON,
