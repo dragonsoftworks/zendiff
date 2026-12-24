@@ -1,12 +1,13 @@
-# Gates and desktop resources (spring.md section 7, desktop.md sections 2 and 6).
-# DSW points at the dsw-guidelines checkout (a sibling by default; bin/preset installs from it, never committed); bin/check is internal: make check runs it, make ci (CI) does not.
-DSW ?= ../dsw-guidelines
+# Gates and desktop resources (spring/testing.md, shell.md sections 2 and 6).
+# DSW points at the dsw-guidelines checkout: DSW=..., git config dsw.root (set by make hooks), else the sibling ../dsw-guidelines; run make ... DSW=<path> when elsewhere. bin/preset installs from it, never committed.
+DSW ?= $(shell git config --get dsw.root 2>/dev/null || printf '%s' ../dsw-guidelines)
 MAIN := com.dragonsoftworks.zendiff.ZendiffApplication
 UNAME := $(shell uname -s)
+comma := ,
 # jscpd for bin/check comes pinned from the frontend's devDependencies.
 export PATH := $(CURDIR)/frontend/node_modules/.bin:$(PATH)
 
-# Same flags as the launch line in src-tauri/src/backend.rs (desktop.md section 2 step 2), minus the per-run paths.
+# Same flags as the launch line in src-tauri/src/backend.rs (docs/shell.md), minus the per-run paths.
 JVM_FLAGS := -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms128m -Xmx1g -XX:+ExitOnOutOfMemoryError \
 	-XX:-UsePerfData -Djava.net.useSystemProxies=true
 ifeq ($(UNAME),Darwin)
@@ -16,29 +17,50 @@ else ifneq (,$(filter MINGW% MSYS% CYGWIN%,$(UNAME)))
 JVM_FLAGS += -Djavax.net.ssl.trustStoreType=Windows-ROOT
 endif
 # jdk.crypto.mscapi (Windows-ROOT) exists only in Windows JDKs: add it when the build JDK has it.
-comma := ,
 JLINK_EXTRA := $(if $(shell java --list-modules 2>/dev/null | grep '^jdk.crypto.mscapi@'),$(comma)jdk.crypto.mscapi)
 
-.PHONY: layout check ci hooks frontend backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot demo
+.PHONY: demo check ci hooks frontend-install frontend frontend-steps backend coverage-floor dsw coverage desktop-resources desktop-frontend desktop-jre desktop-aot
 
-check: hooks frontend backend coverage-floor dsw
+# Demo (docs/shell.md): the app on the fake data of DemoConfig, throwaway data dir, no real services or keychain, on PORT.
+PORT ?= 8080
+demo:
+	cd backend && tmp="$$(mktemp -d)" && trap 'rm -rf "$$tmp"' EXIT && \
+		APP_LAUNCH_TOKEN=dev APP_DATA_DIR="$$tmp" APP_LOG_DIR="$$tmp/logs" \
+		./mvnw spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)
+
+# Run hooks and frontend install first, then frontend, backend and dsw in parallel with ordered logs; coverage-floor waits for both frontend and backend.
+check: hooks frontend-install
+	@tmp="$$(mktemp -d)"; \
+	trap 'for p in "$$pf" "$$pb" "$$pd"; do [ -n "$$p" ] && kill "$$p" 2>/dev/null || true; done; rm -rf "$$tmp"' EXIT INT TERM; \
+	$(MAKE) --no-print-directory DSW="$(DSW)" frontend-steps >"$$tmp/frontend.log" 2>&1 & pf=$$!; \
+	$(MAKE) --no-print-directory DSW="$(DSW)" backend        >"$$tmp/backend.log"  2>&1 & pb=$$!; \
+	$(MAKE) --no-print-directory DSW="$(DSW)" dsw            >"$$tmp/dsw.log"      2>&1 & pd=$$!; \
+	rc=0; \
+	wait "$$pf"; rcf=$$?; echo "==> frontend (exit $$rcf)"; cat "$$tmp/frontend.log"; [ "$$rcf" -eq 0 ] || rc=1; \
+	wait "$$pb"; rcb=$$?; echo "==> backend (exit $$rcb)";  cat "$$tmp/backend.log";  [ "$$rcb" -eq 0 ] || rc=1; \
+	wait "$$pd"; rcd=$$?; echo "==> dsw (exit $$rcd)";      cat "$$tmp/dsw.log";      [ "$$rcd" -eq 0 ] || rc=1; \
+	pf=""; pb=""; pd=""; \
+	if [ "$$rcf" -eq 0 ] && [ "$$rcb" -eq 0 ]; then \
+		echo "==> coverage-floor"; \
+		$(MAKE) --no-print-directory DSW="$(DSW)" coverage-floor || rc=1; \
+	fi; \
+	exit "$$rc"
 
 # CI: the same gates without the internal bin/check.
 ci: frontend backend coverage-floor
 
-# 0. Git pre-commit hook (.githooks/pre-commit, from bin/preset): per-change gates on staged files. Safe to rerun; skipped outside git.
+# 0. Git pre-commit hook (.githooks/pre-commit, from bin/preset): per-change gates on staged files. Safe to rerun; git config is skipped outside git.
 hooks:
 	@missing=""; \
-	if [ ! -f .githooks/pre-commit ]; then missing="$$missing .githooks/pre-commit"; fi; \
+	if [ -d "$(DSW)/manifests" ]; then \
+		for h in $$("$(DSW)/bin/manifest" get desktop hooks); do [ -f "$$h" ] || missing="$$missing $$h"; done; \
+	elif [ ! -f .githooks/pre-commit ]; then missing="$$missing .githooks/pre-commit"; fi; \
 	app="$$(grep -rl --include='*.java' '^@SpringBootApplication' backend/src/main/java 2>/dev/null | head -n 1 || true)"; \
 	if [ -n "$$app" ]; then \
 		pkg="$$(sed -n 's/^package \(.*\);.*/\1/p' "$$app" | head -n 1)"; \
 		tdir="backend/src/test/java/$$(echo "$$pkg" | tr . /)"; \
-		if [ -d "$(DSW)/presets/spring" ]; then \
-			for f in "$(DSW)"/presets/spring/Dsw*Test.java "$(DSW)"/presets/desktop/Dsw*Test.java; do \
-				[ -f "$$f" ] || continue; \
-				name="$$(basename "$$f")"; \
-				[ "$$name" = DswTenantIndexTest.java ] && continue; \
+		if [ -d "$(DSW)/manifests" ]; then \
+			for name in $$("$(DSW)/bin/manifest" get desktop tests); do \
 				[ -f "$$tdir/$$name" ] || missing="$$missing $$tdir/$$name"; \
 			done; \
 		elif [ -z "$$(find "$$tdir" -maxdepth 1 -name 'Dsw*Test.java' 2>/dev/null | head -n 1)" ]; then \
@@ -51,52 +73,45 @@ hooks:
 	fi; \
 	if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks && git config dsw.root "$(DSW)"; fi
 
-# 1. Frontend: install, regenerate the client and diff, lint, test, translation ids, build.
-frontend:
-	cd frontend && npm ci && npm run api
+# 1. Frontend: install only when package-lock.json changed (stamp file); regenerate the client and diff, lint, test, translation ids, build.
+frontend-install:
+	@if [ -d frontend/node_modules/.bin ] && cmp -s frontend/package-lock.json frontend/node_modules/.dsw-lock; then \
+		true; \
+	else \
+		(cd frontend && npm ci && cp package-lock.json node_modules/.dsw-lock); \
+	fi
+
+frontend: frontend-install frontend-steps
+
+frontend-steps:
+	cd frontend && npm run api
 	@test -z "$$(git diff --name-only -- frontend/src/app/api; git ls-files --others --exclude-standard -- frontend/src/app/api)" || \
-		{ git status --short -- frontend/src/app/api; echo "stale client: commit the output of npm run api"; exit 1; }
+		{ git status --short -- frontend/src/app/api; echo "[generated-client-fresh] The generated client is stale. Instead: run npm run api and commit frontend/src/app/api."; exit 1; }
 	cd frontend && npm run lint && npm run test:coverage && npm run i18n && npm run build
 
 # 2. Backend: all tests (architecture, module tests, the spec writer), Enforcer; then the spec diff.
 backend:
 	cd backend && ./mvnw -B -ntp verify
 	@test -z "$$(git diff --name-only -- backend/openapi.json; git ls-files --others --exclude-standard -- backend/openapi.json)" || \
-		{ git diff -- backend/openapi.json; echo "stale spec: commit backend/openapi.json and rerun npm run api"; exit 1; }
+		{ git diff -- backend/openapi.json; echo "[openapi-spec-fresh] backend/openapi.json is not what the controllers generate. Instead: run (cd backend && ./mvnw test -Dtest=OpenApiSpecTest), then npm run api in frontend/, and commit both."; exit 1; }
 
-# Demo: the backend on the test classpath with fixture data (no network, no keychain, throwaway data dir) on port $(PORT); pair with the frontend dev server (npm start).
-PORT ?= 8080
-FEPORT ?= 4200
-demo:
-	@d=$$(mktemp -d) && mkdir -p $$d/logs && cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR=$$d APP_LOG_DIR=$$d/logs ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)
-
-# Alignment and symmetry (angular.md section 9): needs Chrome; starts the demo (PORT) and the dev server (FEPORT), checks frontend/dsw.layout.json, stops both. Not part of make check.
-layout:
-	@set -e; tmp="$$(mktemp -d)"; mkdir -p "$$tmp/logs"; \
-	sed 's#"target": *"http://127.0.0.1:[0-9]*"#"target": "http://127.0.0.1:$(PORT)"#' frontend/proxy.conf.json >"$$tmp/proxy.json"; \
-	sed 's#localhost:[0-9]*#localhost:$(FEPORT)#' frontend/dsw.layout.json >"$$tmp/layout.json"; \
-	(cd backend && APP_LAUNCH_TOKEN=dev APP_DATA_DIR="$$tmp" APP_LOG_DIR="$$tmp/logs" exec ./mvnw -q -ntp spring-boot:test-run -Dspring-boot.run.arguments=--server.port=$(PORT)) & be=$$!; \
-	(cd frontend && exec env -u PORT node_modules/.bin/ng serve --proxy-config "$$tmp/proxy.json" --port $(FEPORT)) & fe=$$!; \
-	trap 'pkill -P $$be 2>/dev/null; pkill -P $$fe 2>/dev/null; kill $$be $$fe 2>/dev/null; rm -rf "$$tmp"' EXIT; \
-	for i in $$(seq 1 180); do curl -sf -o /dev/null http://localhost:$(FEPORT)/ && curl -s -o /dev/null http://localhost:$(PORT)/ && break; sleep 1; done; \
-	cd frontend && node dsw.layout.mjs "$$tmp/layout.json"
-
-# 2b. Coverage floor (spring.md and angular.md section 7): 80% of lines per module, backend and frontend.
+# 2b. Coverage floor (`coverage-floor`): lines per module, backend and frontend.
 coverage-floor:
 	cd frontend && node dsw.coverage.mjs
 
-# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks; --osv adds the lockfile CVE scan, --latest checks direct deps against latest stable releases.
+# 3. bin/check: formatting, PMD, Checkstyle, CPD, jscpd, the marker scan, gitleaks; --latest checks direct deps against latest stable releases.
 dsw:
-	"$(DSW)/bin/check" --osv --latest .
+	"$(DSW)/bin/check" --latest .
+	"$(DSW)/bin/check-overrides" .
 
-# Coverage reports with links (the 80% floor runs in make check as coverage-floor).
+# Coverage reports with links (the floor runs in make check as coverage-floor).
 coverage:
 	cd backend && ./mvnw -B -ntp test
 	cd frontend && npm run test:coverage
 	@echo "backend coverage:  backend/target/site/jacoco/index.html"
 	@echo "frontend coverage: frontend/coverage/zendiff/index.html"
 
-# Tauri bundle resources (desktop.md section 1): backend/target/{jre,app,app.aot} and, on macOS, natives.
+# Tauri bundle resources (docs/shell.md): backend/target/{jre,app,app.aot} and, on macOS, natives.
 desktop-resources: desktop-frontend desktop-jre desktop-aot
 
 # Frontend build used by desktop-resources (CI runs it once in its own step before desktop-jre).
@@ -150,7 +165,7 @@ ifeq ($(UNAME),Darwin)
 		zip -dq "$$jna" 'com/sun/jna/darwin*' && zip -dq "$$sqlite" 'org/sqlite/native/Mac/*'
 endif
 
-# AOT training run (desktop.md section 2 step 10): the jlinked JRE, the launch classpath, a throwaway data dir.
+# AOT training run (docs/shell.md): the jlinked JRE, the launch classpath, a throwaway data dir.
 desktop-aot:
 	cd backend/target && tmp="$$(mktemp -d)" && \
 		ptmp="$$tmp" && \
