@@ -58,7 +58,7 @@ export function createFileHeaderBar(
   });
   fixture.detectChanges();
 
-  const root = fixture.nativeElement as HTMLElement;
+  const root: HTMLElement = fixture.nativeElement;
   const textOf = (sel: string): string =>
     root.querySelector(sel)?.textContent?.trim() ?? "";
 
@@ -73,7 +73,7 @@ export function createFileHeaderBar(
     badgeText: () =>
       root.querySelector(".kind-badge")?.textContent?.trim() ?? null,
     statsText: () =>
-      Array.from(root.querySelectorAll(".stat")).map(
+      Array.from(root.querySelectorAll(".stat-add, .stat-remove")).map(
         (el) => el.textContent?.trim() ?? "",
       ),
     statsLabel: () =>

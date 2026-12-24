@@ -5,109 +5,30 @@
 }
 
 .file-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--dsw-space-1) * 3);
-  min-height: 2.5rem;
-  padding: 0 calc(var(--dsw-space-1) * 3);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-  background: var(--dsw-bar-bg);
+  padding: var(--dsw-space-line) var(--dsw-row-pad);
+  border-block-end: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
   color: var(--mat-sys-on-surface);
-  font-size: var(--mat-sys-body-medium-size);
-}
-
-.identity {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  min-width: 0;
-  flex: 1 1 0;
+  background-color: var(--mat-sys-surface-container);
 }
 
 .file-path {
-  display: inline-flex;
-  align-items: baseline;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   @include dsw.code-type;
-  font-size: var(--mat-sys-body-small-size);
-  line-height: 1.5;
 }
 
-// The shared folders give way first (cut from the left); braces and file name never cut.
 .dir,
-.shared-prefix {
+.shared-prefix,
+.old-path,
+.rename-arrow {
   color: var(--mat-sys-on-surface-variant);
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .rename-core {
-  flex: none;
   white-space: nowrap;
-  color: var(--mat-sys-on-surface);
-}
-
-.old-path {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.new-path {
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-}
-
-.rename-arrow {
-  margin: 0 calc(var(--dsw-space-1) * 1);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.name {
-  flex: none;
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-  color: var(--mat-sys-on-surface);
-}
-
-.kind-badge {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  padding: calc(var(--dsw-space-1) * 0.25) calc(var(--dsw-space-1) * 1.5);
-  border-radius: var(--mat-sys-corner-small);
-  font-size: var(--mat-sys-label-small-size);
-  font-weight: var(--mat-sys-label-large-weight);
-  line-height: 1.45;
-  white-space: nowrap;
-  background: var(--dsw-tag-bg);
-  color: var(--dsw-tag-fg);
-}
-
-.kind-badge.added {
-  background: var(--app-diff-add);
-  color: var(--dsw-success);
-}
-
-.kind-badge.deleted {
-  background: var(--app-diff-remove);
-  color: var(--dsw-danger);
 }
 
 .line-stats {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  /* Room for "+1,234 −1,234": the slot never resizes between files. */
-  min-width: 13ch;
-  gap: calc(var(--dsw-space-1) * 1.5);
   @include dsw.code-type;
-  font-size: var(--mat-sys-body-small-size);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .stat-add {
@@ -116,45 +37,4 @@
 
 .stat-remove {
   color: var(--dsw-danger);
-}
-
-.actions {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2);
-}
-
-.viewed-toggle {
-  font: var(--mat-sys-label-small);
-  color: var(--mat-sys-on-surface-variant);
-  --mat-checkbox-state-layer-size: 1.75rem;
-  --mat-checkbox-label-text-size: 0.6875rem;
-  --mat-checkbox-label-text-color: var(--mat-sys-on-surface-variant);
-}
-
-.divider {
-  width: 0;
-  height: 1rem;
-  border-left: 1px solid var(--mat-sys-outline-variant);
-}
-
-.nav-group {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--dsw-space-1) / 2);
-}
-
-.nav-btn {
-  min-width: 0;
-  height: 1.75rem;
-  padding: 0 calc(var(--dsw-space-1) * 1.5);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--dsw-space-1);
-}
-
-.nav-btn:focus-visible {
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: -2px;
 }
