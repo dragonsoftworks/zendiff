@@ -52,7 +52,7 @@ export const DRAFT_DEBOUNCE_MS = 250;
       />
 
       <div dswCluster justify="between">
-        <span class="hint">{{ shortcutHint }}</span>
+        <span>{{ shortcutHint }}</span>
         <div dswCluster gap="label">
           <button
             dswButton="quiet"
@@ -85,7 +85,6 @@ export const DRAFT_DEBOUNCE_MS = 250;
       }
     </div>
   `,
-  styleUrl: "./comment-composer.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommentComposerComponent {
