@@ -1,93 +1,22 @@
-app-diff-editor {
-  display: block;
-  position: relative;
-  height: 100%;
-  min-height: 12.5rem;
+// The editor and the frozen frame share the host's one cell (dswOverlap).
+:host {
+  grid-template-rows: minmax(0, 1fr);
+  block-size: 100%;
+  min-block-size: var(--app-diff-min-height);
   overflow: hidden;
 }
 
-app-diff-editor .diff-editor {
-  position: absolute;
-  inset: 0;
-}
-
 // Swapped models show without their diff until Monaco computes it.
-app-diff-editor .diff-editor--awaiting-diff {
+.awaiting-diff {
   visibility: hidden;
 }
 
 // The previous diff, frozen over the editor until the new one is painted.
-app-diff-editor .diff-editor-snapshot {
-  position: absolute;
-  inset: 0;
+.snapshot {
   overflow: hidden;
   pointer-events: none;
 }
 
-app-diff-editor .diff-error {
-  padding: var(--dsw-space-3);
-  color: var(--mat-sys-error);
-}
-
-app-diff-editor .diff-editor-add-glyph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-app-diff-editor .diff-editor-add-glyph::before {
-  content: "+";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: var(--mat-sys-corner-small);
-  font-size: var(--mat-sys-body-small-size);
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-  line-height: 1;
-  color: var(--mat-sys-on-primary);
-  background: var(--mat-sys-primary);
-}
-
-// The thread mark is drawn inside the 18px glyph margin, so the hover "+"
-// beside it never reaches the line numbers.
-app-diff-editor .diff-editor-thread-glyph {
-  box-sizing: border-box;
-  border-left: 2px solid var(--mat-sys-primary);
-}
-
-app-diff-editor .diff-editor-thread-outdated-glyph {
-  box-sizing: border-box;
-  border-left: 2px dotted var(--mat-sys-outline);
-}
-
-app-diff-editor .diff-editor-thread-line {
-  background: color-mix(in srgb, var(--mat-sys-primary) 5%, transparent);
-}
-
-// Outdated threads keep only their gutter mark: no extra fill on the line.
-app-diff-editor .diff-editor-thread-outdated-line {
-  background: transparent;
-}
-
-// Monaco absolutely positions the zone node; the z-index lifts it above the line layer
-// so threads and the composer take clicks.
-app-diff-editor .diff-editor-view-zone {
-  z-index: 1;
-  width: 100%;
-  overflow: visible;
-}
-
-app-diff-editor .diff-editor-view-zone-content {
-  max-width: 100%;
-  box-sizing: border-box;
-  display: flow-root;
-}
-
-// Monaco outlines every focused textarea inside the editor; the form field
-// around a composer already shows its focus.
-app-diff-editor .diff-editor-view-zone-content :is(textarea, input):focus {
-  outline: none;
+.diff-error {
+  padding: var(--dsw-space-card);
 }

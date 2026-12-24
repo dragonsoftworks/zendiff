@@ -5,7 +5,6 @@ import {
   PendingTasks,
   TemplateRef,
   ViewContainerRef,
-  ViewEncapsulation,
   contentChild,
   effect,
   inject,
@@ -17,6 +16,8 @@ import {
 } from "@angular/core";
 import type { ElementRef } from "@angular/core";
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
+import { ErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
+import { OverlapDirective } from "../../../shared/dsw/layout/layout";
 import {
   DiffDecorationKind,
   DiffEditorDecorations,
@@ -63,8 +64,7 @@ interface RenderRequest {
 const MODEL_CACHE_SIZE = 12;
 
 /** Host class while swapped models wait for their diff (they would show unaligned, uncoloured). */
-const AWAITING_DIFF_CLASS = "diff-editor--awaiting-diff";
-const SNAPSHOT_CLASS = "diff-editor-snapshot";
+const AWAITING_DIFF_CLASS = "awaiting-diff";
 
 /** Safety net only: guards a stuck diff worker. The normal reveal waits for the painted diff. */
 const REVEAL_FALLBACK_MS = 10_000;
@@ -92,17 +92,22 @@ globalThis.MonacoEnvironment = {
  */
 @Component({
   selector: "app-diff-editor",
+  imports: [ErrorMessageComponent],
+  hostDirectives: [OverlapDirective],
   template: `
     @if (failed()) {
-      <p class="diff-error" role="alert" i18n="@@diffEditor.loadFailed">
-        The diff editor could not be loaded.
-      </p>
+      <div class="diff-error">
+        <dsw-error-message
+          message="The diff editor could not be loaded."
+          i18n-message="@@shared.diff-editor.loadFailed"
+        />
+      </div>
     } @else {
       <div class="diff-editor" #host></div>
+      <div class="snapshot" #frozen aria-hidden="true"></div>
     }
   `,
   styleUrl: "./diff-editor.component.scss",
-  encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DiffEditorComponent {
@@ -120,6 +125,7 @@ export class DiffEditorComponent {
   readonly lineRangeSelected = output<DiffLineSelection>();
 
   private readonly host = viewChild.required<ElementRef<HTMLElement>>("host");
+  private readonly frozen = viewChild<ElementRef<HTMLElement>>("frozen");
   private readonly destroyRef = inject(DestroyRef);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly viewContainerRef = inject(ViewContainerRef);
@@ -138,7 +144,6 @@ export class DiffEditorComponent {
   private appliedMode: DiffMode | undefined;
   private destroyed = false;
   private revealTimer: ReturnType<typeof setTimeout> | undefined;
-  private snapshot: HTMLElement | undefined;
 
   /** True when the Monaco import failed; the template shows an error instead of the editor. */
   protected readonly failed = signal(false);
@@ -172,7 +177,7 @@ export class DiffEditorComponent {
         modelKey: this.modelKey(),
         mode: this.mode(),
       };
-      void this.pendingTasks.run(() => this.render(request));
+      this.pendingTasks.run(() => this.render(request));
     });
 
     effect(() => {
@@ -216,15 +221,9 @@ export class DiffEditorComponent {
    * goes straight from the old diff to the new one with no blank frames between.
    */
   private freezeFrame(): void {
-    this.snapshot?.remove();
     const shown = this.host().nativeElement.firstElementChild;
     if (!(shown instanceof HTMLElement)) return;
-    const copy = document.createElement("div");
-    copy.className = SNAPSHOT_CLASS;
-    copy.setAttribute("aria-hidden", "true");
-    copy.appendChild(shown.cloneNode(true));
-    this.host().nativeElement.after(copy);
-    this.snapshot = copy;
+    this.frozen()?.nativeElement.replaceChildren(shown.cloneNode(true));
   }
 
   /** Monaco paints the new diff on the next frame; reveal on the one after, so the raw models never show. */
@@ -237,8 +236,7 @@ export class DiffEditorComponent {
     this.revealTimer = undefined;
     this.paintedState.set(true);
     this.host().nativeElement.classList.remove(AWAITING_DIFF_CLASS);
-    this.snapshot?.remove();
-    this.snapshot = undefined;
+    this.frozen()?.nativeElement.replaceChildren();
   }
 
   private async render(request: RenderRequest): Promise<void> {
@@ -421,8 +419,6 @@ export class DiffEditorComponent {
     this.destroyed = true;
     clearTimeout(this.revealTimer);
     this.revealTimer = undefined;
-    this.snapshot?.remove();
-    this.snapshot = undefined;
     this.zoneManager?.dispose();
     this.zoneManager = undefined;
     this.sideDecorations.dispose();

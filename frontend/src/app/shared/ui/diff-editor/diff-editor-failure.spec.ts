@@ -15,8 +15,8 @@ describe("DiffEditorComponent when Monaco fails to load", () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const error = fixture.nativeElement.querySelector(".diff-error");
-    expect(error?.getAttribute("role")).toBe("alert");
+    const error = fixture.nativeElement.querySelector('[role="alert"]');
+    expect(error?.textContent).toContain("could not be loaded");
     expect(fixture.nativeElement.querySelector(".diff-editor")).toBeNull();
     fixture.destroy();
   });

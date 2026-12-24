@@ -1,6 +1,7 @@
 @use "../dsw.skeleton" as *;
 @use "../dsw.theme" as dsw;
 @use "./app/shared/dsw/kit";
+@use "./styles/vendor/monaco";
 
 // House theme (graphite + jade, light class on html) comes from dsw.theme; only ZenDiff's own tokens live here.
 // --app-diff-* are plain per-scheme values, not light-dark(): the diff editor reads them with
@@ -10,6 +11,7 @@ html {
 
   // Monaco's own chrome (line highlight, borders, shadows) switched off; Monaco takes hex only, so not `transparent`.
   --app-editor-none: #00000000;
+  --app-diff-min-height: 12.5rem;
   --app-diff-add: #12341b;
   --app-diff-remove: #4a1a17;
   --app-diff-add-line: #121b17;

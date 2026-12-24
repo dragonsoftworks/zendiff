@@ -153,10 +153,10 @@ describe("first render", () => {
     });
     const fixture = await setup();
     const host = diffHost(fixture);
-    expect(host.classList.contains("diff-editor--awaiting-diff")).toBe(true);
+    expect(host.classList.contains("awaiting-diff")).toBe(true);
     mocks.emitDiffUpdated();
     await vi.advanceTimersByTimeAsync(40);
-    expect(host.classList.contains("diff-editor--awaiting-diff")).toBe(false);
+    expect(host.classList.contains("awaiting-diff")).toBe(false);
   });
 
   it("is not painted until the computed diff is painted", async () => {
@@ -189,7 +189,7 @@ describe("model swap", () => {
     return host;
   };
   const hidden = (host: HTMLElement) =>
-    host.classList.contains("diff-editor--awaiting-diff");
+    host.classList.contains("awaiting-diff");
 
   afterEach(() => vi.useRealTimers());
 
@@ -212,12 +212,11 @@ describe("model swap", () => {
 
   it("covers the swap with a copy of the old diff until the new one shows", async () => {
     const host = await swap();
-    const snapshot = () =>
-      host.parentElement?.querySelector(".diff-editor-snapshot");
+    const snapshot = () => host.parentElement?.querySelector(".snapshot");
     expect(snapshot()?.textContent).toBe("old diff");
     expect(snapshot()?.getAttribute("aria-hidden")).toBe("true");
     mocks.emitDiffUpdated();
     await vi.advanceTimersByTimeAsync(40);
-    expect(snapshot()).toBeNull();
+    expect(snapshot()?.childElementCount).toBe(0);
   });
 });
