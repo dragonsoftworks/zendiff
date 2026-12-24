@@ -1,70 +1,54 @@
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
 
 export interface SideViewport {
-  width: number | undefined;
+  width: number;
   scrollLeft: number;
 }
 
+type ZoneLayout = Pick<
+  Monaco.editor.EditorLayoutInfo,
+  "contentWidth" | "verticalScrollbarWidth"
+>;
+
+/** The part of a side editor whose width and sideways scroll the zones follow. */
+export interface ViewportEditor {
+  getLayoutInfo(): ZoneLayout;
+  getScrollLeft(): number;
+  onDidLayoutChange(listener: (layout: ZoneLayout) => void): Monaco.IDisposable;
+  onDidScrollChange(
+    listener: (
+      event: Pick<Monaco.IScrollEvent, "scrollLeft" | "scrollLeftChanged">,
+    ) => void,
+  ): Monaco.IDisposable;
+}
+
 /** Visible width available to a view zone: content area minus vertical scrollbar. */
-export function visibleZoneWidth(
-  layout: Pick<
-    Monaco.editor.EditorLayoutInfo,
-    "contentWidth" | "verticalScrollbarWidth"
-  >,
-): number {
+export function visibleZoneWidth(layout: ZoneLayout): number {
   return Math.max(0, layout.contentWidth - layout.verticalScrollbarWidth);
 }
 
-/** Counter-scroll transform that keeps a view zone pinned to the viewport's left edge. */
-export function zoneScrollTransform(scrollLeft: number): string {
-  return scrollLeft > 0 ? `translateX(${scrollLeft}px)` : "";
-}
-
-/** Constrains a view-zone content node to the visible width and pins it horizontally. */
-export function applyZoneViewport(
-  node: HTMLElement,
-  width: number | undefined,
-  scrollLeft: number,
-): void {
-  if (width !== undefined) {
-    const px = `${width}px`;
-    node.style.width = px;
-    node.style.maxWidth = px;
-  }
-  node.style.transform = zoneScrollTransform(scrollLeft);
-}
-
-/**
- * Tracks an editor's visible content width and horizontal scroll offset so
- * view-zone content nodes stay wrapped to the viewport and pinned left.
- */
+/** Reports a side editor's visible zone width and sideways scroll, now and on every change. */
 export function bindSideViewport(
-  editor: Monaco.editor.IStandaloneCodeEditor,
+  editor: ViewportEditor,
   onChange: (next: SideViewport) => void,
-): { state: SideViewport; disposables: Monaco.IDisposable[] } {
-  const layout = editor.getLayoutInfo?.();
-  const state: SideViewport = {
-    width: layout !== undefined ? visibleZoneWidth(layout) : undefined,
-    scrollLeft: editor.getScrollLeft?.() ?? 0,
+): Monaco.IDisposable[] {
+  let state: SideViewport = {
+    width: visibleZoneWidth(editor.getLayoutInfo()),
+    scrollLeft: editor.getScrollLeft(),
   };
-  const disposables: Monaco.IDisposable[] = [];
-  if (typeof editor.onDidLayoutChange === "function") {
-    disposables.push(
-      editor.onDidLayoutChange((next) => {
-        state.width = visibleZoneWidth(next);
-        onChange(state);
-      }),
-    );
-  }
-  if (typeof editor.onDidScrollChange === "function") {
-    disposables.push(
-      editor.onDidScrollChange((event) => {
-        if (event.scrollLeftChanged) {
-          state.scrollLeft = event.scrollLeft;
-          onChange(state);
-        }
-      }),
-    );
-  }
-  return { state, disposables };
+  const report = (next: SideViewport): void => {
+    state = next;
+    onChange(state);
+  };
+  report(state);
+  return [
+    editor.onDidLayoutChange((layout) =>
+      report({ ...state, width: visibleZoneWidth(layout) }),
+    ),
+    editor.onDidScrollChange((event) => {
+      if (event.scrollLeftChanged) {
+        report({ ...state, scrollLeft: event.scrollLeft });
+      }
+    }),
+  ];
 }

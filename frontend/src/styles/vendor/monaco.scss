@@ -48,8 +48,24 @@
 }
 
 .diff-editor-view-zone-content {
+  position: relative;
   display: flow-root;
   max-inline-size: 100%;
+}
+
+// The content is as wide as its side's visible area and stays put while the code scrolls sideways; the
+// diff editor component binds both lengths on its host. Monaco can scroll sideways although it wraps (a
+// line measured wider than its wrap column), and offers no placement for the content of a zone.
+.diff-editor-view-zone-content[data-side="original"] {
+  inset-inline-start: var(--app-diff-original-offset, 0);
+  inline-size: var(--app-diff-original-width);
+  max-inline-size: var(--app-diff-original-width, 100%);
+}
+
+.diff-editor-view-zone-content[data-side="modified"] {
+  inset-inline-start: var(--app-diff-modified-offset, 0);
+  inline-size: var(--app-diff-modified-width);
+  max-inline-size: var(--app-diff-modified-width, 100%);
 }
 
 // Monaco outlines every focused textarea inside the editor; the form field

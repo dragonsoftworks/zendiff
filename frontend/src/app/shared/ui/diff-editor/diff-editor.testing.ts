@@ -8,6 +8,7 @@ import type {
   PressEvent,
   SelectionEvent,
 } from "./diff-editor-decorations";
+import type { ViewportEditor } from "./diff-editor-view-zone-viewport";
 import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { TestBed } from "@angular/core/testing";
 import { DiffEditorComponent, DiffMode } from "./diff-editor.component";
@@ -66,7 +67,13 @@ export interface MockSideEditor {
     selection: ((e: SelectionEvent) => void)[];
     keyDown: ((e: KeyPressEvent) => void)[];
     cursor: ((e: unknown) => void)[];
+    layout: Parameters<ViewportEditor["onDidLayoutChange"]>[0][];
+    scroll: Parameters<ViewportEditor["onDidScrollChange"]>[0][];
   };
+  getLayoutInfo: ViewportEditor["getLayoutInfo"];
+  getScrollLeft: ViewportEditor["getScrollLeft"];
+  onDidLayoutChange: Mock<ViewportEditor["onDidLayoutChange"]>;
+  onDidScrollChange: Mock<ViewportEditor["onDidScrollChange"]>;
   getPosition: ReturnType<typeof vi.fn>;
   getVisibleRanges: ReturnType<typeof vi.fn>;
   onDidChangeCursorPosition: ReturnType<typeof vi.fn>;
@@ -119,19 +126,37 @@ function makeCursorStub(onDidChangeCursorPosition: ReturnType<typeof vi.fn>) {
   };
 }
 
-export function makeSideEditorStub(
-  getModel: () => MockModel | undefined,
-  onDispose: () => void,
-  nextId: () => string,
-): MockSideEditor {
-  const handlers: MockSideEditor["handlers"] = {
+function emptyHandlers(): MockSideEditor["handlers"] {
+  return {
     mouseMove: [],
     mouseLeave: [],
     mouseDown: [],
     selection: [],
     keyDown: [],
     cursor: [],
+    layout: [],
+    scroll: [],
   };
+}
+
+function makeViewportStub(
+  onDidLayoutChange: MockSideEditor["onDidLayoutChange"],
+  onDidScrollChange: MockSideEditor["onDidScrollChange"],
+) {
+  return {
+    getLayoutInfo: () => ({ contentWidth: 600, verticalScrollbarWidth: 14 }),
+    getScrollLeft: () => 0,
+    onDidLayoutChange,
+    onDidScrollChange,
+  };
+}
+
+export function makeSideEditorStub(
+  getModel: () => MockModel | undefined,
+  onDispose: () => void,
+  nextId: () => string,
+): MockSideEditor {
+  const handlers = emptyHandlers();
   const disposables: ReturnType<typeof vi.fn>[] = [];
   const reg = <T>(list: T[]) =>
     vi.fn((fn: T) => {
@@ -176,6 +201,7 @@ export function makeSideEditorStub(
     onMouseDown: reg(handlers.mouseDown),
     onDidChangeCursorSelection: reg(handlers.selection),
     onKeyDown: reg(handlers.keyDown),
+    ...makeViewportStub(reg(handlers.layout), reg(handlers.scroll)),
     ...makeCursorStub(reg(handlers.cursor)),
   };
   return side;

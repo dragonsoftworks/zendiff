@@ -35,6 +35,7 @@ import { countLineChanges } from "./diff-editor-line-stats";
 import type { LineStats } from "./diff-editor-line-stats";
 import { diffEditorOptions, originalSideOptions } from "./diff-editor-options";
 import { followTheme } from "./diff-editor-theme";
+import type { SideViewport } from "./diff-editor-view-zone-viewport";
 import { MonacoLoader } from "./monaco-loader";
 import {
   DiffMode,
@@ -109,6 +110,15 @@ globalThis.MonacoEnvironment = {
   `,
   styleUrl: "./diff-editor.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Read by the view-zone content through styles/vendor/monaco.scss.
+  host: {
+    "[style.--app-diff-original-width.px]": "originalViewport()?.width",
+    "[style.--app-diff-original-offset.px]":
+      "originalViewport()?.scrollLeft || null",
+    "[style.--app-diff-modified-width.px]": "modifiedViewport()?.width",
+    "[style.--app-diff-modified-offset.px]":
+      "modifiedViewport()?.scrollLeft || null",
+  },
 })
 export class DiffEditorComponent {
   readonly original = input.required<string>();
@@ -147,6 +157,13 @@ export class DiffEditorComponent {
 
   /** True when the Monaco import failed; the template shows an error instead of the editor. */
   protected readonly failed = signal(false);
+
+  protected readonly originalViewport = signal<SideViewport | undefined>(
+    undefined,
+  );
+  protected readonly modifiedViewport = signal<SideViewport | undefined>(
+    undefined,
+  );
 
   private readonly paintedState = signal(false);
   private readonly lineStatsState = signal<
@@ -297,7 +314,15 @@ export class DiffEditorComponent {
     editor: Monaco.editor.IStandaloneDiffEditor,
     mode: DiffMode,
   ): void {
-    this.zoneManager = new DiffViewZoneManager(editor, this.viewContainerRef);
+    this.zoneManager = new DiffViewZoneManager(
+      editor,
+      this.viewContainerRef,
+      (side, viewport) =>
+        (side === DiffSide.Original
+          ? this.originalViewport
+          : this.modifiedViewport
+        ).set(viewport),
+    );
     this.sideDecorations.attachSide(
       monaco,
       editor.getOriginalEditor(),

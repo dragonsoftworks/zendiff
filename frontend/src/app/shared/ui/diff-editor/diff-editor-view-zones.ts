@@ -17,10 +17,7 @@ import type {
   ManagedZone,
   PendingZoneRef,
 } from "./diff-editor-view-zone-layout";
-import {
-  applyZoneViewport,
-  bindSideViewport,
-} from "./diff-editor-view-zone-viewport";
+import { bindSideViewport } from "./diff-editor-view-zone-viewport";
 import type { SideViewport } from "./diff-editor-view-zone-viewport";
 
 export { DiffMode, DiffSide };
@@ -34,7 +31,6 @@ export type { DiffViewZone, DiffZoneTemplate };
 export class DiffViewZoneManager {
   private readonly zones = new Map<string, ManagedZone>();
   private readonly observedNodes = new WeakMap<Element, string>();
-  private readonly sideViewport = new Map<DiffSide, SideViewport>();
   private readonly viewportListeners: Monaco.IDisposable[] = [];
   private readonly resizeObserver: ResizeObserver | undefined;
   private readonly diffEditor: Monaco.editor.IStandaloneDiffEditor;
@@ -49,11 +45,17 @@ export class DiffViewZoneManager {
   constructor(
     diffEditor: Monaco.editor.IStandaloneDiffEditor,
     viewContainerRef: ViewContainerRef,
+    onViewport: (side: DiffSide, viewport: SideViewport) => void,
   ) {
     this.diffEditor = diffEditor;
     this.viewContainerRef = viewContainerRef;
-    this.bindViewport(DiffSide.Original);
-    this.bindViewport(DiffSide.Modified);
+    for (const side of [DiffSide.Original, DiffSide.Modified]) {
+      this.viewportListeners.push(
+        ...bindSideViewport(this.editorFor(side), (next) =>
+          onViewport(side, next),
+        ),
+      );
+    }
     if (typeof ResizeObserver !== "undefined") {
       this.resizeObserver = new ResizeObserver((entries) =>
         this.handleResize(entries),
@@ -149,32 +151,6 @@ export class DiffViewZoneManager {
     this.resizeObserver?.disconnect();
   }
 
-  private bindViewport(side: DiffSide): void {
-    const { state, disposables } = bindSideViewport(
-      this.editorFor(side),
-      (next) => this.applySideViewport(side, next),
-    );
-    this.sideViewport.set(side, state);
-    this.viewportListeners.push(...disposables);
-  }
-
-  private applySideViewport(side: DiffSide, next: SideViewport): void {
-    for (const record of this.zones.values()) {
-      if (record.primaryEditor === side) {
-        applyZoneViewport(record.contentNode, next.width, next.scrollLeft);
-      }
-    }
-  }
-
-  private applyRecordViewport(record: ManagedZone): void {
-    const viewport = this.sideViewport.get(record.primaryEditor);
-    applyZoneViewport(
-      record.contentNode,
-      viewport?.width,
-      viewport?.scrollLeft ?? 0,
-    );
-  }
-
   private getLineChanges(): readonly Monaco.editor.ILineChange[] | null {
     return this.diffEditor.getLineChanges();
   }
@@ -195,8 +171,8 @@ export class DiffViewZoneManager {
 
     const viewRef = this.renderTemplate(contentNode, template, spec);
     const primaryEditor = targetPrimaryEditor(spec, mode);
-    const viewport = this.sideViewport.get(primaryEditor);
-    applyZoneViewport(contentNode, viewport?.width, viewport?.scrollLeft ?? 0);
+    // The vendor sheet sizes the content by the viewport of the side it is on.
+    contentNode.dataset["side"] = primaryEditor;
     const primaryLine = primaryLineFor(spec, primaryEditor, lineChanges);
 
     const primaryZone = buildViewZone(primaryLine, domNode, spec.heightPx);
@@ -250,7 +226,7 @@ export class DiffViewZoneManager {
         this.editorFor(record.primaryEditor),
         record.primaryZone,
       );
-      this.applyRecordViewport(record);
+      record.contentNode.dataset["side"] = nextPrimaryEditor;
     } else {
       let changed = false;
       if (record.primaryZone.afterLineNumber !== primaryLine) {
