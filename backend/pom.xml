@@ -20,7 +20,7 @@
     <argLine></argLine>
     <java.version>25</java.version>
     <modulith.version>2.2.0</modulith.version>
-    <springdoc.version>3.3.0</springdoc.version>
+    <springdoc.version>3.3.1</springdoc.version>
     <archunit.version>1.5.1</archunit.version>
     <json-schema-validator.version>3.0.9</json-schema-validator.version>
     <java-keyring.version>1.0.4</java-keyring.version>
