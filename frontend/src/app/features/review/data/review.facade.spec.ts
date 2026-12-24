@@ -10,7 +10,9 @@ import {
   ReviewFacade,
 } from "./review.facade";
 import type { PullRequest } from "./review.facade";
+import { makeReviewer } from "./review-page.testing";
 import { pr, switcherStub } from "./review.testing";
+import { makeIdentity } from "./threads.testing";
 
 async function facade(clock?: () => number): Promise<ReviewFacade> {
   TestBed.configureTestingModule({
@@ -21,11 +23,11 @@ async function facade(clock?: () => number): Promise<ReviewFacade> {
           of([
             pr(30, now, {
               reviewers: [
-                {
-                  identity: { id: "u1", displayName: "Bob", isGroup: false },
+                makeReviewer({
+                  identity: makeIdentity({ id: "u1", displayName: "Bob" }),
                   isRequired: true,
                   decision: ReviewDecision.APPROVE,
-                },
+                }),
               ],
             }),
             pr(20, now, { mine: false, awaitingMyVote: true }),

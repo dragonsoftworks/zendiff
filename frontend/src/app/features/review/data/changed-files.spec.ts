@@ -13,14 +13,10 @@ import {
   matches,
   parseFilter,
 } from "./changed-files";
+import { change } from "./review-page.testing";
 
-const file = (path: string, over: Partial<FileChange> = {}): FileChange => ({
-  path,
-  kind: ChangeKind.MODIFY,
-  oldObjectId: "o1",
-  newObjectId: "n1",
-  ...over,
-});
+const file = (path: string, over: Partial<FileChange> = {}): FileChange =>
+  change(path, { oldObjectId: "o1", newObjectId: "n1", ...over });
 
 describe("classify", () => {
   it.each([
@@ -162,11 +158,8 @@ describe("filter", () => {
 
 describe("viewed and header", () => {
   it("uses newObjectId, oldObjectId for deletes", () => {
-    const del: FileChange = {
-      path: "d.ts",
-      kind: ChangeKind.DELETE,
-      oldObjectId: "OLD",
-    };
+    const del = change("d.ts", { kind: ChangeKind.DELETE, oldObjectId: "OLD" });
+    delete del.newObjectId;
     expect(currentObjectId(del)).toBe("OLD");
     expect(isViewed(del, new Map([["d.ts", "old"]]))).toBe(true);
     const mod = file("m.ts");

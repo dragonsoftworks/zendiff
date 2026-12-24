@@ -13,7 +13,7 @@ import {
   settle,
   setup,
 } from "./review-page.testing";
-import { makeComment, makeThread } from "./threads.testing";
+import { makeAnchor, makeComment, makeThread } from "./threads.testing";
 
 const denied = () =>
   throwError(() => new AppError(403, "review.forbidden", "x"));
@@ -78,12 +78,10 @@ describe("ReviewPageFacade reload and switch", () => {
     expect(facade.files().map((f) => f.path)).toEqual(["a.ts", "b.ts"]);
     expect(facade.threads().map((t) => t.id)).toEqual(["t1"]);
     const fresh = reviewResponse();
-    pending.next({
-      ...fresh,
-      pullRequest: { ...fresh.pullRequest, title: "Fresh" },
-      files: [change("c.ts")],
-      threads: [makeThread({ id: "t2" })],
-    });
+    fresh.pullRequest.title = "Fresh";
+    fresh.files = [change("c.ts")];
+    fresh.threads = [makeThread({ id: "t2" })];
+    pending.next(fresh);
     pending.complete();
     await settle();
     expect(facade.status()).toBe(LoadStatus.Ready);
@@ -137,7 +135,7 @@ describe("ReviewPageFacade thread state", () => {
       makeThread({
         id,
         status,
-        anchor: { kind: AnchorKind.FILE, path },
+        anchor: makeAnchor({ kind: AnchorKind.FILE, path }),
       });
     const { facade } = setup(
       reviewResponse({

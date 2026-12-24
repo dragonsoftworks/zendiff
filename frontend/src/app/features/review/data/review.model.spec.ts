@@ -10,6 +10,7 @@ import {
   updatedLabel,
   type PullRequest,
 } from "./review.model";
+import { makeReviewer } from "./review-page.testing";
 
 function pr(over: Partial<PullRequest>): PullRequest {
   return {
@@ -271,19 +272,23 @@ describe("summarizeReviewers", () => {
   it("counts approve, wait and reject decisions and required reviewers", () => {
     expect(
       summarizeReviewers([
-        {
+        makeReviewer({
           identity: who("a"),
           isRequired: true,
           decision: ReviewDecision.APPROVE,
-        },
-        {
+        }),
+        makeReviewer({
           identity: who("b"),
           decision: ReviewDecision.APPROVE_WITH_SUGGESTIONS,
-        },
-        { identity: who("c"), isRequired: true, decision: ReviewDecision.WAIT },
-        { identity: who("d"), decision: ReviewDecision.REJECT },
-        { identity: who("e"), decision: ReviewDecision.COMMENT },
-        { identity: who("f"), decision: ReviewDecision.RESET },
+        }),
+        makeReviewer({
+          identity: who("c"),
+          isRequired: true,
+          decision: ReviewDecision.WAIT,
+        }),
+        makeReviewer({ identity: who("d"), decision: ReviewDecision.REJECT }),
+        makeReviewer({ identity: who("e"), decision: ReviewDecision.COMMENT }),
+        makeReviewer({ identity: who("f"), decision: ReviewDecision.RESET }),
       ]),
     ).toEqual({
       total: 6,
@@ -298,17 +303,17 @@ describe("summarizeReviewers", () => {
   it("summarizes undecided reviewers as reviewer count", () => {
     expect(
       summarizeReviewers([
-        { identity: who("a"), decision: ReviewDecision.RESET },
+        makeReviewer({ identity: who("a"), decision: ReviewDecision.RESET }),
       ])?.label,
     ).toBe("1 reviewer");
     expect(
       summarizeReviewers([
-        { identity: who("a"), decision: ReviewDecision.RESET },
-        {
+        makeReviewer({ identity: who("a"), decision: ReviewDecision.RESET }),
+        makeReviewer({
           identity: who("b"),
           isRequired: true,
           decision: ReviewDecision.COMMENT,
-        },
+        }),
       ])?.label,
     ).toBe("2 reviewers, 1 required");
   });
