@@ -1,6 +1,17 @@
-import { ErrorHandler, inject, Injectable } from "@angular/core";
+import {
+  ErrorHandler,
+  inject,
+  Injectable,
+  InjectionToken,
+} from "@angular/core";
 import type * as Monaco from "monaco-editor/editor/editor.api.js";
 import { loadStylesheet } from "../../util/load-stylesheet";
+
+/** The kit's stylesheet linker; a token because it keeps a loaded sheet for the whole page. */
+export const STYLESHEET_LOADER = new InjectionToken("stylesheet loader", {
+  providedIn: "root",
+  factory: () => loadStylesheet,
+});
 
 /**
  * Imports Monaco once per app (one shared promise), so a page can start the
@@ -11,10 +22,11 @@ import { loadStylesheet } from "../../util/load-stylesheet";
 @Injectable({ providedIn: "root" })
 export class MonacoLoader {
   private readonly errors = inject(ErrorHandler);
+  private readonly linkStylesheet = inject(STYLESHEET_LOADER);
   private loading: Promise<typeof Monaco> | undefined;
 
   load(): Promise<typeof Monaco> {
-    this.loading ??= importMonaco(this.errors);
+    this.loading ??= importMonaco(this.errors, this.linkStylesheet);
     this.loading.catch(() => (this.loading = undefined));
     return this.loading;
   }
@@ -32,13 +44,16 @@ const STYLESHEET_GUARD_MS = 2000;
  * must beat one of Monaco's needs the higher specificity.
  * Settles on load, error or after a guard; the diff never waits longer.
  */
-async function linkMonacoStylesheet(errors: ErrorHandler): Promise<void> {
+async function linkMonacoStylesheet(
+  errors: ErrorHandler,
+  linkStylesheet: typeof loadStylesheet,
+): Promise<void> {
   let guard: ReturnType<typeof setTimeout> | undefined;
   const guarded = new Promise<void>((resolve) => {
     guard = setTimeout(resolve, STYLESHEET_GUARD_MS);
   });
   // A sheet that fails leaves the diff unstyled, which is still readable.
-  const loaded = loadStylesheet(MONACO_STYLESHEET).catch((e: unknown) => {
+  const loaded = linkStylesheet(MONACO_STYLESHEET).catch((e: unknown) => {
     errors.handleError(e);
   });
   await Promise.race([loaded, guarded]);
@@ -63,10 +78,13 @@ async function loadCodeFonts(): Promise<void> {
   );
 }
 
-async function importMonaco(errors: ErrorHandler): Promise<typeof Monaco> {
+async function importMonaco(
+  errors: ErrorHandler,
+  linkStylesheet: typeof loadStylesheet,
+): Promise<typeof Monaco> {
   const [monaco] = await Promise.all([
     import("monaco-editor/editor/editor.api.js"),
-    linkMonacoStylesheet(errors),
+    linkMonacoStylesheet(errors, linkStylesheet),
     loadCodeFonts(),
   ]);
   // Drops any measurement taken before the faces were ready.

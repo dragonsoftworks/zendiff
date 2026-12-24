@@ -1,6 +1,6 @@
 import { ErrorHandler } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { MonacoLoader } from "./monaco-loader";
+import { MonacoLoader, STYLESHEET_LOADER } from "./monaco-loader";
 
 const remeasureFonts = vi.fn();
 vi.mock("monaco-editor/editor/editor.api.js", () => ({
@@ -11,19 +11,29 @@ vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
 vi.mock("monaco-editor/languages/features/json/register.js", () => ({}));
 
 describe("MonacoLoader", () => {
-  afterEach(() => {
-    remeasureFonts.mockClear();
+  // The kit helper keeps a loaded sheet for the whole test environment, so a spec
+  // that ran earlier would decide what this file sees.
+  const loadStylesheet = vi.fn<(url: string) => Promise<void>>();
+
+  beforeEach(() => {
+    loadStylesheet.mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [{ provide: STYLESHEET_LOADER, useValue: loadStylesheet }],
+    });
   });
 
-  // First on purpose: the kit helper keeps a loaded sheet, so only the first link of the file can fail.
+  afterEach(() => {
+    remeasureFonts.mockClear();
+    loadStylesheet.mockReset();
+  });
+
   it("reports a stylesheet that fails and still loads Monaco", async () => {
     const report = vi.spyOn(TestBed.inject(ErrorHandler), "handleError");
+    const failure = new Error("The stylesheet did not load");
+    loadStylesheet.mockRejectedValue(failure);
     const loading = TestBed.inject(MonacoLoader).load();
-    document.head
-      .querySelector('link[href$="/monaco.css"]')
-      ?.dispatchEvent(new Event("error"));
     expect(await loading).toMatchObject({ marker: "monaco" });
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledExactlyOnceWith(failure);
   });
 
   it("imports Monaco once and hands every caller the same load", async () => {
@@ -35,11 +45,7 @@ describe("MonacoLoader", () => {
 
   it("links Monaco's stylesheet by absolute path", async () => {
     await TestBed.inject(MonacoLoader).load();
-    const link = document.head.querySelector<HTMLLinkElement>(
-      'link[href$="/monaco.css"]',
-    );
-    expect(link?.rel).toBe("stylesheet");
-    expect(link?.href).toBe(new URL("/monaco.css", location.origin).href);
+    expect(loadStylesheet).toHaveBeenCalledExactlyOnceWith("/monaco.css");
   });
 
   it("remeasures the fonts once Monaco and the code font are in", async () => {
