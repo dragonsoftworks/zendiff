@@ -1,133 +1,58 @@
 :host {
   display: block;
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.pr-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--dsw-space-3);
-  min-width: 0;
-}
-
-.info {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: legacy 2px gap before tokens
-  gap: calc(var(--dsw-space-1) / 2);
-  min-width: 0;
-}
-
-.line1,
-.line2 {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-1h);
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.line1 {
-  gap: var(--dsw-space-2);
+  min-inline-size: 0;
 }
 
 .pr-id {
   flex: none;
-  font-size: var(--mat-sys-body-medium-size);
-  font-weight: var(--mat-sys-label-large-weight-prominent);
+  font: var(--dsw-text-body);
   font-variant-numeric: tabular-nums;
   color: var(--mat-sys-on-surface-variant);
 }
 
+.sep {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .title {
-  min-width: 0;
   margin: 0;
-  overflow: hidden;
-  font-size: var(--mat-sys-title-small-size);
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-  line-height: var(--mat-sys-title-small-line-height);
-  text-overflow: ellipsis;
+  font: var(--dsw-text-heading);
   color: var(--mat-sys-on-surface);
 }
 
 .line2 {
-  font-size: var(--mat-sys-body-small-size);
-  line-height: var(--mat-sys-body-small-line-height);
+  font: var(--dsw-text-detail);
   color: var(--mat-sys-on-surface-variant);
 }
 
-.author {
-  flex: none;
-}
-
-.branches {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+// Takes only the room the author and branches leave, so it gives way first.
 .reviewers {
-  flex: 0 100 auto;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
+  flex: 1 1 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  list-style: none;
 }
 
 .reviewer {
-  display: inline-flex;
-  align-items: center;
-  margin-right: var(--dsw-space-1h);
-  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: legacy 2px chip inset before tokens
-  padding-inline: calc(var(--dsw-space-1) / 2);
+  padding-inline: var(--dsw-space-line);
   color: var(--mat-sys-on-surface-variant);
-}
-
-.reviewer:last-child {
-  margin-right: 0;
-}
-
-// The reviewer list clips its overflow (ellipsis), so the focus ring sits inside the chip.
-.reviewer:focus-visible {
-  border-radius: var(--mat-sys-corner-small);
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: -2px;
 }
 
 .reviewer.required {
   color: var(--mat-sys-on-surface);
 }
 
-.reviewer svg {
-  margin-right: var(--dsw-space-1);
-  vertical-align: -0.125rem;
-}
-
-.tone-success svg {
+.tone-success .vote {
   color: var(--dsw-success);
 }
 
-.tone-warning svg {
+.tone-warning .vote {
   color: var(--dsw-warning);
 }
 
-.tone-danger svg {
+.tone-danger .vote {
   color: var(--dsw-danger);
 }
 
-.tone-neutral svg {
+.tone-neutral .vote {
   color: var(--mat-sys-on-surface-variant);
-}
-
-.actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--dsw-space-2);
 }

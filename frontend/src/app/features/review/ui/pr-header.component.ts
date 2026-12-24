@@ -5,17 +5,20 @@ import {
   input,
   output,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
+import { BareListDirective } from "../../../shared/dsw/bare-list/bare-list";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { ButtonGroupComponent } from "../../../shared/dsw/button-group/button-group.component";
 import { ButtonGroupItemComponent } from "../../../shared/dsw/button-group/button-group-item.component";
+import { FocusRingDirective } from "../../../shared/dsw/focus-ring/focus-ring";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { DswTagComponent } from "../../../shared/dsw/tag/tag.component";
+import { TruncateDirective } from "../../../shared/dsw/truncate/truncate";
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
 import { safeHttpUrl } from "../../../shared/util/app-error";
 import { openExternalUrl } from "../../../shared/util/open-external-url";
-import type { IconName } from "../../../shared/ui/icon/icons";
+import type { DswIconName } from "../../../shared/dsw/icon/icons";
 import {
   ReviewDecision,
   orderReviewers,
@@ -31,7 +34,7 @@ import { DecisionButtonComponent } from "./decision-button.component";
 interface ReviewerChip {
   readonly key: string;
   readonly name: string;
-  readonly icon: IconName;
+  readonly icon: DswIconName;
   readonly tone: string;
   readonly required: boolean;
   readonly text: string;
@@ -79,7 +82,7 @@ function voteStatus(decision: ReviewDecision): string {
   }
 }
 
-function voteIcon(decision: ReviewDecision): IconName {
+function voteIcon(decision: ReviewDecision): DswIconName {
   switch (decision) {
     case ReviewDecision.APPROVE:
     case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
@@ -153,51 +156,68 @@ interface ModeOption {
   imports: [
     DecisionButtonComponent,
     DraftBadgeComponent,
-    IconComponent,
+    DSW_ICON,
     ButtonDirective,
     ButtonGroupComponent,
     ButtonGroupItemComponent,
     DswTagComponent,
-    MatButtonModule,
     MatTooltipModule,
+    BareListDirective,
+    FocusRingDirective,
+    TruncateDirective,
+    ...DSW_LAYOUT,
   ],
   template: `
-    <div class="pr-header">
-      <div class="info">
-        <div class="line1">
+    <div class="pr-header" dswSplit gap="card">
+      <div dswStack gap="line">
+        <div dswCluster nowrap gap="label">
           <span class="pr-id" i18n="@@review.header.prId"
             >PR #{{ pullRequest().id }}</span
           >
           <span class="sep" aria-hidden="true">·</span>
-          <h1 class="title" [title]="pullRequest().title">
+          <h1 class="title" dswTruncate [title]="pullRequest().title">
             {{ pullRequest().title }}
           </h1>
           @if (pullRequest().draft) {
             <app-draft-badge />
           }
         </div>
-        <div class="line2">
+        <div class="line2" dswCluster nowrap gap="label">
           <dsw-tag>{{ pullRequest().repo }}</dsw-tag>
           <span class="sep" aria-hidden="true">·</span>
-          <span class="author">{{ pullRequest().author.displayName }}</span>
+          <span class="author" dswTruncate>{{
+            pullRequest().author.displayName
+          }}</span>
           <span class="sep" aria-hidden="true">·</span>
-          <span class="branches"
+          <span class="branches" dswTruncate
             >{{ pullRequest().target }} ← {{ pullRequest().source }}</span
           >
           @if (reviewerChips().length > 0) {
             <span class="sep" aria-hidden="true">·</span>
-            <ul class="reviewers" [attr.aria-label]="reviewersText()">
+            <ul
+              class="reviewers"
+              dswBareList
+              dswCluster
+              nowrap
+              gap="label"
+              [attr.aria-label]="reviewersText()"
+            >
               @for (chip of reviewerChips(); track chip.key) {
                 <li
                   class="reviewer"
+                  dswCluster
+                  nowrap
+                  gap="line"
+                  dswFocusRing
+                  inset
                   [class.required]="chip.required"
                   [class]="chip.tone"
                   tabindex="0"
                   [matTooltip]="chip.tip"
                   [attr.aria-label]="chip.aria"
                 >
-                  <svg appIcon [name]="chip.icon" [size]="12"></svg
-                  ><span class="reviewer-name">{{ chip.name }}</span>
+                  <svg appIcon class="vote" [name]="chip.icon" size="xs"></svg
+                  ><span dswTruncate>{{ chip.name }}</span>
                 </li>
               }
             </ul>
@@ -205,7 +225,7 @@ interface ModeOption {
         </div>
       </div>
 
-      <div class="actions">
+      <div dswCluster justify="end" gap="label">
         @if (canDecide() && decisionOptions().length > 0) {
           <app-decision-button
             [decision]="activeDecision()"
@@ -221,7 +241,6 @@ interface ModeOption {
         @if (safeUrl(); as url) {
           <a
             dswButton="quiet"
-            size="md"
             icon
             class="open-link"
             [href]="url"
@@ -229,7 +248,7 @@ interface ModeOption {
             [matTooltip]="openLabel()"
             (click)="onOpenLink($event, url)"
           >
-            <svg appIcon name="external-link" [size]="16"></svg>
+            <svg appIcon name="external-link"></svg>
           </a>
         }
 
