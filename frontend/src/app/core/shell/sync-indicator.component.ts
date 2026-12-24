@@ -10,8 +10,10 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { formatRelativeTime } from "../../shared/util/relative-time";
 import { tickingClock } from "../../shared/util/ticking-clock";
 import { CLOCK, SyncStatus } from "./sync-status";
-import { IconComponent } from "../../shared/ui/icon/icon.component";
-import { ButtonDirective } from "../../shared/dsw/button/button";
+import { DSW_BUTTON } from "../../shared/dsw/button/button";
+import { DSW_ICON } from "../../shared/dsw/icon/icon.component";
+import { DSW_LAYOUT } from "../../shared/dsw/layout/layout";
+import { TruncateDirective } from "../../shared/dsw/truncate/truncate";
 
 /** How often the relative sync time is recomputed. */
 const TICK_MS = 30_000;
@@ -19,21 +21,28 @@ const TICK_MS = 30_000;
 /** Top bar sync slot: `Synced {age}` (`Last synced {age}` while the rows are stale) and the refresh icon. */
 @Component({
   selector: "app-sync-indicator",
-  imports: [ButtonDirective, IconComponent, MatTooltipModule],
+  imports: [
+    DSW_BUTTON,
+    DSW_ICON,
+    DSW_LAYOUT,
+    MatTooltipModule,
+    TruncateDirective,
+  ],
   template: `
-    <span class="synced">{{ text() }}</span>
-    <button
-      dswButton="quiet"
-      size="md"
-      icon
-      type="button"
-      class="refresh"
-      [attr.aria-label]="refreshLabel"
-      [matTooltip]="refreshLabel"
-      (click)="sync.refresh()"
-    >
-      <svg appIcon name="refresh-cw"></svg>
-    </button>
+    <span dswCluster nowrap gap="label">
+      <span class="synced" dswTruncate>{{ text() }}</span>
+      <button
+        dswButton="quiet"
+        icon
+        type="button"
+        class="refresh"
+        [attr.aria-label]="refreshLabel"
+        [matTooltip]="refreshLabel"
+        (click)="sync.refresh()"
+      >
+        <svg appIcon name="refresh-cw"></svg>
+      </button>
+    </span>
   `,
   styleUrl: "./sync-indicator.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
