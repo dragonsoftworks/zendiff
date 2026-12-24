@@ -5,8 +5,7 @@ import {
   input,
   output,
 } from "@angular/core";
-import { ButtonGroupComponent } from "../../../shared/dsw/button-group/button-group.component";
-import { ButtonGroupItemComponent } from "../../../shared/dsw/button-group/button-group-item.component";
+import { DSW_BUTTON_GROUP } from "../../../shared/dsw/button-group/button-group";
 import { ThreadScope } from "../data/review-ui.facade";
 import type { ThreadScopeCounts } from "../data/review-ui.facade";
 
@@ -32,10 +31,9 @@ interface ScopeOption {
 /** Active / Resolved / All segmented toggle with live counts and `aria-pressed` state. */
 @Component({
   selector: "app-thread-scope-filter",
-  imports: [ButtonGroupComponent, ButtonGroupItemComponent],
+  imports: [DSW_BUTTON_GROUP],
   template: `
     <dsw-button-group
-      class="scope-filter"
       [value]="scope()"
       (valueChange)="selectValue($event)"
       i18n-aria-label="@@review.threads.scope.label"
@@ -47,7 +45,6 @@ interface ScopeOption {
       }
     </dsw-button-group>
   `,
-  styleUrl: "./thread-scope-filter.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ThreadScopeFilterComponent {
