@@ -1,9 +1,9 @@
 # dsw.lock: written by bin/preset; commit it, never edit it. checks/preset-lock.mjs compares every file below with its hash.
-commit 327d808f9e3e9c2115ec4e2403ed9a6a4d190cc0
+commit 3a909817167cb01d2eb3c7d7c26692d40e977c57
 tag -
 profile desktop
-60d15423aa10e8f26a00f2717399a93d465a615a4b28295360af99390ae46c75  .githooks/pre-commit
-0e9b74adab1391cc39b77cb3da718ae58d7852220a6a2e50f86d79811b49e4c2  .githooks/pre-merge-commit
+cf094c0989a2125217d2a7c0e05b50aa663c4406468752cb521b52197bbd5dd7  .githooks/pre-commit
+62c65599c8dfc2e35b7d2974a7befe95be242d1ec0ce1a1a6adbf9f355d5e5f4  .githooks/pre-merge-commit
 e6c46ae8f42df4be3e3c280b9eb3b7430aaa5cd6fac0b83f0111bbb334d1e2bc  .github/workflows/desktop.yml
 e0311ff5497487eee14a3fdbb9ad8050fcff2fd5df921f9125fe94ce9e2b98d8  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswClockConfig.java
 3b86ab502862eae850f0b857615cd1dd07f585dbae831f2563e091ed08e8ec4a  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswEventResubmission.java
@@ -328,7 +328,7 @@ d74dab44b6cd237262261d43116e3ff0f2ff59eef8b487b1a36b832ee5c110df  frontend/src/a
 2a94fa6dbb34ec17d8691204ba6049bff856193e4ebe8324cc042060b76246ea  frontend/src/app/shared/dsw/tabs/tabs.component.scss
 e98d7d1e29f0d1ef4197719899850cb9c270d61483cc0f1ea88291c5b1917612  frontend/src/app/shared/dsw/tabs/tabs.component.spec.ts
 0110edc63afd4db6fe215c8a67ced98ce7dbc4d73dddd10db84c8557ca71629e  frontend/src/app/shared/dsw/tabs/tabs.component.ts
-a9dee3b0f738f0cbb8f535100aa3b91c0535ea06a3bc3b4fcff6df918acb741f  frontend/src/app/shared/dsw/tag/tag.component.scss
+93c339272c9ca697b788070d1b1a113bf68c0d6ed32ac0e21b0926cfb7f279c5  frontend/src/app/shared/dsw/tag/tag.component.scss
 839f0f39ac3d64d01b579ce058a91fa8602d98d9b223f68079233a20ef78aa4e  frontend/src/app/shared/dsw/tag/tag.component.spec.ts
 689ce04b8b6bd0b33b92576c21d51f9361bfb74442d224084504e975852f141c  frontend/src/app/shared/dsw/tag/tag.component.ts
 c27e1a85854da8cd3ef17cc6c6689d9d8329ad23fdd9282f8c96e4d4b5284f52  frontend/src/app/shared/dsw/theme-switch/theme-switch.component.scss
@@ -350,8 +350,8 @@ fa8eac9edfa24299e69fbd35095038e0ff1ac01ea51b0f2084c30f0c3c6b9fcb  frontend/src/a
 480cd836c6bea81ffd542c335f4dd8a830b57e16d01b30bbaa942db5cb1d20ac  frontend/src/app/shared/dsw/top-bar/top-bar.component.ts
 4645c8a85f8217b4872b9bf76fbc940be57fc3ab089ba7f6d98af441af77e592  frontend/src/app/shared/dsw/tree/tree-link.component.scss
 d4f81621cf23043a44a25a88eb21bc2dbec73d49a9dd1f6d69bfa70b26249ed6  frontend/src/app/shared/dsw/tree/tree-link.component.ts
-cd140856b3c3ee29284c073bab1fd3bd7cb801bd0e103d6649056085266cb801  frontend/src/app/shared/dsw/tree/tree-reorder.spec.ts
-ee2cd691166940c7f12b342278273bffb806c7d0db40f3aca6849490cf9b688e  frontend/src/app/shared/dsw/tree/tree.component.scss
+40bf0dc68bf41a32081f9047f4a20f409a0623bce2f41e175febc4829d8c0972  frontend/src/app/shared/dsw/tree/tree-reorder.spec.ts
+3ba5656a85dc8c4c7d9e492ab556dd963390ab5830028e09eabb1090568c07e8  frontend/src/app/shared/dsw/tree/tree.component.scss
 95905abc5dbbffd2d218065f615b09f575156b89698baaddfb29113f69e5b958  frontend/src/app/shared/dsw/tree/tree.component.spec.ts
 2e0e45958f23a45d5b713251785927194012da0f21ab6dd0d84efc5802c4fcba  frontend/src/app/shared/dsw/tree/tree.component.ts
 5014c2ae6d1c33e145ee8962498800987cdcbf3ac5db0b5f9c5abe4f5c117175  frontend/src/app/shared/dsw/tree/tree.testing.ts

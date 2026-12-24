@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-251-g2c05d727; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-260-g3a909817; rerun bin/preset.
 // Tree on Angular Aria Tree: a row is its text plus equal padding (one line: --dsw-row, or --dsw-tree-row-height), 16px indent per level, bottom inset (--dsw-tree-bottom-inset), row
 // hover/selected/edge/focus colours, clickable chevron.
 // Knobs: --dsw-tree-row-height and --dsw-tree-bottom-inset (app-settable), --dsw-tree-surface (the panel the tree sits in sets it).
@@ -144,6 +144,11 @@ svg[appIcon].chevron-icon.expanded {
 
 .actions {
   grid-column: 4;
+}
+
+// A row without actions has no slot: nothing covers the end of its content on hover.
+.slot:empty {
+  display: none;
 }
 
 // `rowEndReveal="hover"`: with hover, the actions move before the row menu and lie over the content's end, on the row's

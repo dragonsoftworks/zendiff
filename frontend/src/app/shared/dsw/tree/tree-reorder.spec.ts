@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-260-g3a909817; rerun bin/preset.
 // Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-92-g0f175ead; rerun bin/preset.
 import { CdkDrag } from "@angular/cdk/drag-drop";
 import { By } from "@angular/platform-browser";
@@ -275,6 +275,14 @@ describe("DswTree revealed actions", () => {
     expect(hover).toMatch(/\.actions\[[^{]*\{grid-column:2;?\}/);
     expect(hover).toContain("block-size:0;min-block-size:100%");
     expect(css).not.toContain("--dsw-control-xs))");
+  });
+
+  it("take no space and cover nothing in a row that has none", async () => {
+    const ctx = await render();
+    const slot = ctx.item("src").querySelector<HTMLElement>(".actions");
+    if (!slot) throw new Error("no actions slot");
+    slot.replaceChildren(document.createComment(""));
+    expect(getComputedStyle(slot).display).toBe("none");
   });
 
   it("stay after the menu and the content in the DOM", async () => {
