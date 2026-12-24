@@ -14,9 +14,7 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * desktop.md section 2 steps 7 and 8: the launch token guards /api/**; only GET serves the rest.
- */
+/** docs/shell.md: the launch token guards /api/**; only GET serves the rest. */
 @Configuration
 public class SecurityConfig {
 

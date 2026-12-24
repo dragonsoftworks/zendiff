@@ -1,18 +1,14 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-262-g35f1a661; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
-  forwardRef,
   inject,
   input,
   model,
-  signal,
 } from "@angular/core";
-import type { ControlValueAccessor } from "@angular/forms";
-import { NG_VALUE_ACCESSOR } from "@angular/forms";
 import { Toolbar } from "@angular/aria/toolbar";
 
 /**
@@ -50,7 +46,7 @@ function selectionOf(
  *     </dsw-button-group>
  *
  * Single selection keeps one value (a click on the selected item keeps it); `multiple` keeps an array and toggles
- * items. `value` is a signal model and the group is a ControlValueAccessor (reactive forms). Items set
+ * items. `value` is a signal model; a form reads it through `(valueChange)`. Items set
  * `aria-pressed`; disabled items and a disabled group keep focus but ignore activation.
  */
 @Component({
@@ -59,22 +55,14 @@ function selectionOf(
   template: `<ng-content />`,
   styleUrl: "./button-group.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => ButtonGroupComponent),
-      multi: true,
-    },
-  ],
   host: {
     class: "dsw-button-group",
     "[attr.data-variant]": "variant()",
-    "[attr.aria-disabled]": "disabledState() ? 'true' : null",
-    "[attr.inert]": "disabledState() ? '' : null",
-    "(focusout)": "onFocusOut($event)",
+    "[attr.aria-disabled]": "disabled() ? 'true' : null",
+    "[attr.inert]": "disabled() ? '' : null",
   },
 })
-export class ButtonGroupComponent implements ControlValueAccessor {
+export class ButtonGroupComponent {
   /** Selected item value (single) or values (multiple); two-way bind with `[(value)]`. */
   readonly value = model<DswButtonGroupValue>(null);
   /** Multiple selection: `value` is an array and clicking an item toggles it. */
@@ -83,25 +71,16 @@ export class ButtonGroupComponent implements ControlValueAccessor {
   readonly variant = input<`${DswButtonGroupVariant}`>(
     DswButtonGroupVariant.Segmented,
   );
-  /** Disables the whole group (reactive forms also call setDisabledState). */
+  /** Disables the whole group. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
-  private readonly formDisabled = signal(false);
   private readonly host =
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-
-  /** True while either the `disabled` input or a form control disables the group. */
-  readonly disabledState = computed(
-    () => this.disabled() || this.formDisabled(),
-  );
 
   /** The selected item values in their current order (an empty list when none are valid). */
   readonly selectedValues = computed<readonly string[]>(() =>
     selectionOf(this.value(), this.multiple()),
   );
-
-  private onChange: (value: DswButtonGroupValue) => void = () => {};
-  private onTouched: () => void = () => {};
 
   constructor() {
     // Capture listeners run before Aria's toolbar keydown and item clicks: a disabled group ignores both.
@@ -109,29 +88,13 @@ export class ButtonGroupComponent implements ControlValueAccessor {
       this.host.addEventListener(
         type,
         (event) => {
-          if (!this.disabledState()) return;
+          if (!this.disabled()) return;
           event.preventDefault();
           event.stopImmediatePropagation();
         },
         true,
       );
     }
-  }
-
-  writeValue(value: DswButtonGroupValue | undefined): void {
-    this.value.set(value ?? null);
-  }
-
-  registerOnChange(fn: (value: DswButtonGroupValue) => void): void {
-    this.onChange = fn;
-  }
-
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-
-  setDisabledState(isDisabled: boolean): void {
-    this.formDisabled.set(isDisabled);
   }
 
   /** Whether an item value is selected. */
@@ -141,28 +104,16 @@ export class ButtonGroupComponent implements ControlValueAccessor {
 
   /** Activates one item (a click or Enter/Space on it): select/replace in single mode, toggle in multiple mode. */
   toggle(value: string): void {
-    if (this.disabledState()) return;
+    if (this.disabled()) return;
     const current = this.selectedValues();
     if (this.multiple()) {
       const next = current.includes(value)
         ? current.filter((item) => item !== value)
         : [...current, value];
-      this.commit(next);
+      this.value.set(next);
       return;
     }
     if (current[0] === value) return;
-    this.commit(value);
-  }
-
-  protected onFocusOut(event: FocusEvent): void {
-    const next = event.relatedTarget;
-    if (next instanceof Node && this.host.contains(next)) return;
-    this.onTouched();
-  }
-
-  private commit(next: DswButtonGroupValue): void {
-    this.value.set(next);
-    this.onChange(next);
-    this.onTouched();
+    this.value.set(value);
   }
 }

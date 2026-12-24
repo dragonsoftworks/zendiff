@@ -15,7 +15,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 
-/** The stdout line Tauri parses (desktop.md section 2 step 4). */
+/** The stdout line Tauri parses (docs/shell.md). */
 class ReadyAnnouncerTest {
 
     @Test

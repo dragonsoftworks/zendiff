@@ -6,7 +6,7 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * {@code app.*}; {@code launchToken} binds {@code APP_LAUNCH_TOKEN}, set only by the dev loop, the
- * AOT training run and tests (desktop.md section 2 step 3).
+ * AOT training run and tests (docs/shell.md).
  */
 @Validated
 @ConfigurationProperties("app")

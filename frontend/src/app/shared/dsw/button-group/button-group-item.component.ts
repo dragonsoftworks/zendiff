@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-262-g35f1a661; rerun bin/preset.
 import { DecimalPipe } from "@angular/common";
 import {
   ChangeDetectionStrategy,
@@ -57,7 +57,7 @@ export class ButtonGroupItemComponent {
     this.group.isSelected(this.value()),
   );
   protected readonly disabledState = computed(
-    () => this.group.disabledState() || this.widget.disabled(),
+    () => this.group.disabled() || this.widget.disabled(),
   );
   protected readonly prefix = computed(() => (this.segmented() ? "" : " "));
 

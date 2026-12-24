@@ -18,8 +18,8 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
 /**
- * Backs the database up with VACUUM INTO before pending migrations run (desktop.md section 3); a
- * plain file copy would miss the WAL.
+ * Backs the database up with VACUUM INTO before pending migrations run (docs/shell.md); a plain
+ * file copy would miss the WAL.
  */
 @Slf4j
 @Component

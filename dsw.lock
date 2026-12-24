@@ -1,9 +1,9 @@
 # dsw.lock: written by bin/preset; commit it, never edit it. checks/preset-lock.mjs compares every file below with its hash.
-commit 3a909817167cb01d2eb3c7d7c26692d40e977c57
+commit 35f1a661adfaa92a71093da8ce7e14fa41c1f897
 tag -
 profile desktop
-cf094c0989a2125217d2a7c0e05b50aa663c4406468752cb521b52197bbd5dd7  .githooks/pre-commit
-62c65599c8dfc2e35b7d2974a7befe95be242d1ec0ce1a1a6adbf9f355d5e5f4  .githooks/pre-merge-commit
+80f06d688919f41b7bfc83cf771e064e686849c12ce8c0747e8961bc9b7e340f  .githooks/pre-commit
+00acd65493754fcd815ebe7482f3ec779a6857c20a526741bf57d9cf6861c033  .githooks/pre-merge-commit
 e6c46ae8f42df4be3e3c280b9eb3b7430aaa5cd6fac0b83f0111bbb334d1e2bc  .github/workflows/desktop.yml
 e0311ff5497487eee14a3fdbb9ad8050fcff2fd5df921f9125fe94ce9e2b98d8  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswClockConfig.java
 3b86ab502862eae850f0b857615cd1dd07f585dbae831f2563e091ed08e8ec4a  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswEventResubmission.java
@@ -57,7 +57,7 @@ d469551a9eaea155122e6113585d8b524490cf933659cd339299a760069d74eb  backend/src/te
 b3954c5c9609fc758a7191ac7d046b8091871c94a4a1010ca7b8f7e2db57d782  docs/angular/data.md
 4ec438f2c9bce5bfad032438a4c14c562024ce96f53d2f7a9524f95de4bcfe60  docs/angular/forms.md
 dd05cd3537d67b480534d564f2ee7874d2736b30c437c674fc70dc5c2b1ce888  docs/angular/i18n.md
-48e2dbad04bd3938b9fcb87eda7ccbf849e014f7e1ebe4fa9a73f0414f8528c0  docs/angular/rules.md
+9d8c6c5924d800a146c8aca9449be75322dd32937edbe7519dc3f17b2b2788bc  docs/angular/rules.md
 c34543b20eb7266c4e485f7f4b056b368798d891be7d43ea53969f1417ec42b1  docs/angular/testing.md
 4ff068e5f0d9f6f754bd84884a91366db1960b3d7ab677ad71afa6460fcf8ceb  docs/css.md
 669b8da79e384abb0872f12b7c50c5279be8b001b8c36764a02b708e16a8b942  docs/css/rules.md
@@ -183,10 +183,10 @@ b127db205e06f9488cc342686355900d2691fdb4e55ec4001bc164feca5e4fa5  frontend/src/a
 8bf09183b4ebb61ba14905ab1e74945062185e51a9312a9b8dde72a1bfd06de9  frontend/src/app/shared/dsw/bare-list/bare-list.spec.ts
 bc96f9b553dbcaa2ee7b0f1a3f90fbfcb9804acc6e5493ff56b0893bef163253  frontend/src/app/shared/dsw/bare-list/bare-list.ts
 8baf8983e89cff6576ee97ef1050a373e14389865aa117c86c32c5d4a750776b  frontend/src/app/shared/dsw/button-group/button-group-item.component.scss
-269b9d118d11ea253d7abc9f68b0a695a6d5e8169125e5e8d40959b1bc0d388b  frontend/src/app/shared/dsw/button-group/button-group-item.component.ts
+23aecacd0f2f9b6930a882092f6f88ea122aa05a156c41a28cc4aa651c86bd21  frontend/src/app/shared/dsw/button-group/button-group-item.component.ts
 d36d24596870d5cfaaf84596c0caa3870ddbfafcf5443ee431f3193930f448f9  frontend/src/app/shared/dsw/button-group/button-group.component.scss
-1ffa4b76672c7b22ba17f9645b25e51b6cf9dbaa876fa437e5b790b2c934e0b4  frontend/src/app/shared/dsw/button-group/button-group.component.ts
-f7faf2d759fdf57b3f40735bfa254a76b13e90ed3c94d12f5a4c951c30a7ecd6  frontend/src/app/shared/dsw/button-group/button-group.spec.ts
+3d9715a0c12c9273180bfbbbac0d29dd87ea9eb9420642a71b848547be46c36e  frontend/src/app/shared/dsw/button-group/button-group.component.ts
+5461b6a74d724d937b94d21a544e2fc0cd5a335c5a86ad11963ecb26aded8585  frontend/src/app/shared/dsw/button-group/button-group.spec.ts
 eb92e76ad064218089a58f22d3c655e98a88013968d3cd127beef97433a6d1cd  frontend/src/app/shared/dsw/button-group/button-group.ts
 25b5e459e93cbbc21080bb4fe50f045d85de8670215f5dd3f929dc8cbb739bde  frontend/src/app/shared/dsw/button/button.scss
 ef4d620ee35a417023465ff2d927536eb082e3819b7222f9ced9bb78613de36c  frontend/src/app/shared/dsw/button/button.spec.ts

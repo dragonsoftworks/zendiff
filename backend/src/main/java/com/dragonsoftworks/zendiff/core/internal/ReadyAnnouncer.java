@@ -8,7 +8,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
-/** Prints the line Tauri waits for (desktop.md section 2 step 4). */
+/** Prints the line Tauri waits for (docs/shell.md). */
 @Component
 @RequiredArgsConstructor
 class ReadyAnnouncer {

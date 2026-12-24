@@ -18,8 +18,8 @@ import java.io.UncheckedIOException;
 import java.security.MessageDigest;
 
 /**
- * The launch token and the stdin lifeline (desktop.md section 2 step 3): Tauri writes the token as
- * the first stdin line and keeps stdin open; end of file means Tauri is gone, so the app exits.
+ * The launch token and the stdin lifeline (docs/shell.md): Tauri writes the token as the first
+ * stdin line and keeps stdin open; end of file means Tauri is gone, so the app exits.
  */
 @Slf4j
 @Component
@@ -68,7 +68,7 @@ public class LaunchChannel {
 
     private static void shutDown(ConfigurableApplicationContext context) {
         int code = SpringApplication.exit(context);
-        System.exit(code); // NOPMD: desktop.md section 2 step 3, no orphan JVM
+        System.exit(code); // NOPMD: docs/shell.md, no orphan JVM
     }
 
     private static String readLine(BufferedReader stdin) {

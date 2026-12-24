@@ -1,18 +1,13 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-262-g35f1a661; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import type { DswButtonGroupValue } from "./button-group.component";
 import { ButtonGroupComponent } from "./button-group.component";
 import { ButtonGroupItemComponent } from "./button-group-item.component";
 import { element, found } from "../../util/dom.testing";
 
 @Component({
-  imports: [
-    ButtonGroupComponent,
-    ButtonGroupItemComponent,
-    ReactiveFormsModule,
-  ],
+  imports: [ButtonGroupComponent, ButtonGroupItemComponent],
   template: `
     <dsw-button-group
       class="single"
@@ -103,36 +98,6 @@ import { element, found } from "../../util/dom.testing";
       </button>
     </dsw-button-group>
 
-    <dsw-button-group
-      class="form"
-      [attr.aria-label]="label"
-      [formControl]="control"
-    >
-      <button dswButtonGroupItem type="button" value="a" class="fa">
-        {{ label }}
-      </button>
-      <button dswButtonGroupItem type="button" value="b" class="fb">
-        {{ label }}
-      </button>
-      <button dswButtonGroupItem type="button" value="c" class="fc">
-        {{ label }}
-      </button>
-    </dsw-button-group>
-
-    <dsw-button-group
-      class="multi-form"
-      [attr.aria-label]="label"
-      [multiple]="true"
-      [formControl]="multiControl"
-    >
-      <button dswButtonGroupItem type="button" value="x" class="mx">
-        {{ label }}
-      </button>
-      <button dswButtonGroupItem type="button" value="y" class="my">
-        {{ label }}
-      </button>
-    </dsw-button-group>
-
     <dsw-button-group class="counts" [attr.aria-label]="label">
       <button
         dswButtonGroupItem
@@ -166,8 +131,6 @@ class Host {
   readonly groupDisabled = signal(true);
   disabledGroup: DswButtonGroupValue = "a";
   changes = 0;
-  readonly control = new FormControl<DswButtonGroupValue>("b");
-  readonly multiControl = new FormControl<DswButtonGroupValue>(["x"]);
 }
 
 async function render(): Promise<{
@@ -399,68 +362,5 @@ describe("Button group disabled states", () => {
     b.click();
     fixture.detectChanges();
     expect(host.disabledGroup).toBe("b");
-  });
-});
-
-describe("Button group ControlValueAccessor", () => {
-  it("writes, changes and touches a single-value form control", async () => {
-    const { fixture, el, host } = await render();
-    const fa = pick(el, ".form .fa");
-    const fb = pick(el, ".form .fb");
-    const fc = pick(el, ".form .fc");
-    expect(fb.getAttribute("aria-pressed")).toBe("true");
-    expect(host.control.value).toBe("b");
-
-    fa.click();
-    fixture.detectChanges();
-    expect(host.control.value).toBe("a");
-    expect(fa.getAttribute("aria-pressed")).toBe("true");
-    expect(fb.getAttribute("aria-pressed")).toBe("false");
-    expect(host.control.touched).toBe(true);
-
-    host.control.setValue("c");
-    fixture.detectChanges();
-    expect(fc.getAttribute("aria-pressed")).toBe("true");
-    expect(host.control.value).toBe("c");
-  });
-
-  it("writes and changes a multiple-value form control", async () => {
-    const { fixture, el, host } = await render();
-    const mx = pick(el, ".multi-form .mx");
-    const my = pick(el, ".multi-form .my");
-    expect(mx.getAttribute("aria-pressed")).toBe("true");
-    expect(my.getAttribute("aria-pressed")).toBe("false");
-    my.click();
-    fixture.detectChanges();
-    expect(host.multiControl.value).toEqual(["x", "y"]);
-    mx.click();
-    fixture.detectChanges();
-    expect(host.multiControl.value).toEqual(["y"]);
-    host.multiControl.setValue(["x"]);
-    fixture.detectChanges();
-    expect(mx.getAttribute("aria-pressed")).toBe("true");
-    expect(my.getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("disables with the form control and accepts changes again when enabled", async () => {
-    const { fixture, el, host } = await render();
-    const group = pick(el, ".form");
-    const fa = pick(el, ".form .fa");
-    host.control.disable();
-    fixture.detectChanges();
-    expect(group.getAttribute("aria-disabled")).toBe("true");
-    expect(group.hasAttribute("inert")).toBe(true);
-    expect(fa.getAttribute("aria-disabled")).toBe("true");
-    fa.click();
-    fixture.detectChanges();
-    expect(host.control.value).toBe("b");
-
-    host.control.enable();
-    fixture.detectChanges();
-    expect(group.hasAttribute("aria-disabled")).toBe(false);
-    expect(group.hasAttribute("inert")).toBe(false);
-    fa.click();
-    fixture.detectChanges();
-    expect(host.control.value).toBe("a");
   });
 });

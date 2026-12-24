@@ -14,8 +14,8 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Tells Tauri the theme: the stored one once the app is up (desktop.md section 2 step 4), and a
- * saved one after its transaction commits.
+ * Tells Tauri the theme: the stored one once the app is up (docs/shell.md), and a saved one after
+ * its transaction commits.
  */
 @Component
 @RequiredArgsConstructor

@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Authenticates {@code /api/**} requests that carry the launch token in {@code X-App-Token}; any
- * other request stays anonymous, so the chain answers 401 (desktop.md section 2 step 7).
+ * other request stays anonymous, so the chain answers 401 (docs/shell.md).
  */
 @RequiredArgsConstructor
 public class LaunchTokenFilter extends OncePerRequestFilter {

@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Function;
 
-/** SecretStore over the OS keychain through java-keyring (desktop.md section 5). */
+/** SecretStore over the OS keychain through java-keyring (docs/shell.md). */
 @Slf4j
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
