@@ -1,9 +1,10 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-258-g327d808f; rerun bin/preset.
 import type { ConnectedPosition, OverlayRef } from "@angular/cdk/overlay";
 import { Overlay, OverlayConfig } from "@angular/cdk/overlay";
 import { TemplatePortal } from "@angular/cdk/portal";
 import type { TemplateRef } from "@angular/core";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -41,9 +42,11 @@ let nextId = 0;
 
 /**
  * An overlay hung under a text field that lists the tokens its syntax accepts (`dsw-insert-panel`). The field keeps
- * focus: ArrowDown in the field moves focus to the first chip, ArrowUp/ArrowDown move between chips (ArrowUp on the
- * first returns to the field), Enter or click inserts the chip at the caret and refocuses the field, Escape closes.
- * A pointer-down outside the panel and the field closes it. The insert replaces the selection through the field's
+ * focus: ArrowDown in the field moves focus to the first chip (`fieldArrowDown`), ArrowUp/ArrowDown move between chips
+ * (ArrowUp on the first returns to the field), Enter or click inserts the chip at the caret and refocuses the field,
+ * Escape closes. A pointer-down outside the panel and the field closes it, and so does focus leaving both, which stays
+ * where it went. An app with its own list on ArrowDown sets `[fieldArrowDown]="false"` and calls `focusFirst()` from
+ * Tab. `spaceBefore` keeps the inserted text apart from a word before the caret. The insert replaces the selection through the field's
  * public `setRangeText` and fires an `input` event, so Angular forms see the new value. `open` is two-way.
  *
  *     <input #f [formControl]="query" />
@@ -98,6 +101,10 @@ export class DswInsertPanelComponent {
   readonly field = input.required<DswInsertField>();
   readonly heading = input.required<string>();
   readonly items = input.required<readonly DswInsertItem[]>();
+  /** Whether ArrowDown in the field moves focus to the first chip; when false the key is left alone. */
+  readonly fieldArrowDown = input(true, { transform: booleanAttribute });
+  /** Adds one space before the inserted text when the character before the caret is not whitespace. */
+  readonly spaceBefore = input(false, { transform: booleanAttribute });
   /** Fires after a chip was inserted. */
   readonly inserted = output<DswInsertItem>();
 
@@ -116,7 +123,9 @@ export class DswInsertPanelComponent {
     const field = this.field();
     const start = field.selectionStart ?? field.value.length;
     const end = field.selectionEnd ?? start;
-    field.setRangeText(item.insert, start, end, "end");
+    const before = field.value.slice(0, start);
+    const space = this.spaceBefore() && /\S$/.test(before) ? " " : "";
+    field.setRangeText(space + item.insert, start, end, "end");
     field.dispatchEvent(new Event("input", { bubbles: true }));
     field.focus();
     this.inserted.emit(item);
@@ -170,27 +179,44 @@ export class DswInsertPanelComponent {
       if (event.key === "Escape") {
         event.preventDefault();
         this.close(false);
-      } else if (event.key === "ArrowDown") {
+      } else if (event.key === "ArrowDown" && this.fieldArrowDown()) {
         event.preventDefault();
         this.focusFirst();
       }
     };
+    const panel = ref.overlayElement;
+    const inside = (target: EventTarget | null): boolean =>
+      target instanceof Node &&
+      (field.contains(target) || panel.contains(target));
+    // A press in the panel may blur the field to nowhere (not every browser focuses a clicked button): not a leave.
+    let pressed = false;
     const onDown = (event: PointerEvent): void => {
-      const target = event.target;
-      if (
-        target instanceof Node &&
-        (field.contains(target) || ref.overlayElement.contains(target))
-      ) {
-        return;
-      }
-      this.close(false);
+      pressed = event.target instanceof Node && panel.contains(event.target);
+      if (!inside(event.target)) this.close(false);
+    };
+    const onAnyKey = (): void => {
+      pressed = false;
+    };
+    const onFocusOut = (event: FocusEvent): void => {
+      const next = event.relatedTarget;
+      // A window that loses focus reports no new target and keeps the element active.
+      const stays =
+        next === null &&
+        (pressed || field.ownerDocument.activeElement === event.target);
+      if (!stays && !inside(next)) this.close(false);
     };
     const host: HTMLElement = field;
     host.addEventListener("keydown", onKey);
+    host.addEventListener("focusout", onFocusOut);
+    panel.addEventListener("focusout", onFocusOut);
     field.ownerDocument.addEventListener("pointerdown", onDown, true);
+    field.ownerDocument.addEventListener("keydown", onAnyKey, true);
     this.cleanup = () => {
       host.removeEventListener("keydown", onKey);
+      host.removeEventListener("focusout", onFocusOut);
+      panel.removeEventListener("focusout", onFocusOut);
       field.ownerDocument.removeEventListener("pointerdown", onDown, true);
+      field.ownerDocument.removeEventListener("keydown", onAnyKey, true);
     };
   }
 

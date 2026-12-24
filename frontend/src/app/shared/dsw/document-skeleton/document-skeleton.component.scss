@@ -1,6 +1,15 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-258-g327d808f; rerun bin/preset.
 :host {
   display: block;
+}
+
+:host(.cover) {
+  position: absolute;
+  inset: 0;
+  z-index: var(--dsw-z-bar);
+  overflow: hidden;
+  background: var(--mat-sys-surface);
+  pointer-events: none;
 }
 
 // One line of the document's title; an app with a larger title on wide windows sets the property there.
@@ -21,7 +30,18 @@
   margin-bottom: var(--dsw-space-group);
 }
 
-.code-skeleton {
+.code-skeleton.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dsw-space-group);
+}
+
+.code-column + .code-column {
+  padding-inline-start: var(--dsw-space-group);
+  border-inline-start: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+.code-column {
   display: flex;
   flex-direction: column;
   gap: var(--dsw-space-line);

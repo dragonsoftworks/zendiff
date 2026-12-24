@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-258-g327d808f; rerun bin/preset.
 import { TestBed } from "@angular/core/testing";
 import { DocumentSkeletonComponent } from "./document-skeleton.component";
 import { host } from "../../util/dom.testing";
@@ -53,6 +53,28 @@ describe("DocumentSkeletonComponent", () => {
     expect(el.querySelector(".dsw-skeleton")?.getAttribute("aria-hidden")).toBe(
       "true",
     );
+  });
+
+  it("draws two columns of code lines when split", async () => {
+    const el = await render({
+      lines: 3,
+      heading: false,
+      shape: "code",
+      split: true,
+    });
+    expect(el.querySelector(".code-skeleton.split")).not.toBeNull();
+    const columns = [...el.querySelectorAll(".code-column")];
+    expect(columns.map((c) => c.querySelectorAll(".code-line").length)).toEqual(
+      [3, 3],
+    );
+  });
+
+  it("marks itself as a cover only when asked", async () => {
+    expect((await render({ lines: 1 })).classList.contains("cover")).toBe(
+      false,
+    );
+    const el = await render({ lines: 1, cover: true });
+    expect(el.classList.contains("cover")).toBe(true);
   });
 
   it("hides its boxes from assistive technology instead of claiming to be busy", async () => {

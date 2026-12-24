@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-258-g327d808f; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -16,7 +16,13 @@ export enum DswDocumentSkeletonShape {
 /**
  * The shape of a page while it loads: the breadcrumb, title and subtitle above the first text lines, or only text
  * lines. Each box takes its final size so nothing moves when the page arrives. `shape="code"` draws code or diff lines:
- * indented bars beside a gutter.
+ * indented bars beside a gutter, and with `split` in two columns, as a side by side diff.
+ *
+ * `cover` lays the skeleton over content that is there but not ready: opaque, over the whole of its containing block and
+ * without pointer events. Put it beside that content in a `dswScroll`, which contains it; remove it when the content is
+ * ready.
+ *
+ *     <div dswScroll><app-diff />@if (!ready()) {<dsw-document-skeleton cover [lines]="20" shape="code" />}</div>
  */
 @Component({
   selector: "dsw-document-skeleton",
@@ -32,21 +38,29 @@ export enum DswDocumentSkeletonShape {
         <div class="dsw-bar dsw-bar-medium dek-bar"></div>
       }
       @if (shape() === shapes.Code) {
-        <div class="code-skeleton" [class.only]="!heading()">
-          @for (line of codeLines(); track line.n) {
-            <div class="code-line">
-              <span class="dsw-bar gutter"></span>
-              <span
-                class="code-body"
-                [class.indent-1]="line.indent === 1"
-                [class.indent-2]="line.indent === 2"
-              >
-                <span
-                  class="dsw-bar code"
-                  [class.dsw-bar-medium]="line.n % 3 === 1"
-                  [class.dsw-bar-short]="line.n % 3 === 2"
-                ></span>
-              </span>
+        <div
+          class="code-skeleton"
+          [class.only]="!heading()"
+          [class.split]="split()"
+        >
+          @for (column of columns(); track column) {
+            <div class="code-column">
+              @for (line of codeLines(); track line.n) {
+                <div class="code-line">
+                  <span class="dsw-bar gutter"></span>
+                  <span
+                    class="code-body"
+                    [class.indent-1]="line.indent === 1"
+                    [class.indent-2]="line.indent === 2"
+                  >
+                    <span
+                      class="dsw-bar code"
+                      [class.dsw-bar-medium]="line.n % 3 === 1"
+                      [class.dsw-bar-short]="line.n % 3 === 2"
+                    ></span>
+                  </span>
+                </div>
+              }
             </div>
           }
         </div>
@@ -63,6 +77,7 @@ export enum DswDocumentSkeletonShape {
     </div>
   `,
   styleUrl: "./document-skeleton.component.scss",
+  host: { "[class.cover]": "cover()" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentSkeletonComponent {
@@ -79,10 +94,16 @@ export class DocumentSkeletonComponent {
     DswDocumentSkeletonShape.Document,
   );
 
+  /** With `shape="code"`, draws two columns with a hairline between. */
+  readonly split = input(false, { transform: booleanAttribute });
+  /** Lays the skeleton over its containing block (a `dswScroll`), opaque and without pointer events. */
+  readonly cover = input(false, { transform: booleanAttribute });
+
   protected readonly shapes = DswDocumentSkeletonShape;
   protected readonly rows = computed(() =>
     Array.from({ length: this.lines() }, (_, i) => i),
   );
+  protected readonly columns = computed(() => (this.split() ? [0, 1] : [0]));
   protected readonly codeLines = computed(() =>
     this.rows().map((n) => ({ n, indent: [0, 1, 2, 1][n % 4] ?? 0 })),
   );

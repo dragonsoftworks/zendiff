@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-258-g327d808f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import type { DswInsertItem } from "./insert-panel.component";
@@ -21,12 +21,17 @@ const ITEMS: readonly DswInsertItem[] = [
   template: `
     <input #f dswInput class="field" />
     <textarea #t matInput class="area"></textarea>
+    <button type="button" class="away" i18n="@@dsw.insert-panel.spec.away">
+      Away
+    </button>
     <dsw-insert-panel
       [(open)]="open"
       [field]="target() === 'input' ? f : t"
       heading="Filters"
       i18n-heading="@@dsw.insert-panel.spec.heading"
       [items]="items()"
+      [fieldArrowDown]="arrowDown()"
+      [spaceBefore]="spaceBefore()"
       (inserted)="inserted.push($event.code)"
     />
   `,
@@ -35,6 +40,8 @@ class Host {
   readonly open = signal(false);
   readonly target = signal<"input" | "area">("input");
   readonly items = signal(ITEMS);
+  readonly arrowDown = signal(true);
+  readonly spaceBefore = signal(false);
   readonly inserted: string[] = [];
 }
 
@@ -44,7 +51,8 @@ function setup() {
   const root = host(fixture);
   const field = root.querySelector<HTMLInputElement>(".field");
   const area = root.querySelector<HTMLTextAreaElement>(".area");
-  if (!field || !area) throw new Error("no field");
+  const away = root.querySelector<HTMLButtonElement>(".away");
+  if (!field || !area || !away) throw new Error("no field");
   const panel = (): HTMLElement | null => document.querySelector(".panel");
   const chips = (): HTMLButtonElement[] =>
     Array.from(document.querySelectorAll<HTMLButtonElement>(".panel button"));
@@ -65,7 +73,7 @@ function setup() {
     fixture.detectChanges();
     TestBed.tick();
   };
-  return { fixture, field, area, panel, chips, chip, open, key };
+  return { fixture, field, area, away, panel, chips, chip, open, key };
 }
 
 afterEach(() => {
@@ -190,4 +198,85 @@ it("reopens after closing and removes its overlay when destroyed", () => {
   expect(t.panel()).not.toBeNull();
   t.fixture.destroy();
   expect(t.panel()).toBeNull();
+});
+
+it("closes when focus leaves the field and the panel, without taking focus back", () => {
+  const t = setup();
+  t.field.focus();
+  t.open();
+  t.away.focus();
+  t.fixture.detectChanges();
+  expect(t.fixture.componentInstance.open()).toBe(false);
+  expect(document.activeElement).toBe(t.away);
+  t.field.focus();
+  t.open();
+  t.chip(0).focus();
+  t.away.focus();
+  expect(t.fixture.componentInstance.open()).toBe(false);
+  expect(document.activeElement).toBe(t.away);
+});
+
+it("closes when the field is blurred to nowhere", () => {
+  const t = setup();
+  t.field.focus();
+  t.open();
+  t.field.blur();
+  expect(t.fixture.componentInstance.open()).toBe(false);
+});
+
+it("stays open while focus moves between field and chips, and when the window blurs", () => {
+  const t = setup();
+  t.field.focus();
+  t.open();
+  t.chip(0).focus();
+  t.chip(1).focus();
+  t.field.focus();
+  t.field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  expect(t.fixture.componentInstance.open()).toBe(true);
+});
+
+it("stays open when a press on a chip blurs the field to nowhere, so the click inserts", () => {
+  const t = setup();
+  t.field.focus();
+  t.open();
+  t.chip(0).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  t.field.blur();
+  expect(t.fixture.componentInstance.open()).toBe(true);
+  t.chip(0).click();
+  expect(t.field.value).toBe("repo:");
+  t.key(t.field, "Tab");
+  t.field.blur();
+  expect(t.fixture.componentInstance.open()).toBe(false);
+});
+
+it("leaves ArrowDown in the field alone when fieldArrowDown is off", () => {
+  const t = setup();
+  t.fixture.componentInstance.arrowDown.set(false);
+  t.field.focus();
+  t.open();
+  const event = new KeyboardEvent("keydown", {
+    key: "ArrowDown",
+    bubbles: true,
+    cancelable: true,
+  });
+  t.field.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  expect(document.activeElement).toBe(t.field);
+});
+
+it.each([
+  ["ab", 2, "ab repo:"],
+  ["ab cd", 3, "ab repo:cd"],
+  ["ab", 0, "repo:ab"],
+  ["a\n", 2, "a\nrepo:"],
+])("with spaceBefore inserts into %j at %i", (value, caret, result) => {
+  const t = setup();
+  t.fixture.componentInstance.spaceBefore.set(true);
+  t.fixture.componentInstance.target.set("area");
+  t.area.value = value;
+  t.area.setSelectionRange(caret, caret);
+  t.fixture.detectChanges();
+  t.open();
+  t.chip(0).click();
+  expect(t.area.value).toBe(result);
 });
