@@ -30,7 +30,6 @@ import { DocumentSkeletonComponent } from "../../../shared/dsw/document-skeleton
 import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { DSW_SPLIT_PANE } from "../../../shared/dsw/split-pane/split-pane.component";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
-import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 import { errorText } from "../../../shared/util/error-text";
 import {
@@ -81,7 +80,6 @@ import { ReviewThreadActions } from "./review-page.thread-actions";
     FileHeaderBarComponent,
     FilesPaneComponent,
     FilePlaceholderComponent,
-    DiffSkeletonComponent,
     ButtonDirective,
     PrHeaderComponent,
     PrOverviewComponent,
@@ -113,6 +111,8 @@ export class ReviewPage {
   protected readonly EntryKind = EntryKind;
   protected readonly ContentStatus = ContentStatus;
   protected readonly DiffMode = DiffMode;
+  /** More lines than a tall window shows; the cover clips the rest. */
+  protected readonly skeletonLines = 96;
   protected readonly LoadStatus = LoadStatus;
   protected readonly PR_DRAFT_KEY = PR_DRAFT_KEY;
   protected readonly COMPOSE_ZONE_ID = COMPOSE_ZONE_ID;

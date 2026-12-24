@@ -94,7 +94,11 @@ describe("ReviewPage diff editor lifetime", () => {
     await open(fixture, facade, { kind: EntryKind.File, path: "a.ts" });
     const el: HTMLElement = fixture.nativeElement;
     expect(editorOf(fixture)?.painted()).toBe(false);
-    expect(el.querySelector("app-diff-skeleton")).not.toBeNull();
+    const skeleton = el.querySelector(".diff-body > dsw-document-skeleton");
+    expect(skeleton?.classList.contains("cover")).toBe(true);
+    expect(skeleton?.getAttribute("aria-busy")).toBe("true");
+    expect(skeleton?.getAttribute("aria-label")).toBe("Loading file");
+    expect(skeleton?.querySelectorAll(".code-column").length).toBe(2);
     expect(
       el.querySelector("app-diff-editor")?.classList.contains("diff-hidden"),
     ).toBe(true);

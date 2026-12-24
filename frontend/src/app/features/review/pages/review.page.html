@@ -214,7 +214,17 @@
           (loadAnyway)="facade.loadAnyway()"
         />
         } } } } @if (skeletonShown()) {
-        <app-diff-skeleton [split]="mode() === DiffMode.Split" />
+        <dsw-document-skeleton
+          cover
+          shape="code"
+          role="status"
+          aria-busy="true"
+          i18n-aria-label="@@review.diff.skeleton.label"
+          aria-label="Loading file"
+          [split]="mode() === DiffMode.Split"
+          [heading]="false"
+          [lines]="skeletonLines"
+        />
         }
       </div>
     </div>
