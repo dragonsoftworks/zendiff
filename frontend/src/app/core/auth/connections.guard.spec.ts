@@ -1,6 +1,5 @@
 import { TestBed } from "@angular/core/testing";
-import type { Route } from "@angular/router";
-import { Router, UrlSegment } from "@angular/router";
+import { ActivatedRouteSnapshot, Router, UrlSegment } from "@angular/router";
 import { of, throwError } from "rxjs";
 import { ConnectionsService } from "../../api";
 import { ConnectionSwitcher } from "../connections/connection-switcher";
@@ -26,11 +25,11 @@ function setup(list: () => unknown) {
 }
 const home = (segments: UrlSegment[] = []) =>
   TestBed.runInInjectionContext(() =>
-    firstRunConnectionGuard({} as Route, segments, undefined as never),
+    firstRunConnectionGuard({}, segments, new ActivatedRouteSnapshot()),
   );
 const welcome = () =>
   TestBed.runInInjectionContext(() =>
-    noConnectionGuard({} as Route, [], undefined as never),
+    noConnectionGuard({}, [], new ActivatedRouteSnapshot()),
   );
 
 describe("connections guards", () => {

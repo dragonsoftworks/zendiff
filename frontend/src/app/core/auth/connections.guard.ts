@@ -15,7 +15,8 @@ function isNewConnection(segments: UrlSegment[]): boolean {
 async function connectionCount(): Promise<number | undefined> {
   try {
     return (await inject(ConnectionSwitcher).list()).length;
-  } catch {
+  } catch (error) {
+    console.warn("Connection check failed", error);
     return undefined;
   }
 }
