@@ -21,6 +21,12 @@ import type { Placement } from "./thread-anchoring";
 const PREFETCH_PARALLEL = 4;
 const PREFETCH_FILE_LIMIT = 300;
 
+const SKIPS_REST: Readonly<Record<FileContentKind, boolean>> = {
+  [FileContentKind.TEXT]: false,
+  [FileContentKind.BINARY]: true,
+  [FileContentKind.TOO_LARGE]: true,
+};
+
 /** What opening a file needs from the screen. */
 export interface OpenRequest {
   readonly file: FileChange;
@@ -132,7 +138,10 @@ export class ReviewPageContent {
       }
     };
     queueMicrotask(() => {
-      for (let i = 0; i < PREFETCH_PARALLEL; i++) void worker();
+      for (let i = 0; i < PREFETCH_PARALLEL; i++)
+        worker().catch((error: unknown) =>
+          console.error("Prefetch worker failed", error),
+        );
     });
   }
 
@@ -148,12 +157,7 @@ export class ReviewPageContent {
       if (ref === undefined || this.cache.has(ref)) continue;
       try {
         const content = await this.cache.load(ref);
-        if (
-          content.kind === FileContentKind.BINARY ||
-          content.kind === FileContentKind.TOO_LARGE
-        ) {
-          return;
-        }
+        if (SKIPS_REST[content.kind]) return;
       } catch (error) {
         // Best effort: opening the file surfaces the failure to the user.
         console.warn(`Prefetch of ${ref.path} failed`, error);
