@@ -7,6 +7,7 @@ import com.dragonsoftworks.zendiff.core.CacheNames;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.cache.interceptor.KeyGenerator;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -25,8 +26,14 @@ class CacheConfigTest {
         Cache cache = manager.getCache(CacheNames.FILE_CONTENT);
         var loads = new AtomicInteger();
 
-        byte[] first = cache.get("k", () -> new byte[] {(byte) loads.incrementAndGet()});
-        byte[] second = cache.get("k", () -> new byte[] {(byte) loads.incrementAndGet()});
+        byte[] first =
+                cache.get(
+                        "k",
+                        () -> new byte[] {Integer.valueOf(loads.incrementAndGet()).byteValue()});
+        byte[] second =
+                cache.get(
+                        "k",
+                        () -> new byte[] {Integer.valueOf(loads.incrementAndGet()).byteValue()});
 
         assertThat(second).isSameAs(first);
         assertThat(loads).hasValue(1);
@@ -48,7 +55,7 @@ class CacheConfigTest {
 
     @Test
     void keyIsTheFirstArgument() {
-        var generator = new CacheConfig().keyGenerator();
+        KeyGenerator generator = new CacheConfig().keyGenerator();
 
         assertThat(generator.generate(this, null, "k", new Object())).isEqualTo("k");
     }

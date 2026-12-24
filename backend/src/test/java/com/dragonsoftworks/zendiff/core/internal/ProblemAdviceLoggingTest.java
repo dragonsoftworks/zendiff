@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 
 import java.time.Duration;
 
@@ -27,9 +29,16 @@ class ProblemAdviceLoggingTest {
 
     @BeforeEach
     void attach() {
-        logger = (Logger) LoggerFactory.getLogger(ProblemAdvice.class);
+        logger = adviceLogger();
         appender.start();
         logger.addAppender(appender);
+    }
+
+    private static Logger adviceLogger() {
+        if (LoggerFactory.getLogger(ProblemAdvice.class) instanceof Logger logback) {
+            return logback;
+        }
+        throw new AssertionError("tests log through Logback");
     }
 
     @AfterEach
@@ -65,7 +74,7 @@ class ProblemAdviceLoggingTest {
 
     @Test
     void throttledIsLoggedAndKeepsRetryAfter() {
-        var response = advice.handleThrottled(new TestThrottled());
+        ResponseEntity<ProblemDetail> response = advice.handleThrottled(new TestThrottled());
 
         assertThat(response.getHeaders().getFirst("Retry-After")).isEqualTo("3");
         assertThat(response.getBody().getStatus()).isEqualTo(503);

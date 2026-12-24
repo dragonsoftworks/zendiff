@@ -255,7 +255,7 @@ class ReviewServiceTest {
 
     @Test
     void throws502ReviewUnavailableWhenProviderIsUnknown() {
-        var noProviders = ReviewTestSupport.reviewService(List.of(), connections);
+        ReviewService noProviders = ReviewTestSupport.reviewService(List.of(), connections);
         when(connections.active()).thenReturn(Optional.of(ACTIVE));
 
         assertThatThrownBy(noProviders::openPullRequests)

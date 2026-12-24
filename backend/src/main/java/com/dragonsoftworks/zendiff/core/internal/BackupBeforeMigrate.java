@@ -3,6 +3,7 @@ package com.dragonsoftworks.zendiff.core.internal;
 import lombok.extern.slf4j.Slf4j;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfoService;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +29,7 @@ class BackupBeforeMigrate implements FlywayMigrationStrategy {
 
     @Override
     public void migrate(Flyway flyway) {
-        var info = flyway.info();
+        MigrationInfoService info = flyway.info();
         if (info.pending().length > 0 && info.applied().length > 0) {
             backup(flyway);
         }

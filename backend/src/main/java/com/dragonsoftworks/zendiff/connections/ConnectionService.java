@@ -121,7 +121,7 @@ public class ConnectionService {
         // Row first, then secret: @UuidGenerator assigns the id on save, and the secret key needs
         // it. If the secret write fails the row is deleted; if that delete fails too, the row
         // shows secretSet=false and asks for the token again, never a wrong secret.
-        var connection = createRow(request, target);
+        ConnectionRow connection = createRow(request, target);
         try {
             storeSecret(connection.id(), token);
         } catch (ConnectionUnavailable e) {
@@ -162,7 +162,7 @@ public class ConnectionService {
      * paired with the old token; a failed row update puts the previous token back.
      */
     public ConnectionResponse update(UUID id, ConnectionUpdateRequest request) {
-        var current = store.get(id);
+        ConnectionRow current = store.get(id);
         var target = new ConnectionTarget(request.serverUrl(), request.project());
         boolean keepsToken = request.token() == null || request.token().isBlank();
         String token =
@@ -174,12 +174,12 @@ public class ConnectionService {
             // storedToken just read the secret, so it is set
             return mapper.toResponse(store.update(id, request, target), true);
         }
-        String previous = readSecret(id).orElse(null);
+        Runnable restore = secretRestorer(id);
         storeSecret(id, token);
         try {
             return mapper.toResponse(store.update(id, request, target), true);
         } catch (ConnectionNotFound | DataAccessException e) {
-            restoreSecret(id, previous, e);
+            restoreSecret(restore, e);
             throw e;
         }
     }
@@ -255,14 +255,17 @@ public class ConnectionService {
                 });
     }
 
-    /** {@code previous} is null when no token was stored. */
-    private void restoreSecret(UUID id, @Nullable String previous, RuntimeException cause) {
+    /** Reads the secret now and returns what puts it back: the old token, or no token. */
+    private Runnable secretRestorer(UUID id) {
+        String key = secretKey(id);
+        return readSecret(id)
+                .<Runnable>map(previous -> () -> secrets.put(key, previous))
+                .orElseGet(() -> () -> secrets.delete(key));
+    }
+
+    private void restoreSecret(Runnable restore, RuntimeException cause) {
         try {
-            if (previous != null) {
-                secrets.put(secretKey(id), previous);
-            } else {
-                secrets.delete(secretKey(id));
-            }
+            restore.run();
         } catch (SecretStoreException e) {
             cause.addSuppressed(e);
         }

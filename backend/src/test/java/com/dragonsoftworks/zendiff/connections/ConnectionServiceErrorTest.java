@@ -111,7 +111,7 @@ class ConnectionServiceErrorTest {
                 Class<? extends AppException> type,
                 String code,
                 int status) {}
-        var cases =
+        List<Case> cases =
                 List.of(
                         new Case(
                                 Outcome.UNAUTHORIZED,

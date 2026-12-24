@@ -11,6 +11,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
+import java.util.stream.Stream;
 
 class BackupBeforeMigrateTest {
 
@@ -101,7 +102,7 @@ class BackupBeforeMigrateTest {
                 .isInstanceOfAny(IllegalStateException.class, UncheckedIOException.class);
 
         assertThat(bak).hasContent("old backup");
-        try (var entries = Files.list(tmp)) {
+        try (Stream<Path> entries = Files.list(tmp)) {
             assertThat(entries.map(p -> p.getFileName().toString()))
                     .noneMatch(name -> name.startsWith(".backup-"));
         }
@@ -137,7 +138,7 @@ class BackupBeforeMigrateTest {
 
         assertThat(bak).isNotEmptyFile();
         assertThat(Files.readAllBytes(bak)).isNotEqualTo("old backup".getBytes());
-        try (var entries = Files.list(tmp)) {
+        try (Stream<Path> entries = Files.list(tmp)) {
             assertThat(entries.map(p -> p.getFileName().toString()))
                     .noneMatch(name -> name.startsWith(".backup-"));
         }

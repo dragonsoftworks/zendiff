@@ -40,13 +40,13 @@ class AzureDevOpsRetryAfterTest {
             })
     void parsesSecondsAndDatesNeverNegative(String header, long seconds) {
         assertThat(AzureDevOpsHttp.parseRetryAfter(header, CLOCK))
-                .isEqualTo(Duration.ofSeconds(seconds));
+                .contains(Duration.ofSeconds(seconds));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "  ", "-5", "soon", "12.5", "Sun, 32 Dec 2026 00:00:00 GMT"})
     void negativeOrMalformedValuesAreIgnored(String header) {
-        assertThat(AzureDevOpsHttp.parseRetryAfter(header, CLOCK)).isNull();
+        assertThat(AzureDevOpsHttp.parseRetryAfter(header, CLOCK)).isEmpty();
     }
 
     @Test

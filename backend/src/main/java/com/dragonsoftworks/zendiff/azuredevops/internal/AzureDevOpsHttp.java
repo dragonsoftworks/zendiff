@@ -97,9 +97,8 @@ class AzureDevOpsHttp {
                             target.host(),
                             check.outcome(),
                             check.detail()));
-            return failure.isPresent()
-                    ? new ProbeResult(null, 0, failure.get())
-                    : new ProbeResult(response.body(), response.byteLength(), null);
+            return failure.map(check -> new ProbeResult(null, 0, check))
+                    .orElseGet(() -> new ProbeResult(response.body(), response.byteLength(), null));
         } catch (RestClientException | IllegalArgumentException e) {
             log.debug(
                     "Azure DevOps transport error at {} on {}: {}",
@@ -212,11 +211,10 @@ class AzureDevOpsHttp {
             return Optional.of(new ConnectionCheck(notFound, "http 404 on " + step));
         }
         if (status == HttpStatus.TOO_MANY_REQUESTS.value()) {
-            return Optional.of(
-                    new ConnectionCheck(
-                            Outcome.THROTTLED,
-                            "http 429 on " + step,
-                            parseRetryAfter(response.retryAfter(), clock)));
+            String detail = "http 429 on " + step;
+            return parseRetryAfter(response.retryAfter(), clock)
+                    .map(wait -> new ConnectionCheck(Outcome.THROTTLED, detail, wait))
+                    .or(() -> Optional.of(new ConnectionCheck(Outcome.THROTTLED, detail)));
         }
         if (!code.is2xxSuccessful()) {
             return Optional.of(
@@ -229,13 +227,12 @@ class AzureDevOpsHttp {
         return Optional.empty();
     }
 
-    @Nullable
-    static Duration parseRetryAfter(@Nullable String value, Clock clock) {
+    static Optional<Duration> parseRetryAfter(@Nullable String value, Clock clock) {
         if (value == null || value.isBlank()) {
-            return null;
+            return Optional.empty();
         }
         String trimmed = value.trim();
-        return parseRetrySeconds(trimmed).or(() -> parseRetryDate(trimmed, clock)).orElse(null);
+        return parseRetrySeconds(trimmed).or(() -> parseRetryDate(trimmed, clock));
     }
 
     private static Optional<Duration> parseRetrySeconds(String value) {

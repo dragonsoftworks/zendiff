@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.dragonsoftworks.zendiff.core.internal.ProblemAdviceTest.Named;
 import com.dragonsoftworks.zendiff.core.internal.ProblemAdviceTest.Thrower;
 
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.data.core.PropertyReferenceException;
@@ -13,7 +14,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.test.json.AbstractJsonContentAssert;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
@@ -36,7 +39,7 @@ class ProblemAdviceValidationTest {
 
     @Test
     void blankFieldGetsKebabValidationCode() {
-        var body =
+        AbstractJsonContentAssert<?> body =
                 assertThat(
                                 mvc.post()
                                         .uri("/validated")
@@ -59,7 +62,7 @@ class ProblemAdviceValidationTest {
                                 Thrower.class.getDeclaredMethod("validated", Named.class), 0),
                         binding);
 
-        var response =
+        ResponseEntity<Object> response =
                 new ProblemAdvice()
                         .handleMethodArgumentNotValid(
                                 ex,
@@ -68,9 +71,10 @@ class ProblemAdviceValidationTest {
                                 new ServletWebRequest(new MockHttpServletRequest()));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getBody()).isInstanceOf(ProblemDetail.class);
-        var problem = (ProblemDetail) response.getBody();
-        assertThat(problem.getProperties())
+        assertThat(response.getBody())
+                .asInstanceOf(InstanceOfAssertFactories.type(ProblemDetail.class))
+                .extracting(ProblemDetail::getProperties)
+                .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
                 .containsEntry("code", "validation")
                 .containsEntry(
                         "errors",
@@ -123,7 +127,7 @@ class ProblemAdviceValidationTest {
 
     @Test
     void badSortIs400WithFixedDetailThatLeaksNoPropertyName() {
-        var body =
+        AbstractJsonContentAssert<?> body =
                 assertThat(mvc.get().uri("/bad-sort")).hasStatus(HttpStatus.BAD_REQUEST).bodyJson();
         body.extractingPath("$.code").isEqualTo("paging.bad-sort");
         body.extractingPath("$.detail").isEqualTo("Invalid sort field");

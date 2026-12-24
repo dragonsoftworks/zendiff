@@ -12,6 +12,8 @@ import java.util.Arrays;
 
 class ContentClassifierTest {
 
+    private static final byte FILLER = 'a';
+
     private static byte[] text(String s) {
         return s.getBytes(StandardCharsets.UTF_8);
     }
@@ -51,7 +53,7 @@ class ContentClassifierTest {
     @Test
     void nulInFirst8000BytesIsBinary() {
         byte[] bytes = new byte[8000];
-        Arrays.fill(bytes, (byte) 'a');
+        Arrays.fill(bytes, FILLER);
         bytes[7999] = 0;
 
         assertThat(ContentClassifier.classify("data", bytes, false).kind())
@@ -61,7 +63,7 @@ class ContentClassifierTest {
     @Test
     void nulAfter8000BytesIsNotLooked() {
         byte[] bytes = new byte[8001];
-        Arrays.fill(bytes, (byte) 'a');
+        Arrays.fill(bytes, FILLER);
         bytes[8000] = 0;
 
         assertThat(ContentClassifier.classify("data", bytes, false).kind())
@@ -71,7 +73,7 @@ class ContentClassifierTest {
     @Test
     void exactlyOneMegabyteIsText() {
         byte[] bytes = new byte[ContentClassifier.MAX_BYTES];
-        Arrays.fill(bytes, (byte) 'a');
+        Arrays.fill(bytes, FILLER);
 
         assertThat(ContentClassifier.classify("a.txt", bytes, false).kind())
                 .isEqualTo(FileContentKind.TEXT);
@@ -80,7 +82,7 @@ class ContentClassifierTest {
     @Test
     void overOneMegabyteIsTooLargeUnlessFull() {
         byte[] bytes = new byte[ContentClassifier.MAX_BYTES + 1];
-        Arrays.fill(bytes, (byte) 'a');
+        Arrays.fill(bytes, FILLER);
 
         FileContentResponse limited = ContentClassifier.classify("a.txt", bytes, false);
 
@@ -108,7 +110,7 @@ class ContentClassifierTest {
     @Test
     void hardCapStaysTooLargeEvenWhenFull() {
         byte[] bytes = new byte[ContentClassifier.HARD_CAP_BYTES + 1];
-        Arrays.fill(bytes, (byte) 'a');
+        Arrays.fill(bytes, FILLER);
 
         assertThat(ContentClassifier.classify("a.txt", bytes, true).kind())
                 .isEqualTo(FileContentKind.TOO_LARGE);

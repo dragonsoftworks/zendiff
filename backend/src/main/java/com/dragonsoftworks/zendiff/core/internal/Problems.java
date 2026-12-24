@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Builds the one error shape (spring.md section 3): ProblemDetail plus {@code code} and {@code
+ * Builds the one error shape (docs/spring/errors.md): ProblemDetail plus {@code code} and {@code
  * errors}.
  */
 final class Problems {
@@ -23,7 +23,7 @@ final class Problems {
     private Problems() {}
 
     static ProblemDetail of(HttpStatus status, String code, String detail) {
-        var problem = ProblemDetail.forStatusAndDetail(status, detail);
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setProperty(CODE, code);
         problem.setProperty(ERRORS, List.of());
         return problem;

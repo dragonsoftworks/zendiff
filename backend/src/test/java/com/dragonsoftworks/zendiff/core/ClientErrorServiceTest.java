@@ -27,10 +27,9 @@ class ClientErrorServiceTest {
             service.report("client", report);
         }
         assertThatThrownBy(() -> service.report("client", report))
-                .isInstanceOf(ClientErrorThrottled.class)
-                .satisfies(e ->
-                        assertThat(((ClientErrorThrottled) e).getRetryAfter().toSeconds())
-                                .isPositive());
+                .isInstanceOfSatisfying(
+                        ClientErrorThrottled.class,
+                        e -> assertThat(e.getRetryAfter().toSeconds()).isPositive());
     }
 
     @Test
@@ -49,10 +48,9 @@ class ClientErrorServiceTest {
             service.report("client-" + i, report);
         }
         assertThatThrownBy(() -> service.report("overflow", report))
-                .isInstanceOf(ClientErrorThrottled.class)
-                .satisfies(e ->
-                        assertThat(((ClientErrorThrottled) e).getRetryAfter().toSeconds())
-                                .isPositive());
+                .isInstanceOfSatisfying(
+                        ClientErrorThrottled.class,
+                        e -> assertThat(e.getRetryAfter().toSeconds()).isPositive());
         assertThatCode(() -> service.report("client-0", report)).doesNotThrowAnyException();
         now.set(now.get().plus(ClientErrorService.WINDOW));
         assertThatCode(() -> service.report("overflow", report)).doesNotThrowAnyException();
