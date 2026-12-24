@@ -19,6 +19,7 @@ import {
 import { ConnectionFormPage } from "./connection-form.page";
 import {
   errorOf,
+  find,
   gitProviderResponse,
   hostElement,
   savedConnection,
@@ -99,7 +100,7 @@ const fill = (el: HTMLElement) => {
 };
 const submit = async (s: S) => {
   const before = s.facade.create.mock.results.length;
-  s.el.querySelector<HTMLButtonElement>("button.save")!.click();
+  find(s.el, "button.save", HTMLButtonElement).click();
   await s.facade.create.mock.results[before]?.value?.catch(() => undefined);
   await settle(s.fixture);
 };
@@ -157,7 +158,7 @@ describe("ConnectionFormPage forbidden and banner errors", () => {
     expect(errorOf(s.el, "cf-token")).toContain(
       "The token lacks Repo (Read & Write).",
     );
-    expect(s.el.querySelector("mat-error a")?.getAttribute("href")).toBe(
+    expect(s.el.querySelector(".message.error a")?.getAttribute("href")).toBe(
       "https://git.example.com/acme/settings/tokens",
     );
   });
@@ -173,7 +174,7 @@ describe("ConnectionFormPage forbidden and banner errors", () => {
     fill(s.el);
     await submit(s);
     expect(errorOf(s.el, "cf-token")).toContain("The token lacks Repo (Read).");
-    expect(s.el.querySelector("mat-error a")?.getAttribute("href")).toBe(
+    expect(s.el.querySelector(".message.error a")?.getAttribute("href")).toBe(
       "https://tokens.example.com/scoped",
     );
   });
@@ -186,7 +187,7 @@ describe("ConnectionFormPage forbidden and banner errors", () => {
     );
     await submit(s);
     expect(
-      s.el.querySelector(".banner app-error-message p")?.textContent?.trim(),
+      s.el.querySelector("app-error-message.banner p")?.textContent?.trim(),
     ).toBe("git.example.com is rate limiting requests. Try again in 30 s.");
     s.facade.create.mockRejectedValueOnce(
       problem("connections.unavailable", undefined, 502),
@@ -202,7 +203,7 @@ describe("ConnectionFormPage forbidden and banner errors", () => {
     expect(s.el.querySelector(".banner")?.textContent?.trim()).toBe(
       "The system keychain is unavailable, and ZenDiff stores tokens only there.",
     );
-    expect(s.el.querySelector("mat-error")).toBeNull();
+    expect(s.el.querySelector(".message.error")).toBeNull();
   });
 });
 
@@ -214,9 +215,9 @@ describe("ConnectionFormPage submit, reconnect and escape", () => {
       new Promise<ConnectionResponse>((resolve) => (finish = resolve)),
     );
     fill(s.el);
-    s.el.querySelector<HTMLButtonElement>("button.save")!.click();
+    find(s.el, "button.save", HTMLButtonElement).click();
     s.fixture.detectChanges();
-    const button = s.el.querySelector<HTMLButtonElement>("button.save")!;
+    const button = find(s.el, "button.save", HTMLButtonElement);
     expect([
       button.textContent?.trim(),
       button.getAttribute("aria-disabled"),
@@ -240,7 +241,7 @@ describe("ConnectionFormPage reconnect and escape", () => {
     s.providersSignal.set([gitProvider]);
     await settle(s.fixture);
     expect(document.activeElement?.id).toBe("cf-token");
-    s.el.querySelector<HTMLInputElement>("#cf-name")!.focus();
+    find(s.el, "#cf-name", HTMLInputElement).focus();
     s.providersSignal.set([gitProviderResponse()]);
     await settle(s.fixture);
     expect(document.activeElement?.id).toBe("cf-name");
@@ -277,7 +278,7 @@ describe("ConnectionFormPage reconnect and escape", () => {
   it("ignores Escape pressed inside an open overlay", async () => {
     const s = await setup();
     const pane = document.createElement("div");
-    pane.className = "cdk-overlay-pane";
+    pane.className = "cdk-overlay-container";
     const inner = document.createElement("button");
     pane.appendChild(inner);
     document.body.appendChild(pane);
@@ -305,7 +306,7 @@ describe("ConnectionFormPage saved but not activated", () => {
     await submit(s);
     expect(s.el.querySelector("button.delete")).not.toBeNull();
 
-    s.el.querySelector<HTMLButtonElement>("button.save")!.click();
+    find(s.el, "button.save", HTMLButtonElement).click();
     await settle(s.fixture);
     expect(s.facade.create).toHaveBeenCalledTimes(1);
     expect(s.facade.update).toHaveBeenCalledTimes(1);

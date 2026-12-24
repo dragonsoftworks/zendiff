@@ -131,7 +131,10 @@ describe("form helpers", () => {
       ),
     ).toBe("https://tokens.example.com/new?from=https://git.example.com/team");
     expect(
-      tokenPageUrl("https://git.example.com/team", "javascript:alert(1)"),
+      tokenPageUrl(
+        "https://git.example.com/team",
+        "ftp://tokens.example.com/new",
+      ),
     ).toBeUndefined();
     expect(
       tokenPageUrl("https://git.example.com/team", "data:text/html,hi"),
