@@ -1,6 +1,6 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { hostElement } from "./connection-form.testing";
+import { find, hostElement } from "./connection-form.testing";
 import { Router, provideRouter } from "@angular/router";
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { AppError } from "../../../shared/util/app-error";
@@ -49,7 +49,7 @@ describe("ConnectionsPage navigation", () => {
     const el = hostElement(fixture);
     const edits = el.querySelectorAll<HTMLElement>("button.open");
     edits[0]?.focus();
-    el.querySelector("ul")?.dispatchEvent(
+    el.querySelector("dsw-list")?.dispatchEvent(
       new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
     );
     expect(document.activeElement).toBe(edits[1]);
@@ -88,7 +88,7 @@ describe("ConnectionsPage navigation", () => {
     const { fixture } = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
     const pane = document.createElement("div");
-    pane.className = "cdk-overlay-pane";
+    pane.className = "cdk-overlay-container";
     document.body.append(pane);
     pane.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
@@ -137,7 +137,7 @@ describe("ConnectionsPage open", () => {
     fixture.detectChanges();
     expect(navigate).not.toHaveBeenCalled();
     expect(
-      fixture.nativeElement.querySelector(".open-error app-error-message"),
+      fixture.nativeElement.querySelector("app-error-message.open-error"),
     ).not.toBeNull();
     fixture.nativeElement.remove();
   });
@@ -158,7 +158,7 @@ describe("ConnectionsPage states", () => {
     });
     const host = hostElement(fixture);
     fixture.detectChanges();
-    expect(host.querySelectorAll("app-row-skeleton .row")).toHaveLength(3);
+    expect(host.querySelectorAll("dsw-row-skeleton .row")).toHaveLength(3);
     loading.set(false);
     listError.set(new AppError(500, "network.unreachable", "down"));
     fixture.detectChanges();
@@ -167,9 +167,7 @@ describe("ConnectionsPage states", () => {
         .querySelector("app-error-message")
         ?.textContent?.trim(),
     ).toBe("Can't reach the local backend.");
-    hostElement(fixture)
-      .querySelector<HTMLButtonElement>("button.retry")!
-      .click();
+    find(hostElement(fixture), "button.retry", HTMLButtonElement).click();
     expect(reload).toHaveBeenCalledTimes(1);
     fixture.nativeElement.remove();
   });

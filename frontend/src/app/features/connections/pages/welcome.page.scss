@@ -1,46 +1,4 @@
 :host {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  /* Optically a little above center (~44% from top). */
-  // stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: optical offset above center
-  padding-bottom: calc(var(--dsw-space-6) * 1.5);
-}
-.panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.mark {
-  width: 3.5rem;
-  height: 3.5rem;
-}
-.word {
-  margin-top: var(--dsw-space-2);
-  font: var(--mat-sys-title-large);
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-  color: var(--mat-sys-primary);
-}
-h1 {
-  margin: var(--dsw-space-5) 0 var(--dsw-space-1);
-  font: var(--mat-sys-headline-small);
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-}
-.lead,
-.hint {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-}
-.lead {
-  font: var(--mat-sys-body-medium);
-}
-.hint {
-  margin-top: var(--dsw-space-3);
-  font: var(--mat-sys-body-small);
-}
-.add {
-  margin-top: var(--dsw-space-4);
 }

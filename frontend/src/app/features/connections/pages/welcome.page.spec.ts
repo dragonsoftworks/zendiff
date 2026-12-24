@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { Router, provideRouter } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { TopBar } from "../../../core/shell/top-bar";
-import { hostElement } from "./connection-form.testing";
+import { find, hostElement } from "./connection-form.testing";
 import { WelcomePage } from "./welcome.page";
 
 describe("WelcomePage", () => {
@@ -15,8 +15,7 @@ describe("WelcomePage", () => {
     document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
     TestBed.tick();
-    const button =
-      hostElement(fixture).querySelector<HTMLButtonElement>("button.add")!;
+    const button = find(hostElement(fixture), "button.add", HTMLButtonElement);
     expect(document.activeElement).toBe(button);
     fixture.nativeElement.remove();
   });
@@ -29,8 +28,7 @@ describe("WelcomePage", () => {
     expect(navigate).toHaveBeenCalledWith(["/connections/new"]);
 
     navigate.mockClear();
-    const button =
-      hostElement(fixture).querySelector<HTMLButtonElement>("button.add")!;
+    const button = find(hostElement(fixture), "button.add", HTMLButtonElement);
     button.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
@@ -42,7 +40,7 @@ describe("WelcomePage", () => {
     const navigate = vi.spyOn(TestBed.inject(Router), "navigate");
     fixture.detectChanges();
     const pane = document.createElement("div");
-    pane.className = "cdk-overlay-pane";
+    pane.className = "cdk-overlay-container";
     document.body.append(pane);
     pane.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
