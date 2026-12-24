@@ -225,6 +225,8 @@ describe("CodeBlockComponent failed copy", () => {
         root(fixture).querySelector('[aria-live="polite"]')?.textContent,
       ).toContain("Copy failed");
       fixture.destroy();
+      // Work due now may still be queued; the reset timer is due later.
+      await vi.advanceTimersByTimeAsync(0);
       expect(vi.getTimerCount()).toBe(0);
     } finally {
       vi.useRealTimers();
