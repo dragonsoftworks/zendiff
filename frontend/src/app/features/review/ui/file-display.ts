@@ -1,5 +1,5 @@
 import type { IconName } from "../../../shared/ui/icon/icons";
-import { ChangeKind } from "../data/file-content";
+import { ChangeKind } from "../data/review-ui.facade";
 
 /** Structural subset of `FileChangeResponse` that also accepts nullable `oldPath`. */
 export interface FileChangeDisplay {

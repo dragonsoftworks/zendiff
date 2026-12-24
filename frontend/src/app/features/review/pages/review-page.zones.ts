@@ -7,10 +7,12 @@ import type {
   DiffDecoration,
   DiffViewZone,
 } from "../../../shared/ui/diff-editor/diff-editor.component";
-import { splitLines } from "../data/anchor-placement";
-import { mapThreadsToDiffEditor } from "../data/thread-anchoring";
-import { Side } from "../data/threads";
-import type { AnchoredThread } from "../data/thread-anchoring";
+import {
+  splitLines,
+  mapThreadsToDiffEditor,
+  Side,
+} from "../data/review-ui.facade";
+import type { AnchoredThread } from "../data/review-ui.facade";
 
 /** Zone id of the new-thread composer. */
 export const COMPOSE_ZONE_ID = "compose";

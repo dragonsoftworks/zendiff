@@ -2,9 +2,8 @@ import {
   DiffDecorationKind,
   DiffSide,
 } from "../../../shared/ui/diff-editor/diff-editor.component";
-import { OutdatedReason, PlacementKind } from "../data/thread-anchoring";
-import { Side } from "../data/threads";
-import type { AnchoredThread } from "../data/thread-anchoring";
+import { OutdatedReason, PlacementKind, Side } from "../data/review-ui.facade";
+import type { AnchoredThread } from "../data/review-ui.facade";
 import {
   COMPOSE_ZONE_ID,
   sideOfDiff,

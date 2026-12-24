@@ -1,6 +1,8 @@
 import { DiffMode } from "../../../shared/ui/diff-editor/diff-editor-view-zones";
-import { ReviewDecision } from "../data/review.facade";
-import { reviewerLabel } from "../data/review-page.model";
+import { ReviewDecision, reviewerLabel } from "../data/review.facade";
+import type { Reviewer } from "../data/review.facade";
+import recordedReview from "../../../../testing/recorded/reviewGet.json";
+import { recorded } from "../../../../testing/recorded.testing";
 import { createPrHeader, makePrDetail } from "./pr-header.testing";
 
 describe("PrHeaderComponent actions", () => {
@@ -42,29 +44,35 @@ describe("PrHeaderComponent actions", () => {
   });
 });
 
-const person = (id: string, displayName: string) => ({
-  id,
-  displayName,
-  isGroup: false,
-});
+function reviewer(
+  id: string,
+  displayName: string,
+  decision: ReviewDecision,
+  isRequired = false,
+): Reviewer {
+  const review = recorded<{ pullRequest: { reviewers: Reviewer[] } }>(
+    recordedReview,
+  );
+  const [first] = review.pullRequest.reviewers;
+  if (first === undefined) throw new Error("the recording has no reviewer");
+  first.identity.id = id;
+  first.identity.displayName = displayName;
+  first.identity.isGroup = false;
+  first.decision = decision;
+  first.isRequired = isRequired;
+  return first;
+}
 
 describe("PrHeaderComponent reviewers", () => {
   it("describes every vote and the required flag in the aria-label, ordered", () => {
     const h = createPrHeader({
       pullRequest: makePrDetail({
         reviewers: [
-          { identity: person("1", "Ann"), decision: ReviewDecision.APPROVE },
-          {
-            identity: person("2", "Bob"),
-            decision: ReviewDecision.REJECT,
-            isRequired: true,
-          },
-          {
-            identity: person("3", "Cy"),
-            decision: ReviewDecision.APPROVE_WITH_SUGGESTIONS,
-          },
-          { identity: person("4", "Di"), decision: ReviewDecision.WAIT },
-          { identity: person("5", "Ed"), decision: ReviewDecision.RESET },
+          reviewer("1", "Ann", ReviewDecision.APPROVE),
+          reviewer("2", "Bob", ReviewDecision.REJECT, true),
+          reviewer("3", "Cy", ReviewDecision.APPROVE_WITH_SUGGESTIONS),
+          reviewer("4", "Di", ReviewDecision.WAIT),
+          reviewer("5", "Ed", ReviewDecision.RESET),
         ],
       }),
     });
@@ -84,12 +92,8 @@ describe("PrHeaderComponent reviewer chips", () => {
     const h = createPrHeader({
       pullRequest: makePrDetail({
         reviewers: [
-          {
-            identity: person("1", "[Harbor]\\Platform Team"),
-            decision: ReviewDecision.RESET,
-            isRequired: true,
-          },
-          { identity: person("2", "Ann"), decision: ReviewDecision.APPROVE },
+          reviewer("1", "[Harbor]\\Platform Team", ReviewDecision.RESET, true),
+          reviewer("2", "Ann", ReviewDecision.APPROVE),
         ],
       }),
     });

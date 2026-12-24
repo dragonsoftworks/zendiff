@@ -33,5 +33,8 @@ export {
   replyDraftKey,
 } from "./review-page.model";
 export type { FileView } from "./review-content";
+export { OutdatedReason, PlacementKind } from "./thread-anchoring";
+export { mapThreadsToDiffEditor } from "./thread-anchoring";
 export type { AnchoredThread } from "./thread-anchoring";
+export { splitLines } from "./anchor-placement";
 export { WriteKind } from "./review-writes";

@@ -1,5 +1,5 @@
 import type { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
-import { Directive, inject, input } from "@angular/core";
+import { Directive, inject, input, ErrorHandler } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
 import { inOverlay } from "../../../shared/util/overlay";
@@ -26,6 +26,7 @@ export class InboxShortcutsDirective {
   private readonly dialog = inject(MatDialog);
   private readonly sheetDialog = inject(DswDialog);
   private readonly router = inject(Router);
+  private readonly errors = inject(ErrorHandler);
 
   readonly filterInput = input<HTMLInputElement | undefined>(undefined);
   readonly viewport = input<CdkVirtualScrollViewport | undefined>(undefined);
@@ -173,7 +174,9 @@ export class InboxShortcutsDirective {
     if (pr === undefined) {
       return false;
     }
-    void this.router.navigate(["/review", pr.repositoryId, pr.id]);
+    this.router
+      .navigate(["/review", pr.repositoryId, pr.id])
+      .catch((error: unknown) => this.errors.handleError(error));
     return true;
   }
 }

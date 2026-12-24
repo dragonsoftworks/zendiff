@@ -69,7 +69,7 @@ describe("ReviewPage list keys", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    document.body.innerHTML = "";
+    document.body.replaceChildren();
   });
 
   it("focuses the selected Overview row on entering", async () => {
