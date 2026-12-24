@@ -1,11 +1,15 @@
 <header
   class="pr-header"
+  dswCluster
+  nowrap
+  gap="card"
   i18n-aria-label="@@review.headerLabel"
   aria-label="Pull request summary"
 >
   @if (facade.pullRequest(); as pullRequest) {
   <app-pr-header
-    class="pr-header-info dsw-fade-in"
+    class="dsw-fade-in"
+    dswClusterFill
     [pullRequest]="pullRequest"
     [decisionOptions]="facade.decisionOptions()"
     [decision]="pullRequest.myDecision"
@@ -19,22 +23,25 @@
   />
   } @else if (loadingSkeleton()) {
   <div
-    class="pr-header-info header-skeleton dsw-skeleton"
+    class="header-skeleton dsw-skeleton"
+    dswStack
+    dswClusterFill
+    gap="label"
     role="status"
     aria-busy="true"
     i18n-aria-label="@@review.skeleton.label"
     aria-label="Loading pull request"
   >
-    <span class="dsw-bar sk-title"></span>
-    <span class="dsw-bar sk-meta"></span>
+    <span class="dsw-bar dsw-bar-medium"></span>
+    <span class="dsw-bar dsw-bar-short"></span>
   </div>
-  <div class="header-skeleton-actions dsw-skeleton" aria-hidden="true">
-    <span class="dsw-bar sk-button sk-decision"></span>
-    <span class="dsw-bar sk-button sk-link"></span>
-    <span class="dsw-bar sk-button sk-mode"></span>
+  <div class="dsw-skeleton" dswCluster nowrap gap="label" aria-hidden="true">
+    <span class="dsw-block sk-action"></span>
+    <span class="dsw-block sk-action"></span>
+    <span class="dsw-block sk-action"></span>
   </div>
   } @else {
-  <div class="pr-header-info"></div>
+  <div dswClusterFill></div>
   }
 </header>
 
@@ -67,16 +74,16 @@
   <section
     paneEnd
     class="diff-pane"
+    dswOverlap
     i18n-aria-label="@@review.diffLabel"
     aria-label="Diff viewer"
   >
     @if (facade.status() === LoadStatus.Failed) {
-    <div class="state" role="alert">
+    <div class="state" dswStack gap="label" align="start" role="alert">
       <app-error-message [error]="facade.error()" />
       <button
         dswButton="quiet"
         tone="accent"
-        size="md"
         type="button"
         (click)="reload()"
         i18n="@@review.retry"
@@ -85,17 +92,21 @@
       </button>
     </div>
     } @else if (facade.pullRequest() === undefined) {
-    <div class="overview-skeleton dsw-skeleton" aria-hidden="true">
-      <span class="dsw-bar sk-label"></span>
-      <div class="sk-card">
-        @for (width of paragraphWidths; track width) {
-        <span class="dsw-bar" [style.width.%]="width"></span>
-        }
+    <div
+      class="overview-skeleton dsw-skeleton"
+      dswStack
+      gap="card"
+      aria-hidden="true"
+    >
+      <span class="dsw-bar dsw-bar-short"></span>
+      <div dswCard>
+        <dsw-document-skeleton [lines]="6" [heading]="false" shortLast />
       </div>
     </div>
     } @else { @if (facade.selected().kind === EntryKind.Overview) {
     <app-pr-overview
       class="overview"
+      dswScroll
       [description]="facade.pullRequest()?.description ?? ''"
       [threads]="facade.prThreads()"
       [fileThreads]="facade.overviewFileThreads()"
@@ -121,27 +132,27 @@
     }
     <div
       class="diff-view dsw-fade-in"
+      dswStack
+      gap="none"
       [class.diff-view-off]="facade.selected().kind === EntryKind.Overview"
     >
       @if (facade.selectedFile(); as file) {
-      <div class="diff-header">
-        <app-file-header-bar
-          class="file-header-bar"
-          [file]="file"
-          [stats]="fileStats()"
-          [viewed]="selectedFileViewed()"
-          [canPrevious]="facade.previousFile() !== undefined"
-          [canNext]="facade.nextFile() !== undefined"
-          (viewedChange)="viewedChange(file)"
-          (previous)="step(-1)"
-          (next)="step(1)"
-        />
-      </div>
+      <app-file-header-bar
+        [file]="file"
+        [stats]="fileStats()"
+        [viewed]="selectedFileViewed()"
+        [canPrevious]="facade.previousFile() !== undefined"
+        [canNext]="facade.nextFile() !== undefined"
+        (viewedChange)="viewedChange(file)"
+        (previous)="step(-1)"
+        (next)="step(1)"
+      />
       }
-      <div class="diff-body">
+      <div class="diff-body" dswOverlap dswScroll>
         @if (editorView(); as view) {
         <app-diff-editor
           #diffEditor
+          class="editor"
           [class.diff-hidden]="!editorShown()"
           [class.diff-off]="!textFileSelected()"
           [original]="view.original"

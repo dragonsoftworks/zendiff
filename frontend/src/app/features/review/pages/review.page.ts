@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   effect,
+  ErrorHandler,
   inject,
   input,
   linkedSignal,
@@ -25,6 +26,9 @@ import type {
 } from "../../../shared/ui/diff-editor/diff-editor.component";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { SplitPaneComponent } from "../../../shared/ui/split-pane.component";
+import { CardDirective } from "../../../shared/dsw/card/card";
+import { DocumentSkeletonComponent } from "../../../shared/dsw/document-skeleton/document-skeleton.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
 import { DiffSkeletonComponent } from "../../../shared/ui/diff-skeleton/diff-skeleton.component";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
@@ -69,6 +73,9 @@ const DEFAULT_FILES_WIDTH = 280;
 @Component({
   selector: "app-review-page",
   imports: [
+    ...DSW_LAYOUT,
+    CardDirective,
+    DocumentSkeletonComponent,
     TokenLinkComponent,
     CommentComposerComponent,
     DiffEditorComponent,
@@ -91,10 +98,11 @@ const DEFAULT_FILES_WIDTH = 280;
     ReviewThreadActions,
   ],
   templateUrl: "./review.page.html",
-  styleUrls: ["./review.page.scss", "./review-skeleton.scss"],
+  styleUrl: "./review.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReviewPage {
+  private readonly errors = inject(ErrorHandler);
   /** Route param `:repositoryId`. */
   readonly repositoryId = input.required<string>();
   /** Route param `:id`. */
@@ -111,7 +119,6 @@ export class ReviewPage {
   protected readonly PR_DRAFT_KEY = PR_DRAFT_KEY;
   protected readonly COMPOSE_ZONE_ID = COMPOSE_ZONE_ID;
   protected readonly isViewed = isViewed;
-  protected readonly paragraphWidths = [96, 88, 92, 64, 90, 48];
   /** True until the pull request has arrived (and while it has not failed). */
   protected readonly loadingSkeleton = computed(
     () =>
@@ -311,19 +318,19 @@ export class ReviewPage {
   protected openFileThread(target: FileThreadOpenEvent): void {
     this.threadActions.closeCompose();
     this.pendingReveal.set(target);
-    void this.facade.select({ kind: EntryKind.File, path: target.path });
+    this.run(this.facade.select({ kind: EntryKind.File, path: target.path }));
   }
 
   protected selectOverview(): void {
     this.pendingReveal.set(undefined);
     this.threadActions.closeCompose();
-    void this.facade.select({ kind: EntryKind.Overview });
+    this.run(this.facade.select({ kind: EntryKind.Overview }));
   }
 
   protected selectFile(path: string): void {
     this.pendingReveal.set(undefined);
     this.threadActions.closeCompose();
-    void this.facade.select({ kind: EntryKind.File, path });
+    this.run(this.facade.select({ kind: EntryKind.File, path }));
   }
 
   protected retryFile(): void {
@@ -331,13 +338,20 @@ export class ReviewPage {
     if (path !== undefined) this.selectFile(path);
   }
 
+  /** Reports the failure of a started action to the app's error handler. */
+  private run(action: Promise<unknown>): void {
+    action.catch((error: unknown) => {
+      this.errors.handleError(error);
+    });
+  }
+
   protected viewedChange(file: FileChange): void {
-    void this.facade.toggleViewed(file.path);
+    this.run(this.facade.toggleViewed(file.path));
   }
 
   protected step(delta: -1 | 1): void {
     this.threadActions.closeCompose();
-    void this.facade.step(delta);
+    this.run(this.facade.step(delta));
   }
 
   /** Walks filter → Overview → files; focus always returns to the files pane. */
@@ -400,10 +414,10 @@ export class ReviewPage {
   protected onShortcut(action: ReviewShortcutAction): void {
     switch (action) {
       case ReviewShortcutAction.NextFile:
-        void this.walk(1);
+        this.run(this.walk(1));
         break;
       case ReviewShortcutAction.PrevFile:
-        void this.walk(-1);
+        this.run(this.walk(-1));
         break;
       case ReviewShortcutAction.ToggleDiffMode:
         this.toggleMode();
@@ -430,7 +444,7 @@ export class ReviewPage {
         this.toggleSelectedViewed();
         break;
       case ReviewShortcutAction.BackOrCancel:
-        void this.router.navigate(["/inbox"]);
+        this.run(this.router.navigate(["/inbox"]));
         break;
       case ReviewShortcutAction.ExpandThread:
       case ReviewShortcutAction.Sheet:
@@ -456,7 +470,7 @@ export class ReviewPage {
 
   private toggleSelectedViewed(): void {
     const path = this.facade.selectedFile()?.path;
-    if (path !== undefined) void this.facade.toggleViewed(path);
+    if (path !== undefined) this.run(this.facade.toggleViewed(path));
   }
 }
 
