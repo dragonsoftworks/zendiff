@@ -12,7 +12,7 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties("app")
 public record AppProperties(@Nullable String launchToken) {
 
-    /** Hides the launch token: the default record toString() would log it (spring.md rule 18). */
+    /** Hides the launch token: the default record toString() would log it. */
     @Override
     public String toString() {
         return "AppProperties[launchToken=" + (launchToken == null ? "unset" : "***") + "]";

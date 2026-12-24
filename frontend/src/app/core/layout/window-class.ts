@@ -11,9 +11,9 @@ export enum WindowClass {
   Large = "large",
 }
 
-const MEDIUM_QUERY = "(min-width: 600px)";
-const EXPANDED_QUERY = "(min-width: 840px)";
-const LARGE_QUERY = "(min-width: 1200px)";
+const MEDIUM_QUERY = "(min-width: 37.5em)";
+const EXPANDED_QUERY = "(min-width: 52.5em)";
+const LARGE_QUERY = "(min-width: 75em)";
 
 function toWindowClass(state: BreakpointState): WindowClass {
   if (state.breakpoints[LARGE_QUERY] === true) return WindowClass.Large;

@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** SPA hosting (spring.md section 9). */
+/** SPA hosting (docs/spring/web.md). */
 @Configuration
 class WebConfig implements WebMvcConfigurer {
 
