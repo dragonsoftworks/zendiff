@@ -72,10 +72,10 @@ describe("CommentComposerComponent submit and cancel", () => {
 
   it("ignores blank submit and disables Send when empty or whitespace", () => {
     const c = createComposer();
-    expect(c.sendButton().disabled).toBe(true);
+    expect(c.sendButton().getAttribute("aria-disabled")).toBe("true");
 
     c.type("   ");
-    expect(c.sendButton().disabled).toBe(true);
+    expect(c.sendButton().getAttribute("aria-disabled")).toBe("true");
     c.press({ key: "Enter", ctrlKey: true });
     expect(c.submissions).toEqual([]);
   });
@@ -96,7 +96,7 @@ describe("CommentComposerComponent submit and cancel", () => {
   it("disables Send while offline, keeps the draft, and never auto-sends on reconnect", () => {
     const c = createComposer({ draft: "Saved offline", offline: true });
 
-    expect(c.sendButton().disabled).toBe(true);
+    expect(c.sendButton().getAttribute("aria-disabled")).toBe("true");
     expect(c.root.querySelector(".offline-note")).not.toBeNull();
     c.press({ key: "Enter", metaKey: true });
     expect(c.submissions).toEqual([]);
@@ -106,7 +106,7 @@ describe("CommentComposerComponent submit and cancel", () => {
     c.fixture.detectChanges();
     vi.advanceTimersByTime(1000);
 
-    expect(c.sendButton().disabled).toBe(false);
+    expect(c.sendButton().getAttribute("aria-disabled")).toBeNull();
     expect(c.submissions).toEqual([]);
     expect(c.textarea().value).toBe("Saved offline");
   });
