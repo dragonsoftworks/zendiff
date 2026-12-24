@@ -52,10 +52,8 @@ describe("ShortcutSheetDialogComponent", () => {
   it("lists every key the inbox handles, including paging and jump keys", () => {
     const fixture = TestBed.createComponent(ShortcutSheetDialogComponent);
     fixture.detectChanges();
-    const keys = sheetKeysForSection(
-      fixture.nativeElement as HTMLElement,
-      "Inbox",
-    );
+    const root: HTMLElement = fixture.nativeElement;
+    const keys = sheetKeysForSection(root, "Inbox");
     expect(keys).toContain("PgUp / PgDn");
     expect(keys).toContain("Home / End");
     expect(keys).toContain("Enter / o");
@@ -64,7 +62,7 @@ describe("ShortcutSheetDialogComponent", () => {
   it("groups entries by Inbox and Review directly from the shared keymap definitions", () => {
     const fixture = TestBed.createComponent(ShortcutSheetDialogComponent);
     fixture.detectChanges();
-    const root = fixture.nativeElement as HTMLElement;
+    const root: HTMLElement = fixture.nativeElement;
     const headings = Array.from(root.querySelectorAll("h3")).map((h) =>
       h.textContent?.trim(),
     );
