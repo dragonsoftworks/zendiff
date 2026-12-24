@@ -84,23 +84,38 @@ export async function settleForm(
   }
 }
 
+/** The `type` element matching `sel`; fails the test when there is none. */
+export function find<T extends Element>(
+  el: ParentNode,
+  sel: string,
+  type: new () => T,
+): T {
+  const found = el.querySelector(sel);
+  if (!(found instanceof type)) throw new Error(`No ${type.name} at ${sel}`);
+  return found;
+}
+
 /** Types into the input matching `sel`. */
 export function typeIn(el: HTMLElement, sel: string, val: string): void {
-  const input = el.querySelector<HTMLInputElement>(sel)!;
+  const input = find(el, sel, HTMLInputElement);
   input.value = val;
   input.dispatchEvent(new Event("input"));
 }
 
 /** Whitespace-normalised text of `tag` inside the form field holding `#id`. */
-export function fieldText(el: HTMLElement, id: string, tag: string): string {
+function fieldText(el: HTMLElement, id: string, tag: string): string {
   return (
-    el.querySelector(`#${id}`)?.closest("mat-form-field")?.querySelector(tag)
+    el.querySelector(`#${id}`)?.closest("dsw-form-field")?.querySelector(tag)
       ?.textContent ?? ""
   )
     .replace(/\s+/g, " ")
     .trim();
 }
 
+/** The hint text of the field `#id`. */
+export const hintOf = (el: HTMLElement, id: string): string =>
+  fieldText(el, id, ".message:not(.error)");
+
 /** The validation error text of the field `#id`. */
 export const errorOf = (el: HTMLElement, id: string): string =>
-  fieldText(el, id, "mat-error");
+  fieldText(el, id, ".message.error");

@@ -12,7 +12,9 @@ import type { ConnectionResponse } from "../data/connections.facade";
 import { ConnectionsFacade } from "../data/connections.facade";
 import { ConnectionFormPage } from "./connection-form.page";
 import {
+  find,
   gitProviderResponse,
+  hintOf,
   hostElement,
   savedConnection,
   settleForm,
@@ -103,7 +105,7 @@ async function setup(
 
 const submit = async (s: EditSetup) => {
   const before = s.facade.update.mock.results.length;
-  s.el.querySelector<HTMLButtonElement>("button.save")!.click();
+  find(s.el, "button.save", HTMLButtonElement).click();
   const updated = s.facade.update.mock.results[before]?.value;
   await updated?.catch(() => undefined);
   await settle(s);
@@ -112,7 +114,7 @@ const submit = async (s: EditSetup) => {
 const clickDelete = async (s: EditSetup) => {
   const beforeRemove = s.facade.remove.mock.results.length;
   const beforeList = s.facade.list.mock.results.length;
-  s.el.querySelector<HTMLButtonElement>("button.delete")!.click();
+  find(s.el, "button.delete", HTMLButtonElement).click();
   const removed = s.facade.remove.mock.results[beforeRemove]?.value;
   await removed?.catch(() => undefined);
   await settle(s);
@@ -127,18 +129,13 @@ describe("ConnectionFormPage edit", () => {
   it("fills the fields, leaves the token empty and sends no token when kept empty", async () => {
     const s = await setup({ id: "c1" });
     expect(s.el.querySelector("h1")?.textContent).toBe("Edit connection");
-    expect(s.el.querySelector<HTMLInputElement>("#cf-token")!.value).toBe("");
-    expect(
-      s.el
-        .querySelector("#cf-token")
-        ?.closest("mat-form-field")
-        ?.querySelector("mat-hint")?.textContent,
-    ).toContain("Stored in the system keychain. Leave empty to keep it.");
-    expect(s.el.querySelector<HTMLInputElement>("#cf-project")!.value).toBe(
-      "Platform",
+    expect(find(s.el, "#cf-token", HTMLInputElement).value).toBe("");
+    expect(hintOf(s.el, "cf-token")).toContain(
+      "Stored in the system keychain. Leave empty to keep it.",
     );
+    expect(find(s.el, "#cf-project", HTMLInputElement).value).toBe("Platform");
     await submit(s);
-    const [id, request] = s.facade.update.mock.calls[0]!;
+    const [id, request] = s.facade.update.mock.calls[0] ?? [];
     expect(id).toBe("c1");
     expect(request).not.toHaveProperty("token");
     expect(request).not.toHaveProperty("version");
@@ -188,9 +185,7 @@ describe("ConnectionFormPage edit loading", () => {
         Promise.reject(new AppError(500, "network.unreachable", "raw")),
     });
     expect(disabled(s, "button.save")).toBe(true);
-    s.el
-      .querySelector<HTMLFormElement>("form")!
-      .dispatchEvent(new Event("submit"));
+    find(s.el, "form", HTMLFormElement).dispatchEvent(new Event("submit"));
     await settle(s);
     expect(s.facade.update).not.toHaveBeenCalled();
     expect(s.facade).not.toHaveProperty("create");
@@ -258,7 +253,7 @@ describe("ConnectionFormPage delete", () => {
 describe("ConnectionFormPage keys and top bar", () => {
   it("Esc and Cancel go back; Esc is ignored when a control already handled it", async () => {
     const s = await setup();
-    const input = s.el.querySelector<HTMLElement>("#cf-url")!;
+    const input = find(s.el, "#cf-url", HTMLElement);
     input.dispatchEvent(
       new KeyboardEvent("keydown", {
         key: "Escape",
@@ -275,13 +270,13 @@ describe("ConnectionFormPage keys and top bar", () => {
     handled.preventDefault();
     input.dispatchEvent(handled);
     expect(s.location.back).toHaveBeenCalledTimes(1);
-    s.el.querySelector<HTMLButtonElement>("button.cancel")!.click();
+    find(s.el, "button.cancel", HTMLButtonElement).click();
     expect(s.location.back).toHaveBeenCalledTimes(2);
   });
 
   it("navigates to / on Cancel when there is no prior history entry", async () => {
     const s = await setup({ navigationId: 1 });
-    s.el.querySelector<HTMLButtonElement>("button.cancel")!.click();
+    find(s.el, "button.cancel", HTMLButtonElement).click();
     expect(s.location.back).not.toHaveBeenCalled();
     expect(s.router.navigate).toHaveBeenCalledWith(["/"]);
   });
@@ -317,9 +312,9 @@ describe("ConnectionFormPage route reuse", () => {
     const stale = { ...saved, id: "c2", project: "Stale" };
     late(stale);
     await settle(s);
-    expect(s.el.querySelector<HTMLInputElement>("#cf-project")!.value).toBe("");
+    expect(find(s.el, "#cf-project", HTMLInputElement).value).toBe("");
     expect(s.el.querySelector("app-error-message")).not.toBeNull();
-    s.el.querySelector<HTMLButtonElement>("button.delete")!.click();
+    find(s.el, "button.delete", HTMLButtonElement).click();
     await settle(s);
     expect(s.dialog.open).not.toHaveBeenCalled();
   });

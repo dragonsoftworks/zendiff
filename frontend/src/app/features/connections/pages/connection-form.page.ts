@@ -7,6 +7,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  ErrorHandler,
   afterRenderEffect,
   computed,
   effect,
@@ -18,7 +19,6 @@ import {
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ReactiveFormsModule } from "@angular/forms";
 import { firstValueFrom } from "rxjs";
-import { MatButtonModule } from "@angular/material/button";
 import { Router } from "@angular/router";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { FooterStatus } from "../../../core/shell/footer-status";
@@ -26,11 +26,13 @@ import { TopBar } from "../../../core/shell/top-bar";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { DswDialog } from "../../../shared/dsw/dialog/dialog";
 import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { DSW_FORM } from "../../../shared/dsw/form/form";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { LinkDirective } from "../../../shared/dsw/link/link";
+import { DSW_PAGE } from "../../../shared/dsw/page/page.component";
 import {
-  DswFieldErrorDirective,
-  DswFieldHintDirective,
-  DswFieldSuffixDirective,
-  FormFieldComponent,
+  DSW_FORM_FIELD,
+  type FormFieldComponent,
 } from "../../../shared/dsw/form-field/form-field.component";
 import type { DswFieldOption } from "../../../shared/dsw/form-field/form-field.component";
 import { AppError } from "../../../shared/util/app-error";
@@ -61,32 +63,29 @@ import {
 } from "../data/connections.facade";
 import { focusField, focusFirstError } from "./connection-form.focus";
 import { providerHints } from "./connection-form.hints";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
 import { DeleteConnectionDialogComponent } from "../ui/delete-connection-dialog.component";
 
 /** How long the server URL and token sit still before the projects are listed. */
 const PROJECT_LIST_DEBOUNCE_MS = 500;
 
 /** Add (`connections/new`) or edit (`connections/:id`) a connection; Test and save checks the credential before saving. */
-import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 
 @Component({
   selector: "app-connection-form-page",
   imports: [
-    TokenLinkComponent,
+    LinkDirective,
     ButtonDirective,
-    FormFieldComponent,
-    IconComponent,
+    ...DSW_FORM,
+    ...DSW_FORM_FIELD,
+    ...DSW_ICON,
+    ...DSW_LAYOUT,
+    ...DSW_PAGE,
     ErrorMessageComponent,
-    DswFieldErrorDirective,
-    DswFieldHintDirective,
-    DswFieldSuffixDirective,
-    MatButtonModule,
     ReactiveFormsModule,
   ],
   host: { "(document:keydown.escape)": "onEscape($event)" },
   templateUrl: "./connection-form.page.html",
-  styleUrl: "./connection-form.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectionFormPage {
@@ -102,10 +101,10 @@ export class ConnectionFormPage {
   private readonly dialog = inject(DswDialog);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly topBar = inject(TopBar);
+  private readonly errors = inject(ErrorHandler);
+  private readonly report = (error: unknown) => this.errors.handleError(error);
 
   protected readonly Field = FormField;
-  protected readonly selectKind = "select" as const;
-  protected readonly autocompleteKind = "autocomplete" as const;
   protected readonly providerFieldId = "cf-provider";
   protected readonly urlFieldId = "cf-url";
   protected readonly projectFieldId = "cf-project";
@@ -117,6 +116,11 @@ export class ConnectionFormPage {
   /** Editing a saved connection: from the route, or after a create that saved but did not activate. */
   protected readonly isEdit = computed(
     () => this.id() !== undefined || this.saved() !== undefined,
+  );
+  protected readonly title = computed(() =>
+    this.isEdit()
+      ? $localize`:@@connections.form.title.edit:Edit connection`
+      : $localize`:@@connections.form.title.add:Add connection`,
   );
   protected readonly testing = signal(false);
   protected readonly showToken = signal(false);
@@ -188,6 +192,7 @@ export class ConnectionFormPage {
   protected readonly projectMatch = computed(() =>
     matchProject(this.projects(), this.values().project ?? ""),
   );
+  protected readonly createTokenLabel = $localize`:@@error.createToken:Create token`;
   protected readonly projectFoundLabel = $localize`:@@connections.form.project.found:Project found`;
   protected readonly projectsFailedHint = $localize`:@@connections.form.project.failed:Couldn't list projects; type the name.`;
   protected readonly projectsLoading = signal(false);
@@ -220,7 +225,7 @@ export class ConnectionFormPage {
     });
     effect(() => {
       const id = this.id();
-      untracked(() => void this.load(id));
+      untracked(() => void this.load(id).catch(this.report));
     });
     effect(() => {
       const needed = this.id() === undefined && this.usesToken();
@@ -286,7 +291,7 @@ export class ConnectionFormPage {
     const request = this.listing();
     if (request === undefined) return;
     const timer = setTimeout(
-      () => void this.listProjects(request),
+      () => void this.listProjects(request).catch(this.report),
       PROJECT_LIST_DEBOUNCE_MS,
     );
     onCleanup(() => clearTimeout(timer));
@@ -375,7 +380,7 @@ export class ConnectionFormPage {
         ? state.navigationId
         : 0;
     if (typeof id === "number" && id > 1) this.location.back();
-    else void this.router.navigate(["/"]);
+    else this.router.navigate(["/"]).catch(this.report);
   }
 
   protected onEscape(event: Event): void {
