@@ -19,15 +19,16 @@ describe("diffEditorOptions", () => {
   });
 
   it("draws code in the DSW code font token", () => {
-    document.documentElement.style.setProperty(
-      "--dsw-code-font",
-      '"JetBrains Mono", monospace',
-    );
+    const read = vi
+      .spyOn(CSSStyleDeclaration.prototype, "getPropertyValue")
+      .mockImplementation((name) =>
+        name === "--dsw-code-font" ? '"JetBrains Mono", monospace' : "",
+      );
     expect(codeFontFamily()).toBe('"JetBrains Mono", monospace');
     expect(diffEditorOptions({ sideBySide: true }).fontFamily).toBe(
       codeFontFamily(),
     );
-    document.documentElement.style.removeProperty("--dsw-code-font");
+    read.mockRestore();
   });
 
   it("never joins characters into ligatures", () => {

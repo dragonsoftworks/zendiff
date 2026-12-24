@@ -49,7 +49,10 @@ export class HintPanelComponent {
 
   /** True when `node` lies inside the open panel. */
   contains(node: EventTarget | null): boolean {
-    return node instanceof Node && !!this.panel()?.nativeElement.contains(node);
+    return (
+      node instanceof Node &&
+      this.panel()?.nativeElement.contains(node) === true
+    );
   }
 
   /** Moves focus onto the first chip. */

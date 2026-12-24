@@ -45,16 +45,16 @@
   }
 </header>
 
-<app-split-pane
+<dsw-split-pane
   class="workspace"
   appReviewShortcuts
   (shortcut)="onShortcut($event)"
-  [width]="filesWidth()"
-  (widthChange)="onFilesWidthChange($event)"
-  [splitterLabel]="splitterLabel"
+  [ariaLabel]="splitterLabel"
+  [defaultSize]="280"
+  [minStart]="180"
 >
   <app-files-pane
-    paneStart
+    dswPaneStart
     data-layout-rail
     #filesPane
     [loading]="loadingSkeleton()"
@@ -72,7 +72,7 @@
     (fileSelect)="selectFile($event)"
   />
   <section
-    paneEnd
+    dswPaneEnd
     class="diff-pane"
     dswOverlap
     i18n-aria-label="@@review.diffLabel"
@@ -220,4 +220,4 @@
     </div>
     }
   </section>
-</app-split-pane>
+</dsw-split-pane>
