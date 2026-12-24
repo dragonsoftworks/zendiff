@@ -343,7 +343,6 @@ export class ConnectionFormPage {
     clearServerErrors(this.form);
     this.form.markAllAsTouched();
     if (this.form.invalid) {
-      this.touchFields();
       this.focusFirstError();
       return;
     }
@@ -436,15 +435,6 @@ export class ConnectionFormPage {
 
   private focusFirstError(): void {
     focusFirstError(this.host.nativeElement, this.form);
-  }
-
-  /** Lets each kit field mark itself touched after markAllAsTouched, so its error state updates. */
-  private touchFields(): void {
-    this.host.nativeElement
-      .querySelectorAll<HTMLElement>(
-        "dsw-form-field input, dsw-form-field textarea, dsw-form-field mat-select",
-      )
-      .forEach((element) => element.dispatchEvent(new Event("blur")));
   }
 
   private focusField(name: FormField): boolean {
