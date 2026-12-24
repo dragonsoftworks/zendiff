@@ -258,7 +258,6 @@
     "review.counts": "{$INTERPOLATION} of {$INTERPOLATION_1} files · {$INTERPOLATION_2} viewed",
     "review.skipped.hint": "Azure DevOps returned changes without a file path.",
     "review.skipped": "{VAR_PLURAL, plural, =1 {1 change could not be listed} other {{INTERPOLATION} changes could not be listed}}",
-    "review.filesListLabel": "Files",
     "review.overview": " Overview ",
     "review.group.app": "Application code",
     "review.group.test": "Tests",

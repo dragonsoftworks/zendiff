@@ -1,6 +1,6 @@
 import { found, host } from "../../../shared/util/dom.testing";
 import { By } from "@angular/platform-browser";
-import { HintPanelComponent } from "../../../shared/ui/hint-panel/hint-panel.component";
+import { DswInsertPanelComponent } from "../../../shared/dsw/insert-panel/insert-panel.component";
 import { setup, stubScrollTo } from "./inbox.page.testing";
 
 let restoreScrollTo: () => void;
@@ -13,7 +13,7 @@ afterEach(() => {
 
 function chips(): HTMLButtonElement[] {
   return Array.from(
-    document.querySelectorAll<HTMLButtonElement>(".cdk-overlay-pane .chip"),
+    document.querySelectorAll<HTMLButtonElement>(".cdk-overlay-pane button"),
   );
 }
 
@@ -22,9 +22,10 @@ async function ready() {
   document.body.appendChild(ctx.fixture.nativeElement);
   const input = found(host(ctx.fixture), "input", HTMLInputElement);
   const panel: unknown = ctx.fixture.debugElement.query(
-    By.directive(HintPanelComponent),
+    By.directive(DswInsertPanelComponent),
   ).componentInstance;
-  if (!(panel instanceof HintPanelComponent)) throw new Error("no hint panel");
+  if (!(panel instanceof DswInsertPanelComponent))
+    throw new Error("no hint panel");
   const flush = async () => {
     ctx.fixture.detectChanges();
     await ctx.fixture.whenStable();
@@ -42,7 +43,7 @@ describe("InboxPage filter hints", () => {
       "author:",
       '"…"',
     ]);
-    expect(input.getAttribute("aria-controls")).toContain("app-hint-panel");
+    expect(input.getAttribute("aria-controls")).toContain("dsw-insert-panel");
     input.value = "x";
     input.dispatchEvent(new Event("input"));
     await flush();
@@ -90,7 +91,9 @@ describe("InboxPage filter hint chips", () => {
     const { fixture, input, flush } = await ready();
     input.focus();
     await flush();
-    document.body.click();
+    document.body.dispatchEvent(
+      new MouseEvent("pointerdown", { bubbles: true }),
+    );
     await flush();
     expect(chips().length).toBe(0);
     fixture.nativeElement.remove();
@@ -108,7 +111,40 @@ describe("InboxPage filter hint chips", () => {
     fixture.nativeElement.remove();
   });
 
-  it("moves into the chips with Tab and back with Escape", async () => {
+  it("closes with Escape inside the panel and returns to the field", async () => {
+    const { fixture, input, flush } = await ready();
+    input.focus();
+    await flush();
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Tab", bubbles: true }),
+    );
+    chips()[0]?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await flush();
+    expect(document.activeElement).toBe(input);
+    expect(chips().length).toBe(0);
+    fixture.nativeElement.remove();
+  });
+
+  it("leaves Arrow Down in the field to the inbox list", async () => {
+    const { fixture, input, flush } = await ready();
+    input.focus();
+    await flush();
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await flush();
+    expect(document.activeElement?.getAttribute("role")).toBe("listbox");
+    expect(chips().length).toBe(0);
+    fixture.nativeElement.remove();
+  });
+
+  it("moves into the chips with Tab and back with a chip", async () => {
     const { fixture, facade, input, flush } = await ready();
     input.focus();
     await flush();

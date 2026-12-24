@@ -21,20 +21,19 @@
       [attr.aria-describedby]="hintOpen() ? hint.id : null"
       [value]="text()"
       (input)="onText($event)"
-      (focus)="openHint()"
+      (focus)="onFilterFocus($event)"
       (click)="openHint()"
-      (blur)="onFilterBlur($event)"
       (keydown)="onFilterKey($event)"
     />
     <kbd dswKbd>{{ shortcut }}</kbd>
-    <app-hint-panel
+    <dsw-insert-panel
       #hint
-      [open]="hintOpen()"
-      [origin]="filterInput"
+      [(open)]="hintOpen"
+      [field]="filterInput"
       [heading]="hintHeading"
       [items]="hintItems"
-      (picked)="onHintPicked($event)"
-      (dismissed)="onHintDismissed($event)"
+      [fieldArrowDown]="false"
+      spaceBefore
     />
   </div>
 

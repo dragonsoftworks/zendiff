@@ -3,7 +3,6 @@ import {
   CdkVirtualScrollViewport,
   ScrollingModule,
 } from "@angular/cdk/scrolling";
-import type { ElementRef } from "@angular/core";
 import {
   ErrorHandler,
   ChangeDetectionStrategy,
@@ -22,8 +21,11 @@ import { ConnectionSwitcher } from "../../../core/connections/connection-switche
 import { FooterStatus } from "../../../core/shell/footer-status";
 import { ShortcutHints } from "../../../core/shell/shortcut-hints";
 import { SyncStatus } from "../../../core/shell/sync-status";
-import { HintPanelComponent } from "../../../shared/ui/hint-panel/hint-panel.component";
-import type { HintItem } from "../../../shared/ui/hint-panel/hint-panel.component";
+import {
+  DSW_INSERT_PANEL,
+  DswInsertPanelComponent,
+} from "../../../shared/dsw/insert-panel/insert-panel.component";
+import type { DswInsertItem } from "../../../shared/dsw/insert-panel/insert-panel.component";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
 import { RowSkeletonComponent } from "../../../shared/dsw/row-skeleton/row-skeleton.component";
 import { DSW_BUTTON } from "../../../shared/dsw/button/button";
@@ -65,6 +67,7 @@ enum ListView {
     MatTooltip,
     DSW_BUTTON,
     DSW_ICON,
+    DSW_INSERT_PANEL,
     DSW_LAYOUT,
     DSW_LIST,
     DSW_TABS,
@@ -79,7 +82,6 @@ enum ListView {
     ErrorMessageComponent,
     InboxShortcutsDirective,
     ScrollingModule,
-    HintPanelComponent,
     RowSkeletonComponent,
   ],
   templateUrl: "./inbox.page.html",
@@ -101,7 +103,7 @@ export class InboxPage {
   protected readonly DecisionIcon = MyDecisionIcon;
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
   protected readonly hintHeading = $localize`:@@review.inbox.hint.heading:Narrow the list with`;
-  protected readonly hintItems: readonly HintItem[] = [
+  protected readonly hintItems: readonly DswInsertItem[] = [
     {
       code: "repo:",
       insert: "repo:",
@@ -122,9 +124,7 @@ export class InboxPage {
     },
   ];
   protected readonly hintOpen = signal(false);
-  private readonly hint = viewChild.required(HintPanelComponent);
-  private readonly filterInput =
-    viewChild.required<ElementRef<HTMLInputElement>>("filterInput");
+  private readonly hint = viewChild.required(DswInsertPanelComponent);
   protected readonly text = this.facade.text;
   protected readonly quick = this.facade.quick;
   protected readonly quickTabs = computed(() =>
@@ -250,41 +250,18 @@ export class InboxPage {
     this.hintOpen.set(this.facade.text() === "");
   }
 
-  protected onFilterBlur(event: FocusEvent): void {
-    if (!this.hint().contains(event.relatedTarget)) {
-      this.hintOpen.set(false);
-    }
+  /** Focus coming back from the panel (Escape, an inserted chip) does not reopen it. */
+  protected onFilterFocus(event: FocusEvent): void {
+    const from = event.relatedTarget;
+    if (from instanceof Element && from.closest(`#${this.hint().id}`)) return;
+    this.openHint();
   }
 
   protected onFilterKey(event: KeyboardEvent): void {
-    if (!this.hintOpen()) return;
-    if (event.key === "Tab" && !event.shiftKey) {
+    if (this.hintOpen() && event.key === "Tab" && !event.shiftKey) {
       this.hint().focusFirst();
       event.preventDefault();
-    } else if (event.key === "Escape") {
-      this.hintOpen.set(false);
-      event.preventDefault();
     }
-  }
-
-  protected onHintPicked(item: HintItem): void {
-    const text = this.facade.text();
-    const gap = text === "" || text.endsWith(" ") ? "" : " ";
-    this.facade.setText(`${text}${gap}${item.insert}`);
-    this.closeHint(true);
-  }
-
-  protected onHintDismissed(event: { readonly refocus: boolean }): void {
-    this.closeHint(event.refocus);
-  }
-
-  private closeHint(refocus: boolean): void {
-    if (refocus) {
-      const input = this.filterInput().nativeElement;
-      input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
-    }
-    this.hintOpen.set(false);
   }
 
   protected onQuick(value: string | undefined): void {
