@@ -29,6 +29,7 @@ export interface MockModel {
 interface MockZone {
   afterLineNumber: number;
   heightInPx?: number;
+  suppressMouseDown?: boolean;
   domNode: HTMLElement;
 }
 

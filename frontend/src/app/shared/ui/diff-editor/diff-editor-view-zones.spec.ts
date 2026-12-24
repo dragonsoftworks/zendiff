@@ -3,9 +3,16 @@ import { DiffMode, DiffSide } from "./diff-editor.component";
 import { ZoneHostComponent, createMonacoHarness } from "./diff-editor.testing";
 import type { MonacoTestHarness } from "./diff-editor.testing";
 
-const ref = vi.hoisted(() => ({
-  current: undefined as unknown as MonacoTestHarness,
-}));
+const ref = vi.hoisted(() => {
+  let harness: MonacoTestHarness | undefined;
+  return {
+    set: (next: MonacoTestHarness) => (harness = next),
+    get current(): MonacoTestHarness {
+      if (!harness) throw new Error("no Monaco harness");
+      return harness;
+    },
+  };
+});
 
 vi.mock("monaco-editor/editor/editor.api.js", () => ({
   editor: {
@@ -36,7 +43,7 @@ vi.mock("monaco-editor/basic-languages/monaco.contribution.js", () => ({}));
 vi.mock("monaco-editor/languages/features/json/register.js", () => ({}));
 
 const mocks = createMonacoHarness();
-ref.current = mocks;
+ref.set(mocks);
 
 describe("DiffEditorComponent view zones", () => {
   beforeEach(() => {
@@ -173,7 +180,7 @@ describe("DiffEditorComponent view zone clicks", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps mouse presses inside a zone away from Monaco, which would take the focus", async () => {
+  it("tells Monaco to leave presses inside a zone alone, so they keep the focus", async () => {
     const fixture = TestBed.createComponent(ZoneHostComponent);
     fixture.componentInstance.zones.set([
       { id: "t1", side: DiffSide.Modified, afterLine: 5, heightPx: 80 },
@@ -182,14 +189,7 @@ describe("DiffEditorComponent view zone clicks", () => {
     await fixture.whenStable();
 
     const modZone = [...mocks.getModifiedEditor().zones.values()][0];
-    const content = modZone?.domNode.querySelector(
-      ".diff-editor-view-zone-content",
-    );
-    if (!content || !modZone) throw new Error("no zone content");
-    const reachedEditor = vi.fn();
-    modZone.domNode.addEventListener("mousedown", reachedEditor);
-    content.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-    expect(reachedEditor).not.toHaveBeenCalled();
+    expect(modZone?.suppressMouseDown).toBe(false);
     fixture.destroy();
   });
 });

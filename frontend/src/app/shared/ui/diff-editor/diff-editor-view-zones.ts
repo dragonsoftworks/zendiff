@@ -191,11 +191,6 @@ export class DiffViewZoneManager {
 
     const contentNode = document.createElement("div");
     contentNode.className = "diff-editor-view-zone-content";
-    // Monaco handles every mouse press in the editor (it focuses its own input and
-    // starts a selection); presses inside a thread or composer belong to them.
-    contentNode.addEventListener("mousedown", (event) =>
-      event.stopPropagation(),
-    );
     domNode.appendChild(contentNode);
 
     const viewRef = this.renderTemplate(contentNode, template, spec);

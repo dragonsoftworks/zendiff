@@ -123,6 +123,8 @@ export function buildViewZone(
     afterLineNumber,
     domNode,
     showInHiddenAreas: true,
+    // Presses belong to the thread or composer: without this option Monaco neither
+    // cancels them, focuses its input, nor starts a selection.
     suppressMouseDown: false,
   };
   if (heightPx !== undefined) {
