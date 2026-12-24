@@ -4,6 +4,7 @@ import {
   ScrollingModule,
 } from "@angular/cdk/scrolling";
 import {
+  ErrorHandler,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -84,29 +85,30 @@ export class InboxPage {
   private readonly hints = inject(ShortcutHints);
   private readonly sync = inject(SyncStatus);
   private readonly router = inject(Router);
+  private readonly errors = inject(ErrorHandler);
   protected readonly viewport = viewChild(CdkVirtualScrollViewport);
 
   protected readonly rowHeight = ROW_HEIGHT;
   protected readonly DecisionIcon = MyDecisionIcon;
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
-  protected readonly hintHeading = $localize`:@@inbox.hint.heading:Narrow the list with`;
+  protected readonly hintHeading = $localize`:@@review.inbox.hint.heading:Narrow the list with`;
   protected readonly hintItems: readonly HintItem[] = [
     {
       code: "repo:",
       insert: "repo:",
-      text: $localize`:@@inbox.hint.repo:Only this repo`,
+      text: $localize`:@@review.inbox.hint.repo:Only this repo`,
       example: "repo:harbor-api",
     },
     {
       code: "author:",
       insert: "author:",
-      text: $localize`:@@inbox.hint.author:Only this author`,
+      text: $localize`:@@review.inbox.hint.author:Only this author`,
       example: "author:dana",
     },
     {
       code: '"…"',
       insert: '"',
-      text: $localize`:@@inbox.hint.quote:Quote names with spaces`,
+      text: $localize`:@@review.inbox.hint.quote:Quote names with spaces`,
       example: 'author:"Dana Dev"',
     },
   ];
@@ -144,33 +146,33 @@ export class InboxPage {
   protected readonly rejectedText = computed(() => {
     const provider =
       this.facade.rejectedProviderName() ||
-      $localize`:@@inbox.provider.generic:The provider`;
+      $localize`:@@review.inbox.provider.generic:The provider`;
     const name = this.facade.rejectedConnection()?.name;
     return name === undefined
-      ? $localize`:@@inbox.rejected.unnamed:${provider}:provider: rejected the token. It may have expired or been revoked.`
-      : $localize`:@@inbox.rejected:${provider}:provider: rejected the token for ${name}:name:. It may have expired or been revoked.`;
+      ? $localize`:@@review.inbox.rejected.unnamed:${provider}:provider: rejected the token. It may have expired or been revoked.`
+      : $localize`:@@review.inbox.rejected:${provider}:provider: rejected the token for ${name}:name:. It may have expired or been revoked.`;
   });
   protected readonly bannerError = computed(() => {
     const error = this.facade.error();
     return error === undefined || this.tokenRejected() ? undefined : error;
   });
-  protected readonly refreshLabel = $localize`:@@inbox.refresh:Refresh`;
+  protected readonly refreshLabel = $localize`:@@review.inbox.refresh:Refresh`;
   protected readonly retryLabel = computed(() =>
     this.bannerError()?.code === "review.not-found"
       ? this.refreshLabel
-      : $localize`:@@inbox.retry:Retry`,
+      : $localize`:@@review.inbox.retry:Retry`,
   );
   protected readonly emptyText = computed(() => {
     const scope = this.facade.activeConnectionName();
     return scope
-      ? $localize`:@@inbox.empty.scoped:No open pull requests in ${scope}:scope:.`
-      : $localize`:@@inbox.empty:No open pull requests.`;
+      ? $localize`:@@review.inbox.empty.scoped:No open pull requests in ${scope}:scope:.`
+      : $localize`:@@review.inbox.empty:No open pull requests.`;
   });
   protected readonly filteredEmptyText = computed(() => {
     const query = this.text().trim();
     return query
-      ? $localize`:@@inbox.empty.filtered:No matches for "${query}:query:".`
-      : $localize`:@@inbox.empty.quick:No pull requests match the selected filter.`;
+      ? $localize`:@@review.inbox.empty.filtered:No matches for "${query}:query:".`
+      : $localize`:@@review.inbox.empty.quick:No pull requests match the selected filter.`;
   });
   protected readonly activeRowId = computed(
     () => this.facade.selected()?.rowId ?? null,
@@ -189,7 +191,7 @@ export class InboxPage {
       refresh: () => this.facade.refresh(),
     });
     this.hints.setHints(
-      $localize`:@@inbox.hints:↑/↓ j/k Navigate · Enter/o Open · / Filter · r Refresh`,
+      $localize`:@@review.inbox.hints:↑/↓ j/k Navigate · Enter/o Open · / Filter · r Refresh`,
     );
     inject(DestroyRef).onDestroy(() => {
       const offset = this.viewport()?.measureScrollOffset();
@@ -292,12 +294,10 @@ export class InboxPage {
   protected reconnect(): void {
     const id = this.facade.rejectedConnection()?.id ?? this.switcher.activeId();
     if (id === undefined) {
-      void this.router.navigate(["/connections"]);
+      this.go(["/connections"]);
       return;
     }
-    void this.router.navigate(["connections", id], {
-      queryParams: { focus: "token" },
-    });
+    this.go(["connections", id], { queryParams: { focus: "token" } });
   }
 
   /** A click on a row opens its review, like Enter. */
@@ -305,8 +305,14 @@ export class InboxPage {
     this.facade.select(id);
     const pr = this.facade.selected();
     if (pr !== undefined) {
-      void this.router.navigate(["/review", pr.repositoryId, pr.id]);
+      this.go(["/review", pr.repositoryId, pr.id]);
     }
+  }
+
+  private go(...to: Parameters<Router["navigate"]>): void {
+    this.router
+      .navigate(...to)
+      .catch((e: unknown) => this.errors.handleError(e));
   }
 
   private scrollToSelected(): void {

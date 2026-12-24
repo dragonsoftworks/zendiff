@@ -8,7 +8,6 @@ import {
   untracked,
 } from "@angular/core";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatButtonModule } from "@angular/material/button";
 import { MatDividerModule } from "@angular/material/divider";
 import { MatMenuModule } from "@angular/material/menu";
 import {
@@ -33,6 +32,7 @@ import { Theme } from "../theme/theme";
 import { TopBar } from "./top-bar";
 import { IconComponent } from "../../shared/ui/icon/icon.component";
 import { ButtonDirective } from "../../shared/dsw/button/button";
+import { SplitDirective } from "../../shared/dsw/layout/layout";
 import { TopBarComponent } from "../../shared/dsw/top-bar/top-bar.component";
 
 /** App frame: top bar, the routed page and the footer. Pages fill the sync, status and hint slots. */
@@ -40,10 +40,10 @@ import { TopBarComponent } from "../../shared/dsw/top-bar/top-bar.component";
   selector: "app-shell",
   imports: [
     ButtonDirective,
+    SplitDirective,
     IconComponent,
     ErrorMessageComponent,
     LogoMark,
-    MatButtonModule,
     MatDividerModule,
     MatMenuModule,
     MatTooltipModule,
@@ -56,12 +56,11 @@ import { TopBarComponent } from "../../shared/dsw/top-bar/top-bar.component";
     <dsw-top-bar class="topbar">
       <strong class="logo" dswTopBarStart>
         <svg appLogoMark></svg>
-        <span i18n="@@shell.logo">ZenDiff</span>
+        <span i18n="@@core.shell.logo">ZenDiff</span>
       </strong>
       @if (!topBar.bare()) {
-        <!-- dsw-exception: Zendiff v1.2.0 connection button kept for the kit letter-spacing gap -->
         <button
-          mat-button
+          dswButton="quiet"
           type="button"
           class="connection"
           dswTopBarStart
@@ -118,11 +117,11 @@ import { TopBarComponent } from "../../shared/dsw/top-bar/top-bar.component";
       <mat-divider />
       <a mat-menu-item routerLink="/connections/new" class="add">
         <span class="check"></span>
-        <span i18n="@@shell.connection.add">Add connection…</span>
+        <span i18n="@@core.shell.connection.add">Add connection…</span>
       </a>
       <a mat-menu-item routerLink="/connections" class="manage">
         <span class="check"></span>
-        <span i18n="@@shell.connection.manage">Manage connections…</span>
+        <span i18n="@@core.shell.connection.manage">Manage connections…</span>
       </a>
     </mat-menu>
     @if (switchError() ?? listError(); as error) {
@@ -131,9 +130,8 @@ import { TopBarComponent } from "../../shared/dsw/top-bar/top-bar.component";
       </div>
     }
     <main><router-outlet /></main>
-    <footer class="footer">
+    <footer class="footer" dswSplit stackBelow="compact">
       <span class="status">{{ status.text() }}</span>
-      <span class="spacer"></span>
       <span class="hints">{{ hints.hints() }}</span>
     </footer>
   `,
@@ -158,8 +156,8 @@ export class ShellComponent {
       : this.switcher.error(),
   );
   protected readonly switchError = signal<AppError | undefined>(undefined);
-  protected readonly themeLabel = $localize`:@@shell.theme:Switch theme`;
-  protected readonly connectionLabel = $localize`:@@shell.connection.menu:Connections`;
+  protected readonly themeLabel = $localize`:@@core.shell.theme:Switch theme`;
+  protected readonly connectionLabel = $localize`:@@core.shell.connection.menu:Connections`;
 
   constructor() {
     // A reload of the connections (add, edit, remove) makes an earlier switch failure stale.

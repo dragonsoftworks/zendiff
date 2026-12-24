@@ -35,18 +35,18 @@ export interface QuickFilterCount {
 export const QUICK_FILTERS: readonly QuickFilterDef[] = [
   {
     id: QuickFilter.All,
-    label: () => $localize`:@@inbox.quick.all.label:All`,
+    label: () => $localize`:@@review.inbox.quick.all.label:All`,
     predicate: () => true,
   },
   {
     id: QuickFilter.Mine,
-    label: () => $localize`:@@inbox.quick.mine.label:Created by me`,
+    label: () => $localize`:@@review.inbox.quick.mine.label:Created by me`,
     predicate: (pr) => pr.mine,
   },
   {
     id: QuickFilter.AwaitingMe,
     label: () =>
-      $localize`:@@inbox.quick.awaitingMe.label:Requires my approval`,
+      $localize`:@@review.inbox.quick.awaitingMe.label:Requires my approval`,
     predicate: (pr) => pr.awaitingMyVote,
   },
 ];
@@ -119,7 +119,7 @@ export function toPullRequestRow(
     myDecisionIcon: myDecisionIcon(pr.myDecision),
     rowId: pullRequestRowId(pr.id),
     openLabel: $localize`:@@review.open.label:Open pull request #${pr.id}:id: in browser`,
-    repoFilterLabel: $localize`:@@inbox.repo.filter.label:Filter by repo ${pr.repo}:repo:`,
+    repoFilterLabel: $localize`:@@review.inbox.repo.filter.label:Filter by repo ${pr.repo}:repo:`,
   };
 }
 
@@ -368,7 +368,7 @@ export function updatedLabel(
   if (relative === "") {
     return "";
   }
-  return $localize`:@@inbox.updated:Updated ${relative}:age:`;
+  return $localize`:@@review.inbox.updated:Updated ${relative}:age:`;
 }
 
 /** Accessible text of the current user's own decision on a pull request, or undefined without one. */
@@ -380,15 +380,15 @@ function myDecisionLabel(
     case ReviewDecision.RESET:
       return undefined;
     case ReviewDecision.APPROVE:
-      return $localize`:@@inbox.mine.approve:You approved`;
+      return $localize`:@@review.inbox.mine.approve:You approved`;
     case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
-      return $localize`:@@inbox.mine.approve-suggestions:You approved with suggestions`;
+      return $localize`:@@review.inbox.mine.approve-suggestions:You approved with suggestions`;
     case ReviewDecision.WAIT:
-      return $localize`:@@inbox.mine.wait:You are waiting for the author`;
+      return $localize`:@@review.inbox.mine.wait:You are waiting for the author`;
     case ReviewDecision.REJECT:
-      return $localize`:@@inbox.mine.reject:You rejected`;
+      return $localize`:@@review.inbox.mine.reject:You rejected`;
     case ReviewDecision.COMMENT:
-      return $localize`:@@inbox.mine.comment:You commented`;
+      return $localize`:@@review.inbox.mine.comment:You commented`;
     default: {
       const exhaustive: never = decision;
       return exhaustive;
@@ -458,29 +458,29 @@ function reviewerLabel(counts: {
   const parts: string[] = [];
   if (counts.approved > 0) {
     parts.push(
-      $localize`:@@inbox.reviewers.approved:${counts.approved}:count: approved`,
+      $localize`:@@review.inbox.reviewers.approved:${counts.approved}:count: approved`,
     );
   }
   if (counts.waiting > 0) {
     parts.push(
-      $localize`:@@inbox.reviewers.waiting:${counts.waiting}:count: waiting`,
+      $localize`:@@review.inbox.reviewers.waiting:${counts.waiting}:count: waiting`,
     );
   }
   if (counts.rejected > 0) {
     parts.push(
-      $localize`:@@inbox.reviewers.rejected:${counts.rejected}:count: rejected`,
+      $localize`:@@review.inbox.reviewers.rejected:${counts.rejected}:count: rejected`,
     );
   }
   if (parts.length === 0) {
     parts.push(
       counts.total === 1
-        ? $localize`:@@inbox.reviewers.one:1 reviewer`
-        : $localize`:@@inbox.reviewers.many:${counts.total}:count: reviewers`,
+        ? $localize`:@@review.inbox.reviewers.one:1 reviewer`
+        : $localize`:@@review.inbox.reviewers.many:${counts.total}:count: reviewers`,
     );
   }
   if (counts.required > 0) {
     parts.push(
-      $localize`:@@inbox.reviewers.required:${counts.required}:count: required`,
+      $localize`:@@review.inbox.reviewers.required:${counts.required}:count: required`,
     );
   }
   return parts.join(", ");

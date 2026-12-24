@@ -39,7 +39,7 @@ const TICK_MS = 30_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SyncIndicator {
-  protected readonly refreshLabel = $localize`:@@shell.refresh:Refresh`;
+  protected readonly refreshLabel = $localize`:@@core.shell.refresh:Refresh`;
 
   protected readonly sync = inject(SyncStatus);
   private readonly clock = inject(CLOCK);
@@ -49,26 +49,26 @@ export class SyncIndicator {
 
   protected readonly text = computed(() => {
     if (this.sync.refreshing()) {
-      return $localize`:@@shell.sync.refreshing:Refreshing…`;
+      return $localize`:@@core.shell.sync.refreshing:Refreshing…`;
     }
     const loadedAt = this.sync.loadedAt();
     if (loadedAt === undefined) {
-      return $localize`:@@shell.sync.pending:Not synced yet`;
+      return $localize`:@@core.shell.sync.pending:Not synced yet`;
     }
     const stale = this.sync.stale();
     const minutes = Math.max(0, Math.floor((this.now() - loadedAt) / 60_000));
     if (minutes < 1) {
       return stale
-        ? $localize`:@@shell.sync.stale-now:Last synced just now`
-        : $localize`:@@shell.sync.now:Synced just now`;
+        ? $localize`:@@core.shell.sync.stale-now:Last synced just now`
+        : $localize`:@@core.shell.sync.now:Synced just now`;
     }
     const age = formatRelativeTime(loadedAt, this.now(), this.locale, {
       numeric: "always",
       minutesOnly: true,
     });
     return stale
-      ? $localize`:@@shell.sync.stale-ago:Last synced ${age}:age:`
-      : $localize`:@@shell.sync.ago:Synced ${age}:age:`;
+      ? $localize`:@@core.shell.sync.stale-ago:Last synced ${age}:age:`
+      : $localize`:@@core.shell.sync.ago:Synced ${age}:age:`;
   });
 
   constructor() {

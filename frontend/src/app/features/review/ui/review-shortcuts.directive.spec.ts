@@ -119,7 +119,7 @@ describe("ReviewShortcutsDirective text-field and overlay rules", () => {
     const selectors = [
       ["div", "role", "menu"],
       ["div", "role", "dialog"],
-      ["div", "class", "cdk-overlay-pane"],
+      ["div", "class", "cdk-overlay-container"],
     ] as const;
 
     for (const [tag, attr, value] of selectors) {

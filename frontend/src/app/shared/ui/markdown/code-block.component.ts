@@ -10,7 +10,7 @@ import {
   input,
   signal,
 } from "@angular/core";
-import { MatIconButton } from "@angular/material/button";
+import { ButtonDirective } from "../../dsw/button/button";
 import { ensureTheme } from "../diff-editor/diff-editor-theme";
 import { MonacoLoader } from "../diff-editor/monaco-loader";
 import { IconComponent } from "../icon/icon.component";
@@ -40,11 +40,6 @@ const FENCE_LANGUAGES: Readonly<Record<string, string>> = {
   python: "python",
 };
 
-export interface CodeToken {
-  readonly className: string;
-  readonly text: string;
-}
-
 /** Maps a markdown fence language label to a Monaco language id, or undefined for plain text. */
 export function mapFenceLanguage(
   language: string | undefined,
@@ -57,69 +52,44 @@ export function mapFenceLanguage(
 }
 
 /**
- * Parses HTML returned by `monaco.editor.colorize()` into lines of safe
- * `{ className, text }` tokens for declarative rendering (no `innerHTML`,
- * no `bypassSecurityTrust*`). Drops the single trailing `<br/>` Monaco appends.
+ * The HTML of `monaco.editor.colorize()` for a `<pre>`: without its trailing `<br/>`, and with
+ * the NBSPs Monaco emits for spaces made regular, so pre-wrap can break lines.
  */
-export function parseColorizedLines(
-  html: string,
-): readonly (readonly CodeToken[])[] {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const lines: CodeToken[][] = [[]];
-  const walk = (node: Node, inheritedClass: string): void => {
-    for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        const raw = child.nodeValue ?? "";
-        if (raw.length > 0) {
-          lines.at(-1)?.push({
-            className: inheritedClass,
-            // Monaco emits NBSP for spaces; regular spaces allow pre-wrap to break lines.
-            text: raw.replaceAll("\u00a0", " "),
-          });
-        }
-      } else if (child instanceof Element) {
-        if (child.tagName === "BR") {
-          lines.push([]);
-        } else {
-          const cls = child.getAttribute("class")?.trim() ?? inheritedClass;
-          walk(child, cls);
-        }
-      }
-    }
-  };
-  walk(doc.body, "");
-  const last = lines.at(-1);
-  if (lines.length > 1 && last !== undefined && last.length === 0) {
-    lines.pop();
-  }
-  return lines;
+export function preformatted(html: string): string {
+  return html.replace(/<br\/?>$/, "").replaceAll(/&#160;|&nbsp;|\u00a0/g, " ");
 }
 
 /** A markdown code block with lazy Monaco syntax highlighting and a plain-text copy button. */
 @Component({
   selector: "app-code-block",
-  imports: [MatIconButton, MatTooltip, IconComponent],
+  imports: [ButtonDirective, MatTooltip, IconComponent],
   template: `
     <div class="block">
-      <pre><code>@if (lines(); as colorized) {@for (line of colorized; track $index) {@for (token of line; track $index) {<span [class]="token.className">{{ token.text }}</span>}@if (!$last) {{{ "
-" }}}}} @else {{{ text() }}}</code></pre>
+      @if (colorized(); as html) {
+        <pre><code [innerHTML]="html"></code></pre>
+      } @else {
+        <pre><code>{{ text() }}</code></pre>
+      }
       <button
-        mat-icon-button
+        dswButton="quiet"
+        icon
         type="button"
         class="copy"
-        i18n-aria-label="@@markdown.copyCode"
+        i18n-aria-label="@@shared.markdown.copyCode"
         aria-label="Copy code"
-        i18n-matTooltip="@@markdown.copyCodeTitle"
+        i18n-matTooltip="@@shared.markdown.copyCodeTitle"
         matTooltip="Copy code"
         (click)="copy()"
       >
-        <svg appIcon [name]="icon()" [size]="16"></svg>
+        <svg appIcon [name]="icon()"></svg>
       </button>
       <span class="cdk-visually-hidden" role="status">
         @if (copyFailed()) {
-          <ng-container i18n="@@markdown.copyFailed">Copy failed</ng-container>
+          <ng-container i18n="@@shared.markdown.copyFailed"
+            >Copy failed</ng-container
+          >
         } @else if (copied()) {
-          <ng-container i18n="@@markdown.copied">Copied</ng-container>
+          <ng-container i18n="@@shared.markdown.copied">Copied</ng-container>
         }
       </span>
     </div>
@@ -135,9 +105,7 @@ export class CodeBlockComponent {
   protected readonly icon = computed(() =>
     this.copyFailed() ? "triangle-alert" : this.copied() ? "check" : "copy",
   );
-  protected readonly lines = signal<
-    readonly (readonly CodeToken[])[] | undefined
-  >(undefined);
+  protected readonly colorized = signal<string | undefined>(undefined);
 
   private readonly monacoLoader = inject(MonacoLoader);
   private readonly errors = inject(ErrorHandler);
@@ -148,7 +116,7 @@ export class CodeBlockComponent {
     effect((onCleanup) => {
       const text = this.text();
       const languageId = mapFenceLanguage(this.language());
-      this.lines.set(undefined);
+      this.colorized.set(undefined);
       if (!languageId || !text) {
         return;
       }
@@ -156,7 +124,10 @@ export class CodeBlockComponent {
       onCleanup(() => {
         cancelled = true;
       });
-      void this.highlight(text, languageId, () => cancelled);
+      this.highlight(text, languageId, () => cancelled).catch((e: unknown) => {
+        // Keep plain text when Monaco fails to load or colorize.
+        console.warn("Code highlighting failed; showing plain text", e);
+      });
     });
   }
 
@@ -165,22 +136,17 @@ export class CodeBlockComponent {
     languageId: string,
     isCancelled: () => boolean,
   ): Promise<void> {
-    try {
-      const monaco = await this.monacoLoader.load();
-      if (isCancelled()) {
-        return;
-      }
-      ensureTheme(monaco);
-      // Monaco is the app's single highlighter (one way per job); avoids adding highlight.js and reuses --dsw-syntax-*.
-      const html = await monaco.editor.colorize(text, languageId, {});
-      if (isCancelled()) {
-        return;
-      }
-      this.lines.set(parseColorizedLines(html));
-    } catch (e: unknown) {
-      // Keep plain text when Monaco fails to load or colorize.
-      console.warn("Code highlighting failed; showing plain text", e);
+    const monaco = await this.monacoLoader.load();
+    if (isCancelled()) {
+      return;
     }
+    ensureTheme(monaco);
+    // Monaco is the app's single highlighter (one way per job); avoids adding highlight.js and reuses --dsw-syntax-*.
+    const html = await monaco.editor.colorize(text, languageId, {});
+    if (isCancelled()) {
+      return;
+    }
+    this.colorized.set(preformatted(html));
   }
 
   protected async copy(): Promise<void> {
