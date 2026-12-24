@@ -1,25 +1,22 @@
-import { DecimalPipe } from "@angular/common";
+import { DecimalPipe, formatNumber } from "@angular/common";
 import {
   CdkVirtualScrollViewport,
   ScrollingModule,
 } from "@angular/cdk/scrolling";
+import type { ElementRef } from "@angular/core";
 import {
   ErrorHandler,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   afterRenderEffect,
-  ElementRef,
+  LOCALE_ID,
   computed,
   inject,
   signal,
   viewChild,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatTooltip } from "@angular/material/tooltip";
-import { MatInputModule } from "@angular/material/input";
 import { Router } from "@angular/router";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { FooterStatus } from "../../../core/shell/footer-status";
@@ -28,23 +25,30 @@ import { SyncStatus } from "../../../core/shell/sync-status";
 import { HintPanelComponent } from "../../../shared/ui/hint-panel/hint-panel.component";
 import type { HintItem } from "../../../shared/ui/hint-panel/hint-panel.component";
 import { ErrorMessageComponent } from "../../../shared/ui/error-message.component";
-import { RowSkeletonComponent } from "../../../shared/ui/row-skeleton/row-skeleton.component";
+import { RowSkeletonComponent } from "../../../shared/dsw/row-skeleton/row-skeleton.component";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { EmptyStateComponent } from "../../../shared/dsw/empty-state/empty-state.component";
+import { ErrorMessageComponent as DswErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
+import { EyebrowDirective } from "../../../shared/dsw/eyebrow/eyebrow";
+import { DswInputDirective } from "../../../shared/dsw/form-field/form-field.component";
+import { KbdDirective } from "../../../shared/dsw/kbd/kbd";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_TABS } from "../../../shared/dsw/tabs/tabs.component";
+import { TruncateDirective } from "../../../shared/dsw/truncate/truncate";
 import { openExternalUrl } from "../../../shared/util/open-external-url";
 import { isApplePlatform } from "../../../shared/util/platform";
-import type { QuickFilter } from "../data/review.facade";
 import {
   MyDecisionIcon,
   ReviewFacade,
   setRepoFilter,
 } from "../data/review.facade";
 import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
-import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
 import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
 import { DSW_LIST } from "../../../shared/dsw/list/list.component";
 import { DSW_TAG } from "../../../shared/dsw/tag/tag.component";
 
-/** Height in px of one list row; the viewport and the row style must agree. */
-const ROW_HEIGHT = 52;
+/** Height in px of one `lg` list row (--dsw-row-two-line); the virtual viewport must agree with the kit. */
+const ROW_HEIGHT = 48;
 
 /** What the list area shows; a failed first load shows only the banner above it. */
 enum ListView {
@@ -58,21 +62,25 @@ enum ListView {
 @Component({
   selector: "app-inbox-page",
   imports: [
-    DraftBadgeComponent,
     MatTooltip,
+    DSW_BUTTON,
     DSW_ICON,
+    DSW_LAYOUT,
+    DSW_LIST,
+    DSW_TABS,
+    DSW_TAG,
+    DswErrorMessageComponent,
+    DswInputDirective,
+    EmptyStateComponent,
+    EyebrowDirective,
+    KbdDirective,
+    TruncateDirective,
     DecimalPipe,
     ErrorMessageComponent,
     InboxShortcutsDirective,
     ScrollingModule,
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatFormFieldModule,
-    MatInputModule,
     HintPanelComponent,
     RowSkeletonComponent,
-    DSW_LIST,
-    DSW_TAG,
   ],
   templateUrl: "./inbox.page.html",
   styleUrl: "./inbox.page.scss",
@@ -86,6 +94,7 @@ export class InboxPage {
   private readonly sync = inject(SyncStatus);
   private readonly router = inject(Router);
   private readonly errors = inject(ErrorHandler);
+  private readonly locale = inject(LOCALE_ID);
   protected readonly viewport = viewChild(CdkVirtualScrollViewport);
 
   protected readonly rowHeight = ROW_HEIGHT;
@@ -113,20 +122,17 @@ export class InboxPage {
     },
   ];
   protected readonly hintOpen = signal(false);
-  private readonly field = viewChild.required("field", { read: ElementRef });
   private readonly hint = viewChild.required(HintPanelComponent);
   private readonly filterInput =
     viewChild.required<ElementRef<HTMLInputElement>>("filterInput");
-  protected readonly fieldElement = computed((): Element => {
-    const el: unknown = this.field().nativeElement;
-    if (!(el instanceof Element)) {
-      throw new Error("Filter field origin is missing");
-    }
-    return el;
-  });
   protected readonly text = this.facade.text;
   protected readonly quick = this.facade.quick;
-  protected readonly quickFilters = this.facade.quickFilters;
+  protected readonly quickTabs = computed(() =>
+    this.facade.quickFilters().map((filter) => ({
+      value: filter.id,
+      label: `${filter.label} (${formatNumber(filter.count, this.locale)})`,
+    })),
+  );
   protected readonly selectedId = this.facade.selectedId;
   protected readonly rows = this.facade.rows;
   protected readonly initialLoading = this.facade.initialLoading;
@@ -221,13 +227,11 @@ export class InboxPage {
   /** Sends the link to the system browser without selecting the row. */
   protected onOpenLink(event: Event, url: string): void {
     event.preventDefault();
-    event.stopPropagation();
     openExternalUrl(url);
   }
 
   /** Sets `repo:` in the filter without opening the row or moving focus. */
-  protected onFilterRepo(event: Event, repo: string): void {
-    event.stopPropagation();
+  protected onFilterRepo(repo: string): void {
     this.facade.setText(setRepoFilter(this.facade.text(), repo));
   }
 
@@ -283,8 +287,9 @@ export class InboxPage {
     this.hintOpen.set(false);
   }
 
-  protected onQuick(value: QuickFilter): void {
-    this.facade.setQuick(value);
+  protected onQuick(value: string | undefined): void {
+    const picked = this.facade.quickFilters().find(({ id }) => id === value);
+    if (picked) this.facade.setQuick(picked.id);
   }
 
   protected refresh(): void {

@@ -1,3 +1,4 @@
+import { found, host } from "../../../shared/util/dom.testing";
 import { By } from "@angular/platform-browser";
 import { HintPanelComponent } from "../../../shared/ui/hint-panel/hint-panel.component";
 import { setup, stubScrollTo } from "./inbox.page.testing";
@@ -19,11 +20,11 @@ function chips(): HTMLButtonElement[] {
 async function ready() {
   const ctx = await setup();
   document.body.appendChild(ctx.fixture.nativeElement);
-  const input = ctx.fixture.nativeElement.querySelector(
-    "input",
-  ) as HTMLInputElement;
-  const panel = ctx.fixture.debugElement.query(By.directive(HintPanelComponent))
-    .componentInstance as HintPanelComponent;
+  const input = found(host(ctx.fixture), "input", HTMLInputElement);
+  const panel: unknown = ctx.fixture.debugElement.query(
+    By.directive(HintPanelComponent),
+  ).componentInstance;
+  if (!(panel instanceof HintPanelComponent)) throw new Error("no hint panel");
   const flush = async () => {
     ctx.fixture.detectChanges();
     await ctx.fixture.whenStable();

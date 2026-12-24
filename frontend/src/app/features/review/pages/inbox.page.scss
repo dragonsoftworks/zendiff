@@ -1,184 +1,31 @@
+// The page fills its host so that the virtual list, which needs a bounded height, can scroll.
 :host {
-  display: flex;
+  display: grid;
   flex: 1;
-  flex-direction: column;
-  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
 }
 
 .inbox {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.muted {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.filter {
-  padding: var(--dsw-space-2h) var(--dsw-space-3) 0;
-
-  mat-form-field {
-    width: 100%;
-  }
-}
-
-.search-icon {
-  margin: 0 var(--dsw-space-2) 0 var(--dsw-space-2h);
-  vertical-align: middle;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.filter:focus-within .search-icon,
-.filter:focus-within kbd {
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-primary);
-}
-
-kbd {
-  margin-right: var(--dsw-space-2);
-  padding: 0 var(--dsw-space-1h);
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: var(--mat-sys-corner-small);
-  font: var(--mat-sys-label-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.list-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--dsw-space-2);
-  padding: var(--dsw-space-2) var(--dsw-space-3);
-}
-
-.caption {
-  margin: 0;
-  font: var(--mat-sys-label-medium);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-mat-button-toggle-group {
-  display: flex;
-  flex-wrap: wrap;
-  max-width: 100%;
+  min-block-size: 0;
 }
 
 .list {
   flex: 1;
-
-  // The selected row (emerald edge) is the focus indicator: aria-activedescendant listbox.
-  &:focus {
-    outline: none;
-  }
+  min-block-size: 0;
 }
 
-.open-link {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--mat-sys-corner-small);
-  color: var(--mat-sys-on-surface-variant);
-  opacity: 0;
+// Padding of the parts above the list, level with the text of its rows.
+.inset {
+  padding: var(--dsw-space-label) var(--dsw-row-pad);
 }
 
-.open-link:hover {
-  color: var(--mat-sys-on-surface);
-  background: var(--mat-sys-surface-container-high);
+// The count is part of the heading; the browser's heading margin would add air round it.
+.caption {
+  margin: 0;
 }
 
-.open-link:focus-visible {
-  outline: 2px solid var(--dsw-focus);
-  outline-offset: -2px;
-}
-
-.row:hover .open-link,
-.row.selected .open-link,
-.row:focus-within .open-link {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .open-link {
-    opacity: 1;
-  }
-}
-
-.line1,
-.line2 {
-  display: flex;
-  flex: 0 0 100%;
-  align-items: center;
-  gap: var(--dsw-space-1h);
-  width: 0;
-  min-width: 100%;
-  overflow: hidden;
-  font-size: var(--mat-sys-body-small-size);
-  line-height: var(--mat-sys-body-small-line-height);
-  letter-spacing: normal;
-  white-space: nowrap;
-}
-
-.line1 {
-  margin-top: var(--dsw-space-1);
-}
-
-.line1 .title {
-  overflow: hidden;
-  font-size: var(--mat-sys-body-medium-size);
-  font-weight: var(--mat-sys-label-large-weight-prominent);
-  line-height: 1.14;
-  text-overflow: ellipsis;
-  color: var(--mat-sys-on-surface);
-}
-
-.pr-id {
-  font-weight: var(--mat-sys-label-large-weight);
-  font-variant-numeric: tabular-nums;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.row-trailing {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  letter-spacing: normal;
-}
-
-.age {
-  flex: none;
-  min-width: 3ch;
-  font: var(--mat-sys-label-medium);
-  text-align: right;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.meta-item {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--dsw-space-1);
-}
-
-.reviewers {
-  gap: var(--dsw-space-1h);
-}
-
-.decision {
-  display: inline-flex;
-  align-items: center;
-  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- dsw-exception: 2px half step in Zendiff v1.2.0 decision count */
-  gap: calc(var(--dsw-space-1) / 2);
-  font-variant-numeric: tabular-nums;
-}
-
+// Status colour beside its icon and count, which no kit part carries inside a row's detail line.
 .decision-approved {
   color: var(--dsw-success);
 }
@@ -189,55 +36,4 @@ mat-button-toggle-group {
 
 .decision-rejected {
   color: var(--dsw-danger);
-}
-
-.decision-pending {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.banner {
-  display: flex;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  margin: var(--dsw-space-2h) var(--dsw-space-3) 0;
-  padding: var(--dsw-space-2) var(--dsw-space-2h);
-  border: 1px solid var(--dsw-danger);
-  border-radius: var(--mat-sys-corner-small);
-  font: var(--mat-sys-body-medium);
-  color: var(--dsw-danger);
-
-  button {
-    flex: none;
-    border-color: var(--mat-sys-outline);
-    color: var(--mat-sys-on-surface);
-  }
-}
-
-.banner-text {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--dsw-space-2);
-  margin: var(--dsw-space-6) var(--dsw-space-3);
-  font: var(--mat-sys-body-large);
-  text-align: center;
-  color: var(--mat-sys-on-surface-variant);
-
-  p {
-    margin: 0;
-  }
-}
-
-.empty-hint {
-  font: var(--mat-sys-body-small);
-}
-
-// Light theme: the selected quick filter gets an inset outline (our class, not Material's internal one).
-:host-context(html.light) .quick-selected {
-  box-shadow: inset 0 0 0 1px var(--mat-sys-outline);
 }

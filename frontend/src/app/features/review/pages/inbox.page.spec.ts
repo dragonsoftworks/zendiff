@@ -80,11 +80,15 @@ describe("InboxPage", () => {
     expect(fixture.nativeElement.querySelector("h1")?.textContent).toContain(
       "Open pull requests (10)",
     );
-    const toggles = queryAll(fixture.nativeElement, "mat-button-toggle button");
+    const toggles = queryAll(fixture.nativeElement, "[role='tab']");
     at(toggles, 1).click();
     fixture.detectChanges();
+    await fixture.whenStable();
     expect(facade.rows().map((row) => row.id)).toEqual([2, 4, 6, 8, 10]);
     at(toggles, 0).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(facade.rows()).toHaveLength(10);
   });
 
@@ -105,8 +109,9 @@ describe("InboxPage", () => {
       bubbles: true,
       cancelable: true,
     });
-    row.dispatchEvent(press);
-    row.click();
+    const open = queryHtml(row, "button.row-open");
+    open.dispatchEvent(press);
+    open.click();
     expect(press.defaultPrevented).toBe(false);
     expect(focus).not.toHaveBeenCalled();
     expect(facade.selectedId()).toBe(3);
@@ -114,14 +119,14 @@ describe("InboxPage", () => {
 });
 
 describe("InboxPage quick filter", () => {
-  it("marks only the selected quick filter with our own class for the light outline", async () => {
+  it("marks only the selected quick filter as selected", async () => {
     const { fixture } = await setup();
-    const hosts = (): HTMLElement[] =>
-      queryAll(fixture.nativeElement, "mat-button-toggle");
-    queryHtml(at(hosts(), 1), "button").click();
+    const tabs = (): HTMLElement[] =>
+      queryAll(fixture.nativeElement, "[role='tab']");
+    at(tabs(), 1).click();
     fixture.detectChanges();
-    expect(hosts().map((h) => h.classList.contains("quick-selected"))).toEqual(
-      hosts().map((_, i) => i === 1),
+    expect(tabs().map((tab) => tab.getAttribute("aria-selected"))).toEqual(
+      tabs().map((_, i) => String(i === 1)),
     );
   });
 });
@@ -153,8 +158,7 @@ describe("InboxPage row click", () => {
     const navigate = vi
       .spyOn(TestBed.inject(Router), "navigate")
       .mockResolvedValue(true);
-    const row = at(queryAll(fixture.nativeElement, ".row"), 1);
-    row.click();
+    at(queryAll(fixture.nativeElement, "button.row-open"), 1).click();
     expect(navigate).toHaveBeenCalledWith(["/review", "r1", 2]);
   });
 });
@@ -268,7 +272,7 @@ describe("InboxPage formatting", () => {
       "Open pull requests (1,000)",
     );
     expect(
-      fixture.nativeElement.querySelector("mat-button-toggle")?.textContent,
+      fixture.nativeElement.querySelector("[role='tab']")?.textContent,
     ).toContain("(1,000)");
     expect(fixture.nativeElement.textContent).toContain("1,234 comments");
   });
