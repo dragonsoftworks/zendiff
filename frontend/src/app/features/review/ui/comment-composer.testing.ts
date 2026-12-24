@@ -18,9 +18,10 @@ export interface ComposerHarness {
 function queryRequired<T extends Element>(
   root: HTMLElement,
   selector: string,
+  type: new () => T,
 ): T {
-  const el = root.querySelector<T>(selector);
-  if (el === null) throw new Error(`${selector} missing`);
+  const el = root.querySelector(selector);
+  if (!(el instanceof type)) throw new Error(`${selector} missing`);
   return el;
 }
 
@@ -61,8 +62,9 @@ export function createComposer(
   fixture.componentInstance.cancelled.subscribe(() => cancels.push(1));
   fixture.detectChanges();
 
-  const root = fixture.nativeElement as HTMLElement;
-  const textarea = (): HTMLTextAreaElement => queryRequired(root, "textarea");
+  const root: HTMLElement = fixture.nativeElement;
+  const textarea = (): HTMLTextAreaElement =>
+    queryRequired(root, "textarea", HTMLTextAreaElement);
   return {
     fixture,
     root,
@@ -70,8 +72,8 @@ export function createComposer(
     submissions,
     cancels,
     textarea,
-    sendButton: () => queryRequired(root, ".send-btn"),
-    cancelButton: () => queryRequired(root, ".cancel-btn"),
+    sendButton: () => queryRequired(root, ".send-btn", HTMLButtonElement),
+    cancelButton: () => queryRequired(root, ".cancel-btn", HTMLButtonElement),
     type(text: string) {
       const el = textarea();
       el.value = text;

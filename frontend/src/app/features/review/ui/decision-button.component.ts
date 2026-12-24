@@ -8,12 +8,12 @@ import {
 import { CdkMenuItem } from "@angular/cdk/menu";
 import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 import { DSW_MENU } from "../../../shared/dsw/menu/menu.component";
-import {
-  ButtonDirective,
-  ButtonSplitDirective,
-} from "../../../shared/dsw/button/button";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
-import type { IconName } from "../../../shared/ui/icon/icons";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { ErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
+import type { DswIconName } from "../../../shared/dsw/icon/icons";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_TAG } from "../../../shared/dsw/tag/tag.component";
 import { ReviewDecision } from "../data/review.facade";
 
 function actionLabel(decision: ReviewDecision): string {
@@ -58,7 +58,7 @@ function currentLabel(decision: ReviewDecision): string {
   }
 }
 
-function decisionIcon(decision: ReviewDecision): IconName {
+function decisionIcon(decision: ReviewDecision): DswIconName {
   switch (decision) {
     case ReviewDecision.APPROVE:
     case ReviewDecision.APPROVE_WITH_SUGGESTIONS:
@@ -100,15 +100,10 @@ function decisionTone(
   }
 }
 
-function toneClass(decision: ReviewDecision | undefined): string {
-  return `tone-${decisionTone(decision)}`;
-}
-
 interface MenuOptionView {
   readonly option: ReviewDecision;
   readonly label: string;
-  readonly icon: IconName;
-  readonly tone: string;
+  readonly icon: DswIconName;
   readonly current: boolean;
   readonly disabled: boolean;
 }
@@ -122,24 +117,24 @@ interface MenuOptionView {
   selector: "app-decision-button",
   imports: [
     TokenLinkComponent,
-    IconComponent,
-    ButtonDirective,
-    ButtonSplitDirective,
+    ErrorMessageComponent,
+    DSW_BUTTON,
+    DSW_ICON,
+    DSW_LAYOUT,
     DSW_MENU,
+    DSW_TAG,
     CdkMenuItem,
   ],
   template: `
     @if (decisionOptions().length > 0) {
-      <div class="decision-wrap">
+      <div dswCluster gap="label">
         <span
           dswButtonSplit
-          class="decision-split"
           i18n-aria-label="@@review.decision.groupLabel"
           aria-label="Review decision"
         >
           <button
             dswButton="secondary"
-            size="sm"
             type="button"
             class="decision-main"
             [tone]="mainTone()"
@@ -155,7 +150,6 @@ interface MenuOptionView {
           </button>
           <button
             dswButton="secondary"
-            size="sm"
             icon
             tone="accent"
             type="button"
@@ -165,9 +159,7 @@ interface MenuOptionView {
             i18n-aria-label="@@review.decision.moreOptions"
             aria-label="More decision options"
           >
-            <span class="toggle-icon"
-              ><svg appIcon name="chevron-down"></svg
-            ></span>
+            <svg appIcon name="chevron-down"></svg>
           </button>
         </span>
 
@@ -178,22 +170,16 @@ interface MenuOptionView {
                 cdkMenuItem
                 dswMenuItem
                 type="button"
-                [class.current]="item.current"
+                [icon]="item.icon"
                 [cdkMenuItemDisabled]="item.disabled"
                 [attr.aria-current]="item.current ? 'true' : null"
                 [attr.data-decision]="item.option"
                 (cdkMenuItemTriggered)="onOptionClick(item.option)"
               >
-                <span class="menu-option" [class]="item.tone">
-                  <svg appIcon [name]="item.icon" [size]="14"></svg>
-                  <span class="menu-label">{{ item.label }}</span>
+                <span dswCluster justify="between" nowrap>
+                  <span>{{ item.label }}</span>
                   @if (item.current) {
-                    <svg
-                      appIcon
-                      name="check"
-                      [size]="14"
-                      class="menu-check"
-                    ></svg>
+                    <svg appIcon name="check" size="sm"></svg>
                   }
                 </span>
               </button>
@@ -202,24 +188,19 @@ interface MenuOptionView {
         </ng-template>
 
         @if (pending()) {
-          <span
-            class="pending-badge"
-            role="status"
-            i18n="@@review.decision.pending"
-            >Sending…</span
+          <dsw-tag tone="neutral" role="status" i18n="@@review.decision.pending"
+            >Sending…</dsw-tag
           >
         }
 
         @if (error(); as err) {
-          <div class="error-bar" role="alert">
-            <svg appIcon name="circle-alert" [size]="14"></svg>
-            <span class="error-msg">{{ err }}</span>
+          <dsw-error-message inline [message]="err">
             @if (tokenUrl(); as url) {
               <app-token-link [url]="url" />
             }
             <button
+              dswErrorActions
               dswButton="secondary"
-              size="xs"
               tone="accent"
               type="button"
               class="retry-btn"
@@ -228,12 +209,11 @@ interface MenuOptionView {
             >
               Retry
             </button>
-          </div>
+          </dsw-error-message>
         }
       </div>
     }
   `,
-  styleUrl: "./decision-button.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DecisionButtonComponent {
@@ -292,7 +272,7 @@ export class DecisionButtonComponent {
     const tone = decisionTone(this.activeDecision());
     return tone === "neutral" ? "" : tone;
   });
-  protected readonly activeIcon = computed<IconName | undefined>(() => {
+  protected readonly activeIcon = computed<DswIconName | undefined>(() => {
     const current = this.activeDecision();
     return current === undefined ? undefined : decisionIcon(current);
   });
@@ -303,7 +283,6 @@ export class DecisionButtonComponent {
       option,
       label: actionLabel(option),
       icon: decisionIcon(option),
-      tone: toneClass(option),
       current: option === active,
       disabled:
         disabled || (option === ReviewDecision.RESET && active === undefined),

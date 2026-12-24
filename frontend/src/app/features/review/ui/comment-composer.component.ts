@@ -5,18 +5,19 @@ import {
   DestroyRef,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   output,
   signal,
   viewChild,
 } from "@angular/core";
-import type { ElementRef } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
 import { MatTooltipModule } from "@angular/material/tooltip";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { DSW_FORM_FIELD } from "../../../shared/dsw/form-field/form-field.component";
+import type { FormFieldComponent } from "../../../shared/dsw/form-field/form-field.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { debouncedQuery } from "../../../core/search/debounced-query";
 import { isApplePlatform } from "../../../shared/util/platform";
 
@@ -31,37 +32,30 @@ export const DRAFT_DEBOUNCE_MS = 250;
 @Component({
   selector: "app-comment-composer",
   imports: [
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
+    DSW_BUTTON,
+    DSW_FORM_FIELD,
+    DSW_LAYOUT,
     MatTooltipModule,
     ReactiveFormsModule,
   ],
   template: `
-    <div class="composer">
-      <mat-form-field
-        class="field"
-        appearance="outline"
-        subscriptSizing="dynamic"
-      >
-        <textarea
-          #textarea
-          matInput
-          rows="3"
-          [formControl]="control"
-          [placeholder]="placeholderText()"
-          i18n-aria-label="@@review.composer.label"
-          aria-label="Comment"
-          (input)="onInput()"
-          (keydown)="onKeydown($event)"
-        ></textarea>
-      </mat-form-field>
+    <div dswStack gap="label">
+      <dsw-form-field
+        #field
+        kind="textarea"
+        [formControl]="control"
+        [placeholder]="placeholderText()"
+        i18n-ariaLabel="@@review.composer.label"
+        ariaLabel="Comment"
+        (input)="onInput()"
+        (keydown)="onKeydown($event)"
+      />
 
-      <div class="actions">
-        <span class="hint">{{ shortcutHint }}</span>
-        <div class="buttons">
+      <div dswCluster justify="between">
+        <span>{{ shortcutHint }}</span>
+        <div dswCluster gap="label">
           <button
-            mat-button
+            dswButton="quiet"
             type="button"
             class="cancel-btn"
             (click)="onCancel()"
@@ -69,22 +63,18 @@ export const DRAFT_DEBOUNCE_MS = 250;
           >
             Cancel
           </button>
-          <span
-            class="send-wrap"
+          <button
+            dswButton
+            type="button"
+            class="send-btn"
+            [disabled]="!canSend()"
             [matTooltip]="offlineTip"
             [matTooltipDisabled]="!offline()"
+            [attr.aria-describedby]="offline() ? offlineId : null"
+            (click)="trySubmit()"
           >
-            <button
-              mat-flat-button
-              type="button"
-              class="send-btn"
-              [disabled]="!canSend()"
-              [attr.aria-describedby]="offline() ? offlineId : null"
-              (click)="trySubmit()"
-            >
-              {{ sendText() }}
-            </button>
-          </span>
+            {{ sendText() }}
+          </button>
         </div>
       </div>
 
@@ -95,7 +85,6 @@ export const DRAFT_DEBOUNCE_MS = 250;
       }
     </div>
   `,
-  styleUrl: "./comment-composer.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommentComposerComponent {
@@ -126,8 +115,11 @@ export class CommentComposerComponent {
     ? $localize`:@@review.composer.hint.mac:⌘Enter Send · Esc Cancel`
     : $localize`:@@review.composer.hint.other:Ctrl+Enter Send · Esc Cancel`;
 
-  private readonly textarea =
-    viewChild<ElementRef<HTMLTextAreaElement>>("textarea");
+  private readonly field = viewChild<FormFieldComponent>("field");
+  private readonly fieldHost = viewChild<
+    FormFieldComponent,
+    ElementRef<HTMLElement>
+  >("field", { read: ElementRef });
   private readonly body = signal("");
   /** Each keystroke is a new object, so a repeated value still settles. */
   private readonly typed = signal({ value: "" });
@@ -166,20 +158,10 @@ export class CommentComposerComponent {
       }
     });
 
-    effect(() => {
-      const textarea = this.textarea()?.nativeElement;
-      if (this.autoFocus() && textarea !== undefined) {
-        focusWhenAttached(textarea, FOCUS_ATTEMPTS);
-      }
-    });
+    effect(() => this.focusIfWanted());
     // A composer rendered into a diff view zone gets no second change detection
-    // pass, so the effect above may never see its textarea: focus after render too.
-    afterNextRender(() => {
-      const textarea = this.textarea()?.nativeElement;
-      if (this.autoFocus() && textarea !== undefined) {
-        focusWhenAttached(textarea, FOCUS_ATTEMPTS);
-      }
-    });
+    // pass, so the effect above may never see its field: focus after render too.
+    afterNextRender(() => this.focusIfWanted());
   }
 
   protected onInput(): void {
@@ -187,6 +169,14 @@ export class CommentComposerComponent {
     this.body.set(value);
     this.pending = true;
     this.typed.set({ value });
+  }
+
+  private focusIfWanted(): void {
+    const field = this.field();
+    const host = this.fieldHost()?.nativeElement;
+    if (this.autoFocus() && field !== undefined && host !== undefined) {
+      focusWhenAttached(field, host, FOCUS_ATTEMPTS);
+    }
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -228,11 +218,15 @@ export class CommentComposerComponent {
 /** Frames to wait for a composer inside a diff view zone, which Monaco shows after it renders. */
 const FOCUS_ATTEMPTS = 10;
 
-function focusWhenAttached(element: HTMLElement, attempts: number): void {
+function focusWhenAttached(
+  field: FormFieldComponent,
+  host: HTMLElement,
+  attempts: number,
+): void {
   // Monaco attaches a view zone hidden and shows it on its next render.
-  if (element.isConnected && element.getClientRects().length > 0) {
-    element.focus();
+  if (host.isConnected && host.getClientRects().length > 0) {
+    field.focus();
   } else if (attempts > 0) {
-    requestAnimationFrame(() => focusWhenAttached(element, attempts - 1));
+    requestAnimationFrame(() => focusWhenAttached(field, host, attempts - 1));
   }
 }

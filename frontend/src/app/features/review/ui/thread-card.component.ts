@@ -1,4 +1,4 @@
-import { DatePipe } from "@angular/common";
+import { DatePipe, NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,12 +9,15 @@ import {
   linkedSignal,
   output,
 } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
 import { CdkMenuItem } from "@angular/cdk/menu";
-import { ButtonDirective } from "../../../shared/dsw/button/button";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
+import { CardDirective } from "../../../shared/dsw/card/card";
+import { ErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
+import { DSW_TAG } from "../../../shared/dsw/tag/tag.component";
 import { DSW_MENU } from "../../../shared/dsw/menu/menu.component";
 import { CLOCK } from "../../../core/shell/sync-status";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
 import { adoMentionExtension } from "./ado-mention";
 import { MarkdownComponent } from "../../../shared/ui/markdown/markdown.component";
 import { LOCAL_ZONE } from "../../../shared/util/local-zone";
@@ -67,24 +70,28 @@ function statusText(status: ThreadStatus): string {
   }
 }
 
+import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
+
 /**
  * Presentational comment thread card rendered inside Monaco view zones, file headers, or PR overview.
  * Capability-gates reply and status controls, collapses resolved threads to a one-line summary,
  * and shows optimistic pending / failed retry states without discarding reply drafts.
  */
-import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
-
 @Component({
   selector: "app-thread-card",
   imports: [
     TokenLinkComponent,
     CommentComposerComponent,
     DatePipe,
-    IconComponent,
+    NgTemplateOutlet,
     MarkdownComponent,
-    MatButtonModule,
-    ButtonDirective,
+    CardDirective,
+    ErrorMessageComponent,
+    DSW_BUTTON,
+    DSW_ICON,
+    DSW_LAYOUT,
     DSW_MENU,
+    DSW_TAG,
     CdkMenuItem,
   ],
   templateUrl: "./thread-card.component.html",

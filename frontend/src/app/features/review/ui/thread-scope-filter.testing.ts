@@ -1,6 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 import type { ComponentFixture } from "@angular/core/testing";
-import type { ThreadScope, ThreadScopeCounts } from "../data/threads";
+import type { ThreadScope, ThreadScopeCounts } from "../data/review-ui.facade";
 import { ThreadScopeFilterComponent } from "./thread-scope-filter.component";
 
 export interface ScopeFilterHarness {
@@ -20,7 +20,7 @@ export function createScopeFilter(
   fixture.componentInstance.scopeChange.subscribe((next) => changes.push(next));
   fixture.detectChanges();
 
-  const root = fixture.nativeElement as HTMLElement;
+  const root: HTMLElement = fixture.nativeElement;
   return {
     fixture,
     changes,

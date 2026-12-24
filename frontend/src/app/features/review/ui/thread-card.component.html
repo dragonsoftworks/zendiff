@@ -1,110 +1,119 @@
 @if (isSystem()) {
-  <article class="thread system" data-system="true">
-    <svg appIcon name="clock" [size]="12" class="system-icon"></svg>
+  <article
+    class="thread system"
+    dswCard
+    fill="filled"
+    padding="line"
+    dswCluster
+    gap="label"
+    data-system="true"
+  >
+    <svg appIcon name="clock" size="xs"></svg>
     @if (rootComment(); as entry) {
-      <span class="system-body">{{ systemText() }}</span>
+      <span>{{ systemText() }}</span>
       <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
         rootTime()
       }}</span>
     }
   </article>
 } @else if (isCollapsed()) {
-  <article class="thread collapsed" [attr.data-status]="thread().status">
-    <!-- dsw-exception: full-width collapsed thread summary row -->
+  <article
+    class="thread collapsed"
+    dswStack
+    gap="line"
+    [attr.data-status]="thread().status"
+  >
     <button
       type="button"
       class="summary-toggle"
+      dswCard
+      fill="filled"
+      padding="line"
+      dswCluster
+      gap="label"
+      nowrap
       [attr.aria-expanded]="false"
       (click)="toggleExpanded()"
     >
-      @if (thread().status === ThreadStatus.WONT_FIX) {
-        <svg appIcon name="circle-x" [size]="14" class="status-icon"></svg>
-      } @else {
-        <svg
-          appIcon
-          name="circle-check"
-          [size]="14"
-          class="status-icon resolved"
-        ></svg>
-      }
-      <span class="summary-status">{{ currentStatusLabel() }}</span>
-      @if (rootComment(); as entry) {
-        <span class="sep" aria-hidden="true">·</span>
-        <span class="author">{{ entry.author.displayName }}</span>
-        @if (replyCount() > 0) {
-          <span class="sep" aria-hidden="true">·</span>
-          <span
-            class="summary-replies"
-            i18n="@@review.threads.replies"
-            >{replyCount(), plural,
+      <span dswClusterFill dswCluster gap="label">
+        @if (thread().status === ThreadStatus.WONT_FIX) {
+          <svg appIcon name="circle-x" size="sm"></svg>
+        } @else {
+          <svg appIcon name="circle-check" size="sm"></svg>
+        }
+        <strong class="summary-status">{{ currentStatusLabel() }}</strong>
+        @if (rootComment(); as entry) {
+          <span aria-hidden="true">·</span>
+          <strong class="author">{{ entry.author.displayName }}</strong>
+          @if (replyCount() > 0) {
+            <span aria-hidden="true">·</span>
+            <span i18n="@@review.threads.replies">{replyCount(), plural,
               =1 {1 reply}
               other {{{ replyCount() }} replies}
-            }</span
+            }</span>
+          }
+          <span aria-hidden="true">·</span>
+          <span
+            class="time"
+            [title]="entry.createdAt | date: 'medium' : zone"
+            >{{ rootTime() }}</span
           >
         }
-        <span class="sep" aria-hidden="true">·</span>
-        <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
-          rootTime()
-        }}</span>
-      }
-      @if (outdated()) {
-        <span class="badge outdated">{{ outdatedLabel }}</span>
-      }
-      @if (isPending()) {
-        <span class="badge pending" role="status">{{ sendingLabel }}</span>
-      }
-      <span class="spacer"></span>
-      <svg appIcon name="chevron-down" [size]="14" class="chevron"></svg>
+        @if (outdated()) {
+          <dsw-tag tone="warning" class="badge outdated">{{
+            outdatedLabel
+          }}</dsw-tag>
+        }
+        @if (isPending()) {
+          <dsw-tag tone="neutral" class="badge pending" role="status">{{
+            sendingLabel
+          }}</dsw-tag>
+        }
+      </span>
+      <svg appIcon name="chevron-down" size="sm"></svg>
     </button>
     @if (errorText(); as err) {
-      <div class="error-bar" role="alert">
-        <svg appIcon name="circle-alert" [size]="14"></svg>
-        <span class="error-msg">{{ err }}</span>
-        @if (thread().errorTokenUrl; as url) {
-          <app-token-link [url]="url" />
-        }
-        <button
-          dswButton="secondary"
-          size="md"
-          tone="accent"
-          type="button"
-          class="retry-btn"
-          (click)="onRetry()"
-        >
-          {{ retryLabel }}
-        </button>
-      </div>
+      <ng-container [ngTemplateOutlet]="errorBar" />
     }
   </article>
 } @else {
   <article
     class="thread"
-    [class.pending]="isPending()"
+    dswCard
+    fill="filled"
+    dswStack
+    gap="label"
     [attr.data-status]="thread().status"
   >
-    <header class="header">
-      <span class="avatar" aria-hidden="true">{{ rootInitials() }}</span>
-      @if (rootComment(); as entry) {
-        <span class="author">{{ entry.author.displayName }}</span>
-        @if (entry.role; as role) {
-          <span class="badge role">{{ role }}</span>
+    <header class="header" dswCluster gap="label">
+      <div dswClusterFill dswCluster gap="label">
+        <dsw-tag aria-hidden="true">{{ rootInitials() }}</dsw-tag>
+        @if (rootComment(); as entry) {
+          <strong class="author">{{ entry.author.displayName }}</strong>
+          @if (entry.role; as role) {
+            <dsw-tag>{{ role }}</dsw-tag>
+          }
+          <span
+            class="time"
+            [title]="entry.createdAt | date: 'medium' : zone"
+            >{{ rootTime() }}</span
+          >
         }
-        <span class="time" [title]="entry.createdAt | date: 'medium' : zone">{{
-          rootTime()
-        }}</span>
-      }
-      @if (outdated()) {
-        <span class="badge outdated">{{ outdatedLabel }}</span>
-      }
-      @if (isPending()) {
-        <span class="badge pending" role="status">{{ sendingLabel }}</span>
-      }
-      <span class="spacer"></span>
+        @if (outdated()) {
+          <dsw-tag tone="warning" class="badge outdated">{{
+            outdatedLabel
+          }}</dsw-tag>
+        }
+        @if (isPending()) {
+          <dsw-tag tone="neutral" class="badge pending" role="status">{{
+            sendingLabel
+          }}</dsw-tag>
+        }
+      </div>
       @if (collapsible()) {
         <button
           dswButton="quiet"
           tone="accent"
-          size="md"
           type="button"
           class="collapse-btn"
           [attr.aria-expanded]="true"
@@ -115,18 +124,17 @@
         </button>
       }
       @if (showStatusControl()) {
-        <!-- dsw-exception: status trigger kept until kit sm matches v1.2.0 26px height -->
         <button
-          mat-stroked-button
+          dswButton="secondary"
           type="button"
           class="status-trigger"
           [disabled]="isPending()"
-          [dswMenuTriggerFor]="statusMenu"
+          [dswMenuTriggerFor]="isPending() ? null : statusMenu"
           i18n-aria-label="@@review.threads.status.label"
           aria-label="Thread status"
         >
           <span>{{ currentStatusLabel() }}</span>
-          <svg appIcon name="chevron-down" [size]="12"></svg>
+          <svg appIcon name="chevron-down"></svg>
         </button>
         <ng-template #statusMenu>
           <dsw-menu>
@@ -137,10 +145,10 @@
                 type="button"
                 (cdkMenuItemTriggered)="onSelectStatus(item.option)"
               >
-                <span class="menu-option">
+                <span dswCluster justify="between" nowrap>
                   <span>{{ item.label }}</span>
                   @if (item.current) {
-                    <svg appIcon name="check" [size]="14"></svg>
+                    <svg appIcon name="check" size="sm"></svg>
                   }
                 </span>
               </button>
@@ -150,19 +158,23 @@
       }
     </header>
 
-    <div class="comments">
+    <div class="comments" dswStack gap="label">
       @for (view of commentViews(); track view.id) {
         <div
           class="comment"
+          dswStack
+          gap="line"
           [class.reply]="view.isReply"
           [attr.data-comment-id]="view.id"
           [attr.data-depth]="view.depth"
         >
           @if (view.index > 0) {
-            <div class="comment-meta">
-              <span class="author">{{ view.comment.author.displayName }}</span>
+            <div dswCluster gap="label">
+              <strong class="author">{{
+                view.comment.author.displayName
+              }}</strong>
               @if (view.comment.role; as role) {
-                <span class="badge role">{{ role }}</span>
+                <dsw-tag>{{ role }}</dsw-tag>
               }
               <span
                 class="time"
@@ -180,27 +192,11 @@
     </div>
 
     @if (errorText(); as err) {
-      <div class="error-bar" role="alert">
-        <svg appIcon name="circle-alert" [size]="14"></svg>
-        <span class="error-msg">{{ err }}</span>
-        @if (thread().errorTokenUrl; as url) {
-          <app-token-link [url]="url" />
-        }
-        <button
-          dswButton="secondary"
-          size="md"
-          tone="accent"
-          type="button"
-          class="retry-btn"
-          (click)="onRetry()"
-        >
-          {{ retryLabel }}
-        </button>
-      </div>
+      <ng-container [ngTemplateOutlet]="errorBar" />
     }
 
     @if (canReply()) {
-      <footer class="footer">
+      <footer>
         @if (replyOpen()) {
           <app-comment-composer
             [draft]="replyDraft()"
@@ -213,7 +209,8 @@
           />
         } @else {
           <button
-            mat-button
+            dswButton="quiet"
+            flush="start"
             type="button"
             class="reply-trigger"
             (click)="openReply()"
@@ -226,3 +223,21 @@
     }
   </article>
 }
+
+<ng-template #errorBar>
+  <dsw-error-message inline [message]="errorText()">
+    @if (thread().errorTokenUrl; as url) {
+      <app-token-link [url]="url" />
+    }
+    <button
+      dswErrorActions
+      dswButton="secondary"
+      tone="accent"
+      type="button"
+      class="retry-btn"
+      (click)="onRetry()"
+    >
+      {{ retryLabel }}
+    </button>
+  </dsw-error-message>
+</ng-template>

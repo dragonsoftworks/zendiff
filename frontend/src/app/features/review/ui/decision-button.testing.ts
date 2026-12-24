@@ -69,7 +69,7 @@ export function createDecisionButton(
   fixture.componentInstance.retry.subscribe(() => retries.push(1));
   fixture.detectChanges();
 
-  const root = fixture.nativeElement as HTMLElement;
+  const root: HTMLElement = fixture.nativeElement;
   return {
     fixture,
     root,
