@@ -69,7 +69,10 @@
 }
 
 // Monaco outlines every focused textarea inside the editor; the form field
-// around a composer already shows its focus.
-.diff-editor-view-zone-content :is(textarea, input):focus {
+// around a composer already shows its focus. Monaco's sheet comes after this one, so
+// the selector outranks its `.monaco-editor textarea:focus` and `input[type="text"]:focus`.
+.diff-editor-view-zone
+  .diff-editor-view-zone-content
+  :is(textarea, input, input[type]):focus {
   outline: none;
 }
