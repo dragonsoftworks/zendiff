@@ -56,6 +56,8 @@ import type { ThreadStatus } from "./threads";
 import { PlacementKind } from "./thread-anchoring";
 import type { AnchoredThread } from "./thread-anchoring";
 
+export { reviewFooterSummary } from "./review-page.model";
+
 /** Where the screen's load stands. */
 export enum LoadStatus {
   Idle = "idle",
