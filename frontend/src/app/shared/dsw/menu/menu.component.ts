@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
 import {
   CDK_MENU,
   CdkMenu,
@@ -142,7 +142,8 @@ export class MenuItemBehaviorDirective {}
 
 /**
  * A mat-menu row, `--dsw-row` high (`--dsw-row-dense` via `dsw-menu size="xs|sm"`): a CDK menu item, or a radio or checkbox item with
- * `cdkMenuItemRadio` or `cdkMenuItemCheckbox`. `icon` draws a leading kit icon (or project an `svg[appIcon]`),
+ * `cdkMenuItemRadio` or `cdkMenuItemCheckbox`. `current` marks the row in force, such as the sort that applies
+ * (`aria-current` and a Check at the row's end). `icon` draws a leading kit icon (or project an `svg[appIcon]`),
  * `hint` adds a trailing shortcut, `dswMenuItem="danger"` (or `danger`) colours a destructive action, and radio and
  * checkbox items show a Check icon while checked and keep its space while not. An item with `[dswMenuTriggerFor]`
  * draws the submenu chevron.
@@ -166,11 +167,15 @@ export class MenuItemBehaviorDirective {}
     @if (submenu) {
       <svg appIcon name="chevron-right" class="submenu"></svg>
     }
+    @if (marked()) {
+      <svg appIcon name="check" class="current"></svg>
+    }
   `,
   styleUrl: "./menu-item.component.scss",
   host: {
     class: "dsw-menu-item",
     "[class.dsw-menu-item-danger]": "isDanger()",
+    "[attr.aria-current]": "marked() ? 'true' : null",
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -180,6 +185,8 @@ export class MenuItemComponent {
 
   /** A kit or app icon name drawn before the label; radio and checkbox items draw their Check icon instead. */
   readonly icon = input("");
+  /** The row in force: `aria-current` and a Check at its end. A radio or checkbox item keeps its own check instead. */
+  readonly current = input(false, { transform: booleanAttribute });
   /** A short trailing label, such as a shortcut. */
   readonly hint = input("");
   /** `dswMenuItem="danger"` colours the row with the danger role; an empty value is a normal item. */
@@ -190,6 +197,9 @@ export class MenuItemComponent {
     inject(CdkMenuItemSelectable, { self: true, optional: true }) !== null;
   protected readonly submenu =
     inject(CdkMenuTrigger, { self: true, optional: true }) !== null;
+  protected readonly marked = computed(
+    () => this.current() && !this.selectable,
+  );
   protected readonly isDanger = computed(
     () =>
       this.danger() ||

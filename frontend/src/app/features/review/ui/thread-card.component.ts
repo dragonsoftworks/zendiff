@@ -10,6 +10,7 @@ import {
   output,
 } from "@angular/core";
 import { CdkMenuItem } from "@angular/cdk/menu";
+import { AvatarComponent } from "../../../shared/dsw/avatar/avatar.component";
 import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { CardDirective } from "../../../shared/dsw/card/card";
 import { ErrorMessageComponent } from "../../../shared/dsw/error-message/error-message.component";
@@ -42,19 +43,6 @@ const DEFAULT_STATUS_OPTIONS: readonly ThreadStatus[] = [
   ThreadStatus.WONT_FIX,
 ];
 
-function initialsOf(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter((p) => p.length > 0);
-  if (parts.length === 0) {
-    return "?";
-  }
-  const first = parts[0]?.[0] ?? "";
-  const second = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
-  return `${first}${second}`.toUpperCase();
-}
-
 function statusText(status: ThreadStatus): string {
   switch (status) {
     case ThreadStatus.OPEN:
@@ -80,6 +68,7 @@ import { TokenLinkComponent } from "../../../shared/ui/token-link.component";
 @Component({
   selector: "app-thread-card",
   imports: [
+    AvatarComponent,
     TokenLinkComponent,
     CommentComposerComponent,
     DatePipe,
@@ -139,9 +128,6 @@ export class ThreadCardComponent {
   );
   protected readonly systemText = computed(() =>
     systemEventText(this.rootComment()?.body ?? ""),
-  );
-  protected readonly rootInitials = computed(() =>
-    initialsOf(this.rootComment()?.author.displayName ?? ""),
   );
   protected readonly replyCount = computed(() =>
     Math.max(0, this.orderedComments().length - 1),

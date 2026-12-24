@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
 import {
   CdkMenuItem,
   CdkMenuItemCheckbox,
@@ -441,5 +441,54 @@ describe("Kit menu (CDK): dswMenuItem on its own", () => {
         message: expect.stringContaining("dswMenuItem"),
       }),
     );
+  });
+});
+
+@Component({
+  imports: [CdkMenuItemRadio, DSW_MENU],
+  template: `
+    <dsw-menu>
+      <button dswMenuItem type="button" class="on" [current]="on()">
+        {{ label }}
+      </button>
+      <button
+        cdkMenuItemRadio
+        dswMenuItem
+        type="button"
+        class="radio"
+        current
+        [cdkMenuItemChecked]="false"
+      >
+        {{ label }}
+      </button>
+    </dsw-menu>
+  `,
+})
+class CurrentHost {
+  readonly label = "Name";
+  readonly on = signal(true);
+}
+
+describe("dswMenuItem current", () => {
+  it("marks the row in force and checks its end", async () => {
+    const fixture = TestBed.createComponent(CurrentHost);
+    await fixture.whenStable();
+    const row = found(host(fixture), ".on", HTMLButtonElement);
+    expect(row.getAttribute("aria-current")).toBe("true");
+    expect(row.lastElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(row.querySelectorAll("svg").length).toBe(1);
+
+    fixture.componentInstance.on.set(false);
+    await fixture.whenStable();
+    expect(row.hasAttribute("aria-current")).toBe(false);
+    expect(row.querySelectorAll("svg").length).toBe(0);
+  });
+
+  it("leaves a radio item to its own check", async () => {
+    const fixture = TestBed.createComponent(CurrentHost);
+    await fixture.whenStable();
+    const row = found(host(fixture), ".radio", HTMLButtonElement);
+    expect(row.hasAttribute("aria-current")).toBe(false);
+    expect(row.querySelectorAll("svg").length).toBe(1);
   });
 });

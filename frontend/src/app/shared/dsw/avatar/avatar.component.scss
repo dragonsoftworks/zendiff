@@ -1,0 +1,34 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
+:host {
+  --_avatar-size: var(--dsw-fill-xs);
+
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  inline-size: var(--_avatar-size);
+  block-size: var(--_avatar-size);
+  border-radius: var(--dsw-radius);
+  overflow: hidden;
+  font: var(--dsw-text-tag);
+  white-space: nowrap;
+  color: var(--mat-sys-on-secondary-container);
+  background-color: var(--mat-sys-secondary-container);
+  user-select: none;
+}
+
+:host(.dsw-avatar-xs) {
+  --_avatar-size: var(--dsw-icon-lg);
+}
+
+:host(.dsw-avatar-md) {
+  --_avatar-size: var(--dsw-fill-md);
+
+  font: var(--dsw-text-label);
+}
+
+// Forced colours take the fill, the square's only edge.
+@media (forced-colors: active) {
+  :host {
+    border: var(--dsw-hairline) solid CanvasText;
+  }
+}

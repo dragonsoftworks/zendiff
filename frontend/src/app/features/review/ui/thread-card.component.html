@@ -87,8 +87,8 @@
   >
     <header class="header" dswCluster gap="label">
       <div dswClusterFill dswCluster gap="label">
-        <dsw-tag aria-hidden="true">{{ rootInitials() }}</dsw-tag>
         @if (rootComment(); as entry) {
+          <dsw-avatar size="xs" [name]="entry.author.displayName" />
           <strong class="author">{{ entry.author.displayName }}</strong>
           @if (entry.role; as role) {
             <dsw-tag>{{ role }}</dsw-tag>
@@ -143,14 +143,10 @@
                 cdkMenuItem
                 dswMenuItem
                 type="button"
+                [current]="item.current"
                 (cdkMenuItemTriggered)="onSelectStatus(item.option)"
               >
-                <span dswCluster justify="between" nowrap>
-                  <span>{{ item.label }}</span>
-                  @if (item.current) {
-                    <svg appIcon name="check" size="sm"></svg>
-                  }
-                </span>
+                {{ item.label }}
               </button>
             }
           </dsw-menu>

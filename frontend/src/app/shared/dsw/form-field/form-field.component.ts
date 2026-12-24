@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
 // Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-23-g1c591ae1; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
@@ -15,6 +15,7 @@ import {
   inject,
   Injector,
   input,
+  numberAttribute,
   output,
   signal,
   type Signal,
@@ -250,7 +251,7 @@ export class DswInputDirective {
         } @else if (kind() === "textarea") {
           <textarea
             matInput
-            rows="5"
+            [attr.rows]="rows()"
             [attr.maxlength]="maxlength()"
             [formControl]="materialControl"
             [id]="fieldId()"
@@ -357,8 +358,10 @@ export class DswInputDirective {
 export class FormFieldComponent implements ControlValueAccessor, AfterViewInit {
   /** `md` or `sm`; unset, the size a container sets (`data-dsw-size`, the top bar), else `sm`, as a button. */
   readonly size = input<`${DswFormFieldSize}` | "">("");
-  /** `text` (default), `textarea` (five lines of text), `select` (Material select) or `autocomplete` (input with a Material autocomplete); `options` fill the list. */
+  /** `text` (default), `textarea` (`rows` lines of text), `select` (Material select) or `autocomplete` (input with a Material autocomplete); `options` fill the list. */
   readonly kind = input<`${DswFormFieldKind}`>(DswFormFieldKind.Text);
+  /** The lines of text a `textarea` shows; five by default. */
+  readonly rows = input(5, { transform: numberAttribute });
   /** The select entries (kind `select`). */
   readonly options = input<readonly DswFieldOption[]>([]);
   /** Room for the hint or error: `dynamic` (default, none while there is neither) or `fixed` (one line, always). */

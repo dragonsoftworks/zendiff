@@ -43,6 +43,7 @@ export const DRAFT_DEBOUNCE_MS = 250;
       <dsw-form-field
         #field
         kind="textarea"
+        [rows]="3"
         [formControl]="control"
         [placeholder]="placeholderText()"
         i18n-ariaLabel="@@review.composer.label"

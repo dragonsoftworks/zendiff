@@ -1,0 +1,21 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
+// dswKbd: a key label. Its line is drawn from the text colour, so it holds on every surface. Loaded once from kit.scss.
+@use "../../../../../dsw.theme" as dsw;
+
+.dsw-kbd {
+  @include dsw.code-type;
+
+  display: inline-block;
+  min-inline-size: var(--dsw-control-tag);
+  padding-inline: var(--dsw-space-line);
+  border: var(--dsw-hairline) solid
+    color-mix(in srgb, currentcolor 40%, transparent);
+  border-radius: var(--dsw-radius);
+  text-align: center;
+  white-space: nowrap;
+}
+
+// The keys of one shortcut stand apart, whether or not the template has a space between them.
+.dsw-kbd + .dsw-kbd {
+  margin-inline-start: var(--dsw-space-line);
+}

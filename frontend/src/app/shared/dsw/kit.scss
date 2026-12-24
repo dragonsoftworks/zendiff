@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
 // Every global kit stylesheet, in one place (blueprints/kit/kit.md "Global styles"). An app's styles.scss loads it
 // once: `@use "./app/shared/dsw/kit";`. A new global kit stylesheet is forwarded here, never listed by hand in an app.
 @forward "layout/layout";
@@ -18,6 +18,8 @@
 @forward "link/link";
 @forward "eyebrow/eyebrow";
 @forward "form/form";
+@forward "kbd/kbd";
+@forward "facts/facts";
 
 // Base reset: every box sizes by border-box, so a width or padding never grows past its parent.
 *,

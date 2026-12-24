@@ -172,16 +172,11 @@ interface MenuOptionView {
                 type="button"
                 [icon]="item.icon"
                 [cdkMenuItemDisabled]="item.disabled"
-                [attr.aria-current]="item.current ? 'true' : null"
+                [current]="item.current"
                 [attr.data-decision]="item.option"
                 (cdkMenuItemTriggered)="onOptionClick(item.option)"
               >
-                <span dswCluster justify="between" nowrap>
-                  <span>{{ item.label }}</span>
-                  @if (item.current) {
-                    <svg appIcon name="check" size="sm"></svg>
-                  }
-                </span>
+                {{ item.label }}
               </button>
             }
           </dsw-menu>

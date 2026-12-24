@@ -4,6 +4,8 @@ import { isApplePlatform } from "../../../shared/util/platform";
 import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { DSW_DIALOG } from "../../../shared/dsw/dialog/dialog";
 import { EyebrowDirective } from "../../../shared/dsw/eyebrow/eyebrow";
+import { FactsDirective } from "../../../shared/dsw/facts/facts";
+import { KbdDirective } from "../../../shared/dsw/kbd/kbd";
 import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { SHORTCUT_SECTIONS } from "./shortcut-keymap";
 
@@ -25,6 +27,8 @@ interface SheetSection {
     DSW_DIALOG,
     DSW_LAYOUT,
     EyebrowDirective,
+    FactsDirective,
+    KbdDirective,
     MatDialogModule,
   ],
   template: `
@@ -33,18 +37,12 @@ interface SheetSection {
       @for (section of sections; track section.id) {
         <section class="group" dswStack gap="label">
           <h3 dswEyebrow>{{ section.title }}</h3>
-          <dl dswStack gap="label">
+          <dl dswFacts>
             @for (item of section.entries; track item.id) {
-              <div
-                dswSplit
-                stackBelow="compact"
-                startWidth="--dsw-menu-min-width"
-              >
-                <dt>
-                  <kbd>{{ item.keys }}</kbd>
-                </dt>
-                <dd>{{ item.label }}</dd>
-              </div>
+              <dt>
+                <kbd dswKbd>{{ item.keys }}</kbd>
+              </dt>
+              <dd>{{ item.label }}</dd>
             }
           </dl>
         </section>

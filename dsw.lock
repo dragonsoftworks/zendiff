@@ -1,9 +1,9 @@
 # dsw.lock: written by bin/preset; commit it, never edit it. checks/preset-lock.mjs compares every file below with its hash.
-commit 957ce7657273429e17dc55ad0f79a583bf90f258
+commit 6edcfa6a5628f34b72c20aabc3ad7a62f28bafee
 tag -
 profile desktop
-681b9a877ac5f4f26e1aab99c9cd297d72028d6cabaf47260a300792a173a341  .githooks/pre-commit
-7a92eb6930fe5124f3da78d4b8269950b7c65e3a918f5f57eadae378ce4bb452  .githooks/pre-merge-commit
+df6e3ed153bf415f1261f1f491365ee4f6ceb7d8be17b539d1adb06898a5e2d1  .githooks/pre-commit
+ba4433b7fb0dc7b3d7cd8460e0028b86dce0c1ea2d728b586d7f14f80a14320d  .githooks/pre-merge-commit
 e6c46ae8f42df4be3e3c280b9eb3b7430aaa5cd6fac0b83f0111bbb334d1e2bc  .github/workflows/desktop.yml
 e0311ff5497487eee14a3fdbb9ad8050fcff2fd5df921f9125fe94ce9e2b98d8  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswClockConfig.java
 3b86ab502862eae850f0b857615cd1dd07f585dbae831f2563e091ed08e8ec4a  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswEventResubmission.java
@@ -63,7 +63,7 @@ c34543b20eb7266c4e485f7f4b056b368798d891be7d43ea53969f1417ec42b1  docs/angular/t
 97676662f09d6fc879aa91e62e51b5831e91159fdf5b55d760e3819455c74f24  docs/css/rules.md
 6d0c7ba394e48803097c05616a7cacc886368a572c677fb107d7e119080b7da1  docs/css/vocabulary.md
 ce4ea3c7ae6ce5c4691f11b2792669e024da46d8b8c13c643a3dcbe1a6334cef  docs/kit.md
-5d55eb95caf95ca9c384e8c6dc858a38c7fe184d6adc691859b8f2c20881898d  docs/kit/kit.md
+a3568215863328304624c1b485e54b96df2001745307cde92f2dfcd7f7447ce7  docs/kit/kit.md
 51b4cf88c8df6cc1ec4b04338bd8a96b605484c3835d8a0a4c1c39a298487ed8  docs/kit/rules.md
 a72b69b21db94667a8e7580e2cccb70a3c30ab1154397fff3552e581b56f37c9  docs/kit/ui.md
 0e4723c84b813fb19c0f41758aca4a5f92dbabf8f4e9d016806ad072f35a0856  docs/security.md
@@ -105,7 +105,7 @@ b121b6446b0612e6257d541c19cd333b51a7fa9226b1b6f291ea28e324c5679d  frontend/dsw-l
 1699baad2c3f06b64e4f44cee2090085992cb5cfb1ebb623fd81877012308a10  frontend/dsw-lint/eslint/rules/no-direct-clock.js
 7c338e4c0224452793d0e3aee0f082cdc2e725dbc79fbd36ccccd30a761a1fa6  frontend/dsw-lint/eslint/rules/no-direct-error-handler.js
 bfdb7f9ce15d9db63006e59b7f7d3f2be267a94c0d3df8884b2c95aa51e66675  frontend/dsw-lint/eslint/rules/no-direct-external-link.js
-5f91ae854ba2e86d6bb4fe7f628b84d4cada759959264dcfa800c45aa5e67096  frontend/dsw-lint/eslint/rules/no-direct-intl.js
+d48227ddd7550faba0cd9129be1b7f48534c4b45c519d6ea234be49c56547510  frontend/dsw-lint/eslint/rules/no-direct-intl.js
 de10e573e1105d84e5fdab1bee3f4ff98c249476831ad38441c0e549b125b361  frontend/dsw-lint/eslint/rules/no-direct-layout.js
 91ddfa3cc00fd4d82f4e95f68336fd4e5f6f4e21ac3ed7b7d9b57f19aecd94bd  frontend/dsw-lint/eslint/rules/no-direct-theme-class.js
 e3d2d73f5487ec34c37e6d510671d0e2244263084e5bcaa18e92199099faaf9a  frontend/dsw-lint/eslint/rules/no-input-read-in-constructor.js
@@ -161,7 +161,7 @@ bc10dd9963d4380f10def2478f60d3b53ed01ae96c08f7c452033bb11572ee33  frontend/dsw.d
 4a17d47a58e151c5658cad1487b36585c90342fdeae0d1ca8122b74396d786e0  frontend/dsw.eslint.js
 022ce575579f692adbd4c3a43ffc79b7155d276534d2e22095eb66bf73259562  frontend/dsw.guardrails.js
 85cd31f3e575cd86e4b85811b2a8888916861d0c3cc731daf8e23e7828ec280f  frontend/dsw.i18n-check.mjs
-9f9cec72a8d44578d44a556473abc4c90a0df54389ece38a80eb4e71878f3b28  frontend/dsw.kit.json
+28a5a2dbb04d091e10cc7cbecf6ce96123b74ae5222b3a3f27bedaf8c341c817  frontend/dsw.kit.json
 b39f04e9f6b46093866b12463389396859fe2cd62483ef2d9252f51098be2a6f  frontend/dsw.knip.mjs
 12fc08fe791caf8d60370844c91df6003702865defa939163d7c56e589f019dc  frontend/dsw.prettier.js
 f4bb791faa48a171871373a153cbe195273ce3a7cd1269095de7a41c41a6c7c9  frontend/dsw.skeleton.scss
@@ -177,6 +177,9 @@ d46a09aa0a965adece05bea89a07f03679533406318f5e009887564504861157  frontend/dsw.s
 3204378e52026d388c320e4afc9b5388f7ef3413db2bad9195fc07f12a3737f3  frontend/src/app/shared/dsw/app-shell/app-shell.component.spec.ts
 753c04710eee4bf182cc7b6b93e9ecf7b23ed842ff533e69454d6af6a5be0c99  frontend/src/app/shared/dsw/app-shell/app-shell.component.ts
 b4e836f561187a4acee776159f7e0469b4ddb693f0972589464bfff1f3831d50  frontend/src/app/shared/dsw/app-shell/route-scroll.ts
+745d702b5162e29902665454203f696166b94bdf286f7ae74fde1ef9efc907ca  frontend/src/app/shared/dsw/avatar/avatar.component.scss
+b67069e46495e2cf35327d5d91b50c034a0cba77f0bdd95ef5e903c821642324  frontend/src/app/shared/dsw/avatar/avatar.component.spec.ts
+9e745a1f69b35c0dfeaf889b4414487db735cda89215c9dc99255f82badef85a  frontend/src/app/shared/dsw/avatar/avatar.component.ts
 b127db205e06f9488cc342686355900d2691fdb4e55ec4001bc164feca5e4fa5  frontend/src/app/shared/dsw/bare-list/bare-list.scss
 8bf09183b4ebb61ba14905ab1e74945062185e51a9312a9b8dde72a1bfd06de9  frontend/src/app/shared/dsw/bare-list/bare-list.spec.ts
 bc96f9b553dbcaa2ee7b0f1a3f90fbfcb9804acc6e5493ff56b0893bef163253  frontend/src/app/shared/dsw/bare-list/bare-list.ts
@@ -221,6 +224,9 @@ fcfa5cc4ab90c4be78e489e33f561f3f3a5805baca764d46b3dc502d4dbe3ada  frontend/src/a
 ec22664a1afcc28a99faee90162298bb58c09373cd78fea8c057c4612d295e2a  frontend/src/app/shared/dsw/eyebrow/eyebrow.scss
 ce058a65830f62d0fe25b29501ceabe55b37ab860804a5e57fab6c3d488be195  frontend/src/app/shared/dsw/eyebrow/eyebrow.spec.ts
 1959b6a692ea7ffdd5a03d25c8f36be035984eef52aa0e17e223568680743a85  frontend/src/app/shared/dsw/eyebrow/eyebrow.ts
+90e6befb7d0c6cef5c932844987950a80a74e159feba1eecbdf5b290fdbf07a2  frontend/src/app/shared/dsw/facts/facts.scss
+2c81cd97dcef0ccca1c5adff0880886e934b68800b80b87497dc4a5157311878  frontend/src/app/shared/dsw/facts/facts.spec.ts
+71075f76f2d1a99eab377e2ef7ea3628c925d6c5b04d6f4a63e40d73b9bb843c  frontend/src/app/shared/dsw/facts/facts.ts
 ccefa3f1e407ed57e038cc70de33b9500ea8045a08e30be43498fbcbced1590b  frontend/src/app/shared/dsw/file-drop/file-drop.component.scss
 c2034ae851b8507c8e5b06e3acac1389033289242fa542101d1ae81421649341  frontend/src/app/shared/dsw/file-drop/file-drop.component.spec.ts
 d10a64ee5b3ffb7e164d38bdc62c465e8f469424c5963717cf8238aa799337ca  frontend/src/app/shared/dsw/file-drop/file-drop.component.ts
@@ -236,10 +242,10 @@ ff12d52bcbe9fb623aa2709c909e47e231195da609204c283d1b9e52a3ad121b  frontend/src/a
 100d7d93a340b0457689faadd0438b68efce6668ea74e85a8eb308dc22cadbb7  frontend/src/app/shared/dsw/form-field/form-field-select.spec.ts
 a0419b6f358f163ab50bcb5d200e6bc7c77919f0d1994cc1a51fb57a334ad124  frontend/src/app/shared/dsw/form-field/form-field-slots.spec.ts
 0ad57a201c375deb470983ddd52835765a24bcfe7dfb4c55ddf710273acf6ecb  frontend/src/app/shared/dsw/form-field/form-field-suffix.spec.ts
-3be35082806907593c1f2606f6ee6062da320fa0261dcc33477e6bd85bf858af  frontend/src/app/shared/dsw/form-field/form-field-textarea.spec.ts
+3ad1d4fe3471770b870eb6f344735b8ccee803df034a6d0294bfedf240644713  frontend/src/app/shared/dsw/form-field/form-field-textarea.spec.ts
 bc48327ff855346a6089a65a656519f7eecb8ed31a0ef3488ba993a55d522feb  frontend/src/app/shared/dsw/form-field/form-field.component.scss
 99d426fba04b86663f25445fac0f20be6616eeca2735353f3bf3d167c2d7fa2f  frontend/src/app/shared/dsw/form-field/form-field.component.spec.ts
-d5ea097f83c6e6749e69ffc820e8707b23532bfca72d4a6829512069f2ae1aa6  frontend/src/app/shared/dsw/form-field/form-field.component.ts
+ec8a80953e93ba51560e31786d905cc9749c53ecce4934a357a8b51c3d71a1f9  frontend/src/app/shared/dsw/form-field/form-field.component.ts
 4a81c92c78e5d163d318f6da6417586fc76bae651c90b07dd5405e2f0a98f20b  frontend/src/app/shared/dsw/form-field/input.scss
 1441ebab5f3edc5d90afa56502a8fa16ceb029d1ad14732415988d7296474670  frontend/src/app/shared/dsw/form/form.scss
 4b44ad52ad4c273f9a91ba215064ee405c447f8bec08be328e04a8a0b142064e  frontend/src/app/shared/dsw/form/form.spec.ts
@@ -255,9 +261,12 @@ c9b7e41951e755556bbb459e2a8f8f37221540eec2e76f4d278f9cc62a021cfe  frontend/src/a
 98a14e20522fe6def596c01165274ab2dd29e92117cf5b753c2635731d25f128  frontend/src/app/shared/dsw/insert-panel/insert-panel.component.scss
 0ce8be7a7a3102120c62073417bff5a589126107b4b57a70973e7f73d3ee6bd3  frontend/src/app/shared/dsw/insert-panel/insert-panel.component.spec.ts
 496007028faa94c379b3dafff4b11fc1e6f2116b4bde038958cab718391acf92  frontend/src/app/shared/dsw/insert-panel/insert-panel.component.ts
+2722acaf812a77f2787abb956170111ec7af5c72efb4ff7ea3e3a164c9378c49  frontend/src/app/shared/dsw/kbd/kbd.scss
+612d0de16dcc54ad027a2605943f87c93c3620b7cbf54bf8ef940305036786a1  frontend/src/app/shared/dsw/kbd/kbd.spec.ts
+f2e323bb912f46a40eb149f1476843b51aa30268aefc5c7167e7a1086c3ac10b  frontend/src/app/shared/dsw/kbd/kbd.ts
 d0ed0604dc20c450bde81e0facadc89202a2b78612ccccf5a5089243e5a7459a  frontend/src/app/shared/dsw/keep-previous/keep-previous.spec.ts
 0da7f41b4aa43861e484d0a2f5ec325a9832446c2a442d3b1c661554c66c8965  frontend/src/app/shared/dsw/keep-previous/keep-previous.ts
-303132ab27e4edbbbd9ebbfff40ea232126a89a5376311fe0faca61f71aa63aa  frontend/src/app/shared/dsw/kit.scss
+e3e031627c83cb1fda2fdb8b40d8b39521729f39d04163545defe8b64e50f148  frontend/src/app/shared/dsw/kit.scss
 1ef2ccd6725e28110811ca9c1f0ea96e4fe19086792475b8cb03230f02a12322  frontend/src/app/shared/dsw/layout/layout.scss
 f730c57bd0aeebf7b091ef64a890abbd9230a28755aa00dc8895df9fd4331195  frontend/src/app/shared/dsw/layout/layout.spec.ts
 6c1fe64b1cb3c7523a429f3f4cfcf5a2d896abd5077096d5062ea9129da2c539  frontend/src/app/shared/dsw/layout/layout.ts
@@ -278,8 +287,8 @@ e807338050e31395f0b8afa61fb340db8c66af556bfca365bcf9bf85916a2e6f  frontend/src/a
 acc35b03b58dc0bce799bf36efd93b27302e8e85caa571b7d86a7d552554ac02  frontend/src/app/shared/dsw/menu/menu-divider.component.ts
 d60d4433240e06ecc8f96b7f99c3d4df63086c18296de0bdef197e29b63ca097  frontend/src/app/shared/dsw/menu/menu-item.component.scss
 ac2374289ce8e4c649a06f05799d54830c609ed9e0bdb32489f83b3f11708e22  frontend/src/app/shared/dsw/menu/menu.component.scss
-fcfe4690ffac5753f5205287925139c2bb4e2a1b9a6c3a6bfcc68e0488cd941c  frontend/src/app/shared/dsw/menu/menu.component.spec.ts
-068e055a6b6b22db9315f40697e7e58e349dd0f9fade7dedb02e6b00a84c47f2  frontend/src/app/shared/dsw/menu/menu.component.ts
+a62bb4ec714dbc3608c7480b187b4b6c7f1c496d18ca975523f8493a3b91d1d2  frontend/src/app/shared/dsw/menu/menu.component.spec.ts
+cdf563d14690e24c964f60a750fc9e102c9afaee14f066ace22eaca756163edd  frontend/src/app/shared/dsw/menu/menu.component.ts
 ae455a57ce1789a40209557aee1a132588cdd61f3be16c0db3ec5bc86b15e80d  frontend/src/app/shared/dsw/nav-item/nav-item.scss
 89edab81e9f82bee3c9749dcf48667eedc019f24e693fadf08c17e56a191fd4f  frontend/src/app/shared/dsw/nav-item/nav-item.spec.ts
 51f20788bd64f42167837d72016b4969bb9b429c6b62ea7d6cb96826cd7d69a2  frontend/src/app/shared/dsw/nav-item/nav-item.ts
