@@ -1,13 +1,18 @@
 import { loadTranslations } from "@angular/localize";
 
-// The only list of languages; adding one = <locale>.json + its registerLocaleData import + an entry here.
-const LOCALES = ["en"] as const;
-export type AppLocale = (typeof LOCALES)[number];
+// The only list of languages; adding one = <locale>.json + its registerLocaleData import + a member here.
+enum AppLocale {
+  En = "en",
+}
 
 const COOKIE = "locale";
 
+const NEEDS_TRANSLATIONS: Record<AppLocale, boolean> = {
+  [AppLocale.En]: false,
+};
+
 function isLocale(value: string | undefined): value is AppLocale {
-  return LOCALES.some((l) => l === value);
+  return value === AppLocale.En;
 }
 
 /** The stored choice, else the browser language, else `en`. */
@@ -21,7 +26,7 @@ export function pickLocale(
     .find(([name]) => name === COOKIE)?.[1];
   if (isLocale(stored)) return stored;
   const base = browserLanguage.toLowerCase().split("-")[0];
-  return isLocale(base) ? base : "en";
+  return isLocale(base) ? base : AppLocale.En;
 }
 
 function readTranslations(
@@ -57,14 +62,13 @@ export async function loadMessages(locale: string): Promise<void> {
 export async function startLocale(): Promise<AppLocale> {
   const locale = pickLocale(document.cookie, navigator.language);
   document.documentElement.lang = locale;
-  const current: string = locale;
-  if (current === "en") return locale;
+  if (!NEEDS_TRANSLATIONS[locale]) return locale;
   // Per added language: import its data from "@angular/common/locales/<locale>" and register it here.
   try {
     await loadMessages(locale);
     return locale;
   } catch {
-    document.documentElement.lang = "en";
-    return "en";
+    document.documentElement.lang = AppLocale.En;
+    return AppLocale.En;
   }
 }

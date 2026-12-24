@@ -1,13 +1,9 @@
 :host {
   display: inline-flex;
-  align-items: center;
-  gap: var(--dsw-space-3);
-  min-width: 0;
+  min-inline-size: 0;
 }
+
 .synced {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: var(--dsw-text-detail);
   color: var(--mat-sys-on-surface-variant);
 }

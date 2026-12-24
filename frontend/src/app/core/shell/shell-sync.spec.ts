@@ -1,6 +1,7 @@
 import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
+import { found, host } from "../../shared/util/dom.testing";
 import { ConnectionSwitcher } from "../connections/connection-switcher";
 import { shellSwitcherStub } from "../connections/connection-switcher.testing";
 import { ShellComponent } from "./shell.component";
@@ -35,9 +36,8 @@ function setup() {
   return { fixture, refresh, refreshing, stale };
 }
 
-function text(fixture: { nativeElement: HTMLElement }): string {
-  return (fixture.nativeElement.querySelector(".synced") as HTMLElement)
-    .textContent;
+function text(fixture: { nativeElement: unknown }): string {
+  return found(host(fixture), ".synced", HTMLElement).textContent ?? "";
 }
 
 beforeEach(() => {
@@ -69,9 +69,7 @@ describe("ShellComponent sync status", () => {
 
   it("calls the page's reload when the refresh button is pressed", () => {
     const { fixture, refresh } = setup();
-    (
-      fixture.nativeElement.querySelector(".refresh") as HTMLButtonElement
-    ).click();
+    found(host(fixture), ".refresh", HTMLButtonElement).click();
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -101,6 +99,6 @@ describe("ShellComponent sync visibility", () => {
     const fixture = TestBed.createComponent(ShellComponent);
     TestBed.inject(SyncStatus).setSource(undefined);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector(".refresh")).toBeNull();
+    expect(host(fixture).querySelector(".refresh")).toBeNull();
   });
 });

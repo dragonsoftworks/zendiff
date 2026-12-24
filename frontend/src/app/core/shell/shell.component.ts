@@ -7,9 +7,6 @@ import {
   signal,
   untracked,
 } from "@angular/core";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatMenuModule } from "@angular/material/menu";
 import {
   NavigationEnd,
   Router,
@@ -30,110 +27,116 @@ import { SyncIndicator } from "./sync-indicator.component";
 import { SyncStatus } from "./sync-status";
 import { Theme } from "../theme/theme";
 import { TopBar } from "./top-bar";
-import { IconComponent } from "../../shared/ui/icon/icon.component";
-import { ButtonDirective } from "../../shared/dsw/button/button";
-import { SplitDirective } from "../../shared/dsw/layout/layout";
+import { DSW_APP_SHELL } from "../../shared/dsw/app-shell/app-shell.component";
+import { DSW_BUTTON } from "../../shared/dsw/button/button";
+import { DSW_ICON } from "../../shared/dsw/icon/icon.component";
+import { DSW_LAYOUT } from "../../shared/dsw/layout/layout";
+import { LinkDirective } from "../../shared/dsw/link/link";
+import { DSW_MENU } from "../../shared/dsw/menu/menu.component";
+import { DSW_THEME_SWITCH } from "../../shared/dsw/theme-switch/theme-switch.component";
 import { TopBarComponent } from "../../shared/dsw/top-bar/top-bar.component";
+import { TruncateDirective } from "../../shared/dsw/truncate/truncate";
 
 /** App frame: top bar, the routed page and the footer. Pages fill the sync, status and hint slots. */
 @Component({
   selector: "app-shell",
   imports: [
-    ButtonDirective,
-    SplitDirective,
-    IconComponent,
+    DSW_APP_SHELL,
+    DSW_BUTTON,
+    DSW_ICON,
+    DSW_LAYOUT,
+    DSW_MENU,
+    DSW_THEME_SWITCH,
     ErrorMessageComponent,
+    LinkDirective,
     LogoMark,
-    MatDividerModule,
-    MatMenuModule,
-    MatTooltipModule,
     RouterLink,
     RouterOutlet,
     SyncIndicator,
     TopBarComponent,
+    TruncateDirective,
   ],
   template: `
-    <dsw-top-bar class="topbar">
-      <strong class="logo" dswTopBarStart>
-        <svg appLogoMark></svg>
-        <span i18n="@@core.shell.logo">ZenDiff</span>
-      </strong>
-      @if (!topBar.bare()) {
-        <button
-          dswButton="quiet"
-          type="button"
-          class="connection"
-          dswTopBarStart
-          [matMenuTriggerFor]="connectionMenu"
-          [attr.aria-label]="switcher.activeName() || connectionLabel"
-        >
-          <span class="connection-content">
+    <dsw-app-shell>
+      <dsw-top-bar dswShellHeader>
+        <strong class="logo" dswCluster gap="label" dswTopBarStart>
+          <svg appLogoMark></svg>
+          <span i18n="@@core.shell.logo">ZenDiff</span>
+        </strong>
+        @if (!topBar.bare()) {
+          <button
+            dswButton="quiet"
+            type="button"
+            class="connection"
+            dswTopBarStart
+            [dswMenuTriggerFor]="connectionMenu"
+            [attr.aria-label]="switcher.activeName() || connectionLabel"
+          >
             <svg appIcon name="plug"></svg>
-            <span class="name">{{ switcher.activeName() }}</span>
-            <svg appIcon name="chevron-down" class="chevron"></svg>
-          </span>
-        </button>
-      }
-      <!-- After the logo and connection, so neither moves when a page adds it. -->
-      @if (topBar.back(); as back) {
-        <a class="back-link dsw-fade-in" [routerLink]="back.route">
-          <svg appIcon name="arrow-left" [size]="14"></svg>
-          <span>{{ back.label }}</span>
-          <kbd>{{ back.shortcut }}</kbd>
-        </a>
-      }
-      @if (!topBar.bare() && sync.available()) {
-        <app-sync-indicator dswTopBarEnd />
-      }
-      <button
-        dswButton="quiet"
-        size="md"
-        icon
-        type="button"
-        class="theme"
-        dswTopBarEnd
-        [attr.aria-label]="themeLabel"
-        [matTooltip]="themeLabel"
-        (click)="theme.toggle()"
-      >
-        @if (theme.light()) {
-          <svg appIcon name="sun"></svg>
-        } @else {
-          <svg appIcon name="moon"></svg>
+            <span class="name" dswTruncate>{{ switcher.activeName() }}</span>
+            <svg appIcon name="chevron-down"></svg>
+          </button>
         }
-      </button>
-    </dsw-top-bar>
-    <mat-menu #connectionMenu="matMenu">
-      @for (item of switcher.items(); track item.id) {
-        <button mat-menu-item type="button" class="item" (click)="pick(item)">
-          <span class="check">
-            @if (item.active) {
-              <svg appIcon name="check"></svg>
-            }
-          </span>
-          <span>{{ item.name }}</span>
-        </button>
+        <!-- After the logo and connection, so neither moves when a page adds it. -->
+        @if (topBar.back(); as back) {
+          <a
+            class="back-link dsw-fade-in"
+            dswLink
+            kind="quiet"
+            dswCluster
+            nowrap
+            gap="label"
+            [routerLink]="back.route"
+          >
+            <svg appIcon name="arrow-left" size="sm"></svg>
+            <span>{{ back.label }}</span>
+            <kbd>{{ back.shortcut }}</kbd>
+          </a>
+        }
+        @if (!topBar.bare() && sync.available()) {
+          <app-sync-indicator dswTopBarEnd />
+        }
+        <dsw-theme-switch
+          class="theme"
+          dswTopBarEnd
+          [choice]="theme.choice()"
+          (choiceChange)="theme.set($event)"
+        />
+      </dsw-top-bar>
+      @if (switchError() ?? listError(); as error) {
+        <div class="shell-error" dswShellHeader>
+          <app-error-message [error]="error" />
+        </div>
       }
-      <mat-divider />
-      <a mat-menu-item routerLink="/connections/new" class="add">
-        <span class="check"></span>
-        <span i18n="@@core.shell.connection.add">Add connection…</span>
-      </a>
-      <a mat-menu-item routerLink="/connections" class="manage">
-        <span class="check"></span>
-        <span i18n="@@core.shell.connection.manage">Manage connections…</span>
-      </a>
-    </mat-menu>
-    @if (switchError() ?? listError(); as error) {
-      <div class="switch-error">
-        <app-error-message [error]="error" />
-      </div>
-    }
-    <main><router-outlet /></main>
-    <footer class="footer" dswSplit stackBelow="compact">
-      <span class="status">{{ status.text() }}</span>
-      <span class="hints">{{ hints.hints() }}</span>
-    </footer>
+      <router-outlet />
+      <footer class="footer" dswShellDock dswSplit stackBelow="compact">
+        <span class="status" dswTruncate>{{ status.text() }}</span>
+        <span class="hints">{{ hints.hints() }}</span>
+      </footer>
+    </dsw-app-shell>
+    <ng-template #connectionMenu>
+      <dsw-menu>
+        @for (item of switcher.items(); track item.id) {
+          <button
+            dswMenuItem
+            type="button"
+            [icon]="item.active ? 'check' : ''"
+            (cdkMenuItemTriggered)="pick(item)"
+          >
+            {{ item.name }}
+          </button>
+        }
+        <dsw-menu-divider />
+        <a dswMenuItem routerLink="/connections/new">
+          <span i18n="@@core.shell.connection.add">Add connection…</span>
+        </a>
+        <a dswMenuItem routerLink="/connections">
+          <span i18n="@@core.shell.connection.manage">
+            Manage connections…
+          </span>
+        </a>
+      </dsw-menu>
+    </ng-template>
   `,
   styleUrl: "./shell.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -156,7 +159,6 @@ export class ShellComponent {
       : this.switcher.error(),
   );
   protected readonly switchError = signal<AppError | undefined>(undefined);
-  protected readonly themeLabel = $localize`:@@core.shell.theme:Switch theme`;
   protected readonly connectionLabel = $localize`:@@core.shell.connection.menu:Connections`;
 
   constructor() {
