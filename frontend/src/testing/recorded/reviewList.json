@@ -1,0 +1,35 @@
+[
+  {
+    "id": 7,
+    "title": "Add PR inbox",
+    "draft": false,
+    "state": "OPEN",
+    "repositoryId": "repo-1",
+    "repo": "web",
+    "author": {
+      "id": "u-1",
+      "displayName": "Alex",
+      "isGroup": false
+    },
+    "reviewers": [
+      {
+        "identity": {
+          "id": "u-1",
+          "displayName": "Alex",
+          "isGroup": false
+        },
+        "isRequired": true,
+        "decision": "APPROVE"
+      }
+    ],
+    "source": "feat/inbox",
+    "target": "main",
+    "createdAt": "2026-12-20T10:00:00Z",
+    "updatedAt": "2026-12-20T10:00:00Z",
+    "commentCount": 4,
+    "mine": true,
+    "myDecision": "APPROVE",
+    "awaitingMyVote": false,
+    "url": "https://dev.azure.com/acme/Web/_git/web/pullrequest/7"
+  }
+]

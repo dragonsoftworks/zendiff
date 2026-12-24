@@ -10,7 +10,7 @@ import java.util.UUID;
 
 interface ConnectionRepository extends JpaRepository<SavedConnection, UUID> {
 
-    @SmallTable
+    @SmallTable(reason = "a user adds a handful of connections by hand")
     List<SavedConnection> findAllByOrderByCreatedAtAscIdAsc();
 
     Optional<SavedConnection> findFirstByActiveTrue();

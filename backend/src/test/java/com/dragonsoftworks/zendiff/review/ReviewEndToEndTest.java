@@ -143,7 +143,7 @@ class ReviewEndToEndTest {
 
         assertThat(response.status()).isEqualTo(200);
         JsonNode review = response.json();
-        DswRecorded.record("reviewGet.pull-request", review.path("pullRequest").toString());
+        DswRecorded.record("reviewGet", response.status(), response.body());
         assertThat(review.path("revisionId").asString()).isEqualTo("2");
         assertThat(review.path("skippedFiles").asInt()).isEqualTo(1);
         assertThat(review.path("revisions")).hasSize(2);

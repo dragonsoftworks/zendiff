@@ -27,16 +27,11 @@ import java.util.Optional;
 class CoreConfig {
 
     @Bean
-    Clock clock() {
-        return Clock.systemUTC();
-    }
-
-    // Audit timestamps come from the injected Clock, so a test can fix them.
-    @Bean
     KeyringSecretStore.KeyringFactory keyringFactory() {
         return Keyring::create;
     }
 
+    // Audit timestamps come from the injected Clock, so a test can fix them.
     @Bean
     DateTimeProvider auditingDateTimeProvider(Clock clock) {
         return () -> Optional.of(Instant.now(clock));

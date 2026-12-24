@@ -65,6 +65,7 @@ springdoc:
     version: openapi_3_0
   swagger-ui:
     enabled: false
+  default-produces-media-type: application/json
   model-converters:
     java-nullable-property-customizer:
       enabled: true # marks @Nullable fields nullable: true; OpenApiConfig sets required

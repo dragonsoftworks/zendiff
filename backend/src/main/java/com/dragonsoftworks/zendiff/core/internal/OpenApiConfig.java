@@ -23,38 +23,46 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * spring.md section 6: one server {@code /}, every record component required unless
- * {@code @Nullable} (then absent when null), stable operation ids, one model per enum, and {@code
- * ApiProblem} as the default error response of every operation.
+ * spring/web.md: one server {@code /}, every record component required unless {@code @Nullable}
+ * (then absent when null), stable operation ids, one model per enum, and {@code ApiProblem} as the
+ * default error response of every operation.
  */
 @Configuration
 class OpenApiConfig {
 
+    private static final String RECORD = "x-record";
+    // Says why a property is not required, so the contract gate can tell it from a forgotten one.
+    private static final String OMITTED = "x-omitted-when-null";
     private static final String PROBLEM = "ApiProblem";
     private static final String PROBLEM_REF = "#/components/schemas/" + PROBLEM;
-
-    private final Set<String> recordSchemas = ConcurrentHashMap.newKeySet();
 
     static {
         // An enum becomes one shared model, not an inline copy per use.
         ModelResolver.enumsAsRef = true;
     }
 
-    /** Remembers the schema names generated from Java records: only those get {@code required}. */
+    /**
+     * Marks the models generated from Java records: only those get {@code required}. The mark is on
+     * the model, not in this bean: swagger's converter registry is shared by every context of the
+     * JVM, so the converter that runs may belong to another context than the customizer.
+     */
     @Bean
-    ModelConverter recordSchemaTracker() {
+    ModelConverter recordSchemaMarker() {
         return (type, context, chain) -> {
             Schema<?> schema = chain.hasNext() ? chain.next().resolve(type, context, chain) : null;
-            Class<?> raw = Json.mapper().constructType(type.getType()).getRawClass();
-            if (raw.isRecord()) {
-                recordSchemas.add(
-                        schema != null && schema.getName() != null
-                                ? schema.getName()
-                                : raw.getSimpleName());
+            if (schema != null
+                    && Json.mapper().constructType(type.getType()).getRawClass().isRecord()) {
+                String ref = schema.get$ref();
+                Schema<?> model =
+                        ref == null
+                                ? schema
+                                : context.getDefinedModels()
+                                        .get(ref.substring(ref.lastIndexOf('/') + 1));
+                if (model != null) {
+                    model.addExtension(RECORD, true);
+                }
             }
             return schema;
         };
@@ -80,16 +88,19 @@ class OpenApiConfig {
     OpenApiCustomizer coreOpenApi() {
         return api -> {
             api.setServers(List.of(new Server().url("/")));
-            var schemas = api.getComponents().getSchemas();
-            if (schemas != null) {
-                schemas.forEach((name, schema) -> {
-                    if (recordSchemas.contains(name)) {
-                        requireNonNullable(schema);
-                    }
-                });
+            if (api.getComponents().getSchemas() != null) {
+                api.getComponents()
+                        .getSchemas()
+                        .values()
+                        .forEach(schema -> {
+                            if (schema.getExtensions() != null
+                                    && schema.getExtensions().remove(RECORD) != null) {
+                                requireNonNullable(schema);
+                            }
+                        });
             }
             api.getComponents().addSchemas(PROBLEM, problemSchema());
-            var problem =
+            ApiResponse problem =
                     new ApiResponse()
                             .description("Error")
                             .content(
@@ -119,6 +130,7 @@ class OpenApiConfig {
                         // Null is not serialized (non_null), so the field is optional, not "T |
                         // null".
                         property.setNullable(null);
+                        property.addExtension(OMITTED, true);
                     } else {
                         required.add(name);
                     }
@@ -133,16 +145,25 @@ class OpenApiConfig {
         fieldError.addProperty("message", new StringSchema());
         fieldError.setRequired(List.of("field", "code", "message"));
         var problem = new ObjectSchema();
-        problem.addProperty("type", new StringSchema());
+        problem.addProperty("type", omittable());
         problem.addProperty("title", new StringSchema());
         problem.addProperty("status", new IntegerSchema());
-        problem.addProperty("detail", new StringSchema());
-        problem.addProperty("instance", new StringSchema());
+        problem.addProperty("detail", omittable());
+        problem.addProperty("instance", omittable());
         problem.addProperty("code", new StringSchema());
         problem.addProperty("errors", new ArraySchema().items(fieldError));
-        problem.addProperty(Forbidden.REQUIRED_SCOPES, new ArraySchema().items(new StringSchema()));
-        problem.addProperty(Forbidden.TOKEN_PAGE_URL, new StringSchema());
-        problem.setRequired(List.of("type", "title", "status", "code", "errors"));
+        var scopes = new ArraySchema();
+        scopes.setItems(new StringSchema());
+        scopes.addExtension(OMITTED, true);
+        problem.addProperty(Forbidden.REQUIRED_SCOPES, scopes);
+        problem.addProperty(Forbidden.TOKEN_PAGE_URL, omittable());
+        problem.setRequired(List.of("title", "status", "code", "errors"));
         return problem;
+    }
+
+    private static Schema<?> omittable() {
+        var schema = new StringSchema();
+        schema.addExtension(OMITTED, true);
+        return schema;
     }
 }

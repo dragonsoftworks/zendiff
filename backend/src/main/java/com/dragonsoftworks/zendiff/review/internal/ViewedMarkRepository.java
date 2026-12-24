@@ -13,7 +13,7 @@ import java.util.UUID;
 
 interface ViewedMarkRepository extends JpaRepository<ViewedMark, UUID> {
 
-    @SmallTable
+    @SmallTable(reason = "at most one mark per file of one pull request")
     List<ViewedMark> findByConnectionIdAndRepositoryIdAndPullRequestId(
             UUID connectionId, String repositoryId, long pullRequestId);
 

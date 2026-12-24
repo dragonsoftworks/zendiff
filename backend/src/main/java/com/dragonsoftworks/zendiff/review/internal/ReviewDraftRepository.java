@@ -13,7 +13,7 @@ import java.util.UUID;
 
 interface ReviewDraftRepository extends JpaRepository<ReviewDraft, UUID> {
 
-    @SmallTable
+    @SmallTable(reason = "one user's unsent drafts on one pull request")
     List<ReviewDraft> findByConnectionIdAndRepositoryIdAndPullRequestIdOrderByDraftKeyAsc(
             UUID connectionId, String repositoryId, long pullRequestId);
 

@@ -1,5 +1,7 @@
 package com.dragonsoftworks.zendiff.azuredevops.internal;
 
+import com.dragonsoftworks.zendiff.core.Unavailable;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -11,7 +13,6 @@ import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -111,7 +112,7 @@ final class AzureDevOpsTransport {
     }
 
     /** A non-success status; carries what classification needs, never the body. */
-    static final class StatusFailure extends RestClientException {
+    static final class StatusFailure extends Unavailable {
 
         private final int status;
         private final @Nullable String retryAfter;
@@ -122,7 +123,7 @@ final class AzureDevOpsTransport {
         }
 
         StatusFailure(int status, @Nullable String retryAfter, @Nullable String message) {
-            super("http " + status);
+            super("review.unavailable", "http " + status);
             this.status = status;
             this.retryAfter = retryAfter;
             this.message = message;

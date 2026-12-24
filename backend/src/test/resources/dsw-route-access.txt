@@ -1,0 +1,22 @@
+# METHOD PATH access. A desktop app has one user: every API route needs the launch token.
+POST /api/client-errors authenticated
+GET /api/connections authenticated
+POST /api/connections authenticated
+GET /api/connections/providers authenticated
+POST /api/connections/projects authenticated
+GET /api/connections/{id} authenticated
+PUT /api/connections/{id} authenticated
+DELETE /api/connections/{id} authenticated
+PUT /api/connections/{id}/active authenticated
+GET /api/settings/preferences authenticated
+PUT /api/settings/preferences authenticated
+GET /api/review/pull-requests authenticated
+GET /api/review/repositories/{repositoryId}/pull-requests/{id} authenticated
+GET /api/review/repositories/{repositoryId}/pull-requests/{id}/content authenticated
+GET /api/review/repositories/{repositoryId}/pull-requests/{id}/drafts authenticated
+PUT /api/review/repositories/{repositoryId}/pull-requests/{id}/drafts authenticated
+POST /api/review/repositories/{repositoryId}/pull-requests/{id}/threads authenticated
+PATCH /api/review/repositories/{repositoryId}/pull-requests/{id}/threads/{threadId} authenticated
+POST /api/review/repositories/{repositoryId}/pull-requests/{id}/threads/{threadId}/comments authenticated
+PUT /api/review/repositories/{repositoryId}/pull-requests/{id}/decision authenticated
+PUT /api/review/repositories/{repositoryId}/pull-requests/{id}/viewed authenticated

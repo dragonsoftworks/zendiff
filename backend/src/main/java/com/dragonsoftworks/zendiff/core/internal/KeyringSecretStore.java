@@ -104,7 +104,7 @@ class KeyringSecretStore implements SecretStore {
                 if (!isNotFound(e)) {
                     throw new SecretStoreException("Keychain delete failed", e);
                 }
-                log.debug("No secret to delete for {}", key);
+                log.debug("No stored entry to delete");
             }
             return null;
         });

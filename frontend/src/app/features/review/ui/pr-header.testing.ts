@@ -5,7 +5,7 @@ import type {
   PullRequestDetailResponse,
   ReviewDecision,
 } from "../data/review.facade";
-import recordedPullRequest from "../../../../testing/recorded/reviewGet.pull-request.json";
+import recordedReview from "../../../../testing/recorded/reviewGet.json";
 import { recorded } from "../../../../testing/recorded.testing";
 import { ADO_DECISION_OPTIONS } from "./decision-button.testing";
 import { PrHeaderComponent } from "./pr-header.component";
@@ -13,8 +13,11 @@ import { PrHeaderComponent } from "./pr-header.component";
 export function makePrDetail(
   overrides: Partial<PullRequestDetailResponse> = {},
 ): PullRequestDetailResponse {
+  const { pullRequest } = recorded<{
+    pullRequest: PullRequestDetailResponse;
+  }>(recordedReview);
   return {
-    ...recorded<PullRequestDetailResponse>(recordedPullRequest),
+    ...pullRequest,
     reviewers: [],
     ...overrides,
   };

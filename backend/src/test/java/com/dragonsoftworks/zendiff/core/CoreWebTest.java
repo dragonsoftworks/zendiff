@@ -12,7 +12,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
-/** spring.md section 8, core web tests, with the launch token in place of a JWT. */
+/** Core web tests, with the launch token in place of a JWT. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class CoreWebTest {
 
@@ -67,8 +67,9 @@ class CoreWebTest {
         assertThat(response.body()).contains("<html");
         assertThat(response.headers().firstValue("Content-Security-Policy"))
                 .hasValue(
-                        "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; "
-                                + "form-action 'self'; frame-ancestors 'none'");
+                        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; "
+                                + "object-src 'none'");
     }
 
     @Test
@@ -96,7 +97,7 @@ class CoreWebTest {
 
     private HttpResponse<String> post(String path, String token, String body)
             throws IOException, InterruptedException {
-        var request =
+        HttpRequest.Builder request =
                 HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(body));
@@ -110,7 +111,8 @@ class CoreWebTest {
 
     private HttpResponse<String> get(String path, String token)
             throws IOException, InterruptedException {
-        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+        HttpRequest.Builder request =
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
         if (token != null) {
             request.header("X-App-Token", token);
         }

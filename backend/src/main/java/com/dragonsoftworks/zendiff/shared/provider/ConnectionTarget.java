@@ -4,7 +4,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * Where a connection points: the server (collection) URL and the project on it. Both are trimmed
@@ -13,9 +12,10 @@ import java.util.Optional;
 public record ConnectionTarget(@Nullable String serverUrl, @Nullable String project) {
 
     public ConnectionTarget {
-        serverUrl =
-                stripTrailingSlashes(Optional.ofNullable(serverUrl).map(String::trim).orElse(null));
-        project = Optional.ofNullable(project).map(String::trim).orElse(null);
+        serverUrl = stripTrailingSlashes(serverUrl);
+        if (project != null) {
+            project = project.trim();
+        }
     }
 
     /**
@@ -33,7 +33,7 @@ public record ConnectionTarget(@Nullable String serverUrl, @Nullable String proj
             return "";
         }
         try {
-            URI uri = URI.create(serverUrl);
+            URI uri = ConnectionUriGuard.parse(serverUrl);
             String path = Objects.requireNonNullElse(uri.getPath(), "");
             if (!path.isEmpty()) {
                 return path.substring(path.lastIndexOf('/') + 1);
@@ -50,10 +50,11 @@ public record ConnectionTarget(@Nullable String serverUrl, @Nullable String proj
         if (value == null) {
             return null;
         }
-        int end = value.length();
-        while (end > 0 && value.charAt(end - 1) == '/') {
+        String text = value.trim();
+        int end = text.length();
+        while (end > 0 && text.charAt(end - 1) == '/') {
             end--;
         }
-        return value.substring(0, end);
+        return text.substring(0, end);
     }
 }

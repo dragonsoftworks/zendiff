@@ -9,7 +9,7 @@ import { of } from "rxjs";
 import { ConnectionSwitcher } from "../../../core/connections/connection-switcher";
 import { PULL_REQUEST_SOURCE, ReviewDecision } from "../data/review.facade";
 import type { PullRequest, Reviewer } from "../data/review.facade";
-import recordedPullRequest from "../../../../testing/recorded/reviewGet.pull-request.json";
+import recordedReview from "../../../../testing/recorded/reviewGet.json";
 import { recorded } from "../../../../testing/recorded.testing";
 import { InboxPage } from "./inbox.page";
 import { pr, setup, stubScrollTo } from "./inbox.page.testing";
@@ -309,8 +309,12 @@ async function renderSingleRow(
 
 describe("InboxPage row metadata", () => {
   it("shows relative updated label and reviewer decision summary in row metadata", async () => {
-    const sample = recorded<Reviewer>(recordedPullRequest);
-    const person = recorded<Reviewer["identity"]>(recordedPullRequest);
+    const { pullRequest: sample } = recorded<{ pullRequest: Reviewer }>(
+      recordedReview,
+    );
+    const { pullRequest: person } = recorded<{
+      pullRequest: Reviewer["identity"];
+    }>(recordedReview);
     const reviewers: Reviewer[] = [
       {
         ...sample,

@@ -19,6 +19,6 @@ export interface ApiProblem {
     status: number;
     title: string;
     tokenPageUrl?: string;
-    type: string;
+    type?: string;
 }
 

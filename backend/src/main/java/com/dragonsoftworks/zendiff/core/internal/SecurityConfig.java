@@ -1,7 +1,10 @@
 package com.dragonsoftworks.zendiff.core.internal;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -11,13 +14,15 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 
 import tools.jackson.databind.json.JsonMapper;
 
-/** desktop.md section 2 steps 7 and 8: the launch token guards /api/**, everything else is open. */
+/**
+ * desktop.md section 2 steps 7 and 8: the launch token guards /api/**; only GET serves the rest.
+ */
 @Configuration
 public class SecurityConfig {
 
     static final String CSP =
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; "
-                    + "form-action 'self'; frame-ancestors 'none'";
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri"
+                    + " 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -31,8 +36,15 @@ public class SecurityConfig {
                 .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives(CSP)))
                 .addFilterBefore(
                         new LaunchTokenFilter(channel), AnonymousAuthenticationFilter.class)
-                .authorizeHttpRequests(
-                        a -> a.requestMatchers("/api/**").authenticated().anyRequest().permitAll())
+                .authorizeHttpRequests(a ->
+                        a.dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD)
+                                .permitAll()
+                                .requestMatchers("/api/**")
+                                .authenticated()
+                                .requestMatchers(HttpMethod.GET, "/**")
+                                .permitAll()
+                                .anyRequest()
+                                .denyAll())
                 .exceptionHandling(e ->
                         e.authenticationEntryPoint((request, response, ex) ->
                                 Problems.write(

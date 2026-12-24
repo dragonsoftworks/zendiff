@@ -20,6 +20,8 @@ import com.dragonsoftworks.zendiff.shared.provider.PullRequestRef;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -53,14 +55,15 @@ class ReviewController {
 
     @GetMapping
     PullRequestReviewResponse get(
-            @PathVariable @Size(max = 256) String repositoryId, @PathVariable long id) {
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id) {
         return review.review(new PullRequestRef(repositoryId, id));
     }
 
     @GetMapping("/content")
     FileContentResponse content(
             @PathVariable @Size(max = 256) String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @RequestParam @Size(max = 2048) String path,
             @RequestParam(required = false) @Nullable @Size(max = 128) String objectId,
             @RequestParam @Size(max = 64) String commit,
@@ -72,7 +75,7 @@ class ReviewController {
     @ResponseStatus(HttpStatus.CREATED)
     CommentThreadResponse createThread(
             @PathVariable @Size(max = 256) String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @Valid @RequestBody NewThreadRequest request) {
         return actions.createThread(new PullRequestRef(repositoryId, id), request);
     }
@@ -81,7 +84,7 @@ class ReviewController {
     @ResponseStatus(HttpStatus.CREATED)
     CommentResponse reply(
             @PathVariable @Size(max = 256) String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @PathVariable @Size(max = 128) String threadId,
             @Valid @RequestBody ReplyRequest request) {
         return actions.reply(new PullRequestRef(repositoryId, id), threadId, request);
@@ -91,7 +94,7 @@ class ReviewController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void setThreadStatus(
             @PathVariable @Size(max = 256) String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @PathVariable @Size(max = 128) String threadId,
             @Valid @RequestBody ThreadStatusRequest request) {
         actions.setThreadStatus(new PullRequestRef(repositoryId, id), threadId, request.status());
@@ -101,7 +104,7 @@ class ReviewController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void setDecision(
             @PathVariable @Size(max = 256) String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @Valid @RequestBody DecisionRequest request) {
         actions.setDecision(new PullRequestRef(repositoryId, id), request.decision());
     }
@@ -110,14 +113,15 @@ class ReviewController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void setViewed(
             @PathVariable @Size(max = 256) String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @Valid @RequestBody ViewedRequest request) {
         notes.setViewed(new PullRequestRef(repositoryId, id), request);
     }
 
     @GetMapping("/drafts")
     List<DraftResponse> drafts(
-            @PathVariable @Size(max = 256) String repositoryId, @PathVariable long id) {
+            @PathVariable @Size(max = 256) String repositoryId,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id) {
         return notes.drafts(new PullRequestRef(repositoryId, id));
     }
 
@@ -125,7 +129,7 @@ class ReviewController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void saveDraft(
             @PathVariable @Size(max = 256) String repositoryId,
-            @PathVariable long id,
+            @PathVariable @Min(1) @Max(Integer.MAX_VALUE) long id,
             @RequestParam @NotBlank @Size(max = 4096) String key,
             @Valid @RequestBody DraftRequest request) {
         notes.saveDraft(new PullRequestRef(repositoryId, id), key, request.body());
