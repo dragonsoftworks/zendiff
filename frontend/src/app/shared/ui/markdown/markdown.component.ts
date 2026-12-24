@@ -4,6 +4,7 @@ import {
   computed,
   input,
 } from "@angular/core";
+import { ProseDirective } from "../../../shared/dsw/prose/prose";
 import { MarkdownNodesComponent } from "./markdown-nodes.component";
 import {
   renderMarkdownNodes,
@@ -13,8 +14,10 @@ import {
 /** Renders untrusted markdown (GFM) after strict DOMPurify sanitization. */
 @Component({
   selector: "app-markdown",
-  imports: [MarkdownNodesComponent],
-  template: `<app-markdown-nodes [nodes]="nodes()" />`,
+  imports: [MarkdownNodesComponent, ProseDirective],
+  template: `<div dswProse size="compact">
+    <app-markdown-nodes [nodes]="nodes()" />
+  </div>`,
   styleUrl: "./markdown.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

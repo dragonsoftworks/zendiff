@@ -2,20 +2,16 @@ import { MatTooltip } from "@angular/material/tooltip";
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  ErrorHandler,
-  computed,
   effect,
   inject,
   input,
   signal,
 } from "@angular/core";
-import { ButtonDirective } from "../../dsw/button/button";
+import { CardDirective } from "../../../shared/dsw/card/card";
+import { CopyButtonComponent } from "../../../shared/dsw/copy-button/copy-button.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { ensureTheme } from "../diff-editor/diff-editor-theme";
 import { MonacoLoader } from "../diff-editor/monaco-loader";
-import { IconComponent } from "../icon/icon.component";
-
-const COPIED_MS = 2000;
 
 const FENCE_LANGUAGES: Readonly<Record<string, string>> = {
   ts: "typescript",
@@ -62,36 +58,23 @@ export function preformatted(html: string): string {
 /** A markdown code block with lazy Monaco syntax highlighting and a plain-text copy button. */
 @Component({
   selector: "app-code-block",
-  imports: [ButtonDirective, MatTooltip, IconComponent],
+  imports: [CardDirective, CopyButtonComponent, DSW_LAYOUT, MatTooltip],
   template: `
-    <div class="block">
+    <div dswOverlap>
       @if (colorized(); as html) {
-        <pre><code [innerHTML]="html"></code></pre>
+        <pre dswCard fill="filled"><code [innerHTML]="html"></code></pre>
       } @else {
-        <pre><code>{{ text() }}</code></pre>
+        <pre dswCard fill="filled"><code>{{ text() }}</code></pre>
       }
-      <button
-        dswButton="quiet"
-        icon
-        type="button"
-        class="copy"
-        i18n-aria-label="@@shared.markdown.copyCode"
-        aria-label="Copy code"
-        i18n-matTooltip="@@shared.markdown.copyCodeTitle"
-        matTooltip="Copy code"
-        (click)="copy()"
-      >
-        <svg appIcon [name]="icon()"></svg>
-      </button>
-      <span class="cdk-visually-hidden" role="status">
-        @if (copyFailed()) {
-          <ng-container i18n="@@shared.markdown.copyFailed"
-            >Copy failed</ng-container
-          >
-        } @else if (copied()) {
-          <ng-container i18n="@@shared.markdown.copied">Copied</ng-container>
-        }
-      </span>
+      <div dswCluster justify="end" align="start" dswOverlapTop>
+        <dsw-copy-button
+          [text]="text()"
+          label="Copy code"
+          i18n-label="@@shared.markdown.copyCode"
+          matTooltip="Copy code"
+          i18n-matTooltip="@@shared.markdown.copyCodeTitle"
+        />
+      </div>
     </div>
   `,
   styleUrl: "./code-block.component.scss",
@@ -100,19 +83,11 @@ export function preformatted(html: string): string {
 export class CodeBlockComponent {
   readonly text = input.required<string>();
   readonly language = input<string>();
-  protected readonly copied = signal(false);
-  protected readonly copyFailed = signal(false);
-  protected readonly icon = computed(() =>
-    this.copyFailed() ? "triangle-alert" : this.copied() ? "check" : "copy",
-  );
   protected readonly colorized = signal<string | undefined>(undefined);
 
   private readonly monacoLoader = inject(MonacoLoader);
-  private readonly errors = inject(ErrorHandler);
-  private resetTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.resetTimer));
     effect((onCleanup) => {
       const text = this.text();
       const languageId = mapFenceLanguage(this.language());
@@ -147,22 +122,5 @@ export class CodeBlockComponent {
       return;
     }
     this.colorized.set(preformatted(html));
-  }
-
-  protected async copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(this.text());
-      this.copyFailed.set(false);
-      this.copied.set(true);
-    } catch (error) {
-      this.errors.handleError(error);
-      this.copied.set(false);
-      this.copyFailed.set(true);
-    }
-    clearTimeout(this.resetTimer);
-    this.resetTimer = setTimeout(() => {
-      this.copied.set(false);
-      this.copyFailed.set(false);
-    }, COPIED_MS);
   }
 }

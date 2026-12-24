@@ -34,6 +34,37 @@ export enum MarkdownTag {
   Text = "text",
 }
 
+const ALIGN_TAGS: Record<MarkdownTag, boolean> = {
+  [MarkdownTag.H1]: false,
+  [MarkdownTag.H2]: false,
+  [MarkdownTag.H3]: false,
+  [MarkdownTag.H4]: false,
+  [MarkdownTag.H5]: false,
+  [MarkdownTag.H6]: false,
+  [MarkdownTag.P]: false,
+  [MarkdownTag.Em]: false,
+  [MarkdownTag.Strong]: false,
+  [MarkdownTag.Del]: false,
+  [MarkdownTag.Code]: false,
+  [MarkdownTag.Pre]: false,
+  [MarkdownTag.Blockquote]: false,
+  [MarkdownTag.Ul]: false,
+  [MarkdownTag.Ol]: false,
+  [MarkdownTag.Li]: false,
+  [MarkdownTag.Table]: false,
+  [MarkdownTag.Thead]: false,
+  [MarkdownTag.Tbody]: false,
+  [MarkdownTag.Tfoot]: false,
+  [MarkdownTag.Tr]: false,
+  [MarkdownTag.Th]: true,
+  [MarkdownTag.Td]: true,
+  [MarkdownTag.A]: false,
+  [MarkdownTag.Hr]: false,
+  [MarkdownTag.Br]: false,
+  [MarkdownTag.Checkbox]: false,
+  [MarkdownTag.Text]: false,
+};
+
 export interface MarkdownNode {
   readonly tag: MarkdownTag;
   readonly text?: string;
@@ -199,8 +230,7 @@ function parseMarkdownHtml(
     },
     extensions: extensions.map(createInlineExtension),
   });
-  const output = marked.parse(source, { async: false });
-  return typeof output === "string" ? output : "";
+  return marked.parse(source, { async: false });
 }
 
 function isDisabledCheckbox(el: Element): boolean {
@@ -215,14 +245,9 @@ function createPurifier(): ReturnType<typeof DOMPurify> {
   purifier.addHook("beforeSanitizeElements", (node) => {
     if (node instanceof Element && node.nodeName === "IMG") {
       const el = node;
-      const doc = el.ownerDocument;
-      if (
-        el.namespaceURI === "http://www.w3.org/1999/xhtml" &&
-        el.parentNode &&
-        doc
-      ) {
+      if (el.namespaceURI === "http://www.w3.org/1999/xhtml" && el.parentNode) {
         const alt = el.getAttribute("alt") ?? "";
-        el.parentNode.replaceChild(doc.createTextNode(alt), el);
+        el.parentNode.replaceChild(el.ownerDocument.createTextNode(alt), el);
       }
     }
   });
@@ -256,7 +281,7 @@ function convertElement(el: Element): readonly MarkdownNode[] {
   }
   if (el.tagName === "A") {
     const href = safeHttpUrl(el.getAttribute("href") ?? undefined);
-    // desktop.md §2 step 5: only http(s) links are kept, plain anchors without target="_blank".
+    // Only http(s) links are kept, as plain anchors without target="_blank".
     if (!href) {
       return children;
     }
@@ -274,7 +299,7 @@ function buildNode(
   el: Element,
   children: readonly MarkdownNode[],
 ): MarkdownNode {
-  if (tag === MarkdownTag.Th || tag === MarkdownTag.Td) {
+  if (ALIGN_TAGS[tag]) {
     const rawAlign = el.getAttribute("align")?.toLowerCase() ?? "";
     return ALIGN_VALUES.has(rawAlign)
       ? { tag, align: rawAlign, children }
@@ -293,7 +318,8 @@ function buildNode(
   }
   if (tag === MarkdownTag.Ol) {
     const rawStart = el.getAttribute("start");
-    const parsed = rawStart !== null ? Number.parseInt(rawStart, 10) : NaN;
+    const parsed =
+      rawStart === null ? Number.NaN : Number.parseInt(rawStart, 10);
     return Number.isFinite(parsed)
       ? { tag, start: parsed, children }
       : { tag, children };

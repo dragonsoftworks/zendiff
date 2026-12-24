@@ -187,8 +187,9 @@ describe("CodeBlockComponent fallback and copy", () => {
     await Promise.resolve();
     fixture.detectChanges();
 
-    const button =
-      root(fixture).querySelector<HTMLButtonElement>("button.copy");
+    const button = root(fixture).querySelector<HTMLButtonElement>(
+      "dsw-copy-button button",
+    );
     button?.click();
     await Promise.resolve();
     expect(writeText).toHaveBeenCalledWith("SELECT 1;");
@@ -215,13 +216,13 @@ describe("CodeBlockComponent failed copy", () => {
       fixture.componentRef.setInput("text", "x");
       fixture.detectChanges();
 
-      fixture.nativeElement.querySelector("button.copy").click();
+      fixture.nativeElement.querySelector("dsw-copy-button button").click();
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
 
       expect(handleError).toHaveBeenCalledWith(failure);
       expect(
-        root(fixture).querySelector("[role=status]")?.textContent,
+        root(fixture).querySelector('[aria-live="polite"]')?.textContent,
       ).toContain("Copy failed");
       fixture.destroy();
       expect(vi.getTimerCount()).toBe(0);
@@ -253,10 +254,11 @@ describe("CodeBlockComponent copy retry", () => {
       const fixture = TestBed.createComponent(CodeBlockComponent);
       fixture.componentRef.setInput("text", "x");
       fixture.detectChanges();
-      const button =
-        root(fixture).querySelector<HTMLButtonElement>("button.copy");
+      const button = root(fixture).querySelector<HTMLButtonElement>(
+        "dsw-copy-button button",
+      );
       const status = () =>
-        root(fixture).querySelector("[role=status]")?.textContent ?? "";
+        root(fixture).querySelector('[aria-live="polite"]')?.textContent ?? "";
 
       button?.click();
       await vi.advanceTimersByTimeAsync(0);

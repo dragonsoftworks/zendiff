@@ -120,7 +120,13 @@ describe("MarkdownComponent GFM", () => {
     const el = await renderMarkdown("- [x] Done\n- [ ] Pending");
     const boxes = Array.from(
       el.querySelectorAll('input[type="checkbox"]'),
-    ) as HTMLInputElement[];
+      (node) => {
+        if (!(node instanceof HTMLInputElement)) {
+          throw new TypeError("checkbox is not an input");
+        }
+        return node;
+      },
+    );
     expect(boxes.length).toBe(2);
     expect(boxes[0]?.disabled).toBe(true);
     expect(boxes[0]?.checked).toBe(true);
@@ -134,8 +140,13 @@ describe("MarkdownComponent GFM", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     const el = await renderMarkdown("```\nconst a = 1;\n```");
-    const button = el.querySelector<HTMLButtonElement>("button.copy");
-    expect(button?.getAttribute("aria-label")).toBe("Copy code");
+    const button = el.querySelector<HTMLButtonElement>(
+      "dsw-copy-button button",
+    );
+    const labelId = button?.getAttribute("aria-labelledby") ?? "";
+    expect(labelId).not.toBe("");
+    const label = el.querySelector(`[id="${labelId}"]`);
+    expect(label?.textContent?.trim()).toBe("Copy code");
     button?.click();
     await Promise.resolve();
     expect(writeText).toHaveBeenCalledWith("const a = 1;");
