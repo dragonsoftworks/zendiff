@@ -123,6 +123,8 @@ desktop-frontend:
 # without aborting on optional requires (e.g. jakarta.transaction -> jakarta.cdi).
 # The jar is rebuilt only when a backend source or the frontend build is newer, so after make check (CI gates) the verified jar is reused.
 BACKEND_INPUTS := $(shell find backend/pom.xml backend/src/main frontend/dist -type f 2>/dev/null)
+# A listed file that is gone (a frontend rebuild renames its hashed chunks) counts as changed instead of stopping make.
+$(BACKEND_INPUTS):
 backend/target/app.jar: $(BACKEND_INPUTS)
 	cd backend && ./mvnw -B -ntp package -DskipTests
 
