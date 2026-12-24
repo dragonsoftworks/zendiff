@@ -89,6 +89,6 @@ describe("FileHeaderBarComponent rename path", () => {
       "src/{invoicing→billing}/Invoice.java",
     );
     const root: HTMLElement = h.fixture.nativeElement;
-    expect(root.querySelector("app-renamed-badge")).not.toBeNull();
+    expect(root.querySelector("dsw-tag")?.textContent?.trim()).toBe("Renamed");
   });
 });
