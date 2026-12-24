@@ -25,7 +25,7 @@ import { ICONS, type IconElement, type IconName } from "./icons";
     "[attr.aria-hidden]": "label() ? null : 'true'",
   },
   template: `
-    @for (el of elements(); track $index) {
+    @for (el of elements(); track el) {
       @switch (el.tag) {
         @case ("path") {
           <svg:path [attr.d]="el.attrs['d']" />
