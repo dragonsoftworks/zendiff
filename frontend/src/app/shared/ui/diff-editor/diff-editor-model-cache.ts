@@ -34,7 +34,7 @@ export function detectLanguageFromPath(
     return "plaintext";
   }
   const baseName = (trimmed.split(/[/\\]/).pop() ?? trimmed).toLowerCase();
-  const languages = monaco.languages?.getLanguages?.() ?? [];
+  const languages = monaco.languages.getLanguages();
 
   for (const lang of languages) {
     const filenames = lang.filenames;

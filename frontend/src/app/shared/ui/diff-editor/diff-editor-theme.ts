@@ -108,7 +108,7 @@ export function diffThemeRules(
   return rules;
 }
 
-function applyTheme(monaco: typeof Monaco): void {
+function applyTheme(monaco: ThemeMonaco): void {
   const root = document.documentElement;
   const light = root.classList.contains("light");
   const style = getComputedStyle(root);
@@ -122,13 +122,18 @@ function applyTheme(monaco: typeof Monaco): void {
   monaco.editor.setTheme("zendiff");
 }
 
-const observedMonaco = new WeakSet<typeof Monaco>();
+/** The part of the Monaco namespace that themes are set through. */
+export interface ThemeMonaco {
+  readonly editor: Pick<typeof Monaco.editor, "defineTheme" | "setTheme">;
+}
+
+const observedMonaco = new WeakSet<ThemeMonaco>();
 
 /**
  * Ensures the `"zendiff"` theme is defined and tracks `html.light` at most once
  * per Monaco instance (used by lazy `colorize()` callers outside a diff editor).
  */
-export function ensureTheme(monaco: typeof Monaco): void {
+export function ensureTheme(monaco: ThemeMonaco): void {
   if (observedMonaco.has(monaco)) {
     return;
   }

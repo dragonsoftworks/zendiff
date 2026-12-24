@@ -1,5 +1,14 @@
 import { Component, signal, viewChild } from "@angular/core";
-import { ButtonDirective } from "../../dsw/button/button";
+import type { Mock } from "vitest";
+import type {
+  DecorationCollection,
+  DecorationEditor,
+  HoverEvent,
+  KeyPressEvent,
+  PressEvent,
+  SelectionEvent,
+} from "./diff-editor-decorations";
+import { DSW_BUTTON } from "../../../shared/dsw/button/button";
 import { TestBed } from "@angular/core/testing";
 import { DiffEditorComponent, DiffMode } from "./diff-editor.component";
 import type {
@@ -30,10 +39,8 @@ export interface MockLineChange {
   modifiedEndLineNumber: number;
 }
 
-interface MockDecorationCollection {
+interface MockDecorationCollection extends DecorationCollection {
   items: unknown[];
-  set: ReturnType<typeof vi.fn>;
-  clear: ReturnType<typeof vi.fn>;
 }
 
 interface HarnessState {
@@ -52,11 +59,11 @@ export interface MockSideEditor {
   decorations: unknown[];
   collections: { items: unknown[] }[];
   handlers: {
-    mouseMove: ((e: unknown) => void)[];
+    mouseMove: ((e: HoverEvent) => void)[];
     mouseLeave: ((e: unknown) => void)[];
-    mouseDown: ((e: unknown) => void)[];
-    selection: ((e: unknown) => void)[];
-    keyDown: ((e: unknown) => void)[];
+    mouseDown: ((e: PressEvent) => void)[];
+    selection: ((e: SelectionEvent) => void)[];
+    keyDown: ((e: KeyPressEvent) => void)[];
     cursor: ((e: unknown) => void)[];
   };
   getPosition: ReturnType<typeof vi.fn>;
@@ -66,13 +73,17 @@ export interface MockSideEditor {
   getModel: () => MockModel | undefined;
   changeViewZones: ReturnType<typeof vi.fn>;
   revealLineInCenter: ReturnType<typeof vi.fn>;
-  createDecorationsCollection: ReturnType<typeof vi.fn>;
+  createDecorationsCollection: Mock<
+    DecorationEditor["createDecorationsCollection"]
+  >;
   updateOptions: ReturnType<typeof vi.fn>;
-  onMouseMove: ReturnType<typeof vi.fn>;
-  onMouseLeave: ReturnType<typeof vi.fn>;
-  onMouseDown: ReturnType<typeof vi.fn>;
-  onDidChangeCursorSelection: ReturnType<typeof vi.fn>;
-  onKeyDown: ReturnType<typeof vi.fn>;
+  onMouseMove: Mock<DecorationEditor["onMouseMove"]>;
+  onMouseLeave: Mock<DecorationEditor["onMouseLeave"]>;
+  onMouseDown: Mock<DecorationEditor["onMouseDown"]>;
+  onDidChangeCursorSelection: Mock<
+    DecorationEditor["onDidChangeCursorSelection"]
+  >;
+  onKeyDown: Mock<DecorationEditor["onKeyDown"]>;
 }
 
 function makeAccessor(
@@ -145,9 +156,10 @@ export function makeSideEditorStub(
     createDecorationsCollection: vi.fn(() => {
       const collection: MockDecorationCollection = {
         items: [],
-        set: vi.fn((items: unknown[]) => {
-          collection.items = items;
-          side.decorations = items;
+        set: vi.fn((items: Parameters<DecorationCollection["set"]>[0]) => {
+          collection.items = [...items];
+          side.decorations = collection.items;
+          return [];
         }),
         clear: vi.fn(() => {
           collection.items = [];
@@ -348,7 +360,7 @@ export function createMonacoHarness() {
 }
 
 @Component({
-  imports: [DiffEditorComponent, ButtonDirective],
+  imports: [DiffEditorComponent, ...DSW_BUTTON],
   template: `
     <app-diff-editor
       [original]="original()"
