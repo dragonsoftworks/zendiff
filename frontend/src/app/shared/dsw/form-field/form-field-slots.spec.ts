@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -37,13 +37,15 @@ class SlotHost {
 }
 
 describe("FormFieldComponent hint and error slots", () => {
-  it("renders hint markup in mat-hint while the control is valid or untouched", async () => {
+  it("renders hint markup under the field while the control is valid or untouched", async () => {
     const fixture = TestBed.createComponent(SlotHost);
     await fixture.whenStable();
     const el = host(fixture);
-    expect(el.querySelector("mat-hint .scopes")?.textContent).toBe("Scopes");
-    expect(el.querySelector("mat-hint a.link")).not.toBeNull();
-    expect(el.querySelector("mat-error")).toBeNull();
+    expect(el.querySelector(".message:not(.error) .scopes")?.textContent).toBe(
+      "Scopes",
+    );
+    expect(el.querySelector(".message:not(.error) a.link")).not.toBeNull();
+    expect(el.querySelector(".message.error")).toBeNull();
   });
 
   it("swaps to the error markup once the control is invalid and touched", async () => {
@@ -54,10 +56,10 @@ describe("FormFieldComponent hint and error slots", () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.querySelector("mat-error a.fix")).not.toBeNull();
-    expect(el.querySelector("mat-error")?.textContent).toContain(
+    expect(el.querySelector(".message.error a.fix")).not.toBeNull();
+    expect(el.querySelector(".message.error")?.textContent).toContain(
       "Missing scope",
     );
-    expect(el.querySelector("mat-hint")).toBeNull();
+    expect(el.querySelector(".message:not(.error)")).toBeNull();
   });
 });

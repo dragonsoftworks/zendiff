@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // The kit file drop (kit.md Components, "file drop"): dashed drop zone, file rows, native progress bar; tokens only.
 :host {
   display: grid;
@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--dsw-space-label);
-  padding: var(--dsw-space-section);
+  padding: var(--dsw-space-card);
   border: var(--dsw-hairline) dashed var(--mat-sys-outline);
   border-radius: var(--dsw-radius);
   font: var(--dsw-text-body);
@@ -34,16 +34,22 @@
   display: none;
 }
 
-.errors,
 .files {
   display: grid;
   gap: var(--dsw-space-label);
+}
+
+.errors,
+.files {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// The list is always there, so its live region announces the first error; each error brings its own space, so an empty
+// list takes none.
 .error {
+  padding-block-start: var(--dsw-space-label);
   font: var(--dsw-text-detail);
   color: var(--dsw-danger);
 }
@@ -62,8 +68,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  inline-size: var(--dsw-control-lg);
-  block-size: var(--dsw-control-lg);
+  inline-size: var(--dsw-fill-lg);
+  block-size: var(--dsw-fill-lg);
   border-radius: var(--dsw-radius);
   overflow: hidden;
   color: var(--mat-sys-on-surface-variant);
@@ -123,4 +129,19 @@
 .bar::-moz-progress-bar {
   border-radius: var(--dsw-radius);
   background-color: var(--mat-sys-primary);
+}
+
+// A bar drawn by its background needs system colours in forced colours.
+@media (forced-colors: active) {
+  .bar {
+    outline: var(--dsw-hairline) solid CanvasText;
+  }
+
+  .bar::-webkit-progress-value {
+    background-color: Highlight;
+  }
+
+  .bar::-moz-progress-bar {
+    background-color: Highlight;
+  }
 }

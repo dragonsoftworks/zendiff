@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-89-g5a832ac0; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -23,6 +23,12 @@ import { found, host } from "../../util/dom.testing";
     ></div>
     <div class="cluster-center" dswCluster justify="center"></div>
     <div class="cluster-end" dswCluster justify="end" nowrap></div>
+    <div class="cluster-fill-row" dswCluster>
+      <span class="fill-always" dswClusterFill></span>
+      <span class="fill-conditional" [dswClusterFill]="fill()"></span>
+      <span class="fill-off" [dswClusterFill]="false"></span>
+      <span class="rest"></span>
+    </div>
     <div class="split" dswSplit>
       <div class="start"></div>
       <div class="end"></div>
@@ -59,6 +65,7 @@ import { found, host } from "../../util/dom.testing";
 })
 class Host {
   protected readonly bottom = "bottom";
+  readonly fill = signal(true);
 }
 
 async function render(windowClass = signal<WindowClass>(WindowClass.Compact)) {
@@ -75,7 +82,7 @@ async function render(windowClass = signal<WindowClass>(WindowClass.Compact)) {
   const settle = async (): Promise<void> => {
     await fixture.whenStable();
   };
-  return { windowClass, find, css, settle };
+  return { fixture, windowClass, find, css, settle };
 }
 
 describe("Stack align", () => {
@@ -125,6 +132,19 @@ describe("Layout primitives", () => {
       "dsw-cluster-justify-center",
     );
     expect(find(".cluster-end").classList).toContain("dsw-cluster-justify-end");
+  });
+
+  it("gives one item the free width, also only while a bound neighbour is missing", async () => {
+    const { fixture, find } = await render();
+    expect(find(".fill-always").classList).toContain("dsw-cluster-fill");
+    expect(find(".fill-conditional").classList).toContain("dsw-cluster-fill");
+    expect(find(".fill-off").classList).not.toContain("dsw-cluster-fill");
+    fixture.componentInstance.fill.set(false);
+    await fixture.whenStable();
+    expect(find(".fill-always").classList).toContain("dsw-cluster-fill");
+    expect(find(".fill-conditional").classList).not.toContain(
+      "dsw-cluster-fill",
+    );
   });
 
   it("names the width below which a split stacks", async () => {

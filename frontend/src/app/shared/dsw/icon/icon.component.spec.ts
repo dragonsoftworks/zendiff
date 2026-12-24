@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-210-g957ce765; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { IconComponent, IconTextDirective } from "./icon.component";
@@ -117,6 +117,15 @@ describe("IconComponent icon sets", () => {
     const check = await svgOf({ name: "check" });
     expect(check.querySelector("circle")?.getAttribute("r")).toBe("1");
     expect(check.querySelector("path")).toBeNull();
+  });
+
+  it("fills a logo and leaves the outline icons to the stroke", async () => {
+    const logo = (await svgOf({ name: "brand-x" })).querySelector("path");
+    expect(logo?.getAttribute("fill")).toBe("currentColor");
+    expect(logo?.getAttribute("stroke")).toBe("none");
+    const cross = (await svgOf({ name: "x" })).querySelector("path");
+    expect(cross?.hasAttribute("fill")).toBe(false);
+    expect(cross?.hasAttribute("transform")).toBe(false);
   });
 
   it("draws nothing for a name no set has", async () => {

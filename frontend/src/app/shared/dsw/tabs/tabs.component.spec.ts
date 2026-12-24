@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import {
@@ -276,6 +276,21 @@ describe("DswTabs manual activation", () => {
 });
 
 describe("DswTabs sizes", () => {
+  it("makes a tab a clickable box at the control's height that paints at the fill's", async () => {
+    const { tab } = await render();
+    expect(tab("All").querySelector(":scope > .segment")).not.toBeNull();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).toMatch(
+      /\.tab\[[^\]]+\]\{[^}]*block-size:var\(--dsw-control-size\)/,
+    );
+    expect(css).toMatch(
+      /\.segment\[[^\]]+\]\{[^}]*block-size:calc\(var\(--dsw-control-fill\)/,
+    );
+  });
+
   it("maps xs, sm, md and lg to the control model classes and context size", async () => {
     const { host, settle, el } = await render();
     const tabsHost = found(el, "dsw-tabs", HTMLElement);

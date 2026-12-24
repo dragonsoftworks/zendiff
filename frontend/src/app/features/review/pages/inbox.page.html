@@ -12,13 +12,7 @@
       appearance="outline"
       subscriptSizing="dynamic"
     >
-      <svg
-        appIcon
-        name="search"
-        matPrefix
-        class="search-icon"
-        [size]="16"
-      ></svg>
+      <svg appIcon name="search" matPrefix class="search-icon" size="md"></svg>
       <input
         #filterInput
         matInput
@@ -51,7 +45,7 @@
 
   @if (tokenRejected()) {
   <div class="banner" role="alert">
-    <svg appIcon name="circle-alert" [size]="16"></svg>
+    <svg appIcon name="circle-alert" size="md"></svg>
     <span class="banner-text">{{ rejectedText() }}</span>
     <button
       mat-stroked-button
@@ -64,7 +58,7 @@
   </div>
   } @else if (bannerError(); as error) {
   <div class="banner">
-    <svg appIcon name="circle-alert" [size]="16"></svg>
+    <svg appIcon name="circle-alert" size="md"></svg>
     <app-error-message class="banner-text" [error]="error" />
     <button mat-stroked-button type="button" (click)="refresh()">
       {{ retryLabel() }}
@@ -131,7 +125,6 @@
       <div
         *cdkVirtualFor="let pr of rows(); trackBy: trackId"
         dswListItem
-        [value]="pr.rowId"
         class="row"
         [id]="pr.rowId"
         [class.selected]="pr.id === selectedId()"
@@ -163,7 +156,7 @@
           @if (pr.comments > 0) {
           <span class="sep" aria-hidden="true">·</span>
           <span class="meta-item comments">
-            <svg appIcon name="message-square" [size]="12"></svg>
+            <svg appIcon name="message-square" size="xs"></svg>
             <span i18n="@@review.inbox.comments"
               >{pr.comments, plural, =1 {1 comment} other {{{ pr.comments |
               number }} comments}}</span
@@ -174,23 +167,23 @@
           <span class="meta-item reviewers" [matTooltip]="summary.label">
             @if (summary.approved > 0) {
             <span class="decision decision-approved">
-              <svg appIcon name="circle-check" [size]="12"></svg>
+              <svg appIcon name="circle-check" size="xs"></svg>
               <span class="count">{{ summary.approved | number }}</span>
             </span>
             } @if (summary.waiting > 0) {
             <span class="decision decision-waiting">
-              <svg appIcon name="clock" [size]="12"></svg>
+              <svg appIcon name="clock" size="xs"></svg>
               <span class="count">{{ summary.waiting | number }}</span>
             </span>
             } @if (summary.rejected > 0) {
             <span class="decision decision-rejected">
-              <svg appIcon name="circle-x" [size]="12"></svg>
+              <svg appIcon name="circle-x" size="xs"></svg>
               <span class="count">{{ summary.rejected | number }}</span>
             </span>
             } @if (summary.approved === 0 && summary.waiting === 0 &&
             summary.rejected === 0) {
             <span class="decision decision-pending">
-              <svg appIcon name="users" [size]="12"></svg>
+              <svg appIcon name="users" size="xs"></svg>
               <span class="count">{{ summary.total | number }}</span>
             </span>
             }
@@ -203,23 +196,18 @@
               appIcon
               name="circle-x"
               class="decision-rejected"
-              [size]="12"
+              size="xs"
             ></svg>
             } @case (DecisionIcon.Waiting) {
-            <svg
-              appIcon
-              name="clock"
-              class="decision-waiting"
-              [size]="12"
-            ></svg>
+            <svg appIcon name="clock" class="decision-waiting" size="xs"></svg>
             } @case (DecisionIcon.Commented) {
-            <svg appIcon name="message-square" [size]="12"></svg>
+            <svg appIcon name="message-square" size="xs"></svg>
             } @case (DecisionIcon.Approved) {
             <svg
               appIcon
               name="circle-check"
               class="decision-approved"
-              [size]="12"
+              size="xs"
             ></svg>
             } }
           </span>
@@ -234,7 +222,7 @@
             (click)="onOpenLink($event, url)"
             [attr.aria-label]="pr.openLabel"
           >
-            <svg appIcon name="external-link" [size]="14"></svg>
+            <svg appIcon name="external-link" size="sm"></svg>
           </a>
           }
         </span>

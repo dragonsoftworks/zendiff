@@ -1,5 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
-@use "@angular/material" as mat;
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+@use "../../../../../dsw.theme" as dsw;
 
 // The kit data table (kit.md Components, "data table"): CDK table behaviour, kit look, tokens only.
 // Knobs: --dsw-table-max-height (scroll area; header sticks inside it).
@@ -8,9 +8,21 @@
   min-inline-size: 0;
 }
 
+// Nothing in these rows is pressed, so on touch they, and the skeleton that stands for them, stay as high as with a mouse.
+:host(.is-text) {
+  --dsw-row-dense: var(--dsw-fill-sm);
+  --dsw-row: var(--dsw-fill-md);
+}
+
+.error {
+  padding: var(--dsw-space-line) var(--dsw-row-pad);
+}
+
+// Its own stacking context, so the refresh bar lies over the header the CDK pins.
 .scroll {
   max-block-size: var(--dsw-table-max-height, none);
   overflow: auto;
+  isolation: isolate;
 }
 
 .table {
@@ -25,8 +37,13 @@
   box-sizing: border-box;
   block-size: var(--_table-row);
   padding: 0 var(--dsw-row-pad);
-  border-block-end: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
   text-align: start;
+  // The line lies in the row: as a border it would come on top of a control that is as high as the row.
+  background-image: linear-gradient(
+    to top,
+    var(--mat-sys-outline-variant) var(--dsw-hairline),
+    transparent var(--dsw-hairline)
+  );
 }
 
 // The header sticks through CDK (`sticky: true` sets the inline position), not through this sheet.
@@ -38,15 +55,6 @@ th.cell {
 
 .end {
   text-align: end;
-}
-
-.select {
-  // As high as the other controls of a dense row, so the row keeps its height.
-  @include mat.checkbox-overrides(
-    (
-      state-layer-size: var(--dsw-fill-sm),
-    )
-  );
 }
 
 .select,
@@ -69,8 +77,25 @@ th.cell {
   color: inherit;
 }
 
+// A bar, as high as the top bar.
 .footer {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  padding: var(--dsw-space-label) var(--dsw-row-pad);
+  min-block-size: var(--dsw-bar-height);
+  padding-inline: var(--dsw-row-pad);
+}
+
+// Every row prints, also those scrolled out of sight.
+@media print {
+  .scroll {
+    max-block-size: none;
+    overflow: visible;
+  }
+}
+
+@media (forced-colors: active) {
+  .row.selected .cell {
+    @include dsw.forced-state(selected);
+  }
 }

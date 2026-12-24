@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
   CdkDrag,
@@ -87,7 +87,10 @@ export class DswTreeDragHandleDirective {
   readonly templateRef = inject<TemplateRef<DswTreeRowContext>>(TemplateRef);
 }
 
-/** The trailing row menu slot, for a kit or CDK menu trigger: `<ng-template dswTreeMenu let-node>`. */
+/**
+ * The trailing row menu slot, for a kit or CDK menu trigger: `<ng-template dswTreeMenu let-node>`. As in
+ * `dswTreeRowEnd`, its clicks, pointer presses and keys stay inside the slot.
+ */
 @Directive({ selector: "ng-template[dswTreeMenu]" })
 export class DswTreeMenuDirective {
   readonly templateRef = inject<TemplateRef<DswTreeRowContext>>(TemplateRef);
@@ -107,9 +110,9 @@ export class DswTreeRowEndDirective {
  * Tree on Angular Aria Tree (kit.md "Catalogue"): expand/collapse (click a parent or ArrowRight/ArrowLeft), roving focus
  * (one tab stop; arrows, Home/End, typeahead over `label`), single selection (`selected` model, two-way), disabled
  * nodes and row slots for the row body, a leading drag handle and a trailing menu. Row height is the control model's
- * `--dsw-tree-row-height` (default `--dsw-row-dense`, 32px); each level indents by
- * `--dsw-space-group`. `<ng-template dswTreeRowEnd let-node>` adds a trailing actions slot whose clicks and keys do
- * not reach the tree (see `DswTreeRowEndDirective`).
+ * `--dsw-tree-row-height` (default `--dsw-row-dense`); each level indents by
+ * `--dsw-space-group`. `<ng-template dswTreeRowEnd let-node>` adds a trailing actions slot; clicks and keys in it or in
+ * the menu slot do not reach the tree (see `DswTreeRowEndDirective`).
  *
  *     <dsw-tree [nodes]="nodes" [(selected)]="selected" [(expanded)]="expanded" [draggable]="true">
  *       <ng-template dswTreeRow let-node>…</ng-template>
@@ -215,7 +218,13 @@ export class DswTreeRowEndDirective {
                 </span>
               }
               @if (menuTemplate(); as menu) {
-                <span class="slot menu-slot">
+                <span
+                  class="slot menu-slot"
+                  role="presentation"
+                  (click)="$event.stopPropagation()"
+                  (pointerdown)="$event.stopPropagation()"
+                  (keydown)="onActionsKeydown($event)"
+                >
                   <ng-container
                     [ngTemplateOutlet]="menu.templateRef"
                     [ngTemplateOutletContext]="{ $implicit: node, node: node }"

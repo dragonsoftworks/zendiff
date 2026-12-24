@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
@@ -225,6 +225,38 @@ describe("Button group structure and look hooks", () => {
     expect(pick(el, ".multi .mine .count").classList).not.toContain(
       "count-segmented",
     );
+  });
+});
+
+describe("Button group look", () => {
+  it("is a clickable box at the control's height that paints at the fill's", async () => {
+    const { el } = await render();
+    const item = pick(el, ".single .active");
+    expect(item.querySelector(":scope > .segment .label")).not.toBeNull();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).toMatch(/\{[^}]*block-size:var\(--dsw-control-size\)/);
+    expect(css).toMatch(
+      /\.segment\[[^\]]+\]\{[^}]*block-size:calc\(var\(--dsw-control-fill\)/,
+    );
+  });
+});
+
+describe("Button group in a narrow place", () => {
+  it("scrolls in its own row and never wraps", async () => {
+    const { el } = await render();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).toMatch(
+      /\{[^}]*--_button-group-pad:[^}]*overflow:autohidden[^}]*\}/,
+    );
+    expect(css).not.toMatch(/--_button-group-pad:[^}]*flex-wrap/);
+    expect(css).toMatch(/\{[^}]*--_item-pad:[^}]*flex:none[^}]*\}/);
+    expect(pick(el, ".single .active")).not.toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -12,6 +12,7 @@ import {
 } from "@angular/core";
 import { CLOCK } from "../../../core/clock";
 import { ButtonDirective } from "../button/button";
+import { IconComponent } from "../icon/icon.component";
 
 /** Default time a toast stays on screen, in milliseconds. */
 export const DSW_TOAST_TIMEOUT_MS = 5000;
@@ -29,14 +30,15 @@ function inOverlay(target: EventTarget | null): boolean {
 /**
  * The toast itself, shown by `DswToast` on a CDK overlay. Bottom-centre, one at a time. It never takes focus:
  * its polite live region (assertive for errors) announces the message, and an optional action sits beside it.
- * Hovering or focusing it pauses the timeout; Escape dismisses it.
+ * Hovering or focusing it pauses the timeout; Escape dismisses it, and so does the Dismiss button of one that stays.
  */
 @Component({
   selector: "dsw-toast",
-  imports: [ButtonDirective],
+  imports: [ButtonDirective, IconComponent],
   template: `
     <div
       class="toast"
+      [class.is-error]="error()"
       [attr.role]="error() ? 'alert' : 'status'"
       [attr.aria-live]="error() ? 'assertive' : 'polite'"
       aria-atomic="true"
@@ -51,6 +53,20 @@ function inOverlay(target: EventTarget | null): boolean {
           (click)="actionTriggered.emit()"
         >
           {{ action() }}
+        </button>
+      }
+      @if (duration() <= 0) {
+        <button
+          dswButton="quiet"
+          icon
+          size="sm"
+          class="dismiss"
+          type="button"
+          aria-label="Dismiss"
+          i18n-aria-label="@@dsw.toast.dismiss"
+          (click)="dismissed.emit()"
+        >
+          <svg appIcon name="x"></svg>
         </button>
       }
     </div>
@@ -73,12 +89,12 @@ export class ToastComponent {
   readonly action = input("");
   /** Milliseconds before the toast dismisses itself; 0 keeps it until dismissed or acted on. */
   readonly duration = input(DSW_TOAST_TIMEOUT_MS);
-  /** Error tone: role="alert", aria-live="assertive". */
+  /** An error: the error colours, role="alert", aria-live="assertive". */
   readonly error = input(false, { transform: booleanAttribute });
 
   /** The action button was chosen. */
   readonly actionTriggered = output();
-  /** The toast timed out or Escape dismissed it. */
+  /** The toast timed out, or Escape or its Dismiss button closed it. */
   readonly dismissed = output();
 
   protected readonly hovered = signal(false);

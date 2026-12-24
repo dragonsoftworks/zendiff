@@ -1,7 +1,16 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { ScrollDispatcher } from "@angular/cdk/scrolling";
+import { Location } from "@angular/common";
+import { provideLocationMocks } from "@angular/common/testing";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
+import {
+  NavigationEnd,
+  provideRouter,
+  Router,
+  RouterOutlet,
+} from "@angular/router";
+import { filter, firstValueFrom } from "rxjs";
 import { Layout, WindowClass } from "../../../core/layout/window-class";
 import { AppShellComponent, DSW_APP_SHELL } from "./app-shell.component";
 import { found, host } from "../../util/dom.testing";
@@ -190,5 +199,111 @@ describe("AppShellComponent", () => {
     current.set(WindowClass.Medium);
     await settle();
     expect(find(".start").classList).not.toContain("is-open");
+  });
+});
+
+@Component({
+  imports: [DSW_APP_SHELL, RouterOutlet],
+  template: `<dsw-app-shell><router-outlet /></dsw-app-shell>`,
+})
+class RoutedHost {}
+
+@Component({ template: `<p></p>` })
+class Page {}
+
+/** The shell with two routes. jsdom does not scroll, so main gets a scroll box `room` px deep. */
+async function renderRouted() {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter([
+        { path: "a", component: Page },
+        { path: "b", component: Page },
+      ]),
+      provideLocationMocks(),
+    ],
+  });
+  const fixture = TestBed.createComponent(RoutedHost);
+  const router = TestBed.inject(Router);
+  router.initialNavigation();
+  await fixture.whenStable();
+  const main = found(host(fixture), "main", HTMLElement);
+  const box = { room: 1000, top: 0 };
+  Object.defineProperty(main, "scrollTop", {
+    get: () => box.top,
+    set: (value: number) => {
+      box.top = Math.min(value, box.room);
+    },
+  });
+  const go = async (url: string): Promise<void> => {
+    await router.navigateByUrl(url);
+    await fixture.whenStable();
+  };
+  const travel = async (by: 1 | -1): Promise<void> => {
+    const arrived = firstValueFrom(
+      router.events.pipe(filter((event) => event instanceof NavigationEnd)),
+    );
+    TestBed.inject(Location).historyGo(by);
+    await arrived;
+    await fixture.whenStable();
+  };
+  return { main, box, go, travel };
+}
+
+describe("AppShellComponent across routes", () => {
+  it("starts main at the top on a new route and restores it on back and forward", async () => {
+    const { box, go, travel } = await renderRouted();
+    await go("/a");
+    box.top = 300;
+    await go("/b");
+    expect(box.top).toBe(0);
+    box.top = 120;
+    await travel(-1);
+    expect(box.top).toBe(300);
+    await travel(1);
+    expect(box.top).toBe(120);
+  });
+
+  it("stays where it is when only the query or the fragment changes", async () => {
+    const { box, go } = await renderRouted();
+    await go("/a");
+    box.top = 300;
+    await go("/a?sort=name");
+    await go("/a?sort=name#notes");
+    expect(box.top).toBe(300);
+  });
+
+  it("restores the position once content that loads later gives the room, unless the user scrolls first", async () => {
+    const { main, box, go, travel } = await renderRouted();
+    const grow = async (room: number): Promise<void> => {
+      box.room = room;
+      main.append(document.createElement("p"));
+      await Promise.resolve();
+    };
+    await go("/a");
+    box.top = 300;
+    await go("/b");
+    box.room = 50;
+    await travel(-1);
+    expect(box.top).toBe(50);
+    await grow(200);
+    await grow(1000);
+    expect(box.top).toBe(300);
+
+    await go("/b");
+    box.room = 50;
+    await travel(-1);
+    main.dispatchEvent(new Event("wheel"));
+    await grow(1000);
+    expect(box.top).toBe(50);
+  });
+});
+
+describe("AppShellComponent in print", () => {
+  it("lets go of the window's height, so all of main prints, without the bars and panels", async () => {
+    await render();
+    const print = css().split("@mediaprint{")[1] ?? "";
+    expect(print).toMatch(/\[_nghost[^{]*\{[^}]*block-size:auto/);
+    expect(print).toMatch(/\.main[^{]*\{[^}]*overflow:visible/);
+    expect(print).toMatch(/\.header[^{]*\{[^}]*display:none/);
   });
 });

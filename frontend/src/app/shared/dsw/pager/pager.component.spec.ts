@@ -1,7 +1,12 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+import { Directionality } from "@angular/cdk/bidi";
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { PagerComponent } from "./pager.component";
 import { found, host } from "../../util/dom.testing";
+
+const ICON_CHEVRON_LEFT = "m15 18-6-6 6-6";
+const ICON_CHEVRON_RIGHT = "m9 18 6-6-6-6";
 
 async function render(inputs: Record<string, unknown>) {
   const fixture = TestBed.createComponent(PagerComponent);
@@ -86,5 +91,38 @@ describe("PagerComponent", () => {
   it("keeps an out-of-range page inside 1..total in the display", async () => {
     const { el } = await render({ page: 9, total: 3 });
     expect(el.querySelector(".position")?.textContent).toContain("3 of 3");
+  });
+});
+
+describe("PagerComponent without pages", () => {
+  it("takes no room, so a stack draws no gap for it", async () => {
+    const { fixture, el } = await render({ page: 1, total: 1 });
+    expect(getComputedStyle(el).display).toBe("none");
+    fixture.componentRef.setInput("total", 2);
+    await fixture.whenStable();
+    expect(getComputedStyle(el).display).toBe("inline-block");
+  });
+});
+
+describe("PagerComponent right to left", () => {
+  it("points and steps the way the text runs", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: Directionality,
+          useValue: { value: "rtl", valueSignal: signal("rtl") },
+        },
+      ],
+    });
+    const { fixture, button, key } = await render({ page: 2, total: 5 });
+    const path = (cls: string): string | null | undefined =>
+      button(cls).querySelector("path")?.getAttribute("d");
+    expect(path("previous")).toBe(ICON_CHEVRON_RIGHT);
+    expect(path("next")).toBe(ICON_CHEVRON_LEFT);
+    await key("ArrowLeft");
+    expect(fixture.componentInstance.page()).toBe(3);
+    await key("ArrowRight");
+    await key("ArrowRight");
+    expect(fixture.componentInstance.page()).toBe(1);
   });
 });

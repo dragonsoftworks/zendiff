@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-23-g1c591ae1; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed, type ComponentFixture } from "@angular/core/testing";
@@ -150,14 +150,60 @@ describe("FormFieldComponent md rendering", () => {
   it("renders label, hint, prefix and suffix slots and the clear button", async () => {
     const { el } = await render();
     const md = found(el, ".md", HTMLElement);
-    expect(md.querySelector("mat-label")?.textContent).toBe("Server URL");
-    expect(md.querySelector("mat-hint")?.textContent?.trim()).toBe(
+    expect(md.querySelector(".label")?.textContent?.trim()).toBe("Server URL");
+    expect(md.querySelector(".message:not(.error)")?.textContent?.trim()).toBe(
       "On-premises URL",
     );
-    expect(md.querySelector("mat-error")).toBeNull();
+    expect(md.querySelector(".message.error")).toBeNull();
     expect(md.querySelector("svg.field-prefix[matPrefix]")).not.toBeNull();
-    expect(md.querySelector("svg.suffix[matSuffix]")).not.toBeNull();
-    expect(md.querySelector(".clear-suffix button.clear")).not.toBeNull();
+    expect(md.querySelector("[matSuffix] svg.suffix")).not.toBeNull();
+    expect(md.querySelector("[matSuffix] button.clear")).not.toBeNull();
+  });
+});
+
+describe("FormFieldComponent label and message", () => {
+  it("names and describes the input by the lines above and under it", async () => {
+    const { el } = await render();
+    const input = inputIn(el, ".md");
+    const label = found(el, ".md .label", HTMLLabelElement);
+    const messages = found(el, ".md .messages", HTMLElement);
+    expect(label.htmlFor).toBe(input.id);
+    expect(input.getAttribute("aria-describedby")).toContain(messages.id);
+  });
+});
+
+describe("FormFieldComponent native attributes", () => {
+  it("puts name, inputmode and maxlength on the input", async () => {
+    const fixture = TestBed.createComponent(FormFieldComponent);
+    fixture.componentRef.setInput("name", "code");
+    fixture.componentRef.setInput("inputmode", "numeric");
+    fixture.componentRef.setInput("maxlength", 6);
+    await fixture.whenStable();
+    const input = found(
+      element(fixture.nativeElement),
+      "input",
+      HTMLInputElement,
+    );
+    expect(input.name).toBe("code");
+    expect(input.inputMode).toBe("numeric");
+    expect(input.maxLength).toBe(6);
+  });
+});
+
+describe("FormFieldComponent focus", () => {
+  it("selects the text when asked, so typing replaces it", async () => {
+    const fixture = TestBed.createComponent(FormFieldComponent);
+    fixture.componentInstance.writeValue("https://example.test");
+    await fixture.whenStable();
+    const input = found(
+      element(fixture.nativeElement),
+      "input",
+      HTMLInputElement,
+    );
+    fixture.componentInstance.focus(true);
+    expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(0);
+    expect(input.selectionEnd).toBe("https://example.test".length);
   });
 });
 
@@ -194,12 +240,12 @@ describe("FormFieldComponent md form behaviour", () => {
     await stable();
     const field = found(el, ".md", HTMLElement);
     expect(field.textContent).not.toContain("Enter the server URL.");
-    expect(field.querySelector("mat-error")).toBeNull();
+    expect(field.querySelector(".message.error")).toBeNull();
     inputIn(el, ".md").dispatchEvent(new Event("blur"));
     await stable();
     expect(host.md.touched).toBe(true);
     expect(field.textContent).toContain("Enter the server URL.");
-    expect(field.querySelector("mat-error")?.textContent?.trim()).toBe(
+    expect(field.querySelector(".message.error")?.textContent?.trim()).toBe(
       "Enter the server URL.",
     );
   });
@@ -214,23 +260,27 @@ describe("FormFieldComponent md form behaviour", () => {
   });
 });
 
-describe("FormFieldComponent sm (compact plain input)", () => {
-  it("uses input[dswInput] with prefix icon, suffix clear button and trailing padding", async () => {
+describe("FormFieldComponent sm", () => {
+  it("is the same Material field as md, with the size on the host", async () => {
     const { el } = await render();
     const sm = found(el, ".sm", HTMLElement);
-    expect(sm.querySelector("mat-form-field")).toBeNull();
-    const input = inputIn(el, ".sm");
-    expect(input.classList.contains("dsw-input")).toBe(true);
-    expect(input.classList.contains("dsw-input-prefix")).toBe(true);
-    expect(input.classList.contains("dsw-input-trailing")).toBe(true);
-    expect(sm.querySelector("svg.compact-prefix")).not.toBeNull();
+    expect(sm.dataset["dswSize"]).toBe("sm");
+    expect(found(el, ".md", HTMLElement).dataset["dswSize"]).toBeUndefined();
+    expect(sm.querySelector("mat-form-field")).not.toBeNull();
+    expect(sm.querySelector("svg.field-prefix[matPrefix]")).not.toBeNull();
     expect(sm.querySelector("button.clear")).not.toBeNull();
-    expect(sm.querySelector(".subscript")?.textContent?.trim()).toBe(
+    expect(sm.querySelector(".message:not(.error)")?.textContent?.trim()).toBe(
       "Use -term to exclude",
     );
   });
 
-  it("clears, emits cleared and focuses the compact input", async () => {
+  it("focuses the input when its box is clicked beside the frame", async () => {
+    const { el } = await render();
+    found(el, ".sm .box", HTMLElement).click();
+    expect(document.activeElement).toBe(inputIn(el, ".sm"));
+  });
+
+  it("clears, emits cleared and focuses the input", async () => {
     const { el, host, stable } = await render();
     const button = el.querySelector<HTMLButtonElement>(".sm button.clear");
     if (!button) throw new Error("no clear button");
@@ -249,17 +299,17 @@ describe("FormFieldComponent sm (compact plain input)", () => {
     host.sm.markAsUntouched();
     await stable();
     const sm = found(el, ".sm", HTMLElement);
-    expect(sm.querySelector(".subscript")?.textContent?.trim()).toBe(
+    expect(sm.querySelector(".message:not(.error)")?.textContent?.trim()).toBe(
       "Use -term to exclude",
     );
     inputIn(el, ".sm").dispatchEvent(new Event("blur"));
     await stable();
-    expect(sm.querySelector(".subscript-error")?.textContent?.trim()).toBe(
+    expect(sm.querySelector(".message.error")?.textContent?.trim()).toBe(
       "Enter a filter.",
     );
   });
 
-  it("keeps disabled form state on the compact input and hides the clear button", async () => {
+  it("keeps disabled form state on the sm input and hides the clear button", async () => {
     const { el, stable } = await render();
     expect(inputIn(el, ".disabled-sm").disabled).toBe(true);
     expect(el.querySelector(".disabled-sm button.clear")).toBeNull();
@@ -277,10 +327,10 @@ describe("FormFieldComponent touched and submitted error state", () => {
     host.sm.setValue("");
     host.sm.markAsUntouched();
     await stable();
-    expect(el.querySelector(".md mat-error")).toBeNull();
+    expect(el.querySelector(".md .message.error")).toBeNull();
     const sm = el.querySelector(".sm");
-    expect(sm?.querySelector(".subscript-error")).toBeNull();
-    expect(inputIn(el, ".sm").getAttribute("aria-invalid")).toBeNull();
+    expect(sm?.querySelector(".message.error")).toBeNull();
+    expect(inputIn(el, ".sm").getAttribute("aria-invalid")).not.toBe("true");
   });
 
   it("shows the md error after markAllAsTouched on an empty required field", async () => {
@@ -290,7 +340,7 @@ describe("FormFieldComponent touched and submitted error state", () => {
     await stable();
     host.md.markAsTouched();
     await stable();
-    expect(el.querySelector(".md mat-error")?.textContent?.trim()).toBe(
+    expect(el.querySelector(".md .message.error")?.textContent?.trim()).toBe(
       "Enter the server URL.",
     );
   });
@@ -302,7 +352,7 @@ describe("FormFieldComponent touched and submitted error state", () => {
     host.sm.markAsUntouched();
     await stable();
     const input = inputIn(el, ".sm");
-    expect(input.getAttribute("aria-invalid")).toBeNull();
+    expect(input.getAttribute("aria-invalid")).not.toBe("true");
     const hintId = input.getAttribute("aria-describedby");
     expect(hintId).toBeTruthy();
     expect(el.querySelector(`#${hintId}`)?.textContent?.trim()).toBe(
@@ -357,24 +407,24 @@ const textOf = (el: HTMLElement, selector: string): string | undefined =>
 describe("FormFieldComponent parent form events", () => {
   it("shows the error in both sizes after markAllAsTouched on the parent group", async () => {
     const { host, el, stable } = await renderGroup();
-    expect(el.querySelector(".a mat-error")).toBeNull();
-    expect(el.querySelector(".b .subscript-error")).toBeNull();
+    expect(el.querySelector(".a .message.error")).toBeNull();
+    expect(el.querySelector(".b .message.error")).toBeNull();
     host.group.markAllAsTouched();
     await stable();
-    expect(textOf(el, ".a mat-error")).toBe("Need a.");
-    expect(textOf(el, ".b .subscript-error")).toBe("Need b.");
+    expect(textOf(el, ".a .message.error")).toBe("Need a.");
+    expect(textOf(el, ".b .message.error")).toBe("Need b.");
     expect(inputIn(el, ".b").getAttribute("aria-invalid")).toBe("true");
   });
 
   it("shows the error after the parent form is submitted without touching, and clears it on reset", async () => {
     const { host, el, stable } = await renderGroup();
-    expect(el.querySelector(".a mat-error")).toBeNull();
+    expect(el.querySelector(".a .message.error")).toBeNull();
     el.querySelector("form")?.dispatchEvent(new Event("submit"));
     await stable();
-    expect(textOf(el, ".a mat-error")).toBe("Need a.");
+    expect(textOf(el, ".a .message.error")).toBe("Need a.");
     el.querySelector("form")?.dispatchEvent(new Event("reset"));
     await stable();
-    expect(el.querySelector(".a mat-error")).toBeNull();
+    expect(el.querySelector(".a .message.error")).toBeNull();
     expect(host.group.touched).toBe(false);
   });
 });

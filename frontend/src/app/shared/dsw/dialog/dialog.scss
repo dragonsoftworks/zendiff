@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // Dialog slots (kit DswDialog): Material lays out title, content and actions through its public token overrides in
 // dsw.theme.scss; the action row keeps its dswButton actions a label gap apart (md buttons take 14px text).
 .dsw-dialog-actions {
@@ -18,7 +18,7 @@
   justify-content: space-between;
 }
 
-// A Material dialog (`cdkFocusInitial` on Cancel) shows no focus ring for the button the dialog focuses by
+// A Material dialog (`cdkFocusInitial`) shows no focus ring for the button the dialog focuses by
 // code: the ring follows keyboard focus only, as in Material.
 .dsw-dialog-actions
   .dsw-button.cdk-program-focused:not(:focus-visible)::before {

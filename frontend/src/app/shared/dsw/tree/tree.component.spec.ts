@@ -1,4 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+import { found } from "../../util/dom.testing";
 import { labelOf, render, renderDefault } from "./tree.testing";
 
 describe("DswTree structure and slots", () => {
@@ -211,14 +212,16 @@ describe("DswTree selection", () => {
   });
 });
 
-describe("DswTree row end slot", () => {
+describe.each([
+  { slot: "dswTreeRowEnd", control: ".end-action" },
+  { slot: "dswTreeMenu", control: ".menu-trigger" },
+])("DswTree $slot slot", ({ control }) => {
   it("keeps clicks and keys of the slot away from selection, expansion and roving focus", async () => {
     const { host, item, items, settle, key } = await render();
-    const button = item("src").querySelector<HTMLElement>(".end-action");
-    if (!button) throw new Error("no end action");
+    const button = found(item("src"), control, HTMLElement);
     button.click();
     await settle();
-    expect(host.ended).toEqual(["src"]);
+    expect(host.used).toEqual(["src"]);
     expect(host.selected()).toBeUndefined();
     expect(host.expanded()).toEqual([]);
     key(button, "ArrowDown");
@@ -229,10 +232,24 @@ describe("DswTree row end slot", () => {
     expect(items().filter((i) => i.tabIndex === 0)).toHaveLength(1);
   });
 
+  it.each(["Enter", " "])(
+    "leaves the key %j to the control, which opens with it",
+    async (name) => {
+      const { item } = await render();
+      const button = found(item("src"), control, HTMLElement);
+      const press = new KeyboardEvent("keydown", {
+        key: name,
+        bubbles: true,
+        cancelable: true,
+      });
+      button.dispatchEvent(press);
+      expect(press.defaultPrevented).toBe(false);
+    },
+  );
+
   it("returns focus to the treeitem on Escape", async () => {
     const { item, settle, key } = await render();
-    const button = item("readme.md").querySelector<HTMLElement>(".end-action");
-    if (!button) throw new Error("no end action");
+    const button = found(item("readme.md"), control, HTMLElement);
     button.focus();
     key(button, "Escape");
     await settle();

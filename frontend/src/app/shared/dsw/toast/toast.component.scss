@@ -1,6 +1,7 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // Toast: one inverse-surface bar, 2px corners and a hairline edge, centred at the bottom of the viewport and lifted
-// above an on-screen keyboard by the overlay's bottom offset. The action is a kit quiet button in the inverse accent.
+// above an on-screen keyboard by the overlay's bottom offset. The action is a kit quiet button in the inverse accent; an
+// error is a block in the error colours, its buttons too.
 :host {
   display: block;
   padding-block-end: var(--dsw-space-group);
@@ -12,7 +13,7 @@
   gap: var(--dsw-space-group);
   box-sizing: border-box;
   max-inline-size: var(--dsw-toast-width);
-  padding: var(--dsw-space-label) var(--dsw-row-pad);
+  padding-inline: var(--dsw-row-pad);
   border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
   border-radius: var(--dsw-radius);
   font: var(--dsw-text-body);
@@ -20,8 +21,10 @@
   background: var(--mat-sys-inverse-surface);
 }
 
+// The text brings the space above and below, so the action beside it, whose box is larger on touch, adds none.
 .message {
   min-inline-size: 0;
+  padding-block: var(--dsw-space-label);
   overflow-wrap: anywhere;
 }
 
@@ -29,4 +32,19 @@
   --dsw-button-fg: var(--mat-sys-inverse-primary);
   --dsw-button-pad: var(--dsw-space-label);
   flex: none;
+}
+
+.dismiss {
+  --dsw-button-fg: var(--mat-sys-inverse-on-surface);
+  flex: none;
+}
+
+.toast.is-error {
+  color: var(--mat-sys-on-error-container);
+  background: var(--mat-sys-error-container);
+
+  .action,
+  .dismiss {
+    --dsw-button-fg: var(--mat-sys-on-error-container);
+  }
 }

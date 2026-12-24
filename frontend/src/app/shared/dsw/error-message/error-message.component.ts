@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,7 +21,7 @@ export enum DswErrorAction {
  * `busy` while that action runs, with the message still shown.
  * `stroked` makes it a secondary button, for an error in a dialog or panel. `inline` puts the text and actions in one
  * wrapping row (default stacked). Content marked `dswErrorActions` sits beside the action in both layouts.
- * Nothing renders without a message.
+ * Nothing renders without a message, and the part then takes no room, not even a gap.
  */
 @Component({
   selector: "dsw-error-message",
@@ -66,6 +66,7 @@ export enum DswErrorAction {
   `,
   styleUrl: "./error-message.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { "[class.dsw-nothing]": "!message()" },
 })
 export class ErrorMessageComponent {
   /** The error text, already in the user's language. */

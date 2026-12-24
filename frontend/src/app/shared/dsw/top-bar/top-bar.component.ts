@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -18,7 +18,8 @@ import {
  * Start (`dswTopBarStart`): brand and app switchers. Middle (anything else): search or crumbs; it takes the free width.
  * End (`dswTopBarEnd`): actions and the account, right-aligned in a slot at least `--dsw-top-bar-slot` wide, so a
  * signed-out bar keeps start and middle where the signed-in bar has them. Block size: `--dsw-top-bar-height`.
- * In a narrow bar the start gives way first (a `dswTruncate` text in it takes an ellipsis); the end keeps its width.
+ * In a narrow bar the middle gives way first and the end keeps its width; the start shrinks only once the middle has no
+ * room left. A text in the start or the middle carries `dswTruncate`, so it ends in an ellipsis.
  * `middleOnly` gives the room of start and end to the middle, for an opened search on a phone: they are not drawn and
  * cannot be focused meanwhile, so move the focus into the middle when you set it.
  *

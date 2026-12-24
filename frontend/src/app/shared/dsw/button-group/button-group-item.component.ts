@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { DecimalPipe } from "@angular/common";
 import {
   ChangeDetectionStrategy,
@@ -20,13 +20,15 @@ import { ButtonGroupComponent } from "./button-group.component";
   imports: [DecimalPipe],
   hostDirectives: [{ directive: ToolbarWidget, inputs: ["disabled"] }],
   template: `
-    <span class="text"
-      ><span class="label"><ng-content /></span>
-      @if (count() !== undefined) {
-        <span class="count" [class.count-segmented]="segmented()"
-          >{{ prefix() }}({{ count() | number }})</span
-        >
-      }
+    <span class="segment">
+      <span class="text"
+        ><span class="label"><ng-content /></span>
+        @if (count() !== undefined) {
+          <span class="count" [class.count-segmented]="segmented()"
+            >{{ prefix() }}({{ count() | number }})</span
+          >
+        }
+      </span>
     </span>
   `,
   styleUrl: "./button-group-item.component.scss",

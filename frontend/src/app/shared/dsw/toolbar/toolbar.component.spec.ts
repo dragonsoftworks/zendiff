@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, ErrorHandler, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
@@ -280,13 +280,13 @@ describe("DswToolbar structure", () => {
     ).toBe(true);
   });
 
-  it("sizes itself from the context and falls back to md", async () => {
+  it("has no size of its own: it is as high as the controls around it", async () => {
     const { el } = await render();
     const css = [...document.head.querySelectorAll("style")]
       .map((style) => style.textContent)
       .join("")
       .replace(/\s+/g, "");
-    expect(css).toContain("var(--dsw-context-size,var(--dsw-control-md))");
+    expect(css).not.toContain("--dsw-control-size:");
     expect(css).toContain("min-block-size:var(--dsw-control-size)");
     expect(el.querySelector("dsw-toolbar")?.hasAttribute("data-dsw-size")).toBe(
       false,

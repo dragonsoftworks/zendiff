@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -18,8 +18,8 @@ import { Toolbar } from "@angular/aria/toolbar";
 /**
  * The look of a kit button group.
  *
- * - `segmented` (default): plain segmented buttons: 28px high, control text, 0 10px padding, selected `surface-container-high` in both themes, 4px gap before a count.
- * - `toggle`: `mat-button-toggle` groups (quick filters): 28px high, control text, 0 12px padding, selected `surface` with a 1px `outline` inset in light and
+ * - `segmented` (default): plain segmented buttons: the look of an sm control, selected `surface-container-high` in both themes, 4px gap before a count.
+ * - `toggle`: `mat-button-toggle` groups (quick filters): the look of an sm control, selected `surface` with a 1px `outline` inset in light and
  *   `surface-container-high` in dark, one normal space before a count.
  */
 export enum DswButtonGroupVariant {

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -17,7 +17,9 @@ import { MatProgressBarModule } from "@angular/material/progress-bar";
  *
  *     <dsw-slow-progress [loading]="rows.isLoading()" />
  *
- * Place it at the top edge of the area it refreshes; it takes no layout space (2px, absolutely placed in its host).
+ * Place it at the top edge of the area it refreshes; it takes no layout space (2px, absolutely placed in its host), and
+ * while it draws nothing it is not in the layout at all. As the first part of a `dswStack` it lies over the stack's top
+ * edge and adds no gap, so nothing moves when it comes or goes.
  */
 @Component({
   selector: "dsw-slow-progress",
@@ -33,6 +35,7 @@ import { MatProgressBarModule } from "@angular/material/progress-bar";
   `,
   styleUrl: "./slow-progress.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "dsw-slow-progress", "[class.dsw-nothing]": "!shown()" },
 })
 export class SlowProgressComponent {
   /** True while the data loads. */

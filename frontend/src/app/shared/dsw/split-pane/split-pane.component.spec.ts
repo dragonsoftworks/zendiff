@@ -1,4 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+import { Directionality } from "@angular/cdk/bidi";
 import { Component, signal, type Provider } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import {
@@ -86,6 +87,7 @@ async function render(
     store?: MemoryStore;
     key?: string;
     size?: number;
+    rtl?: boolean;
   } = {},
 ): Promise<{
   el: HTMLElement;
@@ -98,6 +100,11 @@ async function render(
     options.store === undefined
       ? []
       : [{ provide: DSW_SPLIT_PANE_STORE, useValue: options.store }];
+  if (options.rtl)
+    providers.push({
+      provide: Directionality,
+      useValue: { value: "rtl", valueSignal: signal("rtl") },
+    });
   TestBed.configureTestingModule({ providers });
   const fixture = TestBed.createComponent(Host);
   if (options.key !== undefined)
@@ -350,5 +357,48 @@ describe("DswSplitPaneComponent persistence", () => {
     store.values.set("files", 340);
     const { divider } = await render({ store, key: "files", size: 250 });
     expect(now(divider)).toBe("250");
+  });
+});
+
+describe("DswSplitPaneComponent right to left", () => {
+  it("grows the start pane, on the right, with ArrowLeft and a drag to the left", async () => {
+    const { divider, host, stable } = await render({ total: 800, rtl: true });
+    key(divider, { key: "ArrowLeft" });
+    await stable();
+    expect(now(divider)).toBe("300");
+    key(divider, { key: "ArrowRight" });
+    await stable();
+    expect(now(divider)).toBe("280");
+    pointer(divider, "pointerdown", { clientX: 500 });
+    pointer(divider, "pointermove", { clientX: 450 });
+    pointer(divider, "pointerup", { clientX: 450 });
+    await stable();
+    expect(host.size()).toBe(330);
+  });
+
+  it("keeps up and down when the panes are stacked", async () => {
+    const { divider, host, stable } = await render({ total: 800, rtl: true });
+    host.orientation.set(DswSplitPaneOrientation.Vertical);
+    await stable();
+    key(divider, { key: "ArrowDown" });
+    pointer(divider, "pointerdown", { clientY: 300 });
+    pointer(divider, "pointermove", { clientY: 350 });
+    pointer(divider, "pointerup", { clientY: 350 });
+    await stable();
+    expect(host.size()).toBe(350);
+  });
+});
+
+describe("DswSplitPaneComponent divider sizes", () => {
+  it("leaves the line to the app and widens the grab area to a touch target", async () => {
+    await render();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).not.toContain("--dsw-split-pane-line:");
+    expect(css).toMatch(
+      /@media\(pointer:coarse\)\{[^{]*\{--_split-pane-hit:max\(var\(--dsw-split-pane-hit\),var\(--dsw-target\)\)/,
+    );
   });
 });

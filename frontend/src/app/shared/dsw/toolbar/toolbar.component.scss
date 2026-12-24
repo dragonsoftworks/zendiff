@@ -1,12 +1,6 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
-// The kit toolbar: one horizontal row of items at the context size (else md) in groups a group gap apart, trailing More when items fold.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// The kit toolbar: one horizontal row of items in groups a group gap apart, trailing More when items fold.
 :host {
-  --dsw-control-size: var(--dsw-context-size, var(--dsw-control-md));
-  --dsw-control-fill: var(--dsw-context-fill, var(--dsw-fill-md));
-  --dsw-control-icon: var(--dsw-context-icon, var(--dsw-icon-md));
-  --dsw-text-control: var(--dsw-context-text, var(--dsw-text-control-md));
-  // An icon button without its own size takes its glyph from here.
-  --dsw-button-glyph: var(--dsw-context-icon, var(--dsw-icon-md));
   display: flex;
   align-items: center;
   gap: var(--dsw-space-group);

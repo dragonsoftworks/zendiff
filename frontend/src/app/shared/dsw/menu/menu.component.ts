@@ -1,13 +1,15 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   CDK_MENU,
   CdkMenu,
+  CdkMenuItem,
   CdkMenuItemSelectable,
   CdkMenuTrigger,
 } from "@angular/cdk/menu";
 import { FocusMonitor } from "@angular/cdk/a11y";
 import type { ConnectedPosition } from "@angular/cdk/overlay";
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   Directive,
@@ -15,6 +17,7 @@ import {
   computed,
   inject,
   input,
+  isDevMode,
   booleanAttribute,
 } from "@angular/core";
 import { IconComponent } from "../icon/icon.component";
@@ -28,20 +31,20 @@ import { MenuDividerComponent } from "./menu-divider.component";
  *     <button type="button" mat-button [dswMenuTriggerFor]="sort">Sort</button>
  *     <ng-template #sort>
  *       <dsw-menu>
- *         <button type="button" cdkMenuItem dswMenuItem icon="copy" hint="Ctrl C" (cdkMenuItemTriggered)="copy()">Copy</button>
+ *         <button type="button" dswMenuItem icon="copy" hint="Ctrl C" (cdkMenuItemTriggered)="copy()">Copy</button>
  *         <button type="button" cdkMenuItemRadio dswMenuItem [cdkMenuItemChecked]="by() === 'name'">Name</button>
  *         <dsw-menu-divider />
- *         <button type="button" cdkMenuItem dswMenuItem="danger" (cdkMenuItemTriggered)="remove()">Delete</button>
- *         <button type="button" cdkMenuItem dswMenuItem [cdkMenuItemDisabled]="true">Archive</button>
+ *         <button type="button" dswMenuItem="danger" (cdkMenuItemTriggered)="remove()">Delete</button>
+ *         <button type="button" dswMenuItem [cdkMenuItemDisabled]="true">Archive</button>
  *       </dsw-menu>
  *     </ng-template>
  *
- * Import `DSW_MENU` plus the CDK item directives the template uses (`CdkMenuItem`, `CdkMenuItemRadio`,
- * `CdkMenuItemCheckbox` from `@angular/cdk/menu`). A submenu is a `dswMenuItem` with `[dswMenuTriggerFor]` and its own
- * `<dsw-menu>` template. Default rows are 36px; `size="xs"` or `size="sm"` makes them dense 32px rows.
+ * Import `DSW_MENU`, plus `CdkMenuItemRadio` or `CdkMenuItemCheckbox` from `@angular/cdk/menu` where the template writes
+ * one: a `dswMenuItem` without them is a CDK menu item by itself. A submenu is a `dswMenuItem` with `[dswMenuTriggerFor]` and its own
+ * `<dsw-menu>` template. Default rows are `--dsw-row`; `size="xs"` or `size="sm"` makes them `--dsw-row-dense`.
  */
 
-/** Control-model sizes accepted by `dsw-menu`: `xs`/`sm` are dense 32px rows, `md`/`lg` keep 36px rows. */
+/** Control-model sizes accepted by `dsw-menu`: `xs`/`sm` are `--dsw-row-dense` rows, `md`/`lg` keep `--dsw-row`. */
 export enum DswMenuSize {
   Xs = "xs",
   Sm = "sm",
@@ -49,7 +52,7 @@ export enum DswMenuSize {
   Lg = "lg",
 }
 
-/** Dense rows for the control model's xs/sm sizes; md/lg and unset keep 36px rows. */
+/** Dense rows for the control model's xs/sm sizes; md/lg and unset keep the default rows. */
 const DENSE_SIZE: Record<`${DswMenuSize}`, boolean> = {
   [DswMenuSize.Xs]: true,
   [DswMenuSize.Sm]: true,
@@ -94,7 +97,7 @@ export class MenuTriggerDirective {
 
 /**
  * The menu panel (`CdkMenu`): surface-container, square corners, level-2 shadow, 112–280px wide, 8px block padding.
- * Default rows are 36px; `size="xs"` or `size="sm"` gives dense 32px rows for app chrome.
+ * Default rows are `--dsw-row`; `size="xs"` or `size="sm"` gives `--dsw-row-dense` rows for app chrome.
  */
 @Component({
   selector: "dsw-menu",
@@ -112,7 +115,7 @@ export class MenuTriggerDirective {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MenuComponent {
-  /** Control-model size: `xs`/`sm` dense 32px rows, `md`/`lg` or unset 36px rows. */
+  /** Control-model size: `xs`/`sm` `--dsw-row-dense` rows, `md`/`lg` or unset `--dsw-row`. */
   readonly size = input<`${DswMenuSize}` | "">("");
   protected readonly dense = computed(() => {
     const size = this.size();
@@ -121,8 +124,25 @@ export class MenuComponent {
 }
 
 /**
- * A 36px mat-menu row (dense 32px via `dsw-menu size="xs|sm"`) on a CDK item button (`cdkMenuItem`,
- * `cdkMenuItemRadio`, `cdkMenuItemCheckbox`). `icon` draws a leading kit icon (or project an `svg[appIcon]`),
+ * Makes a `dswMenuItem` a CDK menu item, with its role, keys, `cdkMenuItemDisabled` and `cdkMenuItemTriggered`. A row that
+ * writes a CDK item directive (`cdkMenuItemRadio`, `cdkMenuItemCheckbox`, `cdkMenuItem`) has its item from there.
+ */
+@Directive({
+  selector:
+    "[dswMenuItem]:not([cdkMenuItem]):not([cdkMenuItemRadio]):not([cdkMenuItemCheckbox])",
+  hostDirectives: [
+    {
+      directive: CdkMenuItem,
+      inputs: ["cdkMenuItemDisabled", "cdkMenuitemTypeaheadLabel"],
+      outputs: ["cdkMenuItemTriggered"],
+    },
+  ],
+})
+export class MenuItemBehaviorDirective {}
+
+/**
+ * A mat-menu row, `--dsw-row` high (`--dsw-row-dense` via `dsw-menu size="xs|sm"`): a CDK menu item, or a radio or checkbox item with
+ * `cdkMenuItemRadio` or `cdkMenuItemCheckbox`. `icon` draws a leading kit icon (or project an `svg[appIcon]`),
  * `hint` adds a trailing shortcut, `dswMenuItem="danger"` (or `danger`) colours a destructive action, and radio and
  * checkbox items show a Check icon while checked and keep its space while not. An item with `[dswMenuTriggerFor]`
  * draws the submenu chevron.
@@ -179,12 +199,21 @@ export class MenuItemComponent {
 
   constructor() {
     inject(FocusMonitor).monitor(this.el);
+    const item = inject(CdkMenuItem, { self: true, optional: true });
+    if (isDevMode() && !item) {
+      afterNextRender(() => {
+        throw new Error(
+          "dswMenuItem has no menu item behind it: import DSW_MENU whole, and the CDK item directive the row writes (@angular/cdk/menu)",
+        );
+      });
+    }
   }
 }
 
 export const DSW_MENU = [
   MenuTriggerDirective,
   MenuComponent,
+  MenuItemBehaviorDirective,
   MenuItemComponent,
   MenuDividerComponent,
 ] as const;

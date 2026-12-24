@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   booleanAttribute,
   computed,
@@ -96,12 +96,13 @@ export class StackDirective {
 }
 
 /**
- * Horizontal row: children wrap and align at center, with one gap and an optional justify. The child that takes the free
- * width has `flex: 1` in its own sheet. `nowrap` keeps one line, for
- * a row inside a bar whose height is fixed: a text in it truncates (`dswTruncate`).
+ * Horizontal row: children wrap and align at center, with one gap and an optional justify. Mark one child
+ * `dswClusterFill` to give it the free width; bind it to give the width only while an optional neighbour is missing.
+ * `nowrap` keeps one line, for a row inside a bar whose height is fixed: a text in it truncates (`dswTruncate`).
  *
  *     <div dswCluster gap="label">…</div>
- *     <div dswCluster justify="between">…</div>
+ *     <div dswCluster><h2 dswClusterFill>Title</h2>…actions…</div>
+ *     <div dswCluster><h2 [dswClusterFill]="!note()">Title</h2>@if (note()) {...}</div>
  *     <span dswToolbarEnd dswCluster nowrap gap="label">…</span>
  */
 @Directive({
@@ -128,6 +129,21 @@ export class ClusterDirective {
   /** One line at every width, for a row inside a bar. */
   readonly nowrap = input(false, { transform: booleanAttribute });
   protected readonly gapVar = computed(() => spaceVar(this.gap()));
+}
+
+/**
+ * One child of a `dswCluster` takes the free width of the row. Bind the input to take it only while an optional
+ * neighbour is missing: `<h2 [dswClusterFill]="!note()">Title</h2>`.
+ */
+@Directive({
+  selector: "[dswClusterFill]",
+  host: {
+    "[class.dsw-cluster-fill]": "dswClusterFill()",
+  },
+})
+export class ClusterFillDirective {
+  /** Whether this item takes the free width; default true. */
+  readonly dswClusterFill = input(true, { transform: booleanAttribute });
 }
 
 /**
@@ -382,6 +398,7 @@ export class StickyDirective {
 export const DSW_LAYOUT = [
   StackDirective,
   ClusterDirective,
+  ClusterFillDirective,
   SplitDirective,
   CenterDirective,
   GridDirective,

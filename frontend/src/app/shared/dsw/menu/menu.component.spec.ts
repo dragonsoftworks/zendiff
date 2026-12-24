@@ -1,11 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   CdkMenuItem,
   CdkMenuItemCheckbox,
   CdkMenuItemRadio,
   CdkMenuTrigger,
 } from "@angular/cdk/menu";
-import { Component, signal } from "@angular/core";
+import { Component, ErrorHandler, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { DSW_MENU, DSW_MENU_POSITIONS, DswMenuSize } from "./menu.component";
@@ -126,6 +126,47 @@ class Host {
   readonly pickedOff = signal(0);
   readonly subPicked = signal(0);
   readonly denseSize = signal<`${DswMenuSize}` | "">(DswMenuSize.Sm);
+}
+
+@Component({
+  imports: [DSW_MENU],
+  template: `
+    <button class="trigger" type="button" [dswMenuTriggerFor]="menu">
+      {{ label }}
+    </button>
+    <ng-template #menu>
+      <dsw-menu class="panel">
+        <button
+          dswMenuItem
+          class="first"
+          type="button"
+          (cdkMenuItemTriggered)="picked.set(picked() + 1)"
+        >
+          {{ label }}
+        </button>
+        <button dswMenuItem class="off" type="button" cdkMenuItemDisabled>
+          {{ label }}
+        </button>
+      </dsw-menu>
+    </ng-template>
+  `,
+})
+class PlainItemHost {
+  readonly label = "x";
+  readonly picked = signal(0);
+}
+
+// `cdkMenuItemRadio` is written but not imported, so no CDK item stands behind the row.
+@Component({
+  imports: [DSW_MENU],
+  template: `
+    <dsw-menu>
+      <button dswMenuItem cdkMenuItemRadio type="button">{{ label }}</button>
+    </dsw-menu>
+  `,
+})
+class MissingImportHost {
+  readonly label = "x";
 }
 
 function key(target: Element, keyCode: number, k: string): void {
@@ -351,7 +392,7 @@ describe("Kit menu (CDK): actions and sizes", () => {
     expect(panel("dsw-menu.panel")).toBeNull();
   });
 
-  it("uses dense 32px rows for xs/sm menus and the 36px default otherwise", async () => {
+  it("uses dense rows for xs/sm menus and the default otherwise", async () => {
     const { fixture, trigger, denseTrigger, stable } = await render();
     await open(fixture, trigger);
     expect(panel("dsw-menu.panel")?.classList.contains("dsw-menu-dense")).toBe(
@@ -364,5 +405,41 @@ describe("Kit menu (CDK): actions and sizes", () => {
     expect(densePanel?.classList.contains("dsw-menu-dense")).toBe(true);
     expect(densePanel?.classList.contains("dsw-menu-sm")).toBe(true);
     expect(fixture.componentInstance.denseSize()).toBe(DswMenuSize.Sm);
+  });
+});
+
+describe("Kit menu (CDK): dswMenuItem on its own", () => {
+  afterEach(closeOverlays);
+
+  it("is a menuitem with arrow keys, a disabled state and a triggered event", async () => {
+    const fixture = TestBed.createComponent(PlainItemHost);
+    await fixture.whenStable();
+    const trigger = found(host(fixture), ".trigger", HTMLElement);
+    trigger.focus();
+    key(trigger, 40, "ArrowDown");
+    await fixture.whenStable();
+    expect(item("first").getAttribute("role")).toBe("menuitem");
+    expect(document.activeElement).toBe(item("first"));
+    key(item("first"), 40, "ArrowDown");
+    expect(document.activeElement).toBe(item("off"));
+    expect(item("off").getAttribute("aria-disabled")).toBe("true");
+    item("first").click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.picked()).toBe(1);
+    expect(panel()).toBeNull();
+  });
+
+  it("reports a CDK item directive that is written but not imported, in dev mode", async () => {
+    const handleError = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [{ provide: ErrorHandler, useValue: { handleError } }],
+    });
+    const fixture = TestBed.createComponent(MissingImportHost);
+    await fixture.whenStable();
+    expect(handleError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining("dswMenuItem"),
+      }),
+    );
   });
 });

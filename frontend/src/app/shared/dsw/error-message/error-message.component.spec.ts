@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-23-g1c591ae1; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -168,10 +168,10 @@ describe("ErrorMessageComponent layout and actions slot", () => {
       .replace(/\[_ngcontent-[^\]]+\]/g, "")
       .replace(/\s+/g, "");
     expect(css).toContain(
-      ".message{display:flex;flex-direction:column;gap:var(--dsw-space-label);}",
+      ".message{display:flex;flex-direction:column;gap:var(--dsw-space-line);}",
     );
     expect(css).toContain(
-      ".message.inline{flex-flow:rowwrap;align-items:center;}",
+      ".message.inline{flex-flow:rowwrap;align-items:center;column-gap:var(--dsw-space-label);}",
     );
     expect(css).toContain(
       ".actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--dsw-space-label);}",
@@ -193,5 +193,20 @@ describe("ErrorMessageComponent layout and actions slot", () => {
         "Dismiss",
       );
     }
+  });
+});
+
+describe("ErrorMessageComponent without a message", () => {
+  it("takes no room until there is one, and announces that one", async () => {
+    const fixture = TestBed.createComponent(ErrorMessageComponent);
+    await fixture.whenStable();
+    const el = host(fixture);
+    expect(getComputedStyle(el).display).toBe("none");
+    fixture.componentRef.setInput("message", "Failed.");
+    await fixture.whenStable();
+    expect(getComputedStyle(el).display).toBe("block");
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain(
+      "Failed.",
+    );
   });
 });

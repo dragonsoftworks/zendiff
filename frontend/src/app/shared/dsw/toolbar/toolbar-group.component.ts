@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { ToolbarWidgetGroup } from "@angular/aria/toolbar";
 import {
   ChangeDetectionStrategy,
@@ -14,7 +14,7 @@ import {
  *
  *     <dsw-toolbar aria-label="Editor">
  *       <dsw-toolbar-group>
- *         <button type="button" dswToolbarItem dswButton="quiet" size="md" icon aria-label="Undo">…</button>
+ *         <button type="button" dswToolbarItem dswButton="quiet" icon aria-label="Undo">…</button>
  *       </dsw-toolbar-group>
  *     </dsw-toolbar>
  */

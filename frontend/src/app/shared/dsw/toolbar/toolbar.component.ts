@@ -1,6 +1,6 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Directionality } from "@angular/cdk/bidi";
-import { CdkMenuItem } from "@angular/cdk/menu";
+import { CdkMenuItemCheckbox, CdkMenuTrigger } from "@angular/cdk/menu";
 import { Toolbar, ToolbarWidget } from "@angular/aria/toolbar";
 import { DOCUMENT } from "@angular/common";
 import {
@@ -24,10 +24,12 @@ import { MatTooltipModule } from "@angular/material/tooltip";
 import { ButtonDirective } from "../button/button";
 import { IconComponent } from "../icon/icon.component";
 import { DSW_MENU } from "../menu/menu.component";
+import { DswPopoverTriggerDirective } from "../popover/popover.component";
 import { DswToolbarGroupComponent } from "./toolbar-group.component";
 
-/** One toolbar item folded into the More menu: its source element, label, icon, and disabled state. */
+/** One toolbar item folded into the More menu: its source item and element, label, icon, and disabled state. */
 export interface DswToolbarFoldedItem {
+  readonly source: DswToolbarItemDirective;
   readonly element: HTMLElement;
   readonly label: string;
   readonly icon: string;
@@ -46,14 +48,21 @@ export interface DswToolbarFoldedItem {
 export class DswToolbarItemDirective {
   /** The element that receives focus (Angular Aria's toolbar widget host). */
   readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** What else the element is, which decides its row in the More menu: a toggle, a menu trigger, a popover trigger. */
+  readonly button = inject(ButtonDirective, { self: true, optional: true });
+  readonly menu = inject(CdkMenuTrigger, { self: true, optional: true });
+  readonly popover = inject(DswPopoverTriggerDirective, {
+    self: true,
+    optional: true,
+  });
 }
 
 /**
  * The kit toolbar on Angular Aria Toolbar: roving tabindex, arrow keys and Home/End; groups (`dsw-toolbar-group`) with
- * hairline dividers; a required `aria-label`; children without a `size` take the container's (`data-dsw-size`, or
- * the bar it sits in), else md. Items that do not
- * fit fold, in order, into a trailing More menu (the kit dense menu on CDK). A ResizeObserver reflows on width changes,
- * and focus moves to More when the focused item folds.
+ * hairline dividers; a required `aria-label`; children without a `size` take the container's
+ * (`data-dsw-size`), else sm. Items that do not fit fold, in order, into a trailing More menu (the kit dense menu on CDK): a `pressed` button as a checked item, a
+ * `dswMenuTriggerFor` as a submenu, a `dswPopoverTrigger` as an item whose popover opens at More. A ResizeObserver
+ * reflows on width changes, and focus moves to More when the focused item folds.
  *
  *     <dsw-toolbar aria-label="Editor">
  *       <dsw-toolbar-group>
@@ -67,7 +76,7 @@ export class DswToolbarItemDirective {
   selector: "dsw-toolbar",
   imports: [
     ButtonDirective,
-    CdkMenuItem,
+    CdkMenuItemCheckbox,
     DSW_MENU,
     DswToolbarItemDirective,
     IconComponent,
@@ -100,16 +109,42 @@ export class DswToolbarItemDirective {
     <ng-template #moreMenu>
       <dsw-menu>
         @for (item of folded(); track item.element) {
-          <button
-            cdkMenuItem
-            dswMenuItem
-            type="button"
-            [icon]="item.icon"
-            [cdkMenuItemDisabled]="item.disabled"
-            (cdkMenuItemTriggered)="activate(item)"
-          >
-            {{ item.label }}
-          </button>
+          @let pressed = item.source.button?.pressed() ?? null;
+          @if (item.source.menu && !item.disabled) {
+            <button
+              dswMenuItem
+              type="button"
+              [icon]="item.icon"
+              [dswMenuTriggerFor]="item.source.menu.menuTemplateRef"
+              [dswMenuTriggerData]="item.source.menu.menuData"
+              (dswMenuOpened)="item.source.menu.opened.emit()"
+              (dswMenuClosed)="item.source.menu.closed.emit()"
+            >
+              {{ item.label }}
+            </button>
+          } @else if (pressed !== null) {
+            <button
+              cdkMenuItemCheckbox
+              dswMenuItem
+              type="button"
+              [cdkMenuItemChecked]="pressed"
+              [cdkMenuItemDisabled]="item.disabled"
+              (cdkMenuItemTriggered)="activate(item)"
+            >
+              {{ item.label }}
+            </button>
+          } @else {
+            <button
+              dswMenuItem
+              type="button"
+              [icon]="item.icon"
+              [attr.aria-haspopup]="item.source.popover ? 'dialog' : null"
+              [cdkMenuItemDisabled]="item.disabled"
+              (cdkMenuItemTriggered)="activate(item)"
+            >
+              {{ item.label }}
+            </button>
+          }
         }
       </dsw-menu>
     </ng-template>
@@ -185,10 +220,9 @@ export class DswToolbarComponent {
   }
 
   private layout(): void {
+    const sources = new Map(this.items().map((item) => [item.element, item]));
     const itemEls = this.ordered(
-      this.items()
-        .map((item) => item.element)
-        .filter((el) => !this.isFixed(el)),
+      [...sources.keys()].filter((el) => !this.isFixed(el)),
     );
     const endWidth = this.endWidth();
     const groupEls = this.ordered(this.groups().map((group) => group.element));
@@ -201,7 +235,7 @@ export class DswToolbarComponent {
     const widths = itemEls.map((el) => this.width(el));
     const groups = this.groupLayout(itemEls, groupEls);
     const visibleCount = this.visibleCount(widths, groups, available);
-    const folded = this.foldedItems(itemEls, visibleCount);
+    const folded = this.foldedItems(itemEls.slice(visibleCount), sources);
     const visibleItems = itemEls.slice(0, visibleCount);
     const focused = this.document.activeElement;
     const focusedMore = this.moreButton()?.nativeElement === focused;
@@ -290,16 +324,19 @@ export class DswToolbarComponent {
 
   private foldedItems(
     itemEls: readonly HTMLElement[],
-    visibleCount: number,
+    sources: ReadonlyMap<HTMLElement, DswToolbarItemDirective>,
   ): DswToolbarFoldedItem[] {
     const svgEls = [...this.el.querySelectorAll("svg[appIcon]")].filter(
       (svg) => svg.closest(".dsw-toolbar-more") === null,
     );
     const iconNames = this.icons().map((icon) => icon.name());
-    return itemEls.slice(visibleCount).map((element) => {
+    return itemEls.flatMap((element) => {
+      const source = sources.get(element);
+      if (!source) return [];
       const svg = element.querySelector("svg[appIcon]");
       const svgIndex = svg ? svgEls.indexOf(svg) : -1;
       return {
+        source,
         element,
         label: this.label(element),
         icon: svgIndex >= 0 ? (iconNames[svgIndex] ?? "") : "",
@@ -343,7 +380,15 @@ export class DswToolbarComponent {
   }
 
   private setFolded(folded: readonly DswToolbarFoldedItem[]): void {
-    if (!this.sameFolded(this.folded(), folded)) this.folded.set(folded);
+    if (this.sameFolded(this.folded(), folded)) return;
+    this.folded.set(folded);
+    const hidden = new Set(folded.map((item) => item.source));
+    for (const item of this.items()) {
+      if (!item.popover) continue;
+      item.popover.anchor = hidden.has(item)
+        ? () => this.moreButton()?.nativeElement ?? null
+        : () => null;
+    }
   }
 
   private sameFolded(
@@ -441,7 +486,7 @@ export class DswToolbarComponent {
     const el = this.moreButton()?.nativeElement;
     const measured = el ? this.width(el) : 0;
     if (measured > 0) return measured;
-    return this.tokenLength("--dsw-control-size", 32);
+    return this.tokenLength("--dsw-control-size", 28);
   }
 
   private gap(el: HTMLElement, token: string, fallback: number): number {

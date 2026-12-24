@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // Shared harness for the DswTree specs: hosts, mount and a drag helper.
 import { CdkDrag, CdkDragHandle } from "@angular/cdk/drag-drop";
 import { Component, signal } from "@angular/core";
@@ -53,6 +53,7 @@ export const NODES: readonly DswTreeNode[] = [
           dswButton="quiet"
           size="xs"
           [attr.aria-label]="actionLabel + ' ' + node.id"
+          (click)="used.push(node.id)"
         >
           {{ actionLabel }}
         </button>
@@ -62,7 +63,7 @@ export const NODES: readonly DswTreeNode[] = [
           dswButton
           class="end-action"
           type="button"
-          (click)="ended.push(node.id)"
+          (click)="used.push(node.id)"
         >
           {{ actionLabel }}
         </button>
@@ -71,7 +72,7 @@ export const NODES: readonly DswTreeNode[] = [
   `,
 })
 export class Host {
-  readonly ended: string[] = [];
+  readonly used: string[] = [];
   readonly moves: DswTreeMove[] = [];
   readonly reorderable = signal(false);
   readonly reveal = signal<"always" | "hover">("always");

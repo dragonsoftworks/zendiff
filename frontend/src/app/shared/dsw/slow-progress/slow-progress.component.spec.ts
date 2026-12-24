@@ -1,8 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { SlowProgressComponent } from "./slow-progress.component";
-import { host } from "../../util/dom.testing";
+import { found, host } from "../../util/dom.testing";
 
 @Component({
   imports: [SlowProgressComponent],
@@ -63,5 +63,21 @@ describe("SlowProgressComponent", () => {
     fixture.componentInstance.loading.set(false);
     flush();
     expect(bar()).toBeNull();
+  });
+});
+
+describe("SlowProgressComponent out of sight", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("takes no room until the bar shows", () => {
+    const { fixture, flush } = setup();
+    flush();
+    const el = found(host(fixture), ".dsw-slow-progress", HTMLElement);
+    expect(getComputedStyle(el).display).toBe("none");
+    fixture.componentInstance.loading.set(true);
+    flush();
+    vi.advanceTimersByTime(300);
+    flush();
+    expect(getComputedStyle(el).display).toBe("block");
   });
 });

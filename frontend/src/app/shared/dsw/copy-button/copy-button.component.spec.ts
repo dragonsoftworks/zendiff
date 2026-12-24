@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { FocusMonitor } from "@angular/cdk/a11y";
 import { Component, ErrorHandler } from "@angular/core";
 import { MatTooltip } from "@angular/material/tooltip";
@@ -79,6 +79,19 @@ describe("CopyButtonComponent", () => {
     expect(name()).toBe("Copy link");
   });
 
+  it("shows and announces the app's copied text", async () => {
+    const { flush, button, name, live } = setup({
+      text: "abc",
+      copied: "Link copied",
+    });
+    flush();
+    button().click();
+    await vi.advanceTimersByTimeAsync(0);
+    flush();
+    expect(name()).toBe("Link copied");
+    expect(live()).toBe("Link copied");
+  });
+
   it("copies the text, shows the check and announces Copied", async () => {
     const { flush, button, icon, name, live } = setup({ text: "abc" });
     flush();
@@ -153,6 +166,7 @@ describe("CopyButtonComponent looks", () => {
     const { flush, button, el } = setup({
       text: "abc",
       label: "Copy link",
+      copied: "Link copied",
       withText: true,
     });
     flush();
@@ -164,7 +178,7 @@ describe("CopyButtonComponent looks", () => {
     button().click();
     await vi.advanceTimersByTimeAsync(0);
     flush();
-    expect(shown()).toBe("Copied");
+    expect(shown()).toBe("Link copied");
   });
 
   it("a matTooltip on the host shows when the button gets keyboard focus", async () => {

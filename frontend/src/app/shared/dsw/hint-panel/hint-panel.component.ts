@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -49,7 +49,7 @@ export class HintActionDirective {}
 /**
  * A dismissible inline hint (`dsw-hint-panel`): icon, title, text and an optional action. Dismissal is remembered
  * by `hintId` through `DSW_HINT_STORE`, so a dismissed hint stays gone. The panel stays hidden until the store has
- * answered, so a dismissed hint never flashes.
+ * answered, so a dismissed hint never flashes; hidden, it takes no room, not even a gap.
  *
  *     <dsw-hint-panel hintId="inbox-filters" heading="Filter the inbox" icon="info">
  *       Type a repository name to narrow the list.
@@ -89,7 +89,7 @@ export class HintActionDirective {}
   `,
   styleUrl: "./hint-panel.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: "dsw-hint-panel" },
+  host: { class: "dsw-hint-panel", "[class.dsw-nothing]": "!shown()" },
 })
 export class HintPanelComponent implements OnInit {
   private readonly store = inject(DSW_HINT_STORE);

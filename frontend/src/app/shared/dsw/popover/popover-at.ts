@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import type { OverlayRef } from "@angular/cdk/overlay";
 import { Overlay, OverlayConfig } from "@angular/cdk/overlay";
 import { ComponentPortal } from "@angular/cdk/portal";
@@ -14,6 +14,8 @@ import {
 } from "@angular/core";
 import type { Subscription } from "rxjs";
 import {
+  DSW_POPOVER_MARGIN,
+  DSW_POPOVER_MAX_WIDTH,
   DSW_POPOVER_POSITIONS,
   DswPopoverComponent,
   DswPopoverTemplateDirective,
@@ -68,10 +70,12 @@ export class DswPopoverAtDirective {
     const ref = this.overlay.create(
       new OverlayConfig({
         hasBackdrop: false,
+        maxWidth: DSW_POPOVER_MAX_WIDTH,
         positionStrategy: this.overlay
           .position()
           .flexibleConnectedTo({ x, y, width, height })
           .withPositions([...DSW_POPOVER_POSITIONS])
+          .withViewportMargin(DSW_POPOVER_MARGIN)
           .withFlexibleDimensions(true)
           .withPush(true),
         scrollStrategy: this.overlay.scrollStrategies.reposition(),
@@ -114,5 +118,3 @@ export class DswPopoverAtDirective {
     if (emit) this.closed.emit();
   }
 }
-
-export const DSW_POPOVER_AT = [DswPopoverAtDirective] as const;

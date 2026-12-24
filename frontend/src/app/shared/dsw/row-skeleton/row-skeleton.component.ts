@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,7 +6,7 @@ import {
   input,
 } from "@angular/core";
 
-/** The rows of the row scale (kit.md "Rows"): 32, 36 and 52 px. */
+/** The rows of the row scale (kit.md "Rows"): 28, 32 and 44 px. */
 export enum DswRowDensity {
   Dense = "dense",
   Row = "row",

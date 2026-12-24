@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 :host {
   --_shell-inset: var(--_keyboard-inset, 0);
   display: grid;
@@ -93,4 +93,25 @@
 .end:empty,
 .dock:empty {
   display: none;
+}
+
+// Paper has no scroll region: main is as long as its content, and what only serves the screen stays out.
+@media print {
+  :host {
+    display: block;
+    block-size: auto;
+    overflow: visible;
+  }
+
+  .main {
+    overflow: visible;
+  }
+
+  .header,
+  .start,
+  .end,
+  .dock,
+  .scrim {
+    display: none;
+  }
 }

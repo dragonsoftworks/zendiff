@@ -124,6 +124,8 @@ frontend/dsw-lint/eslint/rules/recorded-fixtures.js
 frontend/dsw-lint/eslint/rules/secret-names.js
 frontend/dsw-lint/eslint/rules/skeletons.js
 frontend/dsw-lint/eslint/rules/template-control-errors.js
+frontend/dsw-lint/eslint/rules/template-kit-attributes.js
+frontend/dsw-lint/eslint/rules/template-kit-form.js
 frontend/dsw-lint/eslint/rules/template-material-buttons.js
 frontend/dsw-lint/eslint/rules/template-no-calls.js
 frontend/dsw-lint/eslint/rules/template-no-inline-styles.js

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // Layout primitives: spacing between siblings and centring from the theme's tokens. Loaded once from styles.scss:
 // `@use "./app/shared/dsw/layout/layout";`. The directives in layout.ts put the classes and custom properties on.
 @use "sass:map";
@@ -11,16 +11,34 @@
   gap: var(--_stack-gap, var(--dsw-space-group));
 }
 
+// A refresh bar (dsw-slow-progress) at the top of the stack shares the first cell with the part after it, as in
+// dswOverlap: it adds no gap, and nothing moves when it comes or goes.
+.dsw-stack:has(> .dsw-slow-progress:first-child) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.dsw-stack > .dsw-slow-progress:first-child,
+.dsw-stack > .dsw-slow-progress:first-child + * {
+  grid-area: 1 / 1;
+}
+
+.dsw-stack > .dsw-slow-progress:first-child {
+  z-index: var(--dsw-z-raised);
+  place-self: start stretch;
+}
+
 .dsw-stack-align-start {
-  align-items: flex-start;
+  place-items: start;
 }
 
 .dsw-stack-align-center {
-  align-items: center;
+  place-items: center;
 }
 
 .dsw-stack-align-end {
-  align-items: flex-end;
+  place-items: end;
 }
 
 .dsw-cluster {
@@ -33,6 +51,11 @@
 
 .dsw-cluster-nowrap {
   flex-wrap: nowrap;
+  min-inline-size: 0;
+}
+
+.dsw-cluster-fill {
+  flex: 1;
   min-inline-size: 0;
 }
 

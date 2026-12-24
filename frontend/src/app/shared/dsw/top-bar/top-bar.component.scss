@@ -1,18 +1,20 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 :host {
-  --dsw-input-height: var(--dsw-control-sm);
   display: block;
   flex: none;
 }
 
-// Shell bar: one row, the bar gap between parts, the bar pad above and below the controls.
+// Shell bar: one row, the bar gap between parts; its height leaves the bar pad above and below what a control shows.
+// The start takes its content's width, the end keeps its own and the middle has the rest, so the middle is the first to
+// shrink; the start shrinks only when nothing is left of the middle.
 .bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
   align-items: center;
   gap: var(--dsw-space-group);
   box-sizing: border-box;
   min-block-size: var(--dsw-top-bar-height);
-  padding: var(--dsw-bar-pad) var(--dsw-row-pad);
+  padding-inline: var(--dsw-row-pad);
   font: var(--dsw-text-body);
   white-space: nowrap;
   background: var(--dsw-bar-bg);
@@ -29,20 +31,13 @@
   min-inline-size: 0;
 }
 
-// Gives way first: it shrinks this much faster than the middle.
-.start {
-  flex: 0 999 auto;
-}
-
-// The free width: an empty middle still pushes the end slot to the edge.
-.middle {
-  flex: 1 1 auto;
-}
-
 .end {
-  flex: none;
   justify-content: flex-end;
   min-inline-size: var(--dsw-top-bar-slot);
+}
+
+:host(.is-middle-only) .bar {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 :host(.is-middle-only) .start,

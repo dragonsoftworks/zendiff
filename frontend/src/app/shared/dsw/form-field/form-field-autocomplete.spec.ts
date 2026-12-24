@@ -1,10 +1,9 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { By } from "@angular/platform-browser";
 import { MatAutocompleteTrigger } from "@angular/material/autocomplete";
-import { MatFormField } from "@angular/material/form-field";
 import { FormFieldComponent } from "./form-field.component";
 
 @Component({
@@ -31,17 +30,15 @@ class AutocompleteHost {
 }
 
 describe("FormFieldComponent autocomplete", () => {
-  it("binds the input to a mat-autocomplete with fixed subscript sizing", async () => {
+  it("binds the input to a mat-autocomplete and keeps the room of one message", async () => {
     const fixture = TestBed.createComponent(AutocompleteHost);
     await fixture.whenStable();
     const trigger = fixture.debugElement
       .query(By.directive(MatAutocompleteTrigger))
       .injector.get(MatAutocompleteTrigger);
-    const field = fixture.debugElement
-      .query(By.directive(MatFormField))
-      .injector.get(MatFormField);
+    const field: HTMLElement = fixture.nativeElement;
     expect(trigger.autocomplete).toBeDefined();
-    expect(field.subscriptSizing).toBe("fixed");
+    expect(field.querySelector(".message")).not.toBeNull();
   });
 
   it("writes typed text and picked options to the form, and emits focused", async () => {

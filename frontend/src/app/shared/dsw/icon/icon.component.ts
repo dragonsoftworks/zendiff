@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-210-g957ce765; rerun bin/preset.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,6 +29,7 @@ export class IconTextDirective {}
 
 /**
  * Lucide icon in the current text colour, drawn on the `<svg>` itself: `<svg appIcon name="check"></svg>`.
+ * A `brand-*` name is a logo, filled; `x` is the close cross and `brand-x` the network.
  * A square block-level flex item; an icon beside running text goes in a `dswIconText` wrapper.
  * `size` is xs, sm, md or lg (default: inherit --dsw-control-icon inside a kit control, else md).
  * Decorative unless `label` is set. Names come from the kit set (DswIconName) and the app's provideDswIcons() sets.
@@ -56,7 +57,12 @@ export class IconTextDirective {}
     @for (el of elements(); track $index) {
       @switch (el.tag) {
         @case ("path") {
-          <svg:path [attr.d]="el.attrs['d']" />
+          <svg:path
+            [attr.d]="el.attrs['d']"
+            [attr.fill]="el.filled ? 'currentColor' : null"
+            [attr.stroke]="el.filled ? 'none' : null"
+            [attr.transform]="el.filled ? 'translate(2 2) scale(0.8333)' : null"
+          />
         }
         @case ("circle") {
           <svg:circle

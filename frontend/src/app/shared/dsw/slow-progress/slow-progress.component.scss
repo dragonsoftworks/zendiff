@@ -1,8 +1,12 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 :host {
   position: relative;
   display: block;
   block-size: 0;
+}
+
+:host(.dsw-nothing) {
+  display: none;
 }
 
 mat-progress-bar {

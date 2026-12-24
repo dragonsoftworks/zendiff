@@ -1,6 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
-// A list row (kit.md Components, "list"): the row scale: sm dense 32, md 36, lg two-line 52, side padding 16.
-// The selected emerald start edge and tint come from --dsw-row-*, hover from --dsw-row-hover.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// A list row of dsw-list and dsw-listbox: the row scale: sm --dsw-row-dense, md --dsw-row, lg --dsw-row-two-line.
+// The selected emerald start edge and tint come from --dsw-row-*, the hover of a control from --dsw-row-hover.
+@use "../../../../../dsw.theme" as dsw;
+
 :host {
   display: flex;
   align-items: center;
@@ -19,7 +21,7 @@
   text-align: start;
   color: var(--mat-sys-on-surface);
   background-color: transparent;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
 }
 
@@ -33,8 +35,13 @@
   border-block-end-width: var(--dsw-hairline);
 }
 
+:host(.dsw-list-item-control) {
+  --_row-hover: var(--dsw-row-hover);
+  cursor: pointer;
+}
+
 :host(:hover) {
-  background-color: var(--dsw-row-hover);
+  background-color: var(--_row-hover, transparent);
 }
 
 :host(:focus-visible) {
@@ -149,4 +156,25 @@
 .meta:empty,
 .trailing:empty {
   display: none;
+}
+
+// The room kept for the edge mark is transparent, which forced colours paint as a line: it takes the page's colour.
+@media (forced-colors: active) {
+  :host {
+    border-inline-start-color: Canvas;
+  }
+
+  :host(.dsw-list-item-active) {
+    @include dsw.forced-state(current);
+
+    border-inline-start-color: var(--dsw-row-edge);
+  }
+
+  :host(.dsw-list-item-selected) {
+    @include dsw.forced-state(selected);
+  }
+
+  :host(:focus-visible) {
+    @include dsw.forced-state(focus);
+  }
 }

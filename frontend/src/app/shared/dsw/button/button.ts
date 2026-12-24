@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   afterNextRender,
   booleanAttribute,
@@ -170,3 +170,5 @@ export class ButtonDirective {
     }
   }
 }
+
+export const DSW_BUTTON = [ButtonDirective, ButtonSplitDirective] as const;

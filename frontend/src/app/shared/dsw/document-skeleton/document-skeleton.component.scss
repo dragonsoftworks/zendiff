@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 :host {
   display: block;
 }
@@ -19,4 +19,41 @@
 .line {
   height: var(--dsw-icon-sm);
   margin-bottom: var(--dsw-space-group);
+}
+
+.code-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-line);
+}
+
+.code-line {
+  display: grid;
+  grid-template-columns: var(--dsw-space-group) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--dsw-space-label);
+  block-size: var(--dsw-space-group);
+}
+
+.gutter {
+  inline-size: var(--dsw-space-card);
+  block-size: var(--dsw-icon-xs);
+}
+
+.code-body {
+  display: block;
+  min-inline-size: 0;
+}
+
+.code-body.indent-1 {
+  padding-inline-start: var(--dsw-space-group);
+}
+
+.code-body.indent-2 {
+  padding-inline-start: var(--dsw-space-section);
+}
+
+.code {
+  display: block;
+  block-size: var(--dsw-icon-xs);
 }

@@ -1,10 +1,6 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 :host {
-  display: block;
-  min-inline-size: 0;
-}
-
-.list-items {
   display: flex;
   flex-direction: column;
+  min-inline-size: 0;
 }

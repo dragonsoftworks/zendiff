@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { FocusMonitor } from "@angular/cdk/a11y";
 import { NgTemplateOutlet } from "@angular/common";
 import {
@@ -32,11 +32,11 @@ let nextNameId = 0;
 
 /**
  * Copies a text to the clipboard: `<dsw-copy-button [text]="link" />`. A quiet icon button; after a copy the icon
- * swaps to a check for 2 s and the name says "Copied"; a refused copy shows the alert icon, says "Copy failed" and
- * goes to the ErrorHandler. One polite live region announces the outcome (no toast). Showing another `text` starts
- * over. `label` names the idle button ("Copy link"), `icon` is its idle icon; the copied and failed names are the
- * kit's translated ids. `withText` makes a `secondary` button that shows the name as text, as wide as the widest of
- * the three names. A `matTooltip` on `<dsw-copy-button>` works, on hover and on keyboard focus.
+ * swaps to a check for 2 s and the name says "Copied" (or `copied`, shown and announced); a refused copy shows the
+ * alert icon, says "Copy failed" and goes to the ErrorHandler. One polite live region announces the outcome (no
+ * toast). Showing another `text` starts over. `label` names the idle button ("Copy link"), `icon` is its idle icon;
+ * the failed name is the kit's translated id. `withText` makes a `secondary` button that shows the name as text, as
+ * wide as the widest of the three names. A `matTooltip` on `<dsw-copy-button>` works, on hover and on focus.
  */
 @Component({
   selector: "dsw-copy-button",
@@ -55,8 +55,12 @@ let nextNameId = 0;
         <ng-container i18n="@@dsw.copy-button.copy">Copy</ng-container>
       }
     </ng-template>
-    <ng-template #copied>
-      <ng-container i18n="@@dsw.copy-button.copied">Copied</ng-container>
+    <ng-template #copiedTpl>
+      @if (copied(); as text) {
+        {{ text }}
+      } @else {
+        <ng-container i18n="@@dsw.copy-button.copied">Copied</ng-container>
+      }
     </ng-template>
     <ng-template #failed>
       <ng-container i18n="@@dsw.copy-button.failed">Copy failed</ng-container>
@@ -73,7 +77,7 @@ let nextNameId = 0;
             <ng-container [ngTemplateOutlet]="idle" />
           </span>
           <span dswReveal [shown]="state() === states.Copied">
-            <ng-container [ngTemplateOutlet]="copied" />
+            <ng-container [ngTemplateOutlet]="copiedTpl" />
           </span>
           <span dswReveal [shown]="state() === states.Failed">
             <ng-container [ngTemplateOutlet]="failed" />
@@ -93,7 +97,7 @@ let nextNameId = 0;
         <span class="name" [id]="nameId">
           @switch (state()) {
             @case (states.Copied) {
-              <ng-container [ngTemplateOutlet]="copied" />
+              <ng-container [ngTemplateOutlet]="copiedTpl" />
             }
             @case (states.Failed) {
               <ng-container [ngTemplateOutlet]="failed" />
@@ -108,9 +112,13 @@ let nextNameId = 0;
     <span class="live" aria-live="polite" aria-atomic="true">
       @switch (state()) {
         @case (states.Copied) {
-          <ng-container i18n="@@dsw.copy-button.copied-live"
-            >Copied</ng-container
-          >
+          @if (copied(); as text) {
+            {{ text }}
+          } @else {
+            <ng-container i18n="@@dsw.copy-button.copied-live"
+              >Copied</ng-container
+            >
+          }
         }
         @case (states.Failed) {
           <ng-container i18n="@@dsw.copy-button.failed-live"
@@ -132,6 +140,8 @@ export class CopyButtonComponent {
   readonly withText = input(false, { transform: booleanAttribute });
   /** The name of the idle button; default "Copy". */
   readonly label = input<string>();
+  /** What is shown and announced after a copy, such as "Link copied"; default "Copied". */
+  readonly copied = input<string>();
   /** The button size; unset follows the container, like every kit button. */
   readonly size = input<"" | "xs" | "sm" | "md" | "lg">("");
 

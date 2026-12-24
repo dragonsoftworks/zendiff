@@ -1,105 +1,75 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
-@use "./input";
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// The theme sizes and colours the frame (mat.form-field-overrides). Here: the clickable box and what sits in the frame.
+// The box is as high as the size's control, the frame as high as its fill and centred in it, so on touch the box grows
+// and the look does not.
 
 :host {
   display: block;
+  box-sizing: border-box;
   inline-size: 100%;
 }
 
-.field {
-  inline-size: 100%;
-}
-
-.field-prefix {
-  margin-inline: var(--dsw-space-card) var(--dsw-space-label);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-:host(:focus-within) .field-prefix,
-:host(:focus-within) .compact-prefix {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.suffix {
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  inline-size: var(--dsw-control-xs);
-  block-size: var(--dsw-control-xs);
-  padding: 0;
-  border: 0;
-  border-radius: var(--dsw-radius);
-  color: var(--mat-sys-on-surface-variant);
-  background-color: transparent;
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--dsw-state-hover);
-  }
-
-  &:focus-visible {
-    outline: var(--dsw-focus-outline);
-    outline-offset: var(--dsw-focus-offset);
-  }
-
-  svg[appIcon] {
-    inline-size: var(--dsw-icon-sm);
-    block-size: var(--dsw-icon-sm);
-  }
-}
-
-.slot-suffix,
-.clear-suffix {
-  display: inline-flex;
-}
-
-.compact {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dsw-space-line);
-}
-
-// The input dims its own text.
-.compact-disabled .label,
-.compact-disabled .compact-prefix {
-  opacity: var(--dsw-disabled-opacity);
-}
-
+// Label, frame and message start on one line. The label stands above, so the value has the frame to itself.
 .label {
+  display: block;
+  margin-block-end: var(--dsw-space-line);
   font: var(--dsw-text-label);
   color: var(--mat-sys-on-surface-variant);
 }
 
-.control {
-  position: relative;
-  display: flex;
+.box {
+  display: grid;
   align-items: center;
+  min-block-size: var(--dsw-control-size);
 }
 
-.compact-prefix {
-  position: absolute;
-  inset-inline-start: var(--dsw-space-label);
-  color: var(--mat-sys-on-surface-variant);
-  pointer-events: none;
+// The label is part of the clickable box, so on touch it stays as near to the frame.
+.label + .box {
+  min-block-size: 0;
 }
 
-.trailing {
-  position: absolute;
-  inset-inline-end: var(--dsw-space-label);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--dsw-space-line);
+// The box has the room the theme gives a mat-form-field.
+.field {
+  inline-size: 100%;
+  margin-block: 0;
 }
 
-.subscript {
+.message {
+  margin-block-start: var(--dsw-space-line);
   font: var(--dsw-text-detail);
   color: var(--mat-sys-on-surface-variant);
 }
 
-.subscript-error {
+.error {
   color: var(--dsw-danger);
+}
+
+// One line high, and the input fills it: a native date or time box is lower than its line and would sit too high.
+.line {
+  display: flex;
+  block-size: var(--dsw-field-line);
+}
+
+.field-prefix {
+  // Material adds the rest of the gap to the text.
+  margin-inline: var(--dsw-space-card) var(--dsw-space-line);
+}
+
+// One line, no higher than the text: a button in it, whose box is larger on touch, cannot stretch the field.
+.suffixes {
+  --dsw-control-icon: var(--dsw-icon-sm);
+
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--dsw-fill-xs);
+  margin-inline: var(--dsw-space-line);
+}
+
+.suffix {
+  margin-inline-end: var(--dsw-space-label);
+}
+
+.clear svg[appIcon] {
+  inline-size: var(--dsw-icon-sm);
+  block-size: var(--dsw-icon-sm);
 }

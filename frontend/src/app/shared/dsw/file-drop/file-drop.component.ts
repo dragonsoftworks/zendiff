@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -80,70 +80,74 @@ export function fileAccepted(file: File, accept: string): boolean {
   selector: "dsw-file-drop",
   imports: [ButtonDirective, IconComponent],
   template: `
-    <div
-      class="zone"
-      [class.over]="over()"
-      [class.disabled]="disabled()"
-      (dragenter)="dragOver($event)"
-      (dragover)="dragOver($event)"
-      (dragleave)="over.set(false)"
-      (drop)="dropped($event)"
-    >
-      <span class="hint" i18n="@@dsw.file-drop.hint">Drop files here or</span>
-      <button
-        dswButton="secondary"
-        type="button"
-        [disabled]="disabled()"
-        (click)="picker.click()"
+    <div class="add">
+      <div
+        class="zone"
+        [class.over]="over()"
+        [class.disabled]="disabled()"
+        (dragenter)="dragOver($event)"
+        (dragover)="dragOver($event)"
+        (dragleave)="over.set(false)"
+        (drop)="dropped($event)"
       >
-        <svg appIcon name="upload"></svg>
-        <ng-container i18n="@@dsw.file-drop.choose">Choose files</ng-container>
-      </button>
-      <input
-        #picker
-        class="picker"
-        type="file"
-        tabindex="-1"
-        aria-hidden="true"
-        [accept]="accept()"
-        [multiple]="multiple()"
-        [disabled]="disabled()"
-        (change)="picked(picker)"
-      />
+        <span class="hint" i18n="@@dsw.file-drop.hint">Drop files here or</span>
+        <button
+          dswButton="secondary"
+          type="button"
+          [disabled]="disabled()"
+          (click)="picker.click()"
+        >
+          <svg appIcon name="upload"></svg>
+          <ng-container i18n="@@dsw.file-drop.choose"
+            >Choose files</ng-container
+          >
+        </button>
+        <input
+          #picker
+          class="picker"
+          type="file"
+          tabindex="-1"
+          aria-hidden="true"
+          [accept]="accept()"
+          [multiple]="multiple()"
+          [disabled]="disabled()"
+          (change)="picked(picker)"
+        />
+      </div>
+      <ul class="errors" aria-live="polite">
+        @for (error of errors(); track error.id) {
+          <li class="error">
+            @switch (error.kind) {
+              @case (kinds.Type) {
+                <ng-container i18n="@@dsw.file-drop.error-type"
+                  >{{ error.file.name }} is not an accepted file
+                  type.</ng-container
+                >
+              }
+              @case (kinds.Size) {
+                <ng-container i18n="@@dsw.file-drop.error-size"
+                  >{{ error.file.name }} is larger than
+                  {{ maxSizeText() }}.</ng-container
+                >
+              }
+              @case (kinds.Count) {
+                <ng-container i18n="@@dsw.file-drop.error-count"
+                  >{{ error.file.name }} was not added: at most
+                  {{ maxCount() }} files.</ng-container
+                >
+              }
+            }
+          </li>
+        }
+      </ul>
     </div>
-    <ul class="errors" aria-live="polite">
-      @for (error of errors(); track error.id) {
-        <li class="error">
-          @switch (error.kind) {
-            @case (kinds.Type) {
-              <ng-container i18n="@@dsw.file-drop.error-type"
-                >{{ error.file.name }} is not an accepted file
-                type.</ng-container
-              >
-            }
-            @case (kinds.Size) {
-              <ng-container i18n="@@dsw.file-drop.error-size"
-                >{{ error.file.name }} is larger than
-                {{ maxSizeText() }}.</ng-container
-              >
-            }
-            @case (kinds.Count) {
-              <ng-container i18n="@@dsw.file-drop.error-count"
-                >{{ error.file.name }} was not added: at most
-                {{ maxCount() }} files.</ng-container
-              >
-            }
-          }
-        </li>
-      }
-    </ul>
     @if (rows().length > 0) {
       <ul class="files">
         @for (row of rows(); track row.id) {
           <li class="file" [attr.data-status]="row.state.status">
             <span class="thumb">
               @if (row.previewUrl; as blobUrl) {
-                <img [src]="blobUrl" alt="" width="40" height="40" />
+                <img [src]="blobUrl" alt="" width="36" height="36" />
               } @else {
                 <svg appIcon name="file"></svg>
               }

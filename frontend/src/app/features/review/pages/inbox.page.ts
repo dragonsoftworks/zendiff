@@ -39,7 +39,7 @@ import {
 } from "../data/review.facade";
 import { InboxShortcutsDirective } from "../ui/inbox-shortcuts.directive";
 import { DraftBadgeComponent } from "../../../shared/ui/draft-badge.component";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
 import { DSW_LIST } from "../../../shared/dsw/list/list.component";
 import { DSW_TAG } from "../../../shared/dsw/tag/tag.component";
 
@@ -60,7 +60,7 @@ enum ListView {
   imports: [
     DraftBadgeComponent,
     MatTooltip,
-    IconComponent,
+    DSW_ICON,
     DecimalPipe,
     ErrorMessageComponent,
     InboxShortcutsDirective,

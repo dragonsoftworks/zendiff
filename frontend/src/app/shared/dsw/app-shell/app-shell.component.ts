@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { CdkScrollable } from "@angular/cdk/scrolling";
 import {
   afterNextRender,
@@ -18,6 +18,7 @@ import {
 } from "@angular/core";
 import { Layout, WindowClass } from "../../../core/layout/window-class";
 import { WINDOW_CLASS_RANK } from "../layout/layout";
+import { RouteScroll } from "./route-scroll";
 
 /** A side panel of the shell. */
 export enum DswShellPanel {
@@ -62,7 +63,8 @@ const panelIds = (
  * optional; unmarked content is the main region: the one scroll region and the focus target for skip links
  * (`tabindex="-1"`, no ring). Main, not the document, scrolls: it is a `cdkScrollable`, so the CDK `ScrollDispatcher`
  * sees it, and a page moves it with `scrollTo`, focuses it with `focusMain` and reads or restores its position
- * through `scrollable`. The shell is as high as the window and pads its bottom by `--_keyboard-inset`, the pixels an
+ * through `scrollable`. A new route starts at the top, back and forward return to where the page was left, and a new query
+ * or fragment alone moves nothing; `scroll: "manual"` on a navigation leaves main to the app. The shell is as high as the window and pads its bottom by `--_keyboard-inset`, the pixels an
  * on-screen keyboard hides (also set on the host, so children can read it), so the dock stays above the keyboard.
  *
  * In a window narrower than `drawerBelow` a panel that has a `dswShellToggle` is a drawer over the main region, below
@@ -73,6 +75,8 @@ const panelIds = (
  * a drawer. `panelLines` names the panels with a hairline towards main. A panel the
  * app does not fill takes no space; where its content comes and goes, keep the marked element itself in place and the
  * panel keeps its width, so main never moves.
+ *
+ * In print main is as long as its content, on as many sheets as it takes; header, panels and dock stay out.
  */
 @Component({
   selector: "dsw-app-shell",
@@ -145,6 +149,7 @@ export class AppShellComponent {
   private readonly start = viewChild.required<ElementRef<HTMLElement>>("start");
   private readonly main = viewChild.required<ElementRef<HTMLElement>>("main");
   private readonly end = viewChild.required<ElementRef<HTMLElement>>("end");
+  private readonly routeScroll = new RouteScroll(this.main);
   /** Whether the window is too narrow for the panels to sit beside the main region. */
   readonly narrow = computed(
     () =>
@@ -207,6 +212,7 @@ export class AppShellComponent {
 
   /** Scrolls the main region. */
   scrollTo(options: { top: number }): void {
+    this.routeScroll.stop();
     this.scrollable()?.scrollTo(options);
   }
 

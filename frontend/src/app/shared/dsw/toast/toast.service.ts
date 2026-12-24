@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import type { GlobalPositionStrategy } from "@angular/cdk/overlay";
 import { Overlay, type OverlayRef } from "@angular/cdk/overlay";
 import { ComponentPortal } from "@angular/cdk/portal";
@@ -11,9 +11,9 @@ export interface DswToastOptions {
   message: string;
   /** Optional trailing action label, e.g. "Undo". */
   action?: string;
-  /** Milliseconds before the toast dismisses itself. Default 5000; 0 keeps it until dismissed or acted on. */
+  /** Milliseconds before the toast dismisses itself; 0 keeps it until dismissed or acted on. Default 5000, and 0 for an error or a toast with an action. */
   duration?: number;
-  /** Error tone: role="alert" and an assertive live region. */
+  /** An error: the error colours, role="alert" and an assertive live region. */
   error?: boolean;
 }
 
@@ -23,8 +23,9 @@ interface ActiveToast {
 
 /**
  * One toast at a time, bottom-centre on a CDK overlay and above a phone's on-screen keyboard (visualViewport).
+ * A plain toast passes after 5 s; an error and a toast with an action stay, with a Dismiss button, so nobody misses them.
  * `show()` resolves `true` when the action is chosen and `false` when the toast times out, is dismissed
- * (Escape or `dismiss()`), or is replaced by a newer toast. Focus stays where it is.
+ * (its button, Escape or `dismiss()`), or is replaced by a newer toast. Focus stays where it is.
  *
  *     const undo = await toast.show({ message: "Message archived", action: "Undo" });
  *     if (undo) restore();
@@ -53,7 +54,11 @@ export class DswToast {
     );
     componentRef.setInput("message", options.message);
     componentRef.setInput("action", options.action ?? "");
-    componentRef.setInput("duration", options.duration ?? DSW_TOAST_TIMEOUT_MS);
+    const stays = options.error === true || Boolean(options.action);
+    componentRef.setInput(
+      "duration",
+      options.duration ?? (stays ? 0 : DSW_TOAST_TIMEOUT_MS),
+    );
     componentRef.setInput("error", options.error ?? false);
 
     return new Promise<boolean>((resolve) => {

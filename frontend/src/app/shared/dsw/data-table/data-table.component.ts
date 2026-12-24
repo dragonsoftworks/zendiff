@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { CdkTableModule } from "@angular/cdk/table";
 import { NgTemplateOutlet } from "@angular/common";
 import {
@@ -12,12 +12,16 @@ import {
   contentChildren,
   inject,
   input,
+  isDevMode,
   model,
+  output,
 } from "@angular/core";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 import { ButtonDirective } from "../button/button";
 import { EmptyStateComponent } from "../empty-state/empty-state.component";
+import { ErrorMessageComponent } from "../error-message/error-message.component";
 import { IconComponent } from "../icon/icon.component";
+import { OverlapDirective, OverlapTopDirective } from "../layout/layout";
 import { DSW_MENU } from "../menu/menu.component";
 import { PagerComponent } from "../pager/pager.component";
 import {
@@ -25,6 +29,7 @@ import {
   DswRowDensity,
   RowSkeletonComponent,
 } from "../row-skeleton/row-skeleton.component";
+import { SlowProgressComponent } from "../slow-progress/slow-progress.component";
 import type { DswIconName } from "../icon/icons";
 
 /** The one sorted column and its direction; `null` is the server's own order. */
@@ -64,10 +69,15 @@ const ACTIONS_COLUMN = "dsw-actions";
  * Server-driven data table on Angular CDK table: the table never sorts or pages `rows`, it reports requests through
  * `[(sort)]` (one column, ascending, descending, none), `[(page)]` and `[(selected)]` (row ids; the header checkbox
  * selects the page). Columns are templates (`dswColumn`), the trailing menu is `dswRowActions`, the header sticks,
- * `loading` without rows draws a row skeleton and no rows draws the empty state (the content is its text).
+ * `loading` without rows draws a row skeleton, with rows a `dsw-slow-progress` over them. No rows draws the empty state:
+ * the content is its text, an element with `dswEmptyStateAction` its action. `error` stands over the rows, or in place of
+ * the skeleton and the empty state, with a button that fires `retry` and is busy while `loading`.
  *
- *     <dsw-data-table [rows]="rows()" [pages]="pages()" [(sort)]="sort" [(page)]="page" [(selected)]="ids" selectable>
+ *     <dsw-data-table label="People" [rows]="rows()" [rowLabel]="nameOf" [pages]="pages()" [(sort)]="sort"
+ *       [(page)]="page" [(selected)]="ids" selectable [loading]="loading()" [error]="error()" (retry)="reload()">
  *       <ng-template dswColumn="name" header="Name" sortable let-row>{{ row.name }}</ng-template>
+ *       Nobody matches this filter.
+ *       <button dswEmptyStateAction dswButton="secondary" type="button">Clear the filter</button>
  *     </dsw-data-table>
  */
 @Component({
@@ -79,121 +89,139 @@ const ACTIONS_COLUMN = "dsw-actions";
     ButtonDirective,
     IconComponent,
     EmptyStateComponent,
+    ErrorMessageComponent,
+    OverlapDirective,
+    OverlapTopDirective,
     RowSkeletonComponent,
+    SlowProgressComponent,
     PagerComponent,
     DSW_MENU,
   ],
   template: `
-    <div class="scroll" [attr.aria-busy]="loading() ? 'true' : null">
-      <table
-        cdk-table
-        class="table"
-        [dataSource]="view()"
-        [trackBy]="trackRow"
-        [style.--_table-row]="rowHeight()"
-      >
-        @if (selectable()) {
-          <ng-container [cdkColumnDef]="selectColumn">
-            <th cdk-header-cell *cdkHeaderCellDef class="cell select">
-              <mat-checkbox
-                class="select-all"
-                [checked]="allSelected()"
-                [indeterminate]="someSelected()"
-                [disabled]="!rows().length"
-                i18n-aria-label="@@dsw.data-table.select-all"
-                aria-label="Select all on this page"
-                (change)="toggleAll()"
-              />
-            </th>
-            <td cdk-cell *cdkCellDef="let vm" class="cell select">
-              <mat-checkbox
-                class="select-row"
-                [checked]="vm.selected"
-                i18n-aria-label="@@dsw.data-table.select-row"
-                aria-label="Select row"
-                (change)="toggle(vm.row)"
-              />
-            </td>
-          </ng-container>
-        }
-        @for (head of headers(); track head.column.id()) {
-          <ng-container [cdkColumnDef]="head.column.id()">
-            <th
-              cdk-header-cell
-              *cdkHeaderCellDef
-              class="cell"
-              [class.end]="head.column.align() === 'end'"
-              [attr.aria-sort]="head.ariaSort"
-            >
-              @if (head.column.sortable()) {
+    <dsw-error-message
+      class="error"
+      [message]="error()"
+      action="retry"
+      inline
+      [busy]="loading()"
+      (actioned)="retry.emit()"
+    />
+    <div dswOverlap>
+      <div class="scroll" [attr.aria-busy]="loading() ? 'true' : null">
+        <table
+          cdk-table
+          class="table"
+          [attr.aria-label]="label()"
+          [dataSource]="view()"
+          [trackBy]="trackRow"
+          [style.--_table-row]="rowHeight()"
+        >
+          @if (selectable()) {
+            <ng-container [cdkColumnDef]="selectColumn">
+              <th cdk-header-cell *cdkHeaderCellDef class="cell select">
+                <mat-checkbox
+                  class="select-all"
+                  [checked]="allSelected()"
+                  [indeterminate]="someSelected()"
+                  [disabled]="!rows().length"
+                  i18n-aria-label="@@dsw.data-table.select-all"
+                  aria-label="Select all on this page"
+                  (change)="toggleAll()"
+                />
+              </th>
+              <td cdk-cell *cdkCellDef="let vm" class="cell select">
+                <mat-checkbox
+                  class="select-row"
+                  [checked]="vm.selected"
+                  [aria-label]="vm.selectLabel"
+                  (change)="toggle(vm.row)"
+                />
+              </td>
+            </ng-container>
+          }
+          @for (head of headers(); track head.column.id()) {
+            <ng-container [cdkColumnDef]="head.column.id()">
+              <th
+                cdk-header-cell
+                *cdkHeaderCellDef
+                class="cell"
+                [class.end]="head.column.align() === 'end'"
+                [attr.aria-sort]="head.ariaSort"
+              >
+                @if (head.column.sortable()) {
+                  <button
+                    dswButton="quiet"
+                    size="xs"
+                    [flush]="head.column.align()"
+                    type="button"
+                    class="sort"
+                    (click)="toggleSort(head.column.id())"
+                  >
+                    {{ head.column.header() }}
+                    @if (head.icon; as icon) {
+                      <svg appIcon [name]="icon" size="xs"></svg>
+                    }
+                  </button>
+                } @else {
+                  {{ head.column.header() }}
+                }
+              </th>
+              <td
+                cdk-cell
+                *cdkCellDef="let vm"
+                class="cell"
+                [class.end]="head.column.align() === 'end'"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="head.column.template"
+                  [ngTemplateOutletContext]="{ $implicit: vm.row }"
+                />
+              </td>
+            </ng-container>
+          }
+          @if (actions(); as menu) {
+            <ng-container [cdkColumnDef]="actionsColumn">
+              <th cdk-header-cell *cdkHeaderCellDef class="cell actions"></th>
+              <td cdk-cell *cdkCellDef="let vm" class="cell actions">
                 <button
                   dswButton="quiet"
+                  icon
                   size="xs"
-                  [flush]="head.column.align()"
                   type="button"
-                  class="sort"
-                  (click)="toggleSort(head.column.id())"
+                  class="more"
+                  [attr.aria-label]="vm.actionsLabel"
+                  [dswMenuTriggerFor]="menu.template"
+                  [dswMenuTriggerData]="{ $implicit: vm.row }"
                 >
-                  {{ head.column.header() }}
-                  @if (head.icon; as icon) {
-                    <svg appIcon [name]="icon" size="xs"></svg>
-                  }
+                  <svg appIcon name="ellipsis-vertical"></svg>
                 </button>
-              } @else {
-                {{ head.column.header() }}
-              }
-            </th>
-            <td
-              cdk-cell
-              *cdkCellDef="let vm"
-              class="cell"
-              [class.end]="head.column.align() === 'end'"
-            >
-              <ng-container
-                [ngTemplateOutlet]="head.column.template"
-                [ngTemplateOutletContext]="{ $implicit: vm.row }"
-              />
-            </td>
-          </ng-container>
+              </td>
+            </ng-container>
+          }
+          <tr cdk-header-row *cdkHeaderRowDef="displayed(); sticky: true"></tr>
+          <tr
+            cdk-row
+            *cdkRowDef="let vm; columns: displayed()"
+            class="row"
+            [class.selected]="vm.selected"
+          ></tr>
+        </table>
+        @if (!rows().length && !error()) {
+          @if (loading()) {
+            <dsw-row-skeleton [count]="skeletonRows()" [density]="density()" />
+          } @else {
+            <dsw-empty-state
+              class="empty"
+              [icon]="emptyIcon()"
+              [heading]="emptyTitle()"
+              ><ng-content /><ng-content
+                select="[dswEmptyStateAction]"
+                ngProjectAs="[dswEmptyStateAction]"
+            /></dsw-empty-state>
+          }
         }
-        @if (actions(); as menu) {
-          <ng-container [cdkColumnDef]="actionsColumn">
-            <th cdk-header-cell *cdkHeaderCellDef class="cell actions"></th>
-            <td cdk-cell *cdkCellDef="let vm" class="cell actions">
-              <button
-                dswButton="quiet"
-                icon
-                size="xs"
-                type="button"
-                class="more"
-                i18n-aria-label="@@dsw.data-table.actions"
-                aria-label="Row actions"
-                [dswMenuTriggerFor]="menu.template"
-                [dswMenuTriggerData]="{ $implicit: vm.row }"
-              >
-                <svg appIcon name="ellipsis-vertical"></svg>
-              </button>
-            </td>
-          </ng-container>
-        }
-        <tr cdk-header-row *cdkHeaderRowDef="displayed(); sticky: true"></tr>
-        <tr
-          cdk-row
-          *cdkRowDef="let vm; columns: displayed()"
-          class="row"
-          [class.selected]="vm.selected"
-        ></tr>
-      </table>
-      @if (loading() && !rows().length) {
-        <dsw-row-skeleton [count]="skeletonRows()" [density]="density()" />
-      } @else if (!rows().length) {
-        <dsw-empty-state
-          class="empty"
-          [icon]="emptyIcon()"
-          [title]="emptyTitle()"
-          ><ng-content
-        /></dsw-empty-state>
-      }
+      </div>
+      <dsw-slow-progress dswOverlapTop [loading]="refreshing()" />
     </div>
     @if (pages() > 1) {
       <footer class="footer">
@@ -203,12 +231,17 @@ const ACTIONS_COLUMN = "dsw-actions";
   `,
   styleUrl: "./data-table.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { "[class.is-text]": "!selectable() && !actions()" },
 })
 export class DataTableComponent<T> {
+  /** The accessible name of the table, already in the user's language. */
+  readonly label = input.required<string>();
   /** The current page of rows, in the server's order. */
   readonly rows = input.required<readonly T[]>();
-  /** The row's id for selection and tracking; default reads `id`. */
+  /** The row's id for selection and tracking; default reads `id`. An empty or repeated one throws in dev mode. */
   readonly rowId = input<(row: T) => string>(defaultRowId);
+  /** What a row is called, such as its title: names its checkbox ("Select Ada") and its menu ("Actions for Ada"). */
+  readonly rowLabel = input<(row: T) => string>();
   /** The sorted column; `null` is no sort. Controlled: the app sorts on the server. */
   readonly sort = model<DswTableSort | null>(null);
   /** The current page, one-based. */
@@ -221,13 +254,17 @@ export class DataTableComponent<T> {
   readonly selected = model<readonly string[]>([]);
   /** Adds the checkbox column. */
   readonly selectable = input(false, { transform: booleanAttribute });
-  /** A request is running: no rows draw a skeleton, rows stay and the table is `aria-busy`. */
+  /** A request is running: no rows draw a skeleton, rows stay under a slow-progress bar and the table is `aria-busy`. */
   readonly loading = input(false, { transform: booleanAttribute });
-  /** Row height: dense 32, row 36, two-line 52. */
+  /** Why the last request failed, already in the user's language; keep it while a retry loads. */
+  readonly error = input<string>();
+  /** The user asked to load again after an error. */
+  readonly retry = output();
+  /** Row height: dense 28, row 32, two-line 44; on touch 44, unless the rows are text alone. */
   readonly density = input<`${DswRowDensity}`>(DswRowDensity.Row);
   /** Skeleton rows while loading without rows. */
   readonly skeletonRows = input(5);
-  /** Empty state icon and title; the content is its text. */
+  /** Empty state icon and heading; the content is its text. */
   readonly emptyIcon = input<DswIconName>();
   readonly emptyTitle = input<string>();
 
@@ -244,7 +281,15 @@ export class DataTableComponent<T> {
 
   protected readonly rowHeight = computed(() => DSW_ROW_HEIGHT[this.density()]);
 
-  private readonly ids = computed(() => this.rows().map(this.rowId()));
+  protected readonly refreshing = computed(
+    () => this.loading() && this.rows().length > 0,
+  );
+
+  private readonly ids = computed(() => {
+    const ids = this.rows().map(this.rowId());
+    if (isDevMode()) checkRowIds(ids);
+    return ids;
+  });
   protected readonly allSelected = computed(() => {
     const selected = new Set(this.selected());
     return this.ids().length > 0 && this.ids().every((id) => selected.has(id));
@@ -256,9 +301,12 @@ export class DataTableComponent<T> {
 
   protected readonly view = computed(() => {
     const selected = new Set(this.selected());
-    return this.rows().map((row) => ({
+    const ids = this.ids();
+    const nameOf = this.rowLabel();
+    return this.rows().map((row, index) => ({
       row,
-      selected: selected.has(this.rowId()(row)),
+      selected: selected.has(ids[index] ?? ""),
+      ...rowNames(nameOf?.(row)),
     }));
   });
 
@@ -313,6 +361,35 @@ function defaultRowId(row: unknown): string {
   return typeof row === "object" && row !== null && "id" in row
     ? String(row.id)
     : "";
+}
+
+/** Rows are tracked and selected by id: two rows with one id, or none, would be one row to the table. */
+function checkRowIds(ids: readonly string[]): void {
+  const seen = new Set<string>();
+  for (const id of ids) {
+    if (id === "" || seen.has(id)) {
+      throw new Error(
+        `dsw-data-table: ${id === "" ? "an empty row id" : `the row id "${id}" is repeated`}; give each row its own id through rowId`,
+      );
+    }
+    seen.add(id);
+  }
+}
+
+/** The names of a row's checkbox and menu, by the row's own name where the app gives one. */
+function rowNames(name: string | undefined): {
+  readonly selectLabel: string;
+  readonly actionsLabel: string;
+} {
+  return name
+    ? {
+        selectLabel: $localize`:@@dsw.data-table.select-named:Select ${name}:name:`,
+        actionsLabel: $localize`:@@dsw.data-table.actions-named:Actions for ${name}:name:`,
+      }
+    : {
+        selectLabel: $localize`:@@dsw.data-table.select-row:Select row`,
+        actionsLabel: $localize`:@@dsw.data-table.actions:Row actions`,
+      };
 }
 
 const SORT_ICON = { asc: "chevron-up", desc: "chevron-down" } as const;

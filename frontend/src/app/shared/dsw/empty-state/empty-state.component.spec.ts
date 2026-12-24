@@ -1,8 +1,13 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { EmptyStateComponent } from "./empty-state.component";
+import { provideDswIcons } from "../icon/icons";
 import { host } from "../../util/dom.testing";
+
+declare module "../icon/icons" {
+  interface DswIconNames extends Record<"app-mark", true> {}
+}
 
 @Component({
   imports: [EmptyStateComponent],
@@ -10,8 +15,8 @@ import { host } from "../../util/dom.testing";
     <dsw-empty-state
       class="full"
       icon="file"
-      title="No files yet"
-      i18n-title="@@dsw.empty-state.spec.title"
+      heading="No files yet"
+      i18n-heading="@@dsw.empty-state.spec.heading"
       ><ng-container i18n="@@dsw.empty-state.spec.text"
         >Files you add show up here.</ng-container
       >
@@ -26,12 +31,23 @@ import { host } from "../../util/dom.testing";
     </dsw-empty-state>
     <dsw-empty-state
       class="bare"
-      title="Nothing"
-      i18n-title="@@dsw.empty-state.spec.bare-title"
+      heading="Nothing"
+      i18n-heading="@@dsw.empty-state.spec.bare-title"
     />
   `,
 })
 class Host {}
+
+@Component({
+  imports: [EmptyStateComponent],
+  template: `<dsw-empty-state
+    class="app-icon"
+    icon="app-mark"
+    heading="Custom"
+    i18n-heading="@@dsw.empty-state.spec.app-heading"
+  />`,
+})
+class AppIconHost {}
 
 async function renderState(
   inputs: Record<string, unknown>,
@@ -45,7 +61,7 @@ async function renderState(
 }
 
 describe("EmptyStateComponent", () => {
-  it("shows the icon, title, text and action", async () => {
+  it("shows the icon, heading, text and action", async () => {
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();
     const el = host(fixture).querySelector(".full");
@@ -56,9 +72,10 @@ describe("EmptyStateComponent", () => {
     );
     expect(el?.querySelector(".action .act")?.textContent?.trim()).toBe("Add");
     expect(el?.querySelector(".text .act")).toBeNull();
+    expect(el?.hasAttribute("title")).toBe(false);
   });
 
-  it("without icon and text shows only the title", async () => {
+  it("without icon and text shows only the heading", async () => {
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();
     const el = host(fixture).querySelector(".bare");
@@ -67,7 +84,21 @@ describe("EmptyStateComponent", () => {
     expect(el?.querySelector(".action .act")).toBeNull();
   });
 
-  it("renders no title element without a title", async () => {
+  it("takes an app icon name added to the icon type", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideDswIcons({
+          "app-mark": [{ tag: "rect", attrs: { width: "4" } }],
+        }),
+      ],
+    });
+    const fixture = TestBed.createComponent(AppIconHost);
+    await fixture.whenStable();
+    const el = host(fixture).querySelector(".app-icon");
+    expect(el?.querySelector("svg rect")?.getAttribute("width")).toBe("4");
+  });
+
+  it("renders no heading element without a heading", async () => {
     const el = await renderState({ icon: "file" });
     expect(el.querySelector(".title")).toBeNull();
   });

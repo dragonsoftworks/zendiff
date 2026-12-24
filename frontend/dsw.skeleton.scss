@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // Calm load states (blueprints/kit/ui.md, "Load states"). Tokens only; the app sizes the shapes.
 // The container appears after 120 ms, so a fast load never flashes it, and fades in over 150 ms.
 @keyframes dsw-pulse {
@@ -86,5 +86,14 @@
 
   .dsw-skeleton {
     opacity: 1;
+  }
+}
+
+// Shapes drawn by their background need a system colour in forced colours.
+@media (forced-colors: active) {
+  .dsw-bar,
+  .dsw-block,
+  .dsw-text-bar::before {
+    background: GrayText;
   }
 }

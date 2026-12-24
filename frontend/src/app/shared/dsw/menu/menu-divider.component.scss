@@ -1,7 +1,7 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 :host {
   display: block;
   box-sizing: border-box;
-  margin-block: var(--dsw-space-label);
+  margin-block: var(--dsw-space-line);
   border-block-start: var(--dsw-hairline) solid var(--mat-sys-surface-variant);
 }

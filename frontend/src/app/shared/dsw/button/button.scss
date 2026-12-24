@@ -1,7 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // The kit button (kit.md "Controls"): tokens only. Loaded once, globally, from the app's styles.scss.
 // Control table (kit.md "Controls"): size fixes height, fill, padding, icon, gap and font; kind changes colour only.
-// Knobs: --dsw-button-fg and --dsw-button-pad (the toast sets them), --dsw-button-glyph (the toolbar sets it).
+// Knobs: --dsw-button-fg and --dsw-button-pad (the toast sets them).
+@use "../../../../../dsw.theme" as dsw;
 
 // One class, so the size, kind and tone classes below (same specificity, later in the file) override these defaults.
 // The button is the clickable box; its ::before is what shows: the fill, border, state tint and focus ring, as high as the
@@ -103,10 +104,6 @@
 
 // Sizes: the control table. The theme's data-dsw-size context (button.ts) sets height, icon and text padding (height - 16);
 // each size adds its gap.
-.dsw-button[data-dsw-size] {
-  --dsw-button-glyph: var(--dsw-context-icon);
-}
-
 .dsw-button-xs,
 .dsw-button-sm {
   gap: var(--dsw-space-line);
@@ -212,8 +209,9 @@ a.dsw-button-icon.dsw-button-pressed {
 // Icon-only: square at the control size.
 button.dsw-button-icon,
 a.dsw-button-icon {
-  --dsw-control-icon: var(--dsw-button-glyph, var(--dsw-icon-sm));
-  --_button-flush: calc((var(--_button-height) - var(--dsw-control-icon)) / 2);
+  --_button-flush: calc(
+    (var(--_button-height) - var(--dsw-control-icon, var(--dsw-icon-sm))) / 2
+  );
   inline-size: var(--_button-height);
   padding: 0;
 
@@ -259,5 +257,27 @@ a.dsw-button-quiet.dsw-button-icon {
       border-start-start-radius: 0;
       border-end-start-radius: 0;
     }
+  }
+}
+
+// Forced colours take the fill of a primary or danger button, so a frame shows that it is one.
+@media (forced-colors: active) {
+  .dsw-button-primary::before,
+  .dsw-button-danger::before {
+    border-width: var(--dsw-hairline);
+  }
+
+  .dsw-button-pressed {
+    @include dsw.forced-state(pressed, text);
+
+    &::before {
+      @include dsw.forced-state(pressed, fill);
+    }
+  }
+
+  .dsw-button.cdk-keyboard-focused::before,
+  .dsw-button.cdk-program-focused::before,
+  .dsw-button:focus-visible::before {
+    @include dsw.forced-state(focus);
   }
 }

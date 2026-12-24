@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // The panel renders in the CDK overlay container; the template's styles still apply (emulated encapsulation).
 .panel {
   box-sizing: border-box;
@@ -7,7 +7,7 @@
   max-inline-size: 100%;
   max-block-size: 100%;
   margin-block-start: var(--dsw-space-line);
-  padding: var(--dsw-space-label) 0;
+  padding: var(--dsw-space-line) 0;
   border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
   border-radius: var(--dsw-radius);
   overflow: auto;
@@ -18,7 +18,7 @@
 
 .heading {
   margin: 0;
-  padding: var(--dsw-space-line) var(--dsw-space-card) var(--dsw-space-label);
+  padding: var(--dsw-space-line) var(--dsw-space-card);
   font: var(--dsw-text-label);
   text-transform: uppercase;
   color: var(--mat-sys-on-surface-variant);

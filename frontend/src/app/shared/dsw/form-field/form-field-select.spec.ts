@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
@@ -6,6 +6,7 @@ import { By } from "@angular/platform-browser";
 import { MatFormField } from "@angular/material/form-field";
 import { MatSelect } from "@angular/material/select";
 import { FormFieldComponent } from "./form-field.component";
+import { found, host } from "../../util/dom.testing";
 
 @Component({
   imports: [ReactiveFormsModule, FormFieldComponent],
@@ -47,11 +48,13 @@ describe("FormFieldComponent select", () => {
     expect(fixture.nativeElement.querySelector("input")).toBeNull();
   });
 
-  it("stays a select at size sm", async () => {
+  it("is a select at size sm too, with the size on the host", async () => {
     const fixture = TestBed.createComponent(SelectHost);
     fixture.componentInstance.size.set("sm");
     await fixture.whenStable();
     expect(fixture.debugElement.query(By.directive(MatSelect))).not.toBeNull();
+    const field = found(host(fixture), ".select", HTMLElement);
+    expect(field.dataset["dswSize"]).toBe("sm");
   });
 
   it("writes the picked option back to the form control", async () => {

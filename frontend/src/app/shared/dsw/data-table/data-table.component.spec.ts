@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { CdkMenuItem } from "@angular/cdk/menu";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -15,7 +15,12 @@ interface Person {
   imports: [DSW_DATA_TABLE, DSW_MENU, CdkMenuItem],
   template: `
     <dsw-data-table
+      label="People"
+      i18n-label="@@dsw.data-table.spec.label"
       [rows]="rows()"
+      [rowLabel]="rowLabel()"
+      [error]="error()"
+      (retry)="retries.set(retries() + 1)"
       [pages]="pages()"
       [loading]="loading()"
       [selectable]="selectable()"
@@ -50,6 +55,14 @@ interface Person {
       <ng-container i18n="@@dsw.data-table.spec.none"
         >No people yet.</ng-container
       >
+      <button
+        dswEmptyStateAction
+        type="button"
+        class="add"
+        i18n="@@dsw.data-table.spec.add"
+      >
+        Add
+      </button>
     </dsw-data-table>
   `,
 })
@@ -66,6 +79,28 @@ class HostComponent {
   readonly page = signal(1);
   readonly selected = signal<readonly string[]>([]);
   readonly edited = signal("");
+  readonly rowLabel = signal<((row: Person) => string) | undefined>(undefined);
+  readonly error = signal<string | undefined>(undefined);
+  readonly retries = signal(0);
+}
+
+@Component({
+  imports: [DSW_DATA_TABLE],
+  template: `
+    <dsw-data-table
+      label="People"
+      i18n-label="@@dsw.data-table.spec.label"
+      [rows]="[{ id: 'a' }]"
+      [selectable]="selectable()"
+    >
+      <ng-template dswColumn="id" header="Id" let-row
+        ><span i18n="@@dsw.data-table.spec.id">{{ row.id }}</span></ng-template
+      >
+    </dsw-data-table>
+  `,
+})
+class TextHostComponent {
+  readonly selectable = signal(false);
 }
 
 function checkbox(host: HTMLElement): HTMLInputElement {
@@ -195,6 +230,22 @@ describe("DataTableComponent actions and states", () => {
     ).toBe(true);
   });
 
+  it("grows a row on touch only for what is pressed in it: a checkbox or a menu", async () => {
+    const fixture = TestBed.createComponent(TextHostComponent);
+    await fixture.whenStable();
+    const table = found(
+      element(fixture.nativeElement),
+      "dsw-data-table",
+      HTMLElement,
+    );
+    expect(table.classList.contains("is-text")).toBe(true);
+    fixture.componentInstance.selectable.set(true);
+    await fixture.whenStable();
+    expect(table.classList.contains("is-text")).toBe(false);
+    const { one } = await render();
+    expect(one("dsw-data-table").classList.contains("is-text")).toBe(false);
+  });
+
   it("opens the row's actions menu with that row", async () => {
     const { host, all, one, settle } = await render();
     all("button.more")[1]?.click();
@@ -231,5 +282,91 @@ describe("DataTableComponent actions and states", () => {
     expect(
       el.querySelector<HTMLInputElement>(".select-all input")?.disabled,
     ).toBe(true);
+  });
+});
+
+describe("DataTableComponent names", () => {
+  it("names the table, and each row's checkbox and menu by its row", async () => {
+    const { host, one, all, settle } = await render();
+    expect(one("table").getAttribute("aria-label")).toBe("People");
+    const names = (): (string | null | undefined)[] => [
+      all(".select-row input")[1]?.getAttribute("aria-label"),
+      all("button.more")[1]?.getAttribute("aria-label"),
+    ];
+    expect(names()).toEqual(["Select row", "Row actions"]);
+    host.rowLabel.set((row) => row.name);
+    await settle();
+    expect(names()).toEqual(["Select Bo", "Actions for Bo"]);
+  });
+
+  it.each([
+    ["an empty", ""],
+    ["a repeated", "a"],
+  ])("throws on %s row id in dev mode", (_, id) => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.rows.set([
+      { id: "a", name: "Ada" },
+      { id, name: "Bo" },
+    ]);
+    expect(() => fixture.detectChanges()).toThrow(/row id/);
+  });
+});
+
+describe("DataTableComponent error, refresh and empty action", () => {
+  it("shows an error in place of the skeleton and the empty state, with a retry that is busy while it loads", async () => {
+    const { host, el, one, settle } = await render();
+    host.rows.set([]);
+    host.error.set("Could not load people.");
+    await settle();
+    expect(one('[role="alert"]').textContent).toContain(
+      "Could not load people.",
+    );
+    expect(el.querySelector("dsw-empty-state")).toBeNull();
+    one("dsw-error-message button").click();
+    expect(host.retries()).toBe(1);
+    host.loading.set(true);
+    await settle();
+    expect(el.querySelector("dsw-row-skeleton")).toBeNull();
+    expect(one("dsw-error-message button").getAttribute("aria-busy")).toBe(
+      "true",
+    );
+  });
+
+  it("keeps the rows when a refresh fails", async () => {
+    const { host, el, all, settle } = await render();
+    host.error.set("Could not load people.");
+    await settle();
+    expect(all("tr.row").length).toBe(2);
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it("shows a slow refresh as a bar over the rows, never on a first load", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const fixture = TestBed.createComponent(HostComponent);
+      const el = element(fixture.nativeElement);
+      const wait = (): void => {
+        fixture.detectChanges();
+        TestBed.tick();
+        vi.advanceTimersByTime(300);
+        fixture.detectChanges();
+      };
+      fixture.componentInstance.loading.set(true);
+      wait();
+      expect(el.querySelector("mat-progress-bar")).not.toBeNull();
+      fixture.componentInstance.rows.set([]);
+      wait();
+      expect(el.querySelector("mat-progress-bar")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("puts a marked button of its content in the empty state's action row", async () => {
+    const { host, one, settle } = await render();
+    host.rows.set([]);
+    await settle();
+    expect(one("dsw-empty-state .action .add").textContent).toContain("Add");
+    expect(one("dsw-empty-state .text").textContent).not.toContain("Add");
   });
 });

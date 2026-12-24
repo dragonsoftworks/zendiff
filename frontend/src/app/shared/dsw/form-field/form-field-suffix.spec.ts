@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
@@ -39,7 +39,7 @@ describe("FormFieldComponent suffix slot", () => {
     const fixture = TestBed.createComponent(SuffixHost);
     await fixture.whenStable();
     const el = host(fixture);
-    const button = el.querySelector(".slot-suffix button.reveal");
+    const button = el.querySelector("[matSuffix] button.reveal");
     expect(button).not.toBeNull();
     expect(el.querySelector("input")?.type).toBe("password");
     button?.dispatchEvent(new Event("click"));
@@ -51,6 +51,6 @@ describe("FormFieldComponent suffix slot", () => {
     const fixture = TestBed.createComponent(SuffixHost);
     await fixture.whenStable();
     const bare = fixture.nativeElement.querySelector(".bare");
-    expect(bare.querySelector(".slot-suffix")).toBeNull();
+    expect(bare.querySelector("[matSuffix]")).toBeNull();
   });
 });

@@ -1,7 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // The kit pager (kit.md Components, "pager"): previous and next quiet icon buttons around "n of m", tokens only.
 :host {
   display: inline-block;
+}
+
+:host(.dsw-nothing) {
+  display: none;
 }
 
 .pager {

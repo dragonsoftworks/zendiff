@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { TestBed } from "@angular/core/testing";
 import { DocumentSkeletonComponent } from "./document-skeleton.component";
 import { host } from "../../util/dom.testing";
@@ -33,6 +33,26 @@ describe("DocumentSkeletonComponent", () => {
     expect(lines.length).toBe(2);
     expect(lines[0]?.classList.contains("dsw-bar-medium")).toBe(false);
     expect(lines[1]?.classList.contains("dsw-bar-medium")).toBe(true);
+  });
+
+  it("draws indented code lines beside a gutter when shape is code", async () => {
+    const el = await render({ lines: 6, heading: false, shape: "code" });
+    expect(el.querySelector(".prose-skeleton")).toBeNull();
+    const lines = [...el.querySelectorAll(".code-skeleton .code-line")];
+    expect(lines.length).toBe(6);
+    for (const line of lines) {
+      expect(line.querySelector(".gutter")).not.toBeNull();
+      expect(line.querySelector(".code")).not.toBeNull();
+    }
+    expect(el.querySelectorAll(".code-line .indent-1").length).toBeGreaterThan(
+      0,
+    );
+    expect(el.querySelectorAll(".code-line .indent-2").length).toBeGreaterThan(
+      0,
+    );
+    expect(el.querySelector(".dsw-skeleton")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
   });
 
   it("hides its boxes from assistive technology instead of claiming to be busy", async () => {

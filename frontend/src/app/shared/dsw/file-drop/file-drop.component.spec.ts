@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { Subject } from "rxjs";
@@ -269,5 +269,19 @@ describe("FileDropComponent upload port", () => {
     fixture.detectChanges();
     expect(streams.length).toBe(2);
     expect(el.querySelector(".bad")).toBeNull();
+  });
+});
+
+describe("FileDropComponent error list", () => {
+  it("takes no gap of the column while empty and stays a live region", () => {
+    const { el, drop } = setup();
+    const list = one(el, ".errors");
+    expect(list.getAttribute("aria-live")).toBe("polite");
+    expect(getComputedStyle(list).display).not.toBe("none");
+    expect(list.parentElement).toBe(one(el, ".zone").parentElement);
+    expect(list.parentElement).not.toBe(one(el, "dsw-file-drop"));
+    drop([file("a.txt", "text/plain")]);
+    expect(one(el, ".errors")).toBe(list);
+    expect(list.textContent).toContain("a.txt");
   });
 });

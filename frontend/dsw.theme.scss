@@ -1,4 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+@use "sass:list";
 @use "sass:map";
 @use "sass:math";
 @use "sass:meta";
@@ -131,6 +132,27 @@ $_space-5: 1.5rem;
 $_space-6: 2rem;
 $_space-7: 3rem;
 
+// The size of a control: its box, what shows of it, its text and side padding.
+@mixin _control-size(
+  $size,
+  $pad,
+  $text: $control-text-sm,
+  $role: label-medium
+) {
+  --dsw-control-size: var(--dsw-control-#{$size});
+  --dsw-control-fill: var(--dsw-fill-#{$size});
+  --dsw-control-pad: #{$pad};
+  --dsw-text-control: #{$text};
+  --dsw-control-text-size: var(--mat-sys-#{$role}-size);
+  --dsw-text-field: var(--mat-sys-body-medium-weight)
+    var(--mat-sys-#{$role}-size) / var(--dsw-field-line)
+    var(--mat-sys-body-medium-font);
+}
+
+// What the clickable box of a control adds above and below its look: nothing, 8px on touch. A panel takes it off its pad
+// around a row of buttons, so the panel looks the same on touch.
+$_control-air: calc((var(--dsw-control-sm) - var(--dsw-fill-sm)) / 2);
+
 // Material 3 window classes in em (compact < 37.5em / 600px, medium 37.5–52.4375em / 600–839px, expanded 52.5–74.9375em / 840–1199px, large >= 75em / 1200px).
 $breakpoints: (
   medium: 37.5em,
@@ -157,6 +179,35 @@ $breakpoints: (
 
 @mixin prose-size($part) {
   font-size: var(--dsw-prose-#{$part});
+}
+
+// Forced colours (Windows high contrast) take away every colour and shadow of ours, so a state they alone show gets the
+// system's. A sheet includes this for the state's own selector inside `@media (forced-colors: active)`. `selected`, `pressed`
+// and `current` fill the part and turn all text in it that reads a text token; $part limits it to the `text` or the `fill`,
+// for a part that paints both in two places. `focus` is the ring; its offset stays the part's.
+@mixin forced-state($state, $part: all) {
+  @if $state == focus {
+    outline: var(--dsw-focus-outline);
+    outline-color: var(--dsw-forced-ring, Highlight);
+  } @else if list.index(selected pressed current, $state) {
+    @if $part == all {
+      --dsw-forced-ring: HighlightText;
+      --dsw-row-edge: Highlight;
+    }
+    // Else the browser lays a plate of the page's colour behind the text.
+    forced-color-adjust: none;
+    @if $part != fill {
+      --mat-sys-on-surface: HighlightText;
+      --mat-sys-on-surface-variant: HighlightText;
+      --mat-sys-on-secondary-container: HighlightText;
+      color: HighlightText;
+    }
+    @if $part != text {
+      background-color: Highlight;
+    }
+  } @else {
+    @error "dsw.forced-state: unknown state `#{$state}`; use selected, pressed, current or focus";
+  }
 }
 
 @mixin from($class) {
@@ -200,6 +251,7 @@ $breakpoints: (
   --mat-sys-on-surface-variant: #5f6563;
   --mat-sys-outline-variant: #d7dad9;
   --mat-sys-outline: #cbcfcd;
+  --dsw-field-border: #7d8381;
   --mat-sys-primary: #{map.get($light, primary)};
   --mat-sys-on-primary: #{map.get($light, on-primary)};
   --mat-sys-primary-container: #{map.get($light, primary-container)};
@@ -338,6 +390,9 @@ $breakpoints: (
   --mat-sys-on-surface-variant: #8a8f98;
   --mat-sys-outline-variant: #1c1d20;
   --mat-sys-outline: #2e3035;
+  // The line that alone shows where a field is (text field, checkbox, radio, slide toggle): 3:1 on every surface. A line between things
+  // stays --mat-sys-outline-variant.
+  --dsw-field-border: #70747c;
   --mat-sys-primary: #{map.get($dark, primary)};
   --mat-sys-on-primary: #{map.get($dark, on-primary)};
   --mat-sys-primary-container: #{map.get($dark, primary-container)};
@@ -379,7 +434,7 @@ $breakpoints: (
   // Geometry, not a space: each is named for what it makes. A part cannot derive one in its own stylesheet.
   --dsw-toolbar-divider-shift: calc(var(--dsw-space-group) / -2);
   --dsw-input-pad-prefix: calc(
-    var(--dsw-space-label) + var(--dsw-icon-md) + #{$_space-2}
+    var(--dsw-space-card) + var(--dsw-icon-md) + var(--dsw-space-label)
   );
   --dsw-input-pad-trailing: #{$_space-7};
   --dsw-pager-position-width: #{$_space-7};
@@ -398,9 +453,11 @@ $breakpoints: (
   --dsw-text-page-title: var(--mat-sys-headline-small);
   // Letter spacing belongs to capitals alone (dswEyebrow); no text role carries any.
   --dsw-caps-tracking: 0.06em;
-  // A part reads --dsw-text-control; a size context sets it (below), a part that is md by default reads -md.
-  --dsw-text-control: #{$control-text-sm};
-  --dsw-text-control-md: #{$control-text-md};
+  // The line of what is typed into a field or picked in it; its text is as large as a button's (_control-size).
+  --dsw-field-line: var(--mat-sys-body-medium-line-height);
+
+  // The line of a field that has the focus; at rest it is a hairline.
+  --dsw-field-focus-width: 2px;
 
   // Icon sizes: xs 12 (row status), sm 14 (xs and sm controls), md 16 (md controls, menu rows, field prefixes), lg 20 (lg controls).
   --dsw-icon-xs: 0.75rem;
@@ -413,12 +470,12 @@ $breakpoints: (
     --dsw-icon-stroke: 2px;
   }
 
-  // Control scale (kit.md "Controls"): xs 24, sm 28, md 32, lg 40 px; the touch block below raises all four to 2.75rem. Tag 20.
-  // Fill: the height a button paints. Touch raises the control, its clickable box, and leaves the fill.
+  // Control scale (kit.md "Controls"); the touch block below raises all four sizes to --dsw-target, not the tag.
+  // Fill: the height a button, field, button group or tab paints. Touch raises the control, its clickable box, and leaves the fill.
   --dsw-fill-xs: 1.5rem;
   --dsw-fill-sm: 1.75rem;
   --dsw-fill-md: 2rem;
-  --dsw-fill-lg: 2.5rem;
+  --dsw-fill-lg: 2.25rem;
   --dsw-control-xs: var(--dsw-fill-xs);
   --dsw-control-sm: var(--dsw-fill-sm);
   --dsw-control-md: var(--dsw-fill-md);
@@ -429,10 +486,11 @@ $breakpoints: (
   --dsw-target: 1.5rem;
   // The window's visible height, the height of dsw-app-shell and the least a centred page root is (dswCenter vertical).
   --dsw-window-block-size: 100dvh;
-  // Row scale (kit.md "Rows"): dense (tree, file list) is a sm control with air, 36 (menu, one-line list) a md one, 52 (two-line list); side padding 16.
-  --dsw-row-dense: calc(var(--dsw-control-sm) + var(--dsw-space-line));
-  --dsw-row: calc(var(--dsw-control-md) + var(--dsw-space-line));
-  --dsw-row-two-line: 3.25rem;
+  // Row scale (kit.md "Rows"): a row is as high as its control, no air added: dense 28 (tree, file list) the sm one, row 32
+  // (menu, one-line list) the md one; two-line 44 (two-line list). A clickable row is so 44 on touch. Side padding 16.
+  --dsw-row-dense: var(--dsw-control-sm);
+  --dsw-row: var(--dsw-control-md);
+  --dsw-row-two-line: 2.75rem;
   --dsw-row-pad: #{$_space-4};
   // Before the text of a row that has an edge mark: with the mark, the row pad.
   --dsw-row-pad-start: calc(var(--dsw-row-pad) - var(--dsw-row-edge-width));
@@ -457,63 +515,37 @@ $breakpoints: (
     --dsw-focus-width: 0px;
     --dsw-focus-offset: 0px;
     --dsw-focus-outline: auto;
-    --dsw-focus-border: var(--mat-sys-outline);
+    --dsw-focus-border: var(--dsw-field-border);
     --dsw-focus-tab-outline: auto;
   }
-  // Context size: a control without its own size reads --dsw-control-size; a container sets it, the control icon, text and
-  // side padding for its children: `data-dsw-size="xs|sm|md|lg"` on any element (the top bar sets sm). Default control sm.
-  // --dsw-context-size, -fill, -icon and -text are set only by such a container, for a control whose own default is not sm (the toolbar).
-  --dsw-control-size: var(--dsw-control-sm);
-  --dsw-control-fill: var(--dsw-fill-sm);
-  --dsw-control-pad: #{$_space-3};
+  // Control size: every control is sm, unless it or a container around it has `data-dsw-size="xs|sm|md|lg"`, which sets
+  // height, icon, text and side padding.
+  @include _control-size(sm, $_space-3);
   [data-dsw-size="xs"] {
-    --dsw-context-size: var(--dsw-control-xs);
-    --dsw-context-fill: var(--dsw-fill-xs);
-    --dsw-control-fill: var(--dsw-fill-xs);
-    --dsw-context-icon: var(--dsw-icon-xs);
-    --dsw-context-text: #{$control-text-sm};
-    --dsw-text-control: #{$control-text-sm};
-    --dsw-control-size: var(--dsw-control-xs);
+    @include _control-size(xs, $_space-2);
     --dsw-control-icon: var(--dsw-icon-xs);
-    --dsw-control-pad: #{$_space-2};
   }
   [data-dsw-size="sm"] {
-    --dsw-context-size: var(--dsw-control-sm);
-    --dsw-context-fill: var(--dsw-fill-sm);
-    --dsw-control-fill: var(--dsw-fill-sm);
-    --dsw-context-icon: var(--dsw-icon-sm);
-    --dsw-context-text: #{$control-text-sm};
-    --dsw-text-control: #{$control-text-sm};
-    --dsw-control-size: var(--dsw-control-sm);
+    @include _control-size(sm, $_space-3);
     --dsw-control-icon: var(--dsw-icon-sm);
-    --dsw-control-pad: #{$_space-3};
   }
   [data-dsw-size="md"] {
-    --dsw-context-size: var(--dsw-control-md);
-    --dsw-context-fill: var(--dsw-fill-md);
-    --dsw-control-fill: var(--dsw-fill-md);
-    --dsw-context-icon: var(--dsw-icon-md);
-    --dsw-context-text: var(--dsw-text-control-md);
-    --dsw-text-control: var(--dsw-text-control-md);
-    --dsw-control-size: var(--dsw-control-md);
+    @include _control-size(md, $_space-4, $control-text-md, label-large);
     --dsw-control-icon: var(--dsw-icon-md);
-    --dsw-control-pad: #{$_space-4};
   }
   [data-dsw-size="lg"] {
-    --dsw-context-size: var(--dsw-control-lg);
-    --dsw-context-fill: var(--dsw-fill-lg);
-    --dsw-control-fill: var(--dsw-fill-lg);
-    --dsw-context-icon: var(--dsw-icon-lg);
-    --dsw-context-text: var(--dsw-text-control-md);
-    --dsw-text-control: var(--dsw-text-control-md);
-    --dsw-control-size: var(--dsw-control-lg);
+    @include _control-size(lg, $_space-5, $control-text-md, label-large);
     --dsw-control-icon: var(--dsw-icon-lg);
-    --dsw-control-pad: #{$_space-5};
   }
-  // Top bar (kit dsw-top-bar): an sm control with the pad above and below. Slot: the width the end slot keeps, so
+  // Bar (dsw-top-bar, the pager under a table): what an sm control shows with the pad above and below, 36, and at least
+  // the control's clickable box, 44 on touch, which holds that pad already. Slot of the top bar: the width the end slot keeps, so
   // signed-in and signed-out bars hold the other parts still; an app sets it in styles.scss.
   --dsw-bar-pad: #{$_space-1};
-  --dsw-top-bar-height: calc(var(--dsw-control-sm) + 2 * var(--dsw-bar-pad));
+  --dsw-bar-height: max(
+    var(--dsw-control-sm),
+    calc(var(--dsw-fill-sm) + 2 * var(--dsw-bar-pad))
+  );
+  --dsw-top-bar-height: var(--dsw-bar-height);
   --dsw-top-bar-slot: 0;
   // Density choice on the root: data-dsw-density="compact" is the default; "comfortable" raises the kit controls and bar.
   &:root[data-dsw-density="comfortable"] {
@@ -540,8 +572,11 @@ $breakpoints: (
   --dsw-ease-in-out: ease-in-out;
   // Popover (kit dsw-popover): the widest a small anchored form grows, its padding and content gap.
   --dsw-popover-width: 24rem;
-  --dsw-popover-padding: var(--dsw-space-group);
+  --dsw-popover-padding: var(--dsw-space-card);
   --dsw-popover-gap: var(--dsw-space-label);
+
+  // Calendar (kit dsw-calendar-button): seven days, each about as wide as an md control.
+  --dsw-calendar-width: 15rem;
   // Menu (kit dsw-menu): the mat-menu panel (surface-container, square corners, level-2 shadow, 112-280px wide).
   --dsw-menu-min-width: 7rem;
   --dsw-menu-max-width: 17.5rem;
@@ -553,7 +588,10 @@ $breakpoints: (
   // Tree (kit dsw-tree): row height follows the control model (dense row), and the bottom inset
   // keeps the last row clear of the edge below it.
   --dsw-tree-row-height: var(--dsw-row-dense);
-  --dsw-tree-bottom-inset: #{$_space-6};
+  --dsw-tree-bottom-inset: #{$_space-4};
+  // Form (kit dswForm): the widest a form and its fields get, and the narrowest a field in a row of fields gets.
+  --dsw-form-width: 32rem;
+  --dsw-form-field-min-width: 10rem;
   // Page (kit dsw-page): the reading width; its rhythm is the spacing roles.
   --dsw-page-width: 42.5rem;
 
@@ -641,6 +679,8 @@ $breakpoints: (
   --dsw-success: light-dark(#1f7c54, #7fd68f);
   --dsw-warning: light-dark(#8a5100, #ffb95c);
   --dsw-danger: light-dark(#ce2c31, #ffb4ab);
+  // Behind a search hit (<mark>), whose text is on-surface wherever it stands.
+  --dsw-mark-bg: light-dark(#ffe58a, #5a4708);
   --dsw-bar-bg: var(--mat-sys-surface-container);
   --dsw-bar-border: var(--mat-sys-outline-variant);
   --dsw-bar-top-line: transparent;
@@ -678,44 +718,110 @@ $breakpoints: (
   --dsw-syntax-deleted: #ffb4ab;
   --dsw-syntax-inserted: #7fd68f;
 
-  // Form fields (kit dsw-form-field and Material mat-form-field outline): 2px corners, outline hairline, accent on
-  // focus, body-large text, 40px md height (40px field, 24px input). All values are kit roles.
+  mark {
+    color: var(--mat-sys-on-surface);
+    background-color: var(--dsw-mark-bg);
+  }
+
+  // Form fields (kit dsw-form-field and Material mat-form-field outline): 2px corners, --dsw-field-border hairline, accent on
+  // focus, --dsw-text-field text. All values are kit roles; input.scss draws the same look on a plain input.
   @include mat.form-field-overrides(
     (
       outlined-container-shape: var(--dsw-radius),
-      outlined-outline-color: var(--mat-sys-outline-variant),
-      outlined-hover-outline-color: var(--mat-sys-outline),
+      outlined-outline-color: var(--dsw-field-border),
+      outlined-hover-outline-color: var(--mat-sys-on-surface-variant),
       outlined-focus-outline-color: var(--dsw-focus),
+      outlined-outline-width: var(--dsw-hairline),
+      outlined-focus-outline-width: var(--dsw-field-focus-width),
+      outlined-disabled-outline-color: var(--mat-sys-outline-variant),
+      outlined-disabled-input-text-color: $disabled-text,
+      disabled-input-text-placeholder-color: $disabled-text,
+      disabled-leading-icon-color: $disabled-text,
+      disabled-trailing-icon-color: $disabled-text,
       outlined-input-text-color: var(--mat-sys-on-surface),
       outlined-input-text-placeholder-color: var(--mat-sys-on-surface-variant),
-      outlined-label-text-color: var(--mat-sys-on-surface-variant),
-      outlined-hover-label-text-color: var(--mat-sys-on-surface),
-      outlined-focus-label-text-color: var(--mat-sys-primary),
       outlined-caret-color: var(--mat-sys-primary),
       error-text-color: var(--dsw-danger),
       outlined-error-outline-color: var(--dsw-danger),
+      outlined-error-hover-outline-color: var(--dsw-danger),
       outlined-error-focus-outline-color: var(--dsw-danger),
-      outlined-error-label-text-color: var(--dsw-danger),
-      outlined-error-focus-label-text-color: var(--dsw-danger),
+      outlined-error-caret-color: var(--mat-sys-primary),
       leading-icon-color: var(--mat-sys-on-surface-variant),
       trailing-icon-color: var(--mat-sys-on-surface-variant),
-      container-height: var(--dsw-control-lg),
-      container-vertical-padding: $_space-2,
-      container-text-font: var(--mat-sys-body-large-font),
-      container-text-size: var(--mat-sys-body-large-size),
-      container-text-line-height: var(--mat-sys-body-large-line-height),
-      container-text-weight: var(--mat-sys-body-large-weight),
-      container-text-tracking: var(--mat-sys-body-large-tracking),
+      error-trailing-icon-color: var(--mat-sys-on-surface-variant),
+      error-hover-trailing-icon-color: var(--mat-sys-on-surface-variant),
+      error-focus-trailing-icon-color: var(--mat-sys-on-surface-variant),
+      container-text-font: var(--mat-sys-body-medium-font),
+      container-text-line-height: var(--dsw-field-line),
+      container-text-weight: var(--mat-sys-body-medium-weight),
+      container-text-tracking: normal,
       subscript-text-font: var(--mat-sys-body-small-font),
       subscript-text-size: var(--mat-sys-body-small-size),
       subscript-text-line-height: var(--mat-sys-body-small-line-height),
       subscript-text-weight: var(--mat-sys-body-small-weight),
-      subscript-text-tracking: var(--mat-sys-body-small-tracking),
+      subscript-text-tracking: normal,
     )
   );
+  // Its height is the fill of its size, so it equals the button beside it, on touch too: the size of a data-dsw-size
+  // container (dsw-form-field is one), else sm. Read on the field itself, where the container's size is known. The rest of
+  // the height is split above and below the line of text. The date picker's toggle fits inside.
+  mat-form-field {
+    --_field-fill: var(--dsw-control-fill);
+    --_field-control: var(--dsw-control-size);
+    --_field-line: var(--dsw-field-line);
+
+    // The arrow of a select is 24px high, whatever its text.
+    &:has(mat-select) {
+      --_field-line: 1.5rem;
+    }
+
+    // On touch it takes the room of the other controls' clickable box, so a row of them lines up.
+    margin-block: calc((var(--_field-control) - var(--_field-fill)) / 2);
+
+    @include mat.form-field-overrides(
+      (
+        container-text-size: var(--dsw-control-text-size),
+        outlined-label-text-size: var(--dsw-control-text-size),
+        container-height: var(--_field-fill),
+        container-vertical-padding: calc(
+            (var(--_field-fill) - var(--_field-line)) / 2
+          ),
+      )
+    );
+    @include mat.icon-button-overrides(
+      (
+        state-layer-size: var(--dsw-fill-xs),
+        icon-size: var(--dsw-icon-md),
+      )
+    );
+    @include mat.select-overrides(
+      (
+        trigger-text-size: var(--dsw-control-text-size),
+      )
+    );
+  }
+  // A select's value is the field's text; its options, and an autocomplete's, are rows and read as a menu's do.
+  @include mat.select-overrides(
+    (
+      trigger-text-font: var(--mat-sys-body-medium-font),
+      trigger-text-line-height: var(--dsw-field-line),
+      trigger-text-weight: var(--mat-sys-body-medium-weight),
+      trigger-text-tracking: normal,
+    )
+  );
+  @include mat.option-overrides(
+    (
+      label-text-font: var(--mat-sys-body-medium-font),
+      label-text-size: var(--mat-sys-body-medium-size),
+      label-text-line-height: var(--dsw-field-line),
+      label-text-weight: var(--mat-sys-body-medium-weight),
+      label-text-tracking: normal,
+    )
+  );
+  // The group's frame lies outside its toggles, so a toggle is as high as the sm fill less that frame.
   @include mat.button-toggle-overrides(
     (
-      height: 28px,
+      height: calc(var(--dsw-fill-sm) - 2 * var(--dsw-hairline)),
       shape: 2px,
       background-color: transparent,
       text-color: var(--mat-sys-on-surface-variant),
@@ -729,6 +835,19 @@ $breakpoints: (
     )
   );
 
+  // Material's tabs and list: the kit's controls and rows, whose clickable box is what grows on touch.
+  @include mat.tabs-overrides(
+    (
+      container-height: var(--dsw-control-md),
+    )
+  );
+  @include mat.list-overrides(
+    (
+      list-item-one-line-container-height: var(--dsw-row),
+      list-item-two-line-container-height: var(--dsw-row-two-line),
+    )
+  );
+
   // Dialog (kit DswDialog / DswConfirm): Material's surface, 2px radius and dense spacing.
   @include mat.dialog-overrides(
     (
@@ -736,10 +855,12 @@ $breakpoints: (
       container-shape: var(--dsw-radius),
       container-elevation-shadow: none,
       container-max-width: 35rem,
-      headline-padding: $_space-2 $_space-5 $_space-3,
-      content-padding: $_space-4 $_space-5,
-      with-actions-content-padding: $_space-4 $_space-5 0,
-      actions-padding: $_space-4 $_space-5,
+      // Material's title line is 40px high above its baseline: that is the space over the title.
+      headline-padding: 0 $_space-5 $_space-2,
+      content-padding: $_space-3 $_space-5,
+      with-actions-content-padding: $_space-3 $_space-5 0,
+      actions-padding: calc(#{$_space-3} - #{$_control-air}) $_space-5
+        calc(#{$_space-4} - #{$_control-air}),
     )
   );
 
@@ -768,9 +889,10 @@ $breakpoints: (
       track-shape: var(--mat-sys-corner-none),
     )
   );
-  // Checkbox: primary selected mark, on-surface-variant outline, body-medium label.
+  // Checkbox: primary selected mark, --dsw-field-border outline, body-medium label, as high as an xs control.
   @include mat.checkbox-overrides(
     (
+      state-layer-size: var(--dsw-control-xs),
       label-text-color: var(--mat-sys-on-surface),
       label-text-font: var(--mat-sys-body-medium-font),
       label-text-size: var(--mat-sys-body-medium-size),
@@ -782,7 +904,7 @@ $breakpoints: (
       selected-hover-icon-color: var(--mat-sys-primary),
       selected-focus-icon-color: var(--mat-sys-primary),
       selected-pressed-icon-color: var(--mat-sys-primary),
-      unselected-icon-color: var(--mat-sys-on-surface-variant),
+      unselected-icon-color: var(--dsw-field-border),
       unselected-hover-icon-color: var(--mat-sys-on-surface),
       unselected-focus-icon-color: var(--mat-sys-on-surface),
       disabled-label-color: $disabled-text,
@@ -791,9 +913,10 @@ $breakpoints: (
       disabled-selected-checkmark-color: var(--mat-sys-surface),
     )
   );
-  // Radio: primary selected dot, on-surface-variant outline, body-medium label.
+  // Radio: primary selected dot, --dsw-field-border outline, body-medium label, as high as an xs control.
   @include mat.radio-overrides(
     (
+      state-layer-size: var(--dsw-control-xs),
       label-text-color: var(--mat-sys-on-surface),
       label-text-font: var(--mat-sys-body-medium-font),
       label-text-size: var(--mat-sys-body-medium-size),
@@ -804,7 +927,7 @@ $breakpoints: (
       selected-hover-icon-color: var(--mat-sys-primary),
       selected-focus-icon-color: var(--mat-sys-primary),
       selected-pressed-icon-color: var(--mat-sys-primary),
-      unselected-icon-color: var(--mat-sys-on-surface-variant),
+      unselected-icon-color: var(--dsw-field-border),
       unselected-hover-icon-color: var(--mat-sys-on-surface),
       unselected-focus-icon-color: var(--mat-sys-on-surface),
       unselected-pressed-icon-color: var(--mat-sys-on-surface),
@@ -815,9 +938,24 @@ $breakpoints: (
       checked-ripple-color: var(--mat-sys-primary),
     )
   );
-  // Slide toggle: primary selected track, on-primary handle, surface-variant unselected track, 2px handle and track.
+  // Slide toggle: primary selected track, on-primary handle, surface-variant unselected track with a --dsw-field-border outline and
+  // handle, 2px corners, as high as an xs control. A margin places the handle: 4px from its end of the 40px track, 2 while it is pressed.
   @include mat.slide-toggle-overrides(
     (
+      track-height: var(--dsw-fill-xs),
+      track-width: 40px,
+      with-icon-handle-size: 16px,
+      selected-handle-size: 16px,
+      unselected-handle-size: 12px,
+      pressed-handle-size: 20px,
+      selected-icon-size: 12px,
+      unselected-icon-size: 12px,
+      selected-handle-horizontal-margin: 0 20px,
+      selected-with-icon-handle-horizontal-margin: 0 20px,
+      selected-pressed-handle-horizontal-margin: 0 18px,
+      unselected-handle-horizontal-margin: 0 6px,
+      unselected-with-icon-handle-horizontal-margin: 0 4px,
+      unselected-pressed-handle-horizontal-margin: 0 2px,
       label-text-color: var(--mat-sys-on-surface),
       label-text-font: var(--mat-sys-body-medium-font),
       label-text-size: var(--mat-sys-body-medium-size),
@@ -837,11 +975,11 @@ $breakpoints: (
       unselected-hover-track-color: var(--mat-sys-surface-variant),
       unselected-focus-track-color: var(--mat-sys-surface-variant),
       unselected-pressed-track-color: var(--mat-sys-surface-variant),
-      unselected-handle-color: var(--mat-sys-outline),
+      unselected-handle-color: var(--dsw-field-border),
       unselected-hover-handle-color: var(--mat-sys-on-surface-variant),
       unselected-focus-handle-color: var(--mat-sys-on-surface-variant),
       unselected-pressed-handle-color: var(--mat-sys-on-surface-variant),
-      track-outline-color: var(--mat-sys-outline),
+      track-outline-color: var(--dsw-field-border),
       handle-shape: var(--mat-sys-corner-full),
       track-shape: var(--mat-sys-corner-full),
     )
@@ -930,65 +1068,36 @@ $breakpoints: (
   );
   // Snack bar: off. The kit toast (DswToast) is the one notification surface (kit.md "Catalogue").
 
-  // Touch screens restore Material's density 0 defaults (48px tap targets via touch targets).
-  // mat.theme((density: 0)) emits no density tokens, so each component is overridden explicitly.
-  // Placed after form-field-overrides so the compact 36px height is overridden on touch.
-  // Material mat-menu has no density tokens in M3 and keeps its 48px min-height; the dense menu is the kit CDK menu, whose items read --dsw-control-lg.
-  // The kit's control sizes grow to 2.75rem targets here (the kit stylesheets read --dsw-control-*).
+  // Touch: a control looks as with a mouse and only its clickable box grows. The kit's boxes are 2.75rem (its stylesheets
+  // read --dsw-control-*); Material's controls get their touch target, 48px, which takes no room. A Material menu has no
+  // height token and keeps its 48px rows: the menu of the kit is dsw-menu.
   @media (pointer: coarse) {
     --dsw-control-xs: 2.75rem;
     --dsw-control-sm: 2.75rem;
     --dsw-control-md: 2.75rem;
     --dsw-control-lg: 2.75rem;
     --dsw-target: 2.75rem;
-    --dsw-row-dense: 2.75rem;
     @include mat.button-overrides(
       (
-        filled-container-height: 40px,
         filled-touch-target-display: block,
-        outlined-container-height: 40px,
         outlined-touch-target-display: block,
-        protected-container-height: 40px,
         protected-touch-target-display: block,
-        text-container-height: 40px,
         text-touch-target-display: block,
-        tonal-container-height: 40px,
         tonal-touch-target-display: block,
       )
     );
     @include mat.icon-button-overrides(
       (
-        state-layer-size: 40px,
         touch-target-display: block,
-      )
-    );
-    @include mat.form-field-overrides(
-      (
-        container-height: 56px,
-        container-vertical-padding: 16px,
-        filled-label-display: block,
-        filled-with-label-container-padding-top: 24px,
-        filled-with-label-container-padding-bottom: 8px,
-      )
-    );
-    @include mat.list-overrides(
-      (
-        list-item-leading-icon-start-space: 16px,
-        list-item-leading-icon-end-space: 16px,
-        list-item-one-line-container-height: 48px,
-        list-item-two-line-container-height: 64px,
-        list-item-three-line-container-height: 88px,
       )
     );
     @include mat.checkbox-overrides(
       (
-        state-layer-size: 40px,
         touch-target-display: block,
       )
     );
     @include mat.radio-overrides(
       (
-        state-layer-size: 40px,
         touch-target-display: block,
       )
     );
@@ -997,28 +1106,14 @@ $breakpoints: (
         touch-target-display: block,
       )
     );
-    @include mat.tabs-overrides(
-      (
-        container-height: 48px,
-      )
-    );
     @include mat.chips-overrides(
       (
-        container-height: 32px,
         touch-target-display: block,
       )
     );
     @include mat.paginator-overrides(
       (
-        container-size: 56px,
-        form-field-container-height: 40px,
-        form-field-container-vertical-padding: 8px,
         touch-target-display: block,
-      )
-    );
-    @include mat.select-overrides(
-      (
-        arrow-transform: translateY(-8px),
       )
     );
   }

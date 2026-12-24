@@ -1,7 +1,9 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
-// A menu row: --dsw-row (36px) tall, 0 16px padding, body text on-surface,
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// A menu row: --dsw-row tall, 0 16px padding, body text on-surface,
 // leading icon-md (16px), trailing hint or submenu chevron, check slot for radio/checkbox items.
-// Dense xs/sm menus set --_menu-row to --dsw-row-dense (32px).
+// Dense xs/sm menus set --_menu-row to --dsw-row-dense.
+@use "../../../../../dsw.theme" as dsw;
+
 :host {
   display: flex;
   align-items: center;
@@ -17,6 +19,7 @@
   color: var(--mat-sys-on-surface);
   background: none;
   outline: 0;
+  outline-offset: var(--dsw-focus-inset);
   cursor: pointer;
   user-select: none;
 
@@ -81,4 +84,12 @@
 
 :host([aria-checked="true"]) .check {
   visibility: visible;
+}
+
+@media (forced-colors: active) {
+  :host(.cdk-keyboard-focused),
+  :host(.cdk-program-focused),
+  :host(:focus-visible) {
+    @include dsw.forced-state(focus);
+  }
 }

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { DswToast } from "./toast.service";
@@ -121,5 +121,56 @@ describe("DswToast dismiss and tone", () => {
     toast.dismiss();
     expect(await shown).toBe(false);
     outside.remove();
+  });
+});
+
+describe("DswToast that stays", () => {
+  afterEach(() => {
+    document.querySelector(".cdk-overlay-container")?.remove();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["an error", { message: "Could not save", error: true }],
+    ["a toast with an action", { message: "Archived", action: "Undo" }],
+  ])("keeps %s until its Dismiss button is pressed", async (_, options) => {
+    const { toast, flush, toasts } = setup();
+    const shown = toast.show(options);
+    flush();
+    vi.advanceTimersByTime(60_000);
+    expect(toasts().length).toBe(1);
+    const dismiss = toasts()[0]?.querySelector<HTMLElement>("button.dismiss");
+    expect(dismiss?.getAttribute("aria-label")).toBe("Dismiss");
+    dismiss?.click();
+    expect(toasts().length).toBe(0);
+    expect(await shown).toBe(false);
+  });
+
+  it("times one out when asked to, and draws no Dismiss button on a passing toast", async () => {
+    const { toast, flush, toasts } = setup();
+    const shown = toast.show({
+      message: "Archived",
+      action: "Undo",
+      duration: 9,
+    });
+    flush();
+    expect(toasts()[0]?.querySelector("button.dismiss")).toBeNull();
+    vi.advanceTimersByTime(9);
+    expect(toasts().length).toBe(0);
+    expect(await shown).toBe(false);
+  });
+
+  it("makes an error look like one", async () => {
+    const { toast, flush, toasts } = setup();
+    const marked = (): boolean | undefined =>
+      toasts()[0]?.querySelector(".toast")?.classList.contains("is-error");
+    const saved = toast.show({ message: "Saved" });
+    flush();
+    expect(marked()).toBe(false);
+    const failed = toast.show({ message: "Could not save", error: true });
+    flush();
+    expect(marked()).toBe(true);
+    toast.dismiss();
+    expect(await Promise.all([saved, failed])).toEqual([false, false]);
   });
 });

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { DSW_LIST, DswListSize } from "./list.component";
@@ -9,11 +9,11 @@ import { element, found } from "../../util/dom.testing";
   template: `
     <dsw-list
       class="list"
-      [selectable]="selectable()"
+      aria-label="Files"
+      i18n-aria-label="@@dsw.list.spec.name"
       [size]="size()"
-      [(value)]="value"
     >
-      <button dswListItem value="inbox" type="button" class="inbox">
+      <button dswListItem type="button" class="inbox">
         <svg dswListLeading class="leading-icon" aria-hidden="true"></svg>
         <span dswListTitle i18n="@@dsw.list.spec.title"
           >Add idempotency keys</span
@@ -21,14 +21,13 @@ import { element, found } from "../../util/dom.testing";
         <span dswListMeta i18n="@@dsw.list.spec.meta">#333 · harbor-api</span>
         <span dswListTrailing i18n="@@dsw.list.spec.trailing">0m</span>
       </button>
-      <button dswListItem value="files" type="button" class="files">
+      <button dswListItem type="button" class="files">
         <span dswListTitle i18n="@@dsw.list.spec.files">Files</span>
         <span dswListMeta i18n="@@dsw.list.spec.dir">src/main</span>
         <span dswListTrailing i18n="@@dsw.list.spec.count">3</span>
       </button>
       <button
         dswListItem
-        value="overview"
         type="button"
         class="overview"
         [selected]="overviewSelected()"
@@ -41,21 +40,69 @@ import { element, found } from "../../util/dom.testing";
   `,
 })
 class Host {
-  readonly selectable = signal(false);
   readonly size = signal<`${DswListSize}`>(DswListSize.Md);
-  readonly value = signal<string | undefined>(undefined);
   readonly overviewSelected = signal(false);
   readonly overviewActive = signal(false);
 }
 
-async function render(set?: (host: Host) => void): Promise<{
+@Component({
+  imports: [DSW_LIST],
+  template: `
+    <dsw-list class="controls">
+      <button dswListItem type="button" class="as-button">
+        {{ label }}
+      </button>
+      <a dswListItem href="#b" class="as-link">{{ label }}</a>
+      <div dswListItem class="between">{{ label }}</div>
+    </dsw-list>
+    <dsw-list class="static">
+      <div dswListItem class="as-static">{{ label }}</div>
+    </dsw-list>
+  `,
+})
+class RowKinds {
+  readonly label = "x";
+}
+
+@Component({
+  imports: [DSW_LIST],
+  template: `
+    <dsw-list>
+      <button
+        dswListItem
+        type="button"
+        class="disabled-button"
+        [disabled]="disabled()"
+        (click)="buttonClicks.set(buttonClicks() + 1)"
+      >
+        {{ label }}
+      </button>
+      <a
+        dswListItem
+        href="#x"
+        class="disabled-link"
+        [disabled]="disabled()"
+        (click)="linkClicks.set(linkClicks() + 1); $event.preventDefault()"
+      >
+        {{ label }}
+      </a>
+    </dsw-list>
+  `,
+})
+class DisabledRows {
+  readonly label = "x";
+  readonly disabled = signal(true);
+  readonly buttonClicks = signal(0);
+  readonly linkClicks = signal(0);
+}
+
+async function render(): Promise<{
   el: HTMLElement;
   host: Host;
   stable: () => Promise<void>;
 }> {
   const fixture = TestBed.createComponent(Host);
   const host = fixture.componentInstance;
-  set?.(host);
   await fixture.whenStable();
   fixture.detectChanges();
   TestBed.tick();
@@ -83,20 +130,42 @@ function key(target: HTMLElement, k: string): void {
   );
 }
 
+describe("DswListComponent plain list events", () => {
+  it.each(["click", "keydown", "focusin"])(
+    "lets a row's %s reach what is round the list",
+    async (type) => {
+      const { el } = await render();
+      const heard = vi.fn();
+      el.addEventListener(type, heard);
+      const event =
+        type === "keydown"
+          ? new KeyboardEvent(type, {
+              key: "Escape",
+              bubbles: true,
+              cancelable: true,
+            })
+          : new Event(type, { bubbles: true, cancelable: true });
+      row(el, "inbox").dispatchEvent(event);
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(event.defaultPrevented).toBe(false);
+    },
+  );
+});
+
 describe("DswListComponent plain list structure", () => {
-  it("is a plain list of listitems without listbox attributes or roving tabindex", async () => {
+  it("is a plain group of buttons without listbox attributes or roving tabindex", async () => {
     const { el } = await render();
     const list = el.querySelector("dsw-list");
-    expect(list?.getAttribute("role")).toBe("list");
+    expect(list?.getAttribute("role")).toBe("group");
+    expect(list?.getAttribute("aria-label")).toBe("Files");
     expect(list?.hasAttribute("tabindex")).toBe(false);
     expect(list?.hasAttribute("aria-disabled")).toBe(false);
     expect(list?.hasAttribute("aria-readonly")).toBe(false);
     expect(list?.hasAttribute("aria-orientation")).toBe(false);
     expect(list?.hasAttribute("aria-multiselectable")).toBe(false);
-    expect(list?.classList.contains("dsw-list-selectable")).toBe(false);
     for (const cls of ["inbox", "files", "overview"]) {
       const item = row(el, cls);
-      expect(item.getAttribute("role")).toBe("listitem");
+      expect(item.hasAttribute("role")).toBe(false);
       expect(item.getAttribute("tabindex")).toBeNull();
       expect(item.hasAttribute("aria-selected")).toBe(false);
       expect(item.hasAttribute("data-active")).toBe(false);
@@ -133,6 +202,41 @@ describe("DswListComponent plain list structure", () => {
   });
 });
 
+describe("DswListComponent row kinds", () => {
+  async function renderKinds(): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(RowKinds);
+    await fixture.whenStable();
+    return element(fixture.nativeElement);
+  }
+
+  it("leaves a button and a link their own role, in a group", async () => {
+    const el = await renderKinds();
+    expect(row(el, "as-button").hasAttribute("role")).toBe(false);
+    expect(row(el, "as-link").hasAttribute("role")).toBe(false);
+    expect(el.querySelector('.controls[role="group"]')).not.toBeNull();
+    expect(row(el, "between").hasAttribute("role")).toBe(false);
+  });
+
+  it("makes static rows the items of a list", async () => {
+    const el = await renderKinds();
+    expect(el.querySelector('.static[role="list"]')).not.toBeNull();
+    expect(row(el, "as-static").getAttribute("role")).toBe("listitem");
+  });
+
+  it("gives only controls the pointer and the hover shade", async () => {
+    const el = await renderKinds();
+    el.style.setProperty("--dsw-row-hover", "red");
+    const look = (cls: string): [string, string] => {
+      const style = getComputedStyle(row(el, cls));
+      return [style.cursor, style.getPropertyValue("--_row-hover")];
+    };
+    expect(look("as-button")).toEqual(["pointer", "red"]);
+    expect(look("as-link")).toEqual(["pointer", "red"]);
+    expect(look("as-static")).toEqual(["default", ""]);
+    expect(look("between")).toEqual(["default", ""]);
+  });
+});
+
 describe("DswListComponent density and inert keys", () => {
   it.each([DswListSize.Sm, DswListSize.Md, DswListSize.Lg])(
     "sets the %s density on the container and rows",
@@ -160,97 +264,39 @@ describe("DswListComponent density and inert keys", () => {
   });
 });
 
-describe("DswListComponent selectable structure", () => {
-  it("is a listbox of options with roving tabindex and the selected aria state", async () => {
-    const { el } = await render((host) => {
-      host.selectable.set(true);
-      host.value.set("files");
+describe("DswListComponent disabled rows", () => {
+  it("marks a disabled button or link aria-disabled and ignores activation", async () => {
+    const fixture = TestBed.createComponent(DisabledRows);
+    await fixture.whenStable();
+    const el = element(fixture.nativeElement);
+    const button = found(el, ".disabled-button", HTMLElement);
+    const link = found(el, ".disabled-link", HTMLElement);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(link.getAttribute("aria-disabled")).toBe("true");
+    const buttonClick = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
     });
-    const list = el.querySelector("dsw-list");
-    expect(list?.getAttribute("role")).toBe("listbox");
-    expect(list?.getAttribute("aria-orientation")).toBe("vertical");
-    expect(list?.getAttribute("aria-multiselectable")).toBe("false");
-    expect(list?.classList.contains("dsw-list-selectable")).toBe(true);
-    const inbox = row(el, "inbox");
-    const files = row(el, "files");
-    const overview = row(el, "overview");
-    expect(inbox.getAttribute("role")).toBe("option");
-    expect(files.getAttribute("aria-selected")).toBe("true");
-    expect(inbox.getAttribute("aria-selected")).toBe("false");
-    expect(files.classList.contains("dsw-list-item-selected")).toBe(true);
-    expect(inbox.classList.contains("dsw-list-item-selected")).toBe(false);
-    expect(files.getAttribute("tabindex")).toBe("0");
-    expect(inbox.getAttribute("tabindex")).toBe("-1");
-    expect(overview.getAttribute("tabindex")).toBe("-1");
-    expect(
-      ["inbox", "files", "overview"].map((c) => row(el, c).id),
-    ).not.toContain("");
-  });
-
-  it("returns to a plain list when selectable turns off", async () => {
-    const { el, host, stable } = await render((host) => {
-      host.selectable.set(true);
-      host.value.set("files");
+    button.dispatchEvent(buttonClick);
+    expect(buttonClick.defaultPrevented).toBe(true);
+    expect(fixture.componentInstance.buttonClicks()).toBe(0);
+    const linkClick = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
     });
-    host.selectable.set(false);
-    await stable();
-    const list = el.querySelector("dsw-list");
-    expect(list?.getAttribute("role")).toBe("list");
-    expect(list?.hasAttribute("tabindex")).toBe(false);
-    const files = row(el, "files");
-    expect(files.getAttribute("role")).toBe("listitem");
-    expect(files.hasAttribute("aria-selected")).toBe(false);
-    expect(files.hasAttribute("tabindex")).toBe(false);
-    expect(files.hasAttribute("data-active")).toBe(false);
-    expect(files.classList.contains("dsw-list-item-selected")).toBe(false);
-  });
-});
-
-describe("DswListComponent selectable keyboard and click", () => {
-  it("moves focus and selection on arrow keys and updates value", async () => {
-    const { el, host, stable } = await render((host) => {
-      host.selectable.set(true);
-      host.value.set("inbox");
-    });
-    const inbox = row(el, "inbox");
-    const files = row(el, "files");
-    inbox.focus();
-    key(inbox, "ArrowDown");
-    await stable();
-    expect(document.activeElement).toBe(files);
-    expect(files.getAttribute("aria-selected")).toBe("true");
-    expect(files.classList.contains("dsw-list-item-selected")).toBe(true);
-    expect(inbox.getAttribute("aria-selected")).toBe("false");
-    expect(host.value()).toBe("files");
-    key(files, "ArrowUp");
-    await stable();
-    expect(document.activeElement).toBe(inbox);
-    expect(host.value()).toBe("inbox");
-    key(inbox, "End");
-    await stable();
-    expect(host.value()).toBe("overview");
-    key(inbox, "Home");
-    await stable();
-    expect(host.value()).toBe("inbox");
-  });
-
-  it("selects a row on click and follows external value changes", async () => {
-    const { el, host, stable } = await render((host) => {
-      host.selectable.set(true);
-      host.value.set("inbox");
-    });
-    const files = row(el, "files");
-    files.click();
-    await stable();
-    expect(host.value()).toBe("files");
-    expect(files.getAttribute("aria-selected")).toBe("true");
-    expect(files.classList.contains("dsw-list-item-active")).toBe(true);
-    host.value.set("overview");
-    await stable();
-    expect(row(el, "overview").getAttribute("aria-selected")).toBe("true");
-    expect(
-      row(el, "overview").classList.contains("dsw-list-item-selected"),
-    ).toBe(true);
-    expect(files.getAttribute("aria-selected")).toBe("false");
+    link.dispatchEvent(linkClick);
+    expect(linkClick.defaultPrevented).toBe(true);
+    expect(fixture.componentInstance.linkClicks()).toBe(0);
+    fixture.componentInstance.disabled.set(false);
+    await fixture.whenStable();
+    expect(button.hasAttribute("aria-disabled")).toBe(false);
+    button.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+    expect(fixture.componentInstance.buttonClicks()).toBe(1);
+    link.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+    expect(fixture.componentInstance.linkClicks()).toBe(1);
   });
 });

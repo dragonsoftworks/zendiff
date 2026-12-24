@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { ErrorHandler } from "@angular/core";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -9,7 +9,7 @@ import {
   DSW_HINT_STORE,
   HintPanelComponent,
 } from "./hint-panel.component";
-import { element } from "../../util/dom.testing";
+import { element, found } from "../../util/dom.testing";
 
 @Component({
   imports: [DSW_HINT_PANEL],
@@ -160,5 +160,23 @@ describe("HintPanelComponent store", () => {
     await store.dismiss("a");
     expect(await store.isDismissed("a")).toBe(true);
     expect(await store.isDismissed("b")).toBe(false);
+  });
+});
+
+describe("HintPanelComponent out of sight", () => {
+  it("takes no room before the store has answered and after a dismissal", async () => {
+    const waiting = await render(
+      { isDismissed: () => new Promise<boolean>(() => undefined) },
+      false,
+    );
+    const display = (el: HTMLElement): string =>
+      getComputedStyle(found(el, "dsw-hint-panel", HTMLElement)).display;
+    expect(display(waiting.el)).toBe("none");
+    TestBed.resetTestingModule();
+    const { el, settle } = await render();
+    expect(display(el)).toBe("block");
+    found(el, ".dismiss", HTMLElement).click();
+    await settle();
+    expect(display(el)).toBe("none");
   });
 });

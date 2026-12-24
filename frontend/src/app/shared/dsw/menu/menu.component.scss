@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // The menu panel: a surface-container card with the kit corner, a level-2 shadow and 112-280px width.
 // Widths and shadow are the theme's; the row height follows the size.
 :host {
@@ -8,7 +8,7 @@
   box-sizing: border-box;
   min-inline-size: var(--dsw-menu-min-width);
   max-inline-size: var(--dsw-menu-max-width);
-  padding-block: var(--dsw-space-label);
+  padding-block: var(--dsw-space-line);
   border-radius: var(--dsw-radius);
   overflow: auto;
   font: var(--dsw-text-body);
@@ -18,7 +18,14 @@
   box-shadow: var(--dsw-menu-shadow);
 }
 
-// Dense app chrome: control-model xs/sm rows are --dsw-row-dense (32px).
+// Dense app chrome: control-model xs/sm rows are --dsw-row-dense.
 :host(.dsw-menu-dense) {
   --_menu-row: var(--dsw-row-dense);
+}
+
+// Forced colours take the shadow and the surface, the panel's only edge.
+@media (forced-colors: active) {
+  :host {
+    border: var(--dsw-hairline) solid CanvasText;
+  }
 }

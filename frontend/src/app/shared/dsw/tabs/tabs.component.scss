@@ -1,22 +1,24 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
-// Tabs on Angular Aria Tabs: the segmented quick filter (28px list, 12/16 500 label, 10px inset, outline-variant
-// hairline, surface-container-high selected in dark, surface with an inset outline in light) at the control scale.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Tabs on Angular Aria Tabs: the segmented quick filter (outline-variant hairline, surface-container-high selected in dark,
+// surface with an inset outline in light) at the control scale. A tab is the clickable box, as high as the control; its
+// .segment is what shows, as high as the size's fill, so on touch the box grows and the look does not. The frame is an
+// outline on the segment: neighbours share one line, in the hairline of padding each tab (and the list, before the first) keeps.
+@use "../../../../../dsw.theme" as dsw;
+
 :host {
   display: block;
   min-inline-size: 0;
 }
 
 .tab-list {
+  --_tab-pad: var(--dsw-hairline);
   display: inline-flex;
   align-items: stretch;
-  box-sizing: content-box;
+  box-sizing: border-box;
   max-inline-size: 100%;
-  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
-  border-radius: var(--dsw-radius);
+  padding-inline-start: var(--_tab-pad);
   overflow: auto hidden;
   scrollbar-width: none;
-  color: var(--mat-sys-on-surface-variant);
-  background-color: transparent;
 }
 
 // Tabs that do not fit scroll; the one cut at the edge shows there is more, and focus scrolls to its tab.
@@ -24,50 +26,81 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  justify-content: center;
-  gap: var(--dsw-space-label);
   box-sizing: border-box;
-  min-block-size: var(--dsw-control-size);
-  padding: 0 var(--dsw-control-pad);
-  border: 0 solid transparent;
+  block-size: var(--dsw-control-size);
+  padding-inline-end: var(--_tab-pad);
   font: var(--dsw-text-control);
   white-space: nowrap;
   color: var(--mat-sys-on-surface-variant);
-  background-color: transparent;
   outline: none;
   cursor: pointer;
   user-select: none;
 }
 
-.tab + .tab {
-  border-inline-start: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+.segment {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: calc(var(--dsw-control-fill) - 2 * var(--dsw-hairline));
+  padding: 0 var(--dsw-control-pad);
+  outline: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+.tab:first-child .segment {
+  border-start-start-radius: var(--dsw-radius);
+  border-end-start-radius: var(--dsw-radius);
+}
+
+.tab:last-child .segment {
+  border-start-end-radius: var(--dsw-radius);
+  border-end-end-radius: var(--dsw-radius);
 }
 
 .tab:hover:not([aria-selected="true"]):not([aria-disabled="true"]) {
   color: var(--mat-sys-on-surface);
-  background-color: var(--dsw-state-hover);
+
+  .segment {
+    background-color: var(--dsw-state-hover);
+  }
 }
 
 .tab[aria-selected="true"] {
   color: var(--mat-sys-on-surface);
-  background-color: var(--dsw-tabs-selected-bg);
-  box-shadow: inset 0 0 0 var(--dsw-hairline) var(--dsw-tabs-selected-ring);
+
+  .segment {
+    background-color: var(--dsw-tabs-selected-bg);
+    box-shadow: inset 0 0 0 var(--dsw-hairline) var(--dsw-tabs-selected-ring);
+  }
 }
 
 .tab:focus-visible {
   outline: var(--dsw-focus-tab-outline);
-  box-shadow: inset 0 0 0 var(--dsw-focus-width) var(--dsw-focus);
+
+  .segment {
+    outline-offset: var(--dsw-focus-inset);
+    box-shadow: inset 0 0 0 var(--dsw-focus-width) var(--dsw-focus);
+  }
 }
 
+// The text fades; the frame belongs to the list and stays.
 .tab[aria-disabled="true"] {
-  opacity: var(--dsw-disabled-opacity);
   cursor: not-allowed;
-}
 
-.dsw-tabs-xs .tab {
-  gap: var(--dsw-space-line);
+  .text {
+    opacity: var(--dsw-disabled-opacity);
+  }
 }
 
 .dsw-tab-panel[inert] {
   display: none;
+}
+
+@media (forced-colors: active) {
+  .tab[aria-selected="true"] .segment {
+    @include dsw.forced-state(selected);
+  }
+
+  .tab:focus-visible .segment {
+    @include dsw.forced-state(focus);
+  }
 }

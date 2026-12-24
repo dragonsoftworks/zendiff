@@ -1,11 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { InteractivityChecker } from "@angular/cdk/a11y";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import type { ComponentFixture } from "@angular/core/testing";
 import { TestBed } from "@angular/core/testing";
+import { MATERIAL_ANIMATIONS } from "@angular/material/core";
 import {
   MAT_DIALOG_DATA,
-  MAT_DIALOG_DEFAULT_OPTIONS,
   MatDialog,
   MatDialogRef,
 } from "@angular/material/dialog";
@@ -116,8 +116,8 @@ beforeEach(() => {
         },
       },
       {
-        provide: MAT_DIALOG_DEFAULT_OPTIONS,
-        useValue: { enterAnimationDuration: 0, exitAnimationDuration: 0 },
+        provide: MATERIAL_ANIMATIONS,
+        useValue: { animationsDisabled: true },
       },
     ],
   });
@@ -264,7 +264,7 @@ describe("DswConfirm primary and dismissal", () => {
     const confirm = TestBed.inject(DswConfirm);
     const escaped = confirm.ask(dangerOptions(DswConfirmKind.Danger));
     await settle(fixture);
-    escape(document.activeElement);
+    escape(document.querySelector(".cdk-overlay-pane"));
     await settle(fixture);
     expect(await escaped).toBe(false);
     expect(dialogRegion()).toBeNull();
@@ -274,6 +274,55 @@ describe("DswConfirm primary and dismissal", () => {
     document.querySelector<HTMLElement>(".cdk-overlay-backdrop")?.click();
     await settle(fixture);
     expect(await backdrop).toBe(false);
+    expect(dialogRegion()).toBeNull();
+  });
+});
+
+describe("DswConfirm order and focus", () => {
+  it.each([
+    [DswConfirmKind.Danger, ".cancel"],
+    [DswConfirmKind.Primary, ".confirm"],
+  ])(
+    "puts Cancel first and focuses the answer a %s ask starts from",
+    async (kind, focused) => {
+      const fixture = await render();
+      const result = TestBed.inject(DswConfirm).ask(dangerOptions(kind));
+      await settle(fixture);
+      const buttons = [
+        ...(dialogRegion()?.querySelectorAll(".dsw-dialog-actions button") ??
+          []),
+      ];
+      expect(buttons.map((b) => b.textContent?.trim())).toEqual([
+        "Cancel",
+        "Delete",
+      ]);
+      expect(document.activeElement).toBe(
+        dialogRegion()?.querySelector(focused),
+      );
+      TestBed.inject(MatDialog).closeAll();
+      await settle(fixture);
+      expect(await result).toBe(false);
+    },
+  );
+});
+
+describe("DswDialog options", () => {
+  it("takes its width from a size token and stays open when closing is off", async () => {
+    const fixture = await render();
+    const ref = TestBed.inject(DswDialog).open<DemoDialogComponent>(
+      DemoDialogComponent,
+      { title: "Wide", message: "Body" },
+      { width: "--app-editor-width", disableClose: true },
+    );
+    await settle(fixture);
+    const pane = document.querySelector<HTMLElement>(".cdk-overlay-pane");
+    expect(pane?.style.width).toBe("var(--app-editor-width)");
+    escape(pane);
+    document.querySelector<HTMLElement>(".cdk-overlay-backdrop")?.click();
+    await settle(fixture);
+    expect(dialogRegion()).not.toBeNull();
+    ref.close();
+    await settle(fixture);
     expect(dialogRegion()).toBeNull();
   });
 });

@@ -1,16 +1,16 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
-// The kit button group (kit.md "Catalogue"): a joined row of 28px segmented items.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// The kit button group (kit.md "Catalogue"): a joined row of segmented items at the sm control size. It draws nothing itself:
+// each item paints its own segment and frame. Items that do not fit scroll in the group's one row, as tabs do.
 :host {
-  --_button-group-height: var(--dsw-control-sm);
+  --_button-group-pad: var(--dsw-hairline);
   --_button-group-border: var(--mat-sys-outline-variant);
   --_button-group-fg: var(--mat-sys-on-surface-variant);
   --_button-group-fg-selected: var(--mat-sys-on-surface);
   display: inline-flex;
-  flex-wrap: wrap;
   box-sizing: border-box;
   max-inline-size: 100%;
-  border: var(--dsw-hairline) solid var(--_button-group-border);
-  border-radius: var(--dsw-radius);
-  overflow: hidden;
+  padding-inline-start: var(--_button-group-pad);
+  overflow: auto hidden;
+  scrollbar-width: none;
   color: var(--_button-group-fg);
 }

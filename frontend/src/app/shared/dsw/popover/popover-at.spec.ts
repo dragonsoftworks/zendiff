@@ -1,13 +1,13 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
-import { DSW_POPOVER } from "./popover.component";
-import { DSW_POPOVER_AT, DswPopoverAtDirective } from "./popover-at";
+import { DSW_POPOVER } from "./popover";
+import { DswPopoverAtDirective } from "./popover-at";
 import { found } from "../../util/dom.testing";
 
 @Component({
-  imports: [DSW_POPOVER, DSW_POPOVER_AT],
+  imports: [DSW_POPOVER],
   template: `
     <div class="host" tabindex="0" [dswPopoverAt]="body"></div>
     <button class="outside" type="button" [attr.aria-label]="label"></button>

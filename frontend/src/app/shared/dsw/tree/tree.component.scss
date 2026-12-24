@@ -1,7 +1,9 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
-// Tree on Angular Aria Tree: a row is its text plus equal padding (one line: --dsw-tree-row-height, 32px), 16px indent per level, bottom inset (--dsw-tree-bottom-inset), row
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Tree on Angular Aria Tree: a row is its text plus equal padding (one line: --dsw-tree-row-height), 16px indent per level, bottom inset (--dsw-tree-bottom-inset), row
 // hover/selected/edge/focus colours, clickable chevron.
 // Knobs: --dsw-tree-row-height and --dsw-tree-bottom-inset (app-settable), --dsw-tree-surface (the panel the tree sits in sets it).
+@use "../../../../../dsw.theme" as dsw;
+
 :host {
   display: block;
 }
@@ -214,5 +216,23 @@ svg[appIcon].chevron-icon.expanded {
   .row,
   svg[appIcon].chevron-icon {
     transition: none;
+  }
+}
+
+// The room kept for the edge mark is transparent, which forced colours paint as a line: it takes the page's colour.
+@media (forced-colors: active) {
+  .row {
+    border-inline-start-color: Canvas;
+  }
+
+  .item[aria-selected="true"] > .row,
+  .item[aria-selected="true"] > .row .slot[data-reveal="hover"],
+  .item[data-drop="before"] > .row::after,
+  .item[data-drop="after"] > .row::after {
+    @include dsw.forced-state(selected);
+  }
+
+  .item:focus-visible > .row {
+    @include dsw.forced-state(focus);
   }
 }

@@ -1,4 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+import { Directionality } from "@angular/cdk/bidi";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -48,12 +49,14 @@ function clamp(value: number, min: number, max: number): number {
  *     </dsw-split-pane>
  *
  * The divider is a `role="separator"` with `aria-valuenow|min|max` (px of the start pane) and a roving focus stop:
- * arrows move it by `step` (Shift: four steps; Left/Right when side by side, Up/Down when stacked), Home and End jump
+ * arrows move it by `step` (Shift: four steps; Left/Right when side by side, Up/Down when stacked), the way the arrow
+ * points in either reading direction, as a drag does. Home and End jump
  * to the smallest and largest start pane, a double click restores `defaultSize`. A drag uses pointer events with
  * pointer capture (CDK drag moves elements by transform, which does not resize flex panes). `minStart` and `minEnd`
  * bound both panes; the end pane's bound uses the measured host size (ResizeObserver). `size` is a model; with a
  * `storeKey` and a provided `DSW_SPLIT_PANE_STORE` the size is read on start and written on every committed change.
- * The divider and its hit area come from `--dsw-split-pane-line` and `--dsw-split-pane-hit` (kit.md "Component knobs").
+ * The app may set the divider's line (`--dsw-split-pane-line`) and grab area (`--dsw-split-pane-hit`, on touch at least
+ * `--dsw-target`).
  * Import `DSW_SPLIT_PANE`.
  */
 @Component({
@@ -137,6 +140,11 @@ export class DswSplitPaneComponent implements OnInit {
   );
 
   private readonly store = inject(DSW_SPLIT_PANE_STORE, { optional: true });
+  private readonly direction = inject(Directionality).valueSignal;
+  /** Side by side in a right-to-left text: the start pane is on the right, so it grows to the left. */
+  private readonly mirrored = computed(
+    () => !this.isVertical() && this.direction() === "rtl",
+  );
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private dragPointerId: number | undefined;
   private dragOrigin = 0;
@@ -202,7 +210,8 @@ export class DswSplitPaneComponent implements OnInit {
 
   protected onPointerMove(event: PointerEvent): void {
     if (event.pointerId !== this.dragPointerId) return;
-    const moved = this.coordinate(event) - this.dragOrigin;
+    const distance = this.coordinate(event) - this.dragOrigin;
+    const moved = this.mirrored() ? -distance : distance;
     this.dragSize.set(
       clamp(this.dragStartSize + moved, this.minStart(), this.max()),
     );
@@ -233,7 +242,9 @@ export class DswSplitPaneComponent implements OnInit {
     const step = event.shiftKey ? this.step() * 4 : this.step();
     const [less, more] = this.isVertical()
       ? ["ArrowUp", "ArrowDown"]
-      : ["ArrowLeft", "ArrowRight"];
+      : this.mirrored()
+        ? ["ArrowRight", "ArrowLeft"]
+        : ["ArrowLeft", "ArrowRight"];
     let next: number;
     switch (event.key) {
       case more:

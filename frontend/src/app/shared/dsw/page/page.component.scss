@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 @use "../../../../../dsw.theme" as dsw;
 
 :host {
@@ -8,9 +8,8 @@
 .column {
   box-sizing: content-box;
   max-inline-size: var(--dsw-page-width);
-  margin-block-end: var(--dsw-space-page);
   margin-inline: auto;
-  padding: var(--dsw-space-page) var(--dsw-row-pad);
+  padding: var(--dsw-space-section) var(--dsw-row-pad);
 
   @include dsw.from(medium) {
     padding-inline: var(--dsw-space-page);
@@ -20,6 +19,10 @@
   @include dsw.from(expanded) {
     padding-top: var(--dsw-space-group);
   }
+}
+
+.column.is-wide {
+  max-inline-size: none;
 }
 
 // Each row is one line of its type, loaded or not, so the rows below keep their y.
@@ -33,8 +36,10 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+// Alone in its row the title is as wide as the row; dswSplit sets the width beside actions.
 .title {
-  margin: var(--dsw-space-group) 0 0;
+  inline-size: 100%;
+  margin: 0;
   font: var(--dsw-text-page-title);
   color: var(--mat-sys-on-surface);
 }
@@ -44,14 +49,14 @@
   align-items: center;
   /* stylelint-disable-next-line unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
   min-block-size: 1lh;
-  margin: var(--dsw-space-card) 0 0;
+  margin: var(--dsw-space-line) 0 0;
   font: var(--dsw-text-body);
   color: var(--mat-sys-on-surface-variant);
 }
 
 .content {
   display: block;
-  margin-top: var(--dsw-space-page);
+  margin-top: var(--dsw-space-section);
 }
 
 .crumb-bar {

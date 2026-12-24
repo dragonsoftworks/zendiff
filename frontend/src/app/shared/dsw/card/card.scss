@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // dswCard: a hairline surface; on a link or button the whole card is the control. Loaded once from kit.scss.
 @use "../../../../../dsw.theme" as dsw;
 
@@ -25,6 +25,10 @@
 
 .dsw-card-filled.dsw-card {
   background-color: var(--mat-sys-surface-container);
+}
+
+.dsw-card-floating.dsw-card {
+  background-color: var(--mat-sys-surface-container-high);
 }
 
 .dsw-card-line.dsw-card {

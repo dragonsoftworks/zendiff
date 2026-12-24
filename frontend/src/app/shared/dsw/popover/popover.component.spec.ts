@@ -1,13 +1,13 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+import { FlexibleConnectedPositionStrategy } from "@angular/cdk/overlay";
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatButtonModule } from "@angular/material/button";
-import { MatFormField, MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
 import { By } from "@angular/platform-browser";
 import { ButtonDirective } from "../button/button";
+import { DSW_POPOVER } from "./popover";
 import {
-  DSW_POPOVER,
+  DSW_POPOVER_MARGIN,
   DSW_POPOVER_POSITIONS,
   DswPopoverComponent,
   DswPopoverTriggerDirective,
@@ -23,32 +23,13 @@ import { found, host } from "../../util/dom.testing";
     <button class="outside" type="button">{{ label }}</button>
     <ng-template #panel dswPopover>
       <button class="field" mat-button type="button">{{ label }}</button>
-      <div dswPopoverActions>
-        <button dswButton="quiet" size="sm" type="button">
-          {{ label }}
-        </button>
-      </div>
+      <button dswButton="quiet" type="button">{{ label }}</button>
     </ng-template>
   `,
 })
 class Host {
   readonly label = "x";
 }
-
-@Component({
-  imports: [DSW_POPOVER, MatFormFieldModule, MatInputModule],
-  template: `
-    <ng-template #fields>
-      <mat-form-field class="field">
-        <mat-label i18n="@@dsw.popover.spec.field">Link</mat-label>
-        <input matInput />
-        <mat-hint i18n="@@dsw.popover.spec.hint">Hint</mat-hint>
-      </mat-form-field>
-    </ng-template>
-    <dsw-popover [content]="fields" />
-  `,
-})
-class FieldHost {}
 
 async function render() {
   const fixture = TestBed.createComponent(Host);
@@ -111,6 +92,27 @@ describe("DswPopover panel", () => {
     expect(closeButton().classList.contains("dsw-button-quiet")).toBe(true);
     expect(closeButton().classList.contains("dsw-button-icon")).toBe(true);
     expect(closeButton().querySelector("svg[appIcon]")).not.toBeNull();
+  });
+
+  it("keeps a margin to every edge of the screen", async () => {
+    const margin = vi.spyOn(
+      FlexibleConnectedPositionStrategy.prototype,
+      "withViewportMargin",
+    );
+    const { open } = await render();
+    await open();
+    expect(margin).toHaveBeenCalledWith(DSW_POPOVER_MARGIN);
+  });
+
+  it("gives Close its own column, so it never lies over the first field", async () => {
+    const { open, closeButton } = await render();
+    await open();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).toMatch(/\.close\[[^\]]+\]\{flex:none;?\}/);
+    expect(closeButton().classList.contains("dsw-button-flush-end")).toBe(true);
   });
 
   it("is a dialog named by the trigger, or by its label input", async () => {
@@ -208,23 +210,5 @@ describe("DswPopover content and defaults", () => {
     expect(panel()).toBeNull();
     expect(closed).toHaveBeenCalledTimes(2);
     expect(document.activeElement).toBe(trigger);
-  });
-
-  it("puts the action row in the kit's end-aligned action class with kit buttons", async () => {
-    const { open } = await render();
-    await open();
-    const actions = document.querySelector("dsw-popover .dsw-popover-actions");
-    expect(actions).not.toBeNull();
-    expect(actions?.querySelector("button.dsw-button-quiet")).not.toBeNull();
-  });
-
-  it("defaults fields to outline with dynamic subscript sizing", async () => {
-    const fixture = TestBed.createComponent(FieldHost);
-    await fixture.whenStable();
-    const field = fixture.debugElement
-      .query(By.directive(MatFormField))
-      .injector.get(MatFormField);
-    expect(field.appearance).toBe("outline");
-    expect(field.subscriptSizing).toBe("dynamic");
   });
 });

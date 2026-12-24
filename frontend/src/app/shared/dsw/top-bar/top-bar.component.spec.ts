@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { TopBarComponent } from "./top-bar.component";
@@ -87,14 +87,15 @@ describe("TopBarComponent", () => {
     el.remove();
   });
 
-  it("lets the start shrink and never the end", async () => {
+  it("shrinks the middle before the start and never the end", async () => {
     await render();
     const css = [...document.head.querySelectorAll("style")]
       .map((style) => style.textContent ?? "")
       .join("")
       .replace(/\s+/g, "");
-    expect(css).toMatch(/\.start\[[^\]]+\]\{flex:0999auto/);
-    expect(css).toMatch(/\.end\[[^\]]+\]\{flex:none/);
+    expect(css).toContain(
+      "grid-template-columns:minmax(0,max-content)minmax(0,1fr)max-content",
+    );
   });
 
   // fixed-bar-sizes: the bar's block size and the end slot's inline size come from the two kit knobs, so a signed-out bar keeps its size.
@@ -106,5 +107,8 @@ describe("TopBarComponent", () => {
       .replace(/\s+/g, "");
     expect(css).toContain("min-block-size:var(--dsw-top-bar-height)");
     expect(css).toContain("min-inline-size:var(--dsw-top-bar-slot)");
+    // The knob is the whole height: a pad on top of the 44px box of a control made the bar 52 on touch.
+    expect(css).toContain("padding-inline:var(--dsw-row-pad)");
+    expect(css).not.toContain("var(--dsw-bar-pad)");
   });
 });

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
 // The kit tag (kit.md Components, "tag"): the 16px chip (11px text, padding 6), tokens only. Loaded by the tag component.
 // Height --dsw-control-tag; the chip's surface and edge are the theme's --dsw-tag-bg and --dsw-tag-border.
 :host {
@@ -28,7 +28,7 @@
   cursor: pointer;
 }
 
-// A clickable tag keeps its look and gets a hit area of at least the xs control size (24px, WCAG 2.5.8): the invisible ::after centres on the tag and grows past it.
+// A clickable tag keeps its look and gets a hit area of at least the xs control size (WCAG 2.5.8): the invisible ::after centres on the tag and grows past it.
 :host(.dsw-tag-button)::after {
   position: absolute;
   inset: 0;

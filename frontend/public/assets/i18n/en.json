@@ -1,6 +1,10 @@
 {
   "locale": "en-US",
   "translations": {
+    "dsw.calendar-button.open": "Open calendar",
+    "dsw.data-table.actions-named": "Actions for {$name}",
+    "dsw.data-table.select-named": "Select {$name}",
+    "dsw.toast.dismiss": "Dismiss",
     "dsw.copy-button.copied": "Copied",
     "dsw.copy-button.copied-live": "Copied",
     "dsw.copy-button.copy": "Copy",
