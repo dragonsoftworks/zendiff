@@ -7,7 +7,7 @@ import {
   output,
 } from "@angular/core";
 import { DSW_LIST } from "../../../shared/dsw/list/list.component";
-import { IconComponent } from "../../../shared/ui/icon/icon.component";
+import { DSW_ICON } from "../../../shared/dsw/icon/icon.component";
 import { ChangeKind, isGenerated } from "../data/review-ui.facade";
 import {
   changeKindIcon,
@@ -20,8 +20,10 @@ import type { FileChangeDisplay } from "./file-display";
 /** One focusable row of the changed-files list (UI.md §4). */
 @Component({
   selector: "app-changed-file-row",
-  imports: [DecimalPipe, DSW_LIST, IconComponent],
+  imports: [DecimalPipe, DSW_ICON, DSW_LIST],
   host: {
+    // The list cannot see a row inside this component, so the host is its list item.
+    role: "listitem",
     "[attr.aria-selected]": "selected()",
     "[attr.data-kind]": "file().kind",
     "[class.viewed]": "viewed()",
@@ -36,16 +38,16 @@ import type { FileChangeDisplay } from "./file-display";
       class="file-row"
       [selected]="selected()"
       [attr.tabindex]="tabIndex()"
+      [attr.aria-current]="selected() ? 'true' : null"
     >
       <svg
         dswListLeading
         appIcon
         [name]="kindIcon()"
-        [size]="14"
+        size="sm"
         class="kind-icon"
         [class.added]="file().kind === ChangeKind.ADD"
         [class.deleted]="file().kind === ChangeKind.DELETE"
-        [class.renamed]="file().kind === ChangeKind.RENAME"
         [label]="kindLabel()"
       ></svg>
 
@@ -57,24 +59,28 @@ import type { FileChangeDisplay } from "./file-display";
         <span dswListMeta class="dir">{{ parts().dir }}</span>
       }
 
-      <span dswListTrailing class="indicators">
-        @if (threadCount() > 0) {
-          <span class="thread-badge" [attr.aria-label]="threadAriaLabel()">
-            <svg appIcon name="message-square" [size]="12"></svg>
-            <span>{{ threadCount() | number }}</span>
-          </span>
-        }
-        @if (viewed()) {
-          <svg
-            appIcon
-            name="check"
-            [size]="14"
-            class="viewed-mark"
-            i18n-label="@@review.fileRow.viewed"
-            label="Viewed"
-          ></svg>
-        }
-      </span>
+      @if (threadCount() > 0) {
+        <span
+          dswListTrailing
+          dswIconText
+          class="thread-badge"
+          [attr.aria-label]="threadAriaLabel()"
+        >
+          <svg appIcon name="message-square" size="xs"></svg>
+          <span>{{ threadCount() | number }}</span>
+        </span>
+      }
+      @if (viewed()) {
+        <svg
+          dswListTrailing
+          appIcon
+          name="check"
+          size="sm"
+          class="viewed-mark"
+          i18n-label="@@review.fileRow.viewed"
+          label="Viewed"
+        ></svg>
+      }
     </button>
   `,
   styleUrl: "./changed-file-row.component.scss",

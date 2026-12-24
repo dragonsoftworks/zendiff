@@ -9,8 +9,11 @@ import {
   input,
   output,
 } from "@angular/core";
+import { EyebrowDirective } from "../../../shared/dsw/eyebrow/eyebrow";
+import { DswInputDirective } from "../../../shared/dsw/form-field/form-field.component";
+import { DSW_LAYOUT } from "../../../shared/dsw/layout/layout";
 import { DSW_LIST } from "../../../shared/dsw/list/list.component";
-import { MatInputModule } from "@angular/material/input";
+import { RowSkeletonComponent } from "../../../shared/dsw/row-skeleton/row-skeleton.component";
 import { FileClass, isViewed } from "../data/review-ui.facade";
 import type {
   FileChange,
@@ -25,7 +28,14 @@ import { splitFilePath } from "./file-display";
 /** The changed-files pane: filter field, counts, Overview entry and the grouped file rows. */
 @Component({
   selector: "app-files-pane",
-  imports: [ChangedFileRowComponent, DSW_LIST, MatInputModule],
+  imports: [
+    ChangedFileRowComponent,
+    DSW_LAYOUT,
+    DSW_LIST,
+    DswInputDirective,
+    EyebrowDirective,
+    RowSkeletonComponent,
+  ],
   templateUrl: "./files-pane.component.html",
   styleUrl: "./files-pane.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +58,6 @@ export class FilesPaneComponent {
   readonly fileSelect = output<string>();
 
   protected readonly shortcut = isApplePlatform() ? "⌘K" : "Ctrl+K";
-  protected readonly skeletonWidths = [58, 72, 44, 66, 52, 80, 40, 62, 48, 70];
   protected readonly FileClass = FileClass;
 
   /** The groups with each row's display state, so moving the selection only changes `selected`. */

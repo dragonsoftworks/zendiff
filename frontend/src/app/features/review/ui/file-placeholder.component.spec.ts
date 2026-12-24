@@ -1,5 +1,8 @@
 import { TestBed } from "@angular/core/testing";
-import { FileContentKind } from "../data/file-content";
+import reviewContent from "../../../../testing/recorded/reviewContent.json";
+import { recorded } from "../../../../testing/recorded.testing";
+import { FileContentKind } from "../data/review-ui.facade";
+import type { FileContentResponse } from "../data/review-ui.facade";
 import { createFilePlaceholder } from "./file-placeholder.testing";
 
 describe("FilePlaceholderComponent", () => {
@@ -10,6 +13,7 @@ describe("FilePlaceholderComponent", () => {
   it("emits loadAnyway for too-large files", () => {
     const h = createFilePlaceholder({
       content: {
+        ...recorded<FileContentResponse>(reviewContent),
         kind: FileContentKind.TOO_LARGE,
         sizeBytes: 1_572_864,
         lineCount: 25_000,
@@ -40,12 +44,7 @@ describe("FilePlaceholderComponent error and text states", () => {
 
   it("hides placeholder for TEXT content", () => {
     const h = createFilePlaceholder({
-      content: {
-        kind: FileContentKind.TEXT,
-        sizeBytes: 120,
-        lineCount: 5,
-        text: "hello",
-      },
+      content: recorded<FileContentResponse>(reviewContent),
     });
 
     expect(h.section()).toBeNull();
