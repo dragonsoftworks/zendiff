@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Directionality } from "@angular/cdk/bidi";
 import { CdkMenuItem } from "@angular/cdk/menu";
 import { Toolbar, ToolbarWidget } from "@angular/aria/toolbar";
@@ -35,7 +35,7 @@ export interface DswToolbarFoldedItem {
 }
 
 /**
- * A toolbar item on Angular Aria's toolbar widget: `<button dswToolbarItem dswButton="quiet" size="md" icon …>`.
+ * A toolbar item on Angular Aria's toolbar widget: `<button type="button" dswToolbarItem dswButton="quiet" icon …>`.
  * Roving tabindex, arrows, Home/End and group navigation come from Angular Aria; the toolbar handles overflow.
  */
 @Directive({
@@ -50,13 +50,14 @@ export class DswToolbarItemDirective {
 
 /**
  * The kit toolbar on Angular Aria Toolbar: roving tabindex, arrow keys and Home/End; groups (`dsw-toolbar-group`) with
- * hairline dividers; a required `aria-label`; children default to control-md (`data-dsw-size="md"`). Items that do not
+ * hairline dividers; a required `aria-label`; children without a `size` take the container's (`data-dsw-size`, or
+ * the bar it sits in), else md. Items that do not
  * fit fold, in order, into a trailing More menu (the kit dense menu on CDK). A ResizeObserver reflows on width changes,
  * and focus moves to More when the focused item folds.
  *
  *     <dsw-toolbar aria-label="Editor">
  *       <dsw-toolbar-group>
- *         <button dswToolbarItem dswButton="quiet" size="md" icon aria-label="Undo">
+ *         <button type="button" dswToolbarItem dswButton="quiet" icon aria-label="Undo">
  *           <svg appIcon name="undo"></svg>
  *         </button>
  *       </dsw-toolbar-group>
@@ -75,7 +76,6 @@ export class DswToolbarItemDirective {
   hostDirectives: [Toolbar],
   host: {
     class: "dsw-toolbar",
-    "data-dsw-size": "md",
   },
   template: `
     <ng-content />
@@ -85,7 +85,6 @@ export class DswToolbarItemDirective {
         class="more dsw-toolbar-more"
         dswToolbarItem
         dswButton="quiet"
-        size="md"
         icon
         type="button"
         i18n-aria-label="@@dsw.toolbar.more"
@@ -97,7 +96,7 @@ export class DswToolbarItemDirective {
         <svg appIcon name="ellipsis-vertical"></svg>
       </button>
     }
-    <ng-content select="[dswToolbarEnd]" />
+    <div class="end"><ng-content select="[dswToolbarEnd]" /></div>
     <ng-template #moreMenu>
       <dsw-menu>
         @for (item of folded(); track item.element) {
@@ -243,8 +242,8 @@ export class DswToolbarComponent {
     });
     return {
       itemGroup,
-      hostGap: this.gap(this.el, "--dsw-space-4", 24),
-      groupGap: this.gap(groupEls[0] ?? this.el, "--dsw-space-2", 8),
+      hostGap: this.gap(this.el, "--dsw-space-group", 16),
+      groupGap: this.gap(groupEls[0] ?? this.el, "--dsw-space-label", 8),
     };
   }
 
@@ -431,7 +430,7 @@ export class DswToolbarComponent {
     if (ends.length === 0) return 0;
     let width = 0;
     for (const end of ends) width += this.width(end);
-    return width + this.gap(this.el, "--dsw-space-4", 24) * ends.length;
+    return width + this.gap(this.el, "--dsw-space-group", 16) * ends.length;
   }
 
   private focusAfterRender(focus: () => void): void {
@@ -442,7 +441,7 @@ export class DswToolbarComponent {
     const el = this.moreButton()?.nativeElement;
     const measured = el ? this.width(el) : 0;
     if (measured > 0) return measured;
-    return this.tokenLength("--dsw-control-md", 32);
+    return this.tokenLength("--dsw-control-size", 32);
   }
 
   private gap(el: HTMLElement, token: string, fallback: number): number {

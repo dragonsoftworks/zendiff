@@ -1,20 +1,47 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
 // Layout primitives: spacing between siblings and centring from the theme's tokens. Loaded once from styles.scss:
 // `@use "./app/shared/dsw/layout/layout";`. The directives in layout.ts put the classes and custom properties on.
+@use "sass:map";
+@use "../../../../../dsw.theme" as dsw;
 
 .dsw-stack {
   display: flex;
   flex-direction: column;
-  // stylelint-disable-next-line declaration-property-value-allowed-list -- dsw-exception: gap is the directive's space-step custom property (layout.ts)
-  gap: var(--dsw-stack-gap, var(--dsw-space-3));
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- gap is the directive's gap custom property (layout.ts) */
+  gap: var(--_stack-gap, var(--dsw-space-group));
+}
+
+.dsw-stack-align-start {
+  align-items: flex-start;
+}
+
+.dsw-stack-align-center {
+  align-items: center;
+}
+
+.dsw-stack-align-end {
+  align-items: flex-end;
 }
 
 .dsw-cluster {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  // stylelint-disable-next-line declaration-property-value-allowed-list -- dsw-exception: gap is the directive's space-step custom property (layout.ts)
-  gap: var(--dsw-cluster-gap, var(--dsw-space-3));
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- gap is the directive's gap custom property (layout.ts) */
+  gap: var(--_cluster-gap, var(--dsw-space-group));
+}
+
+.dsw-cluster-nowrap {
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+}
+
+.dsw-cluster-align-start {
+  align-items: flex-start;
+}
+
+.dsw-cluster-align-baseline {
+  align-items: baseline;
 }
 
 .dsw-cluster-justify-start {
@@ -33,42 +60,142 @@
   justify-content: space-between;
 }
 
+// Side by side while the split is at least --_split-from wide. The factor turns the difference to that width into a
+// yes or no: negative counts as 0, positive as more than a line, so the parts wrap and each fills its own line.
 .dsw-split {
+  --_split-from: 0%;
+  --_split-narrow: calc((var(--_split-from) - 100%) * 999);
   display: flex;
-  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  // stylelint-disable-next-line declaration-property-value-allowed-list -- dsw-exception: gap is the directive's space-step custom property (layout.ts)
-  gap: var(--dsw-split-gap, var(--dsw-space-3));
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- gap is the directive's gap custom property (layout.ts) */
+  gap: var(--_split-gap, var(--dsw-space-group));
+}
+
+@each $class in map.keys(dsw.$breakpoints) {
+  .dsw-split-#{$class} {
+    --_split-from: #{dsw.width-of($class)};
+  }
 }
 
 .dsw-split > :first-child {
-  flex: 1 1 auto;
+  flex: 1 1 var(--_split-narrow);
   min-inline-size: 0;
 }
 
 .dsw-split > :last-child {
-  flex: none;
+  flex: 0 1 auto;
+  min-inline-size: min(100%, var(--_split-narrow));
+  max-inline-size: 100%;
 }
 
-.dsw-split.dsw-split-stacked {
-  flex-direction: column;
-  align-items: stretch;
+// Mirrored (startWidth): the first part keeps its width, so sibling splits share the column, and the last grows. Narrow,
+// both bases are more than a line. A tall last part leaves the first at the top.
+.dsw-split-start-width {
+  align-items: flex-start;
 }
 
-.dsw-split.dsw-split-stacked > :first-child {
-  flex: none;
+.dsw-split-start-width > :first-child {
+  flex: 0 1 max(var(--_split-start), var(--_split-narrow));
+  max-inline-size: 100%;
+}
+
+.dsw-split-start-width > :last-child {
+  flex: 1 1 var(--_split-narrow);
+  min-inline-size: 0;
 }
 
 .dsw-center {
+  --_center-text: var(--_center-max-width, var(--dsw-page-width));
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   inline-size: 100%;
-  max-inline-size: var(--dsw-center-max-width, var(--dsw-page-width));
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the column's width is its text, the sides come on top */
+  max-inline-size: calc(var(--_center-text) + 2 * var(--dsw-row-pad));
   margin-inline: auto;
-  padding-inline: var(--dsw-space-3);
+  padding-inline: var(--dsw-row-pad);
 }
 
 .dsw-center.dsw-center-wide {
-  padding-inline: var(--dsw-space-4);
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the column's width is its text, the sides come on top */
+  max-inline-size: calc(var(--_center-text) + 2 * var(--dsw-space-page));
+  padding-inline: var(--dsw-space-page);
+}
+
+// Grows in a flex column and takes a definite parent's height. A page's own main is a root outside the shell, whose
+// parents have no height to give, so it takes the window's.
+.dsw-center.dsw-center-vertical {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-block-size: 100%;
+}
+
+main.dsw-center.dsw-center-vertical {
+  min-block-size: var(--dsw-window-block-size);
+}
+
+// As many equal columns as fit; min() lets one column shrink with a box narrower than the token.
+.dsw-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--_grid-min)), 1fr)
+  );
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- gap is the directive's gap custom property (layout.ts) */
+  gap: var(--_grid-gap, var(--dsw-space-group));
+}
+
+// Children of dswOverlap share the one grid cell; the first sets its size. The column may be narrower than its content, so
+// a dswTruncate inside cuts instead of widening it.
+.dsw-overlap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dsw-overlap > * {
+  grid-area: 1 / 1;
+}
+
+.dsw-overlap > .dsw-overlap-top {
+  z-index: var(--dsw-z-raised);
+}
+
+// Equal columns counted at run time; what covers several of them shares the one row (layout.ts).
+.dsw-tracks {
+  display: grid;
+  grid-template-columns: repeat(
+    var(--_tracks),
+    minmax(var(--_tracks-min, 0), 1fr)
+  );
+}
+
+.dsw-tracks > .dsw-track {
+  grid-column: var(--_track) / span var(--_track-span);
+  grid-row: 1;
+  min-inline-size: 0;
+}
+
+.dsw-sticky {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--dsw-z-bar);
+}
+
+.dsw-sticky.dsw-sticky-bottom {
+  inset-block: auto 0;
+}
+
+// Under a pinned header, whose z-index is the bar's.
+.dsw-sticky.dsw-sticky-start {
+  inset-block-start: auto;
+  inset-inline-start: 0;
+  z-index: var(--dsw-z-raised);
+}
+
+// The room dswSticky takes at each edge, measured by layout.ts.
+.dsw-scroll {
+  overflow: auto;
+  scroll-padding-block: var(--_scroll-top, 0) var(--_scroll-bottom, 0);
+  scroll-padding-inline-start: var(--_scroll-start, 0);
 }

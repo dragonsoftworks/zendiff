@@ -1,6 +1,7 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
-// Tree on Angular Aria Tree: rows as tall as the control model's row (--dsw-tree-row-height, 30px like Zendiff's file
-// row), 16px indent per level (--dsw-tree-indent), Zendiff row hover/selected/edge/focus colours, clickable chevron.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Tree on Angular Aria Tree: a row is its text plus equal padding (one line: --dsw-tree-row-height, 32px), 16px indent per level, bottom inset (--dsw-tree-bottom-inset), row
+// hover/selected/edge/focus colours, clickable chevron.
+// Knobs: --dsw-tree-row-height and --dsw-tree-bottom-inset (app-settable), --dsw-tree-surface (the panel the tree sits in sets it).
 :host {
   display: block;
 }
@@ -9,8 +10,8 @@
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 0;
-  font: var(--mat-sys-body-medium);
+  padding: 0 0 var(--dsw-tree-bottom-inset);
+  font: var(--dsw-text-body);
   list-style: none;
   color: var(--mat-sys-on-surface);
 }
@@ -29,30 +30,32 @@
 }
 
 .row {
+  --_tree-row-bg: transparent;
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-1h);
+  gap: var(--dsw-space-line);
   box-sizing: border-box;
   min-block-size: var(--dsw-tree-row-height);
-  padding-inline: 0 var(--dsw-space-3);
+  /* stylelint-disable-next-line declaration-property-value-allowed-list, unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
+  padding-block: calc((var(--dsw-tree-row-height) - 1lh) / 2);
+  padding-inline: var(--dsw-row-pad-start) var(--dsw-row-pad);
+  border-inline-start: var(--dsw-row-edge-width) solid transparent;
   color: var(--mat-sys-on-surface);
-  background-color: transparent;
+  background-color: var(--_tree-row-bg);
   cursor: pointer;
   user-select: none;
-  transition: background-color 120ms ease;
+  transition: background-color var(--dsw-duration-fast) ease;
 }
 
-.indent {
-  flex: none;
-  inline-size: calc(var(--dsw-tree-level) * var(--dsw-tree-indent));
-}
-
+// The indent is part of the chevron's box, so a top-level chevron starts on the row's own inset.
 .chevron {
   display: inline-flex;
   flex: none;
   align-items: center;
-  justify-content: center;
-  inline-size: var(--dsw-icon-sm);
+  justify-content: flex-end;
+  inline-size: calc(
+    var(--_tree-level) * var(--dsw-space-group) + var(--dsw-icon-sm)
+  );
   block-size: var(--dsw-icon-sm);
   color: var(--mat-sys-on-surface-variant);
 }
@@ -60,18 +63,29 @@
 svg[appIcon].chevron-icon {
   inline-size: var(--dsw-icon-sm);
   block-size: var(--dsw-icon-sm);
-  transition: transform 120ms ease;
+  transition: transform var(--dsw-duration-fast) ease;
 }
 
 svg[appIcon].chevron-icon.expanded {
   transform: rotate(90deg);
 }
 
+// The row's parts after the chevron share one grid line: content, the columns for what hover reveals, then the slots
+// that stay. The content reaches under the revealed columns, so what is revealed takes no space from it.
+.main {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) repeat(5, auto);
+  align-items: center;
+  min-inline-size: 0;
+}
+
 .content {
   display: flex;
-  flex: 1 1 0;
+  grid-column: 1 / 4;
+  grid-row: 1;
   align-items: center;
-  gap: var(--dsw-space-1h);
+  gap: var(--dsw-space-line);
   min-inline-size: 0;
   overflow: hidden;
 }
@@ -84,39 +98,75 @@ svg[appIcon].chevron-icon.expanded {
 
 .slot {
   display: inline-flex;
-  flex: none;
+  grid-row: 1;
   align-items: center;
+  // A control taller than the text line reaches into the row padding, so the row keeps its height.
+  /* stylelint-disable-next-line unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
+  block-size: 1lh;
+  margin-inline-start: var(--dsw-space-line);
 }
 
 .item:hover > .row {
-  background-color: var(--dsw-row-hover);
+  --_tree-row-bg: var(--dsw-row-hover);
 }
 
 .item[aria-selected="true"] > .row {
-  background-color: var(--dsw-row-selected);
-  box-shadow: inset var(--dsw-row-edge-width) 0 0 var(--dsw-row-edge);
+  --_tree-row-bg: var(--dsw-row-selected);
+  border-inline-start-color: var(--dsw-row-edge);
 }
 
 .item:focus-visible > .row {
   outline: var(--dsw-focus-outline);
-  outline-offset: calc(-1 * var(--dsw-focus-width));
+  outline-offset: var(--dsw-focus-inset);
 }
 
 .item[aria-disabled="true"] > .row {
-  opacity: 0.38;
+  opacity: var(--dsw-disabled-opacity);
   cursor: not-allowed;
 }
 
-// `rowEndReveal="hover"` / `handleReveal="hover"`: the slot stays focusable (opacity, not display) and shows on row
-// hover or focus.
-.slot[data-reveal="hover"] {
-  opacity: 0;
+.drag-slot {
+  grid-column: 4;
 }
 
-.row:hover > .slot[data-reveal="hover"],
-.row:focus-within > .slot[data-reveal="hover"],
-.item:focus > .row > .slot[data-reveal="hover"] {
-  opacity: 1;
+.menu-slot {
+  grid-column: 5;
+}
+
+.actions {
+  grid-column: 6;
+}
+
+// `rowEndReveal="hover"` / `handleReveal="hover"`: with hover, the handle and the actions move before the row menu and
+// lie over the content's end, the handle first, on the row's background over the surface under the tree
+// (--dsw-tree-surface). They stay focusable (opacity, not display). Without hover they stay in the flow, visible.
+@media (hover: hover) {
+  .slot[data-reveal="hover"] {
+    // As tall as the row's content without adding to it: a control taller than the line reaches past both ends.
+    block-size: 0;
+    min-block-size: 100%;
+    margin: 0;
+    padding-inline-start: var(--dsw-space-line);
+    background-color: var(--dsw-tree-surface, var(--mat-sys-surface));
+    background-image: linear-gradient(var(--_tree-row-bg), var(--_tree-row-bg));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .drag-slot[data-reveal="hover"] {
+    grid-column: 2;
+  }
+
+  .actions[data-reveal="hover"] {
+    grid-column: 3;
+  }
+
+  .row:hover .slot[data-reveal="hover"],
+  .row:focus-within .slot[data-reveal="hover"],
+  .item:focus > .row .slot[data-reveal="hover"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 @media (hover: none) {
@@ -136,8 +186,9 @@ svg[appIcon].chevron-icon.expanded {
 }
 
 .item[data-drop="inside"] > .row {
-  background-color: var(--dsw-row-selected);
+  --_tree-row-bg: var(--dsw-row-selected);
   outline: var(--dsw-row-edge-width) solid var(--dsw-row-edge);
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- an inward drop-edge ring needs a negative outline offset */
   outline-offset: calc(-1 * var(--dsw-row-edge-width));
 }
 

@@ -1,18 +1,22 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
-// The compact kit input: <input dswInput> is the 34 px plain field (Zendiff's files filter). Tokens only.
-// Add `trailing` (or the trailing class) when suffix content sits beside it: the inline end padding grows to 64 px.
-// Knobs: --dsw-pad-trailing, --dsw-pad-prefix.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The compact kit input: <input dswInput> is the plain field (md height without a context; a `data-dsw-size` or bar
+// context sets the control height). Tokens only. Touch keeps the 44px control token.
+// Add `leading` for an icon over its start and `trailing` for content over its end: the padding there makes room.
+// Knobs: --dsw-input-height (the top bar sets it).
 
 input[dswInput] {
   display: block;
   box-sizing: border-box;
   inline-size: 100%;
-  block-size: var(--dsw-control-field);
+  block-size: var(
+    --dsw-input-height,
+    var(--dsw-context-size, var(--dsw-control-md))
+  );
   margin: 0;
-  padding: var(--dsw-space-1h) var(--dsw-space-2);
+  padding: var(--dsw-space-line) var(--dsw-space-label);
   border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  font: var(--dsw-font-bar);
+  border-radius: var(--dsw-radius);
+  font: var(--dsw-text-body);
   color: var(--mat-sys-on-surface);
   background-color: var(--mat-sys-surface);
   appearance: none;
@@ -28,15 +32,19 @@ input[dswInput] {
   }
 
   &:disabled {
-    color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);
+    color: color-mix(
+      in srgb,
+      var(--mat-sys-on-surface) calc(var(--dsw-disabled-opacity) * 100%),
+      transparent
+    );
     cursor: not-allowed;
   }
 }
 
 input[dswInput].dsw-input-prefix {
-  padding-inline-start: var(--dsw-pad-prefix);
+  padding-inline-start: var(--dsw-input-pad-prefix);
 }
 
 input[dswInput].dsw-input-trailing {
-  padding-inline-end: var(--dsw-pad-trailing);
+  padding-inline-end: var(--dsw-input-pad-trailing);
 }

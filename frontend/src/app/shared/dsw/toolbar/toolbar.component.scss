@@ -1,16 +1,29 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
-// The kit toolbar: one horizontal row of control-md items in groups space-4 apart, trailing More when items fold.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The kit toolbar: one horizontal row of items at the context size (else md) in groups a group gap apart, trailing More when items fold.
 :host {
-  --dsw-control-size: var(--dsw-control-md);
-  --dsw-control-icon: var(--dsw-icon-md);
+  --dsw-control-size: var(--dsw-context-size, var(--dsw-control-md));
+  --dsw-control-fill: var(--dsw-context-fill, var(--dsw-fill-md));
+  --dsw-control-icon: var(--dsw-context-icon, var(--dsw-icon-md));
+  --dsw-text-control: var(--dsw-context-text, var(--dsw-text-control-md));
+  // An icon button without its own size takes its glyph from here.
+  --dsw-button-glyph: var(--dsw-context-icon, var(--dsw-icon-md));
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-4);
+  gap: var(--dsw-space-group);
   box-sizing: border-box;
   min-inline-size: 0;
-  min-block-size: var(--dsw-control-md);
+  min-block-size: var(--dsw-control-size);
 }
 
 .more {
   flex: none;
+}
+
+// Never folds and never shrinks: the items before it fold to leave its full width.
+.end {
+  flex: none;
+
+  &:empty {
+    display: none;
+  }
 }

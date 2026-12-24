@@ -1,7 +1,7 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 
-/** A separator in a `dsw-menu`: 1px surface-variant hairline with 8px space above and below (Zendiff's mat-menu divider). */
+/** A separator in a `dsw-menu`: 1px surface-variant hairline with 8px space above and below. */
 @Component({
   selector: "dsw-menu-divider",
   template: "",

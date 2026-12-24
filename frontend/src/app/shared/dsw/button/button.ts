@@ -1,10 +1,10 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   afterNextRender,
   booleanAttribute,
   computed,
   Directive,
-  effect,
+  afterRenderEffect,
   ElementRef,
   inject,
   input,
@@ -26,11 +26,14 @@ export enum DswButtonTone {
   Warning = "warning",
   Danger = "danger",
   Neutral = "neutral",
-  /** The accent colour (Zendiff's approve toggle renders its success in the accent). */
+  /** The accent colour (for example an approve toggle that renders its success in the accent). */
   Accent = "accent",
 }
 
-/** Marks the wrapper of a split button: a decision button and its chevron toggle, `<span dswButtonSplit>`. */
+/**
+ * Marks the wrapper of a split button, `<span dswButtonSplit>`: a `secondary` button and its `secondary icon` toggle.
+ * The pair rounds only its outer corners.
+ */
 @Directive({
   selector: "[dswButtonSplit]",
   host: { class: "dsw-button-split", role: "group" },
@@ -54,12 +57,14 @@ const TONED: Record<`${DswButtonKind}`, boolean> = {
 };
 
 /**
- * The kit button (kit.md "Buttons"): a plain `<button>` or `<a>` styled by `button.scss` from tokens, which `styles.scss`
+ * The kit button (kit.md "Controls"): a plain `<button type="button">` or `<a>` styled by `button.scss` from tokens, which `styles.scss`
  * loads once: `@use "./app/shared/dsw/button/button";`.
- * `<button dswButton>Save</button>` is primary at the context size (default sm); `dswButton="quiet"`, `size="md"`;
- * `<button dswButton="quiet" icon aria-label="Undo"><svg appIcon name="undo-2"></svg></button>` is square and needs a label.
- * Without `size` the button takes the size a container sets (`data-dsw-size`, the top bar sets md).
- * `disabled` sets aria-disabled (the button keeps focus and ignores clicks); `busy` sets aria-busy, keeps the width and ignores clicks.
+ * `<button type="button" dswButton>Save</button>` is primary at the context size (default sm); `dswButton="quiet"`, `size="md"`;
+ * `<button type="button" dswButton="quiet" icon aria-label="Undo"><svg appIcon name="undo-2"></svg></button>` is square and needs a label.
+ * `<button type="button" dswButton="quiet" icon flush="end" aria-label="Close">` puts the glyph on the container's edge.
+ * Without `size` the button takes the size a container sets (`data-dsw-size`, the top bar sets sm).
+ * `disabled` sets aria-disabled (the button keeps focus and ignores clicks); `busy` sets aria-busy, pulses, keeps the width and
+ * ignores clicks.
  */
 @Directive({
   selector: "button[dswButton], a[dswButton]",
@@ -74,6 +79,7 @@ const TONED: Record<`${DswButtonKind}`, boolean> = {
     "[class.dsw-button-tone-danger]": "tone() === 'danger' && toned()",
     "[class.dsw-button-accent]": "tone() === 'accent' && toned()",
     "[class.dsw-button-neutral]": "tone() === 'neutral' && toned()",
+    "[attr.data-dsw-size]": "size() || null",
     "[class.dsw-button-xs]": "size() === 'xs'",
     "[class.dsw-button-sm]": "size() === 'sm'",
     "[class.dsw-button-md]": "size() === 'md'",
@@ -82,6 +88,8 @@ const TONED: Record<`${DswButtonKind}`, boolean> = {
     "[class.dsw-button-busy]": "busy()",
     "[class.dsw-button-pressed]": "pressed() === true",
     "[class.dsw-button-block]": "block()",
+    "[class.dsw-button-flush-start]": "flush() === 'start'",
+    "[class.dsw-button-flush-end]": "flush() === 'end'",
     "[attr.aria-pressed]": "ariaPressed()",
     "[attr.aria-disabled]": "disabled() ? 'true' : null",
     "[attr.aria-busy]": "busy() ? 'true' : null",
@@ -99,7 +107,7 @@ export class ButtonDirective {
   readonly size = input<`${DswButtonSize}` | "">("");
   /** Square, for an icon alone; needs an `aria-label`. */
   readonly icon = input(false, { transform: booleanAttribute });
-  /** Waiting on a result: aria-busy, same width, clicks ignored. */
+  /** Waiting on a result: aria-busy, a calm pulse, same width, clicks ignored. */
   readonly busy = input(false, { transform: booleanAttribute });
   /** A toggle button: sets aria-pressed and, when true, the selected fill of the toggle button group. Unset: no aria-pressed. */
   readonly pressed = input<boolean | null, boolean | string | null | undefined>(
@@ -111,6 +119,11 @@ export class ButtonDirective {
   );
   /** Full width of the container, content start-aligned (a bar-style button). */
   readonly block = input(false, { transform: booleanAttribute });
+  /**
+   * `start` or `end`: the glyph (`icon`) or text lies on that edge of the container; the box, hover tint and click area
+   * reach past it by the button's own padding. For `quiet` and `icon` buttons, which draw no box at rest.
+   */
+  readonly flush = input<"start" | "end" | "">("");
   /** Disabled with aria-disabled, so the button keeps focus. */
   readonly disabled = input(false, { transform: booleanAttribute });
 
@@ -132,7 +145,9 @@ export class ButtonDirective {
         event.stopImmediatePropagation();
       }
     });
-    effect(() => {
+    // afterRenderEffect, like the toolbar: it reads layout (getBoundingClientRect), so it runs after render, not in a
+    // plain effect during change detection.
+    afterRenderEffect(() => {
       // Keeps the width: the busy button holds the width of its idle content.
       if (this.busy()) {
         this.el.style.minInlineSize = `${this.el.getBoundingClientRect().width}px`;

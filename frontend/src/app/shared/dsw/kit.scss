@@ -1,8 +1,41 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
-// Every global kit stylesheet, in one place (blueprints/angular/kit.md "Global styles"). An app's styles.scss loads it
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Every global kit stylesheet, in one place (blueprints/kit/kit.md "Global styles"). An app's styles.scss loads it
 // once: `@use "./app/shared/dsw/kit";`. A new global kit stylesheet is forwarded here, never listed by hand in an app.
 @forward "layout/layout";
+// Before the other parts: at equal weight a kit control placed inside prose keeps its own look.
+@forward "prose/prose";
+@forward "card/card";
+@forward "nav-item/nav-item";
+@forward "media/media";
 @forward "button/button";
 @forward "dialog/dialog";
 @forward "form-field/input";
-@forward "variants/variants";
+@forward "icon/icon";
+@forward "reveal/reveal";
+@forward "focus-ring/focus-ring";
+@forward "truncate/truncate";
+@forward "bare-list/bare-list";
+@forward "link/link";
+@forward "eyebrow/eyebrow";
+
+// Base reset: every box sizes by border-box, so a width or padding never grows past its parent.
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+// The browser's own margins are space nobody named, and its heading sizes text nobody chose: both start at the system.
+// :where() weighs nothing, so any class wins; dswProse gives rendered HTML its rhythm.
+:where(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, figure, blockquote, pre, hr) {
+  margin: 0;
+}
+
+:where(h1, h2, h3, h4, h5, h6) {
+  font: var(--dsw-text-heading);
+}
+
+:where(hr) {
+  border: 0;
+  border-block-start: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}

@@ -1,7 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { SlowProgressComponent } from "./slow-progress.component";
+import { host } from "../../util/dom.testing";
 
 @Component({
   imports: [SlowProgressComponent],
@@ -15,7 +16,7 @@ class Host {
 function setup() {
   vi.useFakeTimers();
   const fixture = TestBed.createComponent(Host);
-  const el: HTMLElement = fixture.nativeElement;
+  const el = host(fixture);
   const bar = () => el.querySelector("mat-progress-bar");
   const flush = () => {
     fixture.detectChanges();

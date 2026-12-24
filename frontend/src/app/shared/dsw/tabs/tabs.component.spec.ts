@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import {
@@ -7,6 +7,7 @@ import {
   DswTabsSize,
   type DswTab,
 } from "./tabs.component";
+import { element, found } from "../../util/dom.testing";
 
 const TABS: readonly DswTab[] = [
   { value: "all", label: "All" },
@@ -53,8 +54,7 @@ class Host {
 
 async function render() {
   const fixture = TestBed.createComponent(Host);
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no host element");
+  const el = element(fixture.nativeElement);
   const settle = async (): Promise<void> => {
     fixture.detectChanges();
     await fixture.whenStable();
@@ -64,17 +64,16 @@ async function render() {
   };
   await settle();
   const tabList = (): HTMLElement => {
-    const list = el.querySelector(".tab-list");
-    if (!(list instanceof HTMLElement)) throw new Error("no tab list");
+    const list = found(el, ".tab-list", HTMLElement);
     return list;
   };
   const tabs = (): HTMLElement[] => [
     ...el.querySelectorAll<HTMLElement>(".tab"),
   ];
   const tab = (label: string): HTMLElement => {
-    const found = tabs().find((item) => item.textContent?.trim() === label);
-    if (!found) throw new Error(`no tab ${label}`);
-    return found;
+    const match = tabs().find((item) => item.textContent?.trim() === label);
+    if (!match) throw new Error(`no tab ${label}`);
+    return match;
   };
   const panels = (): HTMLElement[] => [
     ...el.querySelectorAll<HTMLElement>(".dsw-tab-panel"),
@@ -279,8 +278,7 @@ describe("DswTabs manual activation", () => {
 describe("DswTabs sizes", () => {
   it("maps xs, sm, md and lg to the control model classes and context size", async () => {
     const { host, settle, el } = await render();
-    const tabsHost = el.querySelector("dsw-tabs");
-    if (!(tabsHost instanceof HTMLElement)) throw new Error("no tabs");
+    const tabsHost = found(el, "dsw-tabs", HTMLElement);
     expect(tabsHost.classList.contains("dsw-tabs-sm")).toBe(true);
     expect(tabsHost.dataset["dswSize"]).toBe("sm");
     for (const size of Object.values(DswTabsSize)) {

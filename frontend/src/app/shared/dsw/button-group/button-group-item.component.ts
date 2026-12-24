@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { DecimalPipe } from "@angular/common";
 import {
   ChangeDetectionStrategy,
@@ -11,7 +11,7 @@ import { ToolbarWidget } from "@angular/aria/toolbar";
 import { ButtonGroupComponent } from "./button-group.component";
 
 /**
- * One item of a `dsw-button-group`: a native `<button>` whose accessible state is `aria-pressed`; the group owns
+ * One item of a `dsw-button-group`: a native `<button type="button">` whose accessible state is `aria-pressed`; the group owns
  * the selected value and the host toolbar gives roving focus and arrow keys. `count` appends a formatted suffix:
  * `12` renders "All (12)" (locale grouping via DecimalPipe).
  */

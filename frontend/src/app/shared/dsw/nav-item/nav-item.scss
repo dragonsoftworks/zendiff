@@ -1,0 +1,59 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// dswNavItem: a navigation row with the look of list and tree rows: --dsw-row-hover, --dsw-row-selected with
+// --dsw-row-edge, and the inset focus ring. Its height is the tree's row, so both line up in one rail. Loaded once from kit.scss.
+
+.dsw-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-label);
+  inline-size: 100%;
+  min-block-size: var(--dsw-tree-row-height);
+  /* stylelint-disable-next-line declaration-property-value-allowed-list, unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
+  padding-block: calc((var(--dsw-tree-row-height) - 1lh) / 2);
+  padding-inline: var(--dsw-row-pad-start) var(--dsw-row-pad);
+  border: 0;
+  border-inline-start: var(--dsw-row-edge-width) solid transparent;
+  overflow-wrap: anywhere;
+  font: var(--dsw-text-body);
+  text-align: start;
+  text-decoration: none;
+  color: var(--mat-sys-on-surface-variant);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+// One level of indent on top of the row's own inset, as in the tree.
+.dsw-nav-item-sub {
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the row's inset and one indent */
+  padding-inline-start: calc(var(--dsw-row-pad-start) + var(--dsw-space-group));
+}
+
+.dsw-nav-item:hover {
+  color: var(--mat-sys-on-surface);
+  background-color: var(--dsw-row-hover);
+}
+
+.dsw-nav-item[aria-current]:not([aria-current="false"]) {
+  border-inline-start-color: var(--dsw-row-edge);
+  color: var(--mat-sys-on-surface);
+  background-color: var(--dsw-row-selected);
+}
+
+// A layer over whichever background the row has.
+.dsw-nav-item:active {
+  background-image: linear-gradient(
+    var(--dsw-state-press),
+    var(--dsw-state-press)
+  );
+}
+
+.dsw-nav-item:focus-visible {
+  outline: var(--dsw-focus-outline);
+  outline-offset: var(--dsw-focus-inset);
+}
+
+.dsw-nav-item:disabled {
+  opacity: var(--dsw-disabled-opacity);
+  cursor: default;
+  pointer-events: none;
+}

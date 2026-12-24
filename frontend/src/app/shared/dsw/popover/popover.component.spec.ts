@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatButtonModule } from "@angular/material/button";
@@ -9,8 +9,10 @@ import { ButtonDirective } from "../button/button";
 import {
   DSW_POPOVER,
   DSW_POPOVER_POSITIONS,
+  DswPopoverComponent,
   DswPopoverTriggerDirective,
 } from "./popover.component";
+import { found, host } from "../../util/dom.testing";
 
 @Component({
   imports: [DSW_POPOVER, ButtonDirective, MatButtonModule],
@@ -51,12 +53,9 @@ class FieldHost {}
 async function render() {
   const fixture = TestBed.createComponent(Host);
   await fixture.whenStable();
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no host element");
-  const trigger = el.querySelector(".trigger");
-  const outside = el.querySelector(".outside");
-  if (!(trigger instanceof HTMLButtonElement)) throw new Error("no trigger");
-  if (!(outside instanceof HTMLButtonElement)) throw new Error("no outside");
+  const el = host(fixture);
+  const trigger = found(el, ".trigger", HTMLButtonElement);
+  const outside = found(el, ".outside", HTMLButtonElement);
   const triggerDirective = fixture.debugElement
     .query(By.css(".trigger"))
     .injector.get(DswPopoverTriggerDirective);
@@ -72,8 +71,7 @@ async function render() {
     fixture.detectChanges();
   };
   const closeButton = (): HTMLButtonElement => {
-    const button = document.querySelector("dsw-popover .close");
-    if (!(button instanceof HTMLButtonElement)) throw new Error("no close");
+    const button = found(document, "dsw-popover .close", HTMLButtonElement);
     return button;
   };
   return { fixture, trigger, outside, closed, panel, open, closeButton };
@@ -115,6 +113,21 @@ describe("DswPopover panel", () => {
     expect(closeButton().querySelector("svg[appIcon]")).not.toBeNull();
   });
 
+  it("is a dialog named by the trigger, or by its label input", async () => {
+    const { trigger, panel, open } = await render();
+    await open();
+    expect(panel()?.getAttribute("role")).toBe("dialog");
+    const labelledBy = panel()?.getAttribute("aria-labelledby");
+    expect(labelledBy).toBe(trigger.id);
+    expect(trigger.id).not.toBe("");
+    const labelled = TestBed.createComponent(DswPopoverComponent);
+    labelled.componentRef.setInput("label", "Edit link");
+    labelled.detectChanges();
+    const named = labelled.nativeElement.querySelector(".panel");
+    expect(named.getAttribute("aria-label")).toBe("Edit link");
+    expect(named.hasAttribute("aria-labelledby")).toBe(false);
+  });
+
   it("closes from the Close button, emits closed and returns focus to the origin", async () => {
     const { fixture, trigger, panel, open, closeButton, closed } =
       await render();
@@ -134,8 +147,7 @@ describe("DswPopover dismissal", () => {
   it("closes on Escape, emits closed and returns focus to the origin", async () => {
     const { fixture, trigger, panel, open, closed } = await render();
     await open();
-    const field = document.querySelector("dsw-popover .field");
-    if (!(field instanceof HTMLElement)) throw new Error("no field");
+    const field = found(document, "dsw-popover .field", HTMLElement);
     field.focus();
     field.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
@@ -144,6 +156,25 @@ describe("DswPopover dismissal", () => {
     expect(panel()).toBeNull();
     expect(closed).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("keeps the popover open when a field already handled Escape", async () => {
+    const { fixture, panel, open, closed } = await render();
+    await open();
+    const field = found(document, "dsw-popover .field", HTMLElement);
+    field.addEventListener("keydown", (e) => {
+      e.preventDefault();
+    });
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await fixture.whenStable();
+    expect(panel()).not.toBeNull();
+    expect(closed).not.toHaveBeenCalled();
   });
 
   it("closes on outside pointer-down, ignores the origin and returns focus to it", async () => {

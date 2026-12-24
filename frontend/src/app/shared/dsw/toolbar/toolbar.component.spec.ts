@@ -1,10 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, ErrorHandler, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { DSW_TOOLBAR, DswToolbarComponent } from "./toolbar.component";
 import { ButtonDirective } from "../button/button";
 import { IconComponent } from "../icon/icon.component";
+import { element, found } from "../../util/dom.testing";
 
 @Component({
   imports: [DSW_TOOLBAR, ButtonDirective, IconComponent],
@@ -193,8 +194,7 @@ async function render(): Promise<{
   const host = fixture.componentInstance;
   await fixture.whenStable();
   fixture.detectChanges();
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no element");
+  const el = element(fixture.nativeElement);
   const observer = FakeResizeObserver.instances.at(-1);
   if (!observer) throw new Error("no ResizeObserver");
   return {
@@ -227,9 +227,7 @@ function key(el: Element, name: string): void {
 }
 
 function item(el: HTMLElement, selector: string): HTMLButtonElement {
-  const found = el.querySelector<HTMLButtonElement>(selector);
-  if (!found) throw new Error(`no ${selector}`);
-  return found;
+  return found(el, selector, HTMLButtonElement);
 }
 
 function menuItems(): HTMLButtonElement[] {
@@ -255,14 +253,13 @@ afterEach(() => {
 });
 
 describe("DswToolbar structure", () => {
-  it("is an Angular Aria toolbar with a required aria-label, control-md and hairline group dividers", async () => {
+  it("is an Angular Aria toolbar with a required aria-label and hairline group dividers", async () => {
     const { el, fixture } = await render();
     const toolbar = el.querySelector<HTMLElement>("dsw-toolbar");
     if (!toolbar) throw new Error("no toolbar");
     expect(toolbar.getAttribute("role")).toBe("toolbar");
     expect(toolbar.getAttribute("aria-label")).toBe("Editor");
     expect(toolbar.getAttribute("aria-orientation")).toBe("horizontal");
-    expect(toolbar.getAttribute("data-dsw-size")).toBe("md");
     expect(toolbar.querySelectorAll("dsw-toolbar-group")).toHaveLength(2);
     for (const group of toolbar.querySelectorAll("dsw-toolbar-group")) {
       expect(group.getAttribute("role")).toBe("group");
@@ -283,7 +280,20 @@ describe("DswToolbar structure", () => {
     ).toBe(true);
   });
 
-  it("renders items as toolbar widgets and an icon button uses the md glyph", async () => {
+  it("sizes itself from the context and falls back to md", async () => {
+    const { el } = await render();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent)
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).toContain("var(--dsw-context-size,var(--dsw-control-md))");
+    expect(css).toContain("min-block-size:var(--dsw-control-size)");
+    expect(el.querySelector("dsw-toolbar")?.hasAttribute("data-dsw-size")).toBe(
+      false,
+    );
+  });
+
+  it("renders items as toolbar widgets and icon buttons", async () => {
     const { el } = await render();
     const toolbar = el.querySelector<HTMLElement>("dsw-toolbar");
     if (!toolbar) throw new Error("no toolbar");
@@ -494,8 +504,7 @@ describe("DswToolbar fixed trailing slot", () => {
     const fixture = TestBed.createComponent(EndedToolbar);
     await fixture.whenStable();
     fixture.detectChanges();
-    const el: unknown = fixture.nativeElement;
-    if (!(el instanceof HTMLElement)) throw new Error("no element");
+    const el = element(fixture.nativeElement);
     const observer = FakeResizeObserver.instances.at(-1);
     if (!observer) throw new Error("no ResizeObserver");
     setWidth(el, width);

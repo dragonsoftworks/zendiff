@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { LISTBOX, Listbox, Option } from "@angular/aria/listbox";
 import {
   booleanAttribute,
@@ -12,7 +12,7 @@ import {
   untracked,
 } from "@angular/core";
 
-/** Row density (kit.md Components, "list"): sm is Zendiff's 30px file row, md its 32px nav row, lg its 52px inbox row. */
+/** Row density: sm is the dense row (32px), md the one-line row (36px), lg the two-line row (52px). */
 export enum DswListSize {
   Sm = "sm",
   Md = "md",
@@ -48,7 +48,7 @@ class OptionsListbox {
  * A list of rows (`dsw-list`) with `dswListItem` rows. Without `selectable` it is a plain `list`/`listitem`
  * structure; with `selectable` Angular Aria's listbox adds roving focus, arrow/Home/End/typeahead keys, single
  * selection in `value` and `aria-selected`/`data-active` state. `size` sets the density for the rows:
- * `sm` 30px (6px 16px 6px 14px), `md` 32px (6px 16px), `lg` 52px (4px 8px 4px 14px), matching Zendiff v1.2.0.
+ * `sm` 32px (dense), `md` 36px (one line), `lg` 52px (two lines).
  *
  *     <dsw-list [selectable]="true" size="lg" [(value)]="selected">
  *       <button dswListItem value="pr-1" type="button">
@@ -136,7 +136,7 @@ export class DswListComponent {
 }
 
 /**
- * One row of a `dsw-list`, used on a `<button>`, `<a>` or a plain element. Project content into four slots:
+ * One row of a `dsw-list`, used on a `<button type="button">`, `<a>` or a plain element. Project content into four slots:
  * `[dswListLeading]` (icon or avatar), `[dswListTitle]`, `[dswListMeta]` (secondary line or inline metadata) and
  * `[dswListTrailing]`. Unmarked content fills the title slot. `value` identifies a selectable row; `selected` and
  * `active` set the visible state on plain rows. In selectable mode Angular Aria's option supplies roving

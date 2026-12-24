@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,7 +6,7 @@ import {
   input,
 } from "@angular/core";
 
-/** The tone of a tag: accent (default, Zendiff's repository tag), success, warning, danger or neutral. */
+/** The tone of a tag: accent (default, a repository tag), success, warning, danger or neutral. */
 export enum DswTagTone {
   Accent = "accent",
   Success = "success",
@@ -16,14 +16,16 @@ export enum DswTagTone {
 }
 
 /**
- * A static tag (`dsw-tag`) and a clickable one (`button[dswTag]`, `a[dswTag]`): Zendiff's 16px chip,
- * 0 6px padding, label-small text, 2px corners, tag surface and accent text by default.
+ * A static tag (`dsw-tag`) and a clickable one (`button[dswTag]`, `a[dswTag]`): a 16px chip,
+ * 0 8px padding, label text, 2px corners, tag surface and accent text by default.
  *
  *     <dsw-tag>harbor-api</dsw-tag>
  *     <dsw-tag tone="success">Ready</dsw-tag>
+ *     <dsw-tag><span dswTruncate>{{ topic }}</span></dsw-tag>   text of any length
  *     <button dswTag type="button" (click)="filterRepo()">harbor-api</button>
  *     <button dswTag="danger" type="button">Blocked</button>
  *
+ * A status badge ("Draft", "Renamed") is a `neutral` tag: `<dsw-tag tone="neutral">Draft</dsw-tag>`; no separate badge component.
  * The button takes the tone from `tone` or from the `dswTag` attribute value (`dswTag="success"`), default accent.
  */
 @Component({
@@ -49,7 +51,7 @@ export class DswTagComponent {
 }
 
 /**
- * The clickable tag: `<button dswTag>harbor-api</button>` or `<a dswTag href="…">`. A native button or link,
+ * The clickable tag: `<button type="button" dswTag>harbor-api</button>` or `<a dswTag href="…">`. A native button or link,
  * so Enter, Space, click and focus are the browser's; the kit adds the tag look and focus ring.
  */
 @Component({

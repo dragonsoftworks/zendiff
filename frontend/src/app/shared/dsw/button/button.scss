@@ -1,112 +1,151 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
-// The kit button (kit.md "Buttons"): tokens only. Loaded once, globally, from the app's styles.scss.
-// Knobs: --dsw-button-quiet-font (set by a context, the top bar), --dsw-button-tracking, --dsw-button-height, --dsw-button-fg, --dsw-button-bg, --dsw-button-border.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The kit button (kit.md "Controls"): tokens only. Loaded once, globally, from the app's styles.scss.
+// Control table (kit.md "Controls"): size fixes height, fill, padding, icon, gap and font; kind changes colour only.
+// Knobs: --dsw-button-fg and --dsw-button-pad (the toast sets them), --dsw-button-glyph (the toolbar sets it).
 
 // One class, so the size, kind and tone classes below (same specificity, later in the file) override these defaults.
+// The button is the clickable box; its ::before is what shows: the fill, border, state tint and focus ring, as high as the
+// size's fill and centred, so on touch the box grows and the look does not.
 .dsw-button {
-  --dsw-button-height: var(--dsw-control-size);
+  --_button-height: var(--dsw-control-size);
+  --_button-inset: calc((100% - var(--dsw-control-fill)) / 2);
   --dsw-button-fg: var(--mat-sys-on-surface);
-  --dsw-button-bg: transparent;
-  --dsw-button-border: transparent;
-  --dsw-button-pad: var(--dsw-pad-bar);
-  --dsw-button-font: var(--dsw-font-bar);
-  --dsw-button-tracking: normal;
+  --_button-bg: transparent;
+  --_button-border: transparent;
+  --_button-tint: transparent;
+  --dsw-button-pad: var(--dsw-control-pad);
+  --_button-flush: var(--dsw-button-pad);
+  /* stylelint-disable-next-line property-disallowed-list -- the box its own ::before is centred in */
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--dsw-space-2);
+  gap: var(--dsw-space-line);
   box-sizing: border-box;
-  block-size: var(--dsw-button-height);
+  block-size: var(--_button-height);
   margin: 0;
   padding: 0 var(--dsw-button-pad);
-  border: 0 solid var(--dsw-button-border);
-  border-radius: var(--dsw-radius);
-  font: var(--dsw-button-font);
-  letter-spacing: var(--dsw-button-tracking);
+  border: 0;
+  font: var(--dsw-text-control);
   text-decoration: none;
   white-space: nowrap;
   color: var(--dsw-button-fg);
-  background-color: var(--dsw-button-bg);
-  background-image: none;
+  background: none;
   outline: none;
   cursor: pointer;
   user-select: none;
+  isolation: isolate;
+
+  &::before {
+    /* stylelint-disable-next-line property-disallowed-list -- centred in the button, whose box is larger on touch */
+    position: absolute;
+    inset: var(--_button-inset) 0;
+    /* stylelint-disable-next-line declaration-property-value-allowed-list, declaration-property-value-disallowed-list -- behind the label, inside the button's own stacking context */
+    z-index: -1;
+    border: 0 solid var(--_button-border);
+    border-radius: var(--dsw-radius);
+    background: linear-gradient(var(--_button-tint), var(--_button-tint))
+      var(--_button-bg);
+    content: "";
+  }
 
   svg[appIcon] {
     flex: none;
-    inline-size: var(--dsw-control-icon);
-    block-size: var(--dsw-control-icon);
+    inline-size: var(--dsw-control-icon, var(--dsw-icon-sm));
+    block-size: var(--dsw-control-icon, var(--dsw-icon-sm));
   }
 
   &:hover {
-    background-image: linear-gradient(
-      color-mix(in srgb, currentColor 12%, transparent),
-      color-mix(in srgb, currentColor 12%, transparent)
-    );
+    --_button-tint: var(--dsw-state-hover);
   }
 
   &:active {
-    background-image: linear-gradient(
-      color-mix(in srgb, currentColor 20%, transparent),
-      color-mix(in srgb, currentColor 20%, transparent)
-    );
+    --_button-tint: var(--dsw-state-press);
   }
 
   &.cdk-keyboard-focused,
   &.cdk-program-focused,
   &:focus-visible {
-    outline: var(--dsw-focus-outline);
-    outline-offset: var(--dsw-focus-offset);
+    --_button-tint: var(--dsw-state-press);
+
+    &::before {
+      outline: var(--dsw-focus-outline);
+      outline-offset: var(--dsw-focus-offset);
+    }
   }
 
+  // Material 3 disabled: label on-surface 38%; filled container and outline on-surface 12% (kit.md "Controls").
   &[aria-disabled="true"] {
-    background-image: none;
-    opacity: 0.38;
+    --_button-tint: transparent;
+    --dsw-button-fg: color-mix(
+      in srgb,
+      var(--mat-sys-on-surface) calc(var(--dsw-disabled-opacity) * 100%),
+      transparent
+    );
     cursor: not-allowed;
   }
 
   &[aria-busy="true"] {
-    background-image: none;
+    --_button-tint: transparent;
     cursor: progress;
+    // The skeleton's pulse: it starts at full strength, so a fast action shows nothing.
+    animation: dsw-pulse var(--dsw-duration-pulse) var(--dsw-ease-in-out)
+      infinite;
   }
 }
 
-// Sizes: set the control size and icon for the button and its icon; no class follows the container.
-.dsw-button-xs {
-  --dsw-control-size: var(--dsw-control-xs);
-  --dsw-control-icon: var(--dsw-icon-sm);
-  --dsw-button-pad: var(--dsw-space-2);
-  --dsw-button-font: var(--mat-sys-label-medium);
-  gap: var(--dsw-space-1h);
+@media (prefers-reduced-motion: reduce) {
+  .dsw-button[aria-busy="true"] {
+    opacity: var(--dsw-disabled-opacity);
+    animation: none;
+  }
 }
 
+// Sizes: the control table. The theme's data-dsw-size context (button.ts) sets height, icon and text padding (height - 16);
+// each size adds its gap.
+.dsw-button[data-dsw-size] {
+  --dsw-button-glyph: var(--dsw-context-icon);
+}
+
+.dsw-button-xs,
 .dsw-button-sm {
-  --dsw-control-size: var(--dsw-control-sm);
-  --dsw-control-icon: var(--dsw-icon-sm);
-  --dsw-button-pad: var(--dsw-pad-decision);
-  --dsw-button-font: var(--dsw-font-decision);
+  gap: var(--dsw-space-line);
 }
 
-.dsw-button-md {
-  --dsw-control-size: var(--dsw-control-md);
-  --dsw-control-icon: var(--dsw-icon-md);
-}
-
+.dsw-button-md,
 .dsw-button-lg {
-  --dsw-control-size: var(--dsw-control-lg);
-  --dsw-control-icon: var(--dsw-icon-md);
+  gap: var(--dsw-space-label);
 }
 
-// Kinds.
+// Kinds (colour only).
 .dsw-button-primary {
-  --dsw-button-bg: var(--mat-sys-primary);
+  --_button-bg: var(--mat-sys-primary);
   --dsw-button-fg: var(--mat-sys-on-primary);
+
+  &[aria-disabled="true"] {
+    --_button-bg: color-mix(
+      in srgb,
+      var(--mat-sys-on-surface) 12%,
+      transparent
+    );
+  }
 }
 
 .dsw-button-secondary {
   --dsw-button-fg: var(--mat-sys-on-surface);
-  --dsw-button-border: var(--mat-sys-outline);
-  border-width: var(--dsw-hairline);
+  --_button-border: var(--mat-sys-outline);
+
+  &::before {
+    border-width: var(--dsw-hairline);
+  }
+
+  &[aria-disabled="true"] {
+    --_button-border: color-mix(
+      in srgb,
+      var(--mat-sys-on-surface) 12%,
+      transparent
+    );
+  }
 }
 
 .dsw-button-quiet {
@@ -114,8 +153,16 @@
 }
 
 .dsw-button-danger {
-  --dsw-button-bg: var(--mat-sys-error);
-  --dsw-button-fg: var(--mat-sys-surface);
+  --_button-bg: var(--mat-sys-error);
+  --dsw-button-fg: var(--mat-sys-on-error);
+
+  &[aria-disabled="true"] {
+    --_button-bg: color-mix(
+      in srgb,
+      var(--mat-sys-on-surface) 12%,
+      transparent
+    );
+  }
 }
 
 // Tones of a secondary or quiet button colour the label and glyph; the border stays as the kind set it.
@@ -139,47 +186,20 @@
   --dsw-button-fg: var(--mat-sys-on-surface-variant);
 }
 
-// Filled and outlined buttons at md and lg use Material's 24px horizontal padding (Zendiff's dialog actions) and its
-// label-large weight 500 (mat-flat-button, mat-stroked-button); quiet text buttons keep the bar's 12px inset and
-// 400 font.
-.dsw-button-md.dsw-button-primary,
-.dsw-button-md.dsw-button-secondary,
-.dsw-button-md.dsw-button-danger,
-.dsw-button-lg.dsw-button-primary,
-.dsw-button-lg.dsw-button-secondary,
-.dsw-button-lg.dsw-button-danger {
-  --dsw-button-pad: var(--dsw-space-4);
-  --dsw-button-font: var(--dsw-font-label);
-}
-
-// Filled and outlined buttons at sm, md and lg track as Material's label-large (0.006rem; Zendiff's decision buttons,
-// mat-stroked-button); xs and quiet text buttons stay at normal.
-.dsw-button-sm.dsw-button-primary,
-.dsw-button-sm.dsw-button-secondary,
-.dsw-button-sm.dsw-button-danger,
-.dsw-button-md.dsw-button-primary,
-.dsw-button-md.dsw-button-secondary,
-.dsw-button-md.dsw-button-danger,
-.dsw-button-lg.dsw-button-primary,
-.dsw-button-lg.dsw-button-secondary,
-.dsw-button-lg.dsw-button-danger {
-  --dsw-button-tracking: var(--mat-sys-label-large-tracking);
-}
-
-// Quiet md text buttons are Material text buttons (label font, 500); the top bar sets --dsw-button-quiet-font to
-// the bar font (400) for its children.
-.dsw-button-md.dsw-button-quiet {
-  --dsw-button-font: var(--dsw-button-quiet-font, var(--dsw-font-label));
-}
-
-// Pressed (aria-pressed="true"): the selected fill of the toggle button group (same tokens).
-.dsw-button-pressed {
-  --dsw-button-bg: light-dark(
+// Pressed (aria-pressed="true"): the selected fill of the toggle button group (same tokens). The icon selectors also
+// outrank a disabled primary or danger fill.
+.dsw-button-pressed,
+button.dsw-button-icon.dsw-button-pressed,
+a.dsw-button-icon.dsw-button-pressed {
+  --_button-bg: light-dark(
     var(--mat-sys-surface),
     var(--mat-sys-surface-container-high)
   );
-  box-shadow: inset 0 0 0 var(--dsw-hairline)
-    var(--dsw-segment-selected-outline);
+
+  &::before {
+    box-shadow: inset 0 0 0 var(--dsw-hairline)
+      var(--dsw-segment-selected-outline);
+  }
 }
 
 // Block: full width, content at the start (bar-style button).
@@ -192,22 +212,31 @@
 // Icon-only: square at the control size.
 button.dsw-button-icon,
 a.dsw-button-icon {
-  inline-size: var(--dsw-button-height);
-  padding: var(--dsw-pad-icon);
+  --dsw-control-icon: var(--dsw-button-glyph, var(--dsw-icon-sm));
+  --_button-flush: calc((var(--_button-height) - var(--dsw-control-icon)) / 2);
+  inline-size: var(--_button-height);
+  padding: 0;
+
+  &::before {
+    inset-inline: var(--_button-inset);
+  }
 }
 
-// A quiet icon-only button is muted; at md its glyph is icon-lg (the bar's icon button).
+// A quiet icon-only button is muted.
 button.dsw-button-quiet.dsw-button-icon,
 a.dsw-button-quiet.dsw-button-icon {
   --dsw-button-fg: var(--mat-sys-on-surface-variant);
 }
 
-button.dsw-button-md.dsw-button-icon svg[appIcon],
-a.dsw-button-md.dsw-button-icon svg[appIcon],
-[data-dsw-size="md"]
-  button.dsw-button-icon:not(.dsw-button-xs, .dsw-button-sm, .dsw-button-lg)
-  svg[appIcon] {
-  --dsw-control-icon: var(--dsw-icon-lg);
+// Flush: the content lies on the container's edge and the box reaches past it by --_button-flush.
+.dsw-button-flush-start {
+  /* stylelint-disable-next-line declaration-property-value-allowed-list, declaration-property-value-disallowed-list -- the box reaches past the container edge */
+  margin-inline-start: calc(-1 * var(--_button-flush));
+}
+
+.dsw-button-flush-end {
+  /* stylelint-disable-next-line declaration-property-value-allowed-list, declaration-property-value-disallowed-list -- the box reaches past the container edge */
+  margin-inline-end: calc(-1 * var(--_button-flush));
 }
 
 // Split button: a decision button and a chevron toggle joined; only the outer corners are rounded.
@@ -215,17 +244,20 @@ a.dsw-button-md.dsw-button-icon svg[appIcon],
 .dsw-button-split {
   display: inline-flex;
 
-  > .dsw-button:first-child {
+  > .dsw-button:first-child::before {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
 
   > .dsw-button:last-child {
-    --dsw-control-icon: var(--dsw-icon-sm);
-    inline-size: var(--dsw-toggle-width);
+    inline-size: var(--_button-height);
     padding: 0;
-    border-inline-start-width: 0;
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
+
+    &::before {
+      inset-inline: 0;
+      border-inline-start-width: 0;
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+    }
   }
 }

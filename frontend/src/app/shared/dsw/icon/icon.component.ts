@@ -1,23 +1,36 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   ChangeDetectionStrategy,
   Component,
-  booleanAttribute,
   computed,
+  Directive,
   inject,
   input,
 } from "@angular/core";
 import { DSW_ICONS, DSW_KIT_ICONS, type DswIconElement } from "./icons";
 
-/** The two icon sizes: sm is --dsw-icon-md (16 px), md is --dsw-icon-lg (24 px). */
+/** The four icon sizes, mapping 1:1 to --dsw-icon-xs (12), sm (14), md (16) and lg (20). */
 export enum DswIconSize {
+  Xs = "xs",
   Sm = "sm",
   Md = "md",
+  Lg = "lg",
 }
 
 /**
+ * Icon and running text on one line, e.g. `<span dswIconText><svg appIcon name="copy"></svg> Copy</span>`.
+ * Inline flex, centred, with a tight gap (icon/icon.scss).
+ */
+@Directive({
+  selector: "[dswIconText]",
+  host: { class: "dsw-icon-text" },
+})
+export class IconTextDirective {}
+
+/**
  * Lucide icon in the current text colour, drawn on the `<svg>` itself: `<svg appIcon name="check"></svg>`.
- * A block-level flex item by default (no baseline gap in buttons and flex rows); add `inline` for running text.
+ * A square block-level flex item; an icon beside running text goes in a `dswIconText` wrapper.
+ * `size` is xs, sm, md or lg (default: inherit --dsw-control-icon inside a kit control, else md).
  * Decorative unless `label` is set. Names come from the kit set (DswIconName) and the app's provideDswIcons() sets.
  */
 @Component({
@@ -28,17 +41,18 @@ export enum DswIconSize {
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
-    "stroke-width": "2",
     "stroke-linecap": "round",
     "stroke-linejoin": "round",
+    "[class.dsw-icon-xs]": "size() === 'xs'",
+    "[class.dsw-icon-sm]": "size() === 'sm'",
     "[class.dsw-icon-md]": "size() === 'md'",
-    "[class.dsw-icon-inline]": "inline()",
+    "[class.dsw-icon-lg]": "size() === 'lg'",
     "[attr.role]": "label() ? 'img' : null",
     "[attr.aria-label]": "label() || null",
     "[attr.aria-hidden]": "label() ? null : 'true'",
   },
   template: `
-    <!-- dsw-allow template-no-track-index: static SVG parts of one icon, replaced as a whole, no row state -->
+    <!-- eslint-disable-next-line dsw/template-no-track-index -- lists-track-stable-ids: static SVG parts of one icon, replaced as a whole, no row state -->
     @for (el of elements(); track $index) {
       @switch (el.tag) {
         @case ("path") {
@@ -77,10 +91,8 @@ export enum DswIconSize {
 export class IconComponent {
   /** A kit icon name (DswIconName) or one an app added with provideDswIcons(). */
   readonly name = input.required<string>();
-  /** `size="md"` in a template, or DswIconSize.Md. */
-  readonly size = input<`${DswIconSize}`>(DswIconSize.Sm);
-  /** `inline` in a template: inline-block, vertically aligned -0.125em to the text of a sentence. */
-  readonly inline = input(false, { transform: booleanAttribute });
+  /** `size="xs|sm|md|lg"`; unset inherits --dsw-control-icon inside a kit control, else md. */
+  readonly size = input<`${DswIconSize}` | "">("");
   readonly label = input<string>();
 
   // App sets come after the kit's, so an app icon with a kit name replaces it.
@@ -93,3 +105,5 @@ export class IconComponent {
     (): readonly DswIconElement[] => this.icons.get(this.name()) ?? [],
   );
 }
+
+export const DSW_ICON = [IconComponent, IconTextDirective] as const;

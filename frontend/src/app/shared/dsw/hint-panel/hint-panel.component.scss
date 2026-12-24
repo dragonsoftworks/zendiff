@@ -1,0 +1,41 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The kit hint panel (kit.md Components, "hint panel"): a quiet inline note on the container surface, tokens only.
+:host {
+  display: block;
+}
+
+.panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--dsw-space-card);
+  padding: var(--dsw-space-card);
+  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  border-radius: var(--dsw-radius);
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container);
+}
+
+.icon {
+  color: var(--mat-sys-primary);
+}
+
+.title,
+.text {
+  margin: 0;
+}
+
+.title {
+  font: var(--dsw-text-heading);
+}
+
+.text {
+  font: var(--dsw-text-detail);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: var(--dsw-space-label);
+}

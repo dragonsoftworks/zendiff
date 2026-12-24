@@ -1,22 +1,16 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
-// The kit button group (kit.md "Components"): a joined row of 28px segmented items.
-// Knobs: --dsw-button-group-height, --dsw-button-group-border, --dsw-button-group-fg, --dsw-button-group-fg-selected.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The kit button group (kit.md "Catalogue"): a joined row of 28px segmented items.
 :host {
-  --dsw-button-group-height: var(--dsw-control-sm);
-  --dsw-button-group-border: var(--mat-sys-outline-variant);
-  --dsw-button-group-fg: var(--mat-sys-on-surface-variant);
-  --dsw-button-group-fg-selected: var(--mat-sys-on-surface);
+  --_button-group-height: var(--dsw-control-sm);
+  --_button-group-border: var(--mat-sys-outline-variant);
+  --_button-group-fg: var(--mat-sys-on-surface-variant);
+  --_button-group-fg-selected: var(--mat-sys-on-surface);
   display: inline-flex;
   flex-wrap: wrap;
   box-sizing: border-box;
   max-inline-size: 100%;
-  border: var(--dsw-hairline) solid var(--dsw-button-group-border);
+  border: var(--dsw-hairline) solid var(--_button-group-border);
   border-radius: var(--dsw-radius);
   overflow: hidden;
-  color: var(--dsw-button-group-fg);
-}
-
-// Material's mat-button-toggle-group promotes its own layer.
-:host([data-variant="toggle"]) {
-  transform: translateZ(0);
+  color: var(--_button-group-fg);
 }

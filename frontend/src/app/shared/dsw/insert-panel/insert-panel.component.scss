@@ -1,0 +1,60 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The panel renders in the CDK overlay container; the template's styles still apply (emulated encapsulation).
+.panel {
+  box-sizing: border-box;
+  inline-size: max-content;
+  min-inline-size: min(100%, var(--dsw-popover-width));
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  margin-block-start: var(--dsw-space-line);
+  padding: var(--dsw-space-label) 0;
+  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  border-radius: var(--dsw-radius);
+  overflow: auto;
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container);
+  box-shadow: var(--dsw-menu-shadow);
+}
+
+.heading {
+  margin: 0;
+  padding: var(--dsw-space-line) var(--dsw-space-card) var(--dsw-space-label);
+  font: var(--dsw-text-label);
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  column-gap: var(--dsw-space-label);
+  margin: 0;
+  padding: 0 var(--dsw-space-card);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  padding: var(--dsw-space-line) 0;
+
+  button {
+    grid-row: 1 / span 2;
+    justify-self: start;
+  }
+}
+
+.text {
+  grid-area: 1 / 2;
+  font: var(--dsw-text-detail);
+  white-space: nowrap;
+}
+
+.example {
+  grid-area: 2 / 2;
+  font: var(--dsw-text-detail);
+  white-space: nowrap;
+  color: var(--mat-sys-on-surface-variant);
+}

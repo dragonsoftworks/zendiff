@@ -1,21 +1,21 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 // Toast: one inverse-surface bar, 2px corners and a hairline edge, centred at the bottom of the viewport and lifted
 // above an on-screen keyboard by the overlay's bottom offset. The action is a kit quiet button in the inverse accent.
 :host {
   display: block;
-  padding-block-end: var(--dsw-space-3);
+  padding-block-end: var(--dsw-space-group);
 }
 
 .toast {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-3);
+  gap: var(--dsw-space-group);
   box-sizing: border-box;
   max-inline-size: var(--dsw-toast-width);
-  padding: var(--dsw-space-2) var(--dsw-space-3);
+  padding: var(--dsw-space-label) var(--dsw-row-pad);
   border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
-  border-radius: var(--mat-sys-corner-small);
-  font: var(--mat-sys-body-medium);
+  border-radius: var(--dsw-radius);
+  font: var(--dsw-text-body);
   color: var(--mat-sys-inverse-on-surface);
   background: var(--mat-sys-inverse-surface);
 }
@@ -27,7 +27,6 @@
 
 .action {
   --dsw-button-fg: var(--mat-sys-inverse-primary);
-  --dsw-button-font: var(--mat-sys-label-large);
-  --dsw-button-pad: var(--dsw-space-2);
+  --dsw-button-pad: var(--dsw-space-label);
   flex: none;
 }

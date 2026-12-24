@@ -1,40 +1,22 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 :host {
   display: block;
 }
 
-.crumb-bar {
-  width: 30%;
-}
-
-// One line of the page title; an app with a larger title on wide windows sets the property there.
+// One line of the document's title; an app with a larger title on wide windows sets the property there.
 .title-block {
   width: 70%;
-  height: var(
-    --dsw-document-skeleton-title-height,
-    var(--mat-sys-display-small-line-height)
-  );
+  /* stylelint-disable-next-line unit-disallowed-list -- 1lh is the text's line box, not a fixed length */
+  height: 1lh;
+  font: var(--dsw-reading-title);
 }
 
 .dek-bar {
-  width: 60%;
-  height: 1rem; // dsw-exception: skeleton bar the height of the text line it stands for
-  margin-bottom: var(--dsw-space-4);
-}
-
-.prose-skeleton {
-  padding-top: var(--dsw-space-5);
-
-  &.only {
-    padding-top: 0;
-  }
+  height: var(--dsw-space-group);
+  margin-bottom: var(--dsw-space-page);
 }
 
 .line {
-  height: 0.875rem; // dsw-exception: skeleton bar the height of the text line it stands for
-  margin-bottom: var(--dsw-space-3);
-
-  &.short {
-    width: 60%;
-  }
+  height: var(--dsw-icon-sm);
+  margin-bottom: var(--dsw-space-group);
 }

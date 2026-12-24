@@ -1,8 +1,12 @@
-# desktop.md section 6: the gates on Linux for every push and pull request; packaging (macOS, Windows and Linux
-# runners, billed at 10x, 2x and 1x) only on a release tag (v*) or a manual run.
-# The guardrail files are gitignored: the gates job checks out dsw-guidelines (token secret DSW_GUIDELINES_TOKEN; actions/checkout keeps it inside
-# the workspace, so not a sibling) and runs bin/preset first. Build assets are committed, so the package job needs neither the checkout nor a secret.
-# CI runs `make ci` (the frontend and backend gates); bin/check is internal and runs only locally (hook, make check).
+# Copied from dsw-guidelines presets/desktop @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+# The CI workflow of a desktop app, owned by dsw-guidelines (presets/desktop/desktop.yml): bin/preset installs it, and bin/preset --diff
+# reports an edit. The gates run on Linux for every push and pull request; packaging (macOS, Windows and Linux runners, billed at
+# 10x, 2x and 1x) runs only on a release tag (v*) or a manual run.
+# The app adds steps only through its extension points: an executable .github/ci/<point>.sh the workflow runs when present.
+# Points: after-install (the preset files are in place), after-gates (make ci passed), before-package (the frontend is built).
+# The guardrail files are gitignored: the gates job checks out dsw-guidelines (token secret DSW_GUIDELINES_TOKEN; actions/checkout keeps it
+# inside the workspace, so not a sibling), installs them, then fails on drift. Build assets are committed, so the package job needs neither.
+# CI runs bin/preset --diff, the CI-safe subset of bin/check (bin/check --ci) and make ci (the frontend and backend gates), `cargo clippy -- -D warnings`, `cargo test --lib` and `cargo fmt --check` (the shell gates).
 name: desktop
 
 on:
@@ -22,6 +26,8 @@ permissions:
   contents: read
 
 env:
+  # The repository variable DSW_RELEASE_REQUIRES_CURRENT_PRESET set to "true": a release tag (v*) fails when dsw.lock is behind the latest guidelines-v* release (bin/preset-lock-age).
+  DSW_RELEASE_REQUIRES_CURRENT_PRESET: ${{ vars.DSW_RELEASE_REQUIRES_CURRENT_PRESET || 'false' }}
   # Pinned to the tauri crate's version (src-tauri/Cargo.toml); the cache key follows it.
   TAURI_CLI_VERSION: 2.13.1
 
@@ -52,8 +58,20 @@ jobs:
           token: ${{ secrets.DSW_GUIDELINES_TOKEN }}
           path: dsw-guidelines
           persist-credentials: false
-      - name: Install the preset files (gitignored, never committed)
-        run: dsw-guidelines/bin/preset desktop .
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Release gate, preset lock age
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && env.DSW_RELEASE_REQUIRES_CURRENT_PRESET == 'true' }}
+        run: dsw-guidelines/bin/preset-lock-age . dsw-guidelines
+      - name: Preset files and drift
+        run: |
+          dsw-guidelines/bin/preset desktop .
+          # Build assets and dsw.lock are committed: after the install they must be unchanged (the commit and tag lines of dsw.lock move with the checkout).
+          git diff --exit-code -- . ':(exclude)dsw.lock' || { echo "preset drift: commit what bin/preset desktop writes"; exit 1; }
+          if git diff -U0 -- dsw.lock | grep -E '^[+-][0-9a-f]{64}'; then echo "preset drift: dsw.lock hashes differ; rerun bin/preset desktop and commit"; exit 1; fi
+          dsw-guidelines/bin/preset --diff desktop .
+      - name: App extension point, after-install
+        run: '[ ! -x .github/ci/after-install.sh ] || .github/ci/after-install.sh'
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -71,8 +89,18 @@ jobs:
           key: angular-cache-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
           restore-keys: |
             angular-cache-${{ runner.os }}-
+      - name: bin/check, the CI-safe subset
+        run: dsw-guidelines/bin/check --ci
       - name: make ci
         run: make ci DSW="$GITHUB_WORKSPACE/dsw-guidelines"
+      - name: cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy -- -D warnings
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test --lib
+      - name: App extension point, after-gates
+        run: '[ ! -x .github/ci/after-gates.sh ] || .github/ci/after-gates.sh'
       - name: cargo fmt
         working-directory: src-tauri
         run: cargo fmt --check
@@ -86,6 +114,9 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
+    env:
+      # `secrets` is not allowed in a step `if`. Not named APPLE_*: an empty value must not reach `cargo tauri build`.
+      MAC_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
     defaults:
       run:
         shell: bash
@@ -114,6 +145,8 @@ jobs:
           npm ci
           VERSION="$(node -p "JSON.stringify(require('../src-tauri/tauri.conf.json').version)")"
           npx ng build --define "APP_BUILD_VERSION=${VERSION}"
+      - name: App extension point, before-package
+        run: '[ ! -x .github/ci/before-package.sh ] || .github/ci/before-package.sh'
       - name: Install Linux packages
         if: runner.os == 'Linux'
         run: |
@@ -124,13 +157,47 @@ jobs:
         run: choco install make --no-progress -y
       - name: Jar, extract, jlink, natives
         run: make desktop-jre
-      # Signing goes here, before training: a changed jar drops the AOT cache (owner decision: certificates).
+      # Signing goes here, before training: a changed jar drops the AOT cache.
+      - name: Unsigned macOS package
+        if: runner.os == 'macOS' && env.MAC_SIGNING_IDENTITY == ''
+        run: echo "::notice::APPLE_SIGNING_IDENTITY is not set, so the macOS package is built unsigned."
+      # codesign runs before `cargo tauri build` imports anything: the certificate goes into a temporary keychain first.
+      - name: Sign macOS backend binaries
+        if: runner.os == 'macOS' && env.MAC_SIGNING_IDENTITY != ''
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          [ -n "$APPLE_CERTIFICATE" ] || { echo "APPLE_CERTIFICATE is required with APPLE_SIGNING_IDENTITY"; exit 1; }
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(openssl rand -base64 24)"
+          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          find backend/target/jre backend/target/natives -type f | while IFS= read -r f; do
+            file "$f" | grep -q 'Mach-O' || continue
+            if [ "$f" = "backend/target/jre/bin/java" ]; then
+              codesign --force --options runtime --timestamp --entitlements src-tauri/entitlements.plist --sign "$MAC_SIGNING_IDENTITY" "$f"
+            else
+              codesign --force --options runtime --timestamp --sign "$MAC_SIGNING_IDENTITY" "$f"
+            fi
+          done
+          # Tauri imports the certificate into its own keychain: two copies of one identity make codesign ambiguous.
+          security delete-keychain "$keychain"
       - name: AOT training run
         run: make desktop-aot
       # Clippy per target: tauri-build needs the resources above, and each OS compiles its own cfg branches.
       - name: cargo clippy
         working-directory: src-tauri
         run: cargo clippy -- -D warnings
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test --lib
       # cargo install compiles tauri-cli for minutes: cache the binary, keyed on its version.
       - name: Cache Tauri CLI
         id: tauri-cli
@@ -143,6 +210,22 @@ jobs:
       - name: Tauri CLI
         if: steps.tauri-cli.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version "=${TAURI_CLI_VERSION}" --locked
+      # Tauri treats a set-but-empty variable as present (an empty APPLE_CERTIFICATE makes it import nothing and fail): only non-empty secrets are exported.
+      - name: Signing environment
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
+            [ -n "${!name}" ] || continue
+            { echo "$name<<DSW_END_OF_VALUE"; printf '%s\n' "${!name}"; echo DSW_END_OF_VALUE; } >> "$GITHUB_ENV"
+          done
       - name: Package
         working-directory: src-tauri
         # Linux: linuxdeploy resolves the JRE's own libraries (libjvm.so sits in lib/server) only via LD_LIBRARY_PATH.
@@ -173,6 +256,9 @@ jobs:
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/**/*.sig
+            src-tauri/target/release/bundle/**/*.tar.gz
+            src-tauri/target/release/bundle/**/*.zip
 
   # A v* tag publishes the GitHub Release: every installer, SHA256SUMS, the version's CHANGELOG section and GitHub's generated notes (merged PRs).
   release:

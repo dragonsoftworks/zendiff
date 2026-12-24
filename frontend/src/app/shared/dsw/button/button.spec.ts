@@ -1,7 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, ErrorHandler, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { ButtonDirective, ButtonSplitDirective } from "./button";
+import { found, host } from "../../util/dom.testing";
 
 interface Case {
   readonly id: string;
@@ -116,6 +117,12 @@ class Host {
       {{ label }}
     </button>
     <button dswButton class="blk" type="button" block>{{ label }}</button>
+    <button dswButton="quiet" class="f-start" type="button" flush="start">
+      {{ label }}
+    </button>
+    <button dswButton="quiet" class="f-end" type="button" flush="end">
+      {{ label }}
+    </button>
   `,
 })
 class PressedHost {
@@ -136,15 +143,12 @@ async function render(): Promise<{
 }> {
   const fixture = TestBed.createComponent(Host);
   await fixture.whenStable();
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no element");
+  const el = host(fixture);
   return { fixture, el };
 }
 
 function pick(el: HTMLElement, selector: string): HTMLElement {
-  const found = el.querySelector<HTMLElement>(selector);
-  if (!found) throw new Error(`no ${selector}`);
-  return found;
+  return found(el, selector, HTMLElement);
 }
 
 describe("ButtonDirective", () => {
@@ -198,6 +202,7 @@ describe("ButtonDirective", () => {
     const { el } = await render();
     const b = pick(el, `.${size}`);
     expect(b.classList.contains(`dsw-button-${size}`)).toBe(true);
+    expect(b.getAttribute("data-dsw-size")).toBe(size);
     for (const other of ["xs", "sm", "md", "lg"].filter((s) => s !== size)) {
       expect(b.classList.contains(`dsw-button-${other}`)).toBe(false);
     }
@@ -217,8 +222,7 @@ describe("ButtonDirective pressed and block", () => {
   async function renderPressed(): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(PressedHost);
     await fixture.whenStable();
-    const el: unknown = fixture.nativeElement;
-    if (!(el instanceof HTMLElement)) throw new Error("no element");
+    const el = host(fixture);
     return el;
   }
 
@@ -245,6 +249,17 @@ describe("ButtonDirective pressed and block", () => {
     expect(pick(el, ".p-unset").classList.contains("dsw-button-block")).toBe(
       false,
     );
+  });
+});
+
+describe("ButtonDirective flush", () => {
+  it.each(["start", "end"])("marks the %s edge only when set", async (side) => {
+    const fixture = TestBed.createComponent(PressedHost);
+    await fixture.whenStable();
+    const el = host(fixture);
+    const cls = `dsw-button-flush-${side}`;
+    expect(pick(el, `.f-${side}`).classList.contains(cls)).toBe(true);
+    expect(pick(el, ".p-unset").classList.contains(cls)).toBe(false);
   });
 });
 

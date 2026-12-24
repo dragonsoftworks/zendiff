@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { A11yModule } from "@angular/cdk/a11y";
 import type { ConnectedPosition, OverlayRef } from "@angular/cdk/overlay";
 import { Overlay, OverlayConfig } from "@angular/cdk/overlay";
@@ -28,6 +28,8 @@ import { IconComponent } from "../icon/icon.component";
 import { bindPopoverOverlay } from "./popover-overlay";
 
 /** Below the origin with start edges aligned; above when there is no room below; end-aligned when no room inline. */
+let seq = 0;
+
 export const DSW_POPOVER_POSITIONS: readonly ConnectedPosition[] = [
   { originX: "start", originY: "bottom", overlayX: "start", overlayY: "top" },
   { originX: "start", originY: "top", overlayX: "start", overlayY: "bottom" },
@@ -42,7 +44,7 @@ export class DswPopoverTemplateDirective {
 }
 
 /**
- * Opens the kit popover anchored to the host: `<button mat-button [dswPopoverTrigger]="link">…</button>` with
+ * Opens the kit popover anchored to the host: `<button type="button" mat-button [dswPopoverTrigger]="link">…</button>` with
  * `<ng-template #link dswPopover>…</ng-template>`. It sits below or above the origin, pushed into the viewport;
  * outside pointer-down, Escape and the panel's Close button dismiss it, focus traps inside and returns to the origin,
  * and `closed` fires on every close path. No backdrop dimming.
@@ -57,6 +59,8 @@ export class DswPopoverTemplateDirective {
 })
 export class DswPopoverTriggerDirective {
   /** The body template: a `TemplateRef` or its `dswPopover` directive reference. */
+  /** The popover dialog's accessible name; default: the trigger's own label. */
+  readonly dswPopoverLabel = input("");
   readonly dswPopoverTrigger = input.required<
     TemplateRef<unknown> | DswPopoverTemplateDirective
   >();
@@ -125,6 +129,9 @@ export class DswPopoverTriggerDirective {
     template: TemplateRef<unknown> | DswPopoverTemplateDirective,
   ): ComponentRef<DswPopoverComponent> {
     const panel = ref.attach(new ComponentPortal(DswPopoverComponent));
+    if (!this.origin.id) this.origin.id = `dsw-popover-trigger-${(seq += 1)}`;
+    panel.setInput("label", this.dswPopoverLabel());
+    panel.setInput("labelledBy", this.origin.id);
     panel.setInput(
       "content",
       template instanceof DswPopoverTemplateDirective
@@ -148,7 +155,7 @@ export class DswPopoverTriggerDirective {
 }
 
 /**
- * The popover panel: surface-container, outline-variant hairline, 2px corners, space-3 padding, space-2 content gap
+ * The popover panel: surface-container, outline-variant hairline, 2px corners, --dsw-popover-padding, --dsw-popover-gap
  * and max 24rem width. The kit small icon Close button sits at the top-right; focus is trapped with auto-capture.
  * Its fields default to Material outline appearance with dynamic subscript sizing at the theme density.
  * Use it through `[dswPopoverTrigger]` + `<ng-template dswPopover>`, not directly.
@@ -166,7 +173,14 @@ export class DswPopoverTriggerDirective {
     },
   ],
   template: `
-    <div class="panel" cdkTrapFocus cdkTrapFocusAutoCapture>
+    <div
+      class="panel"
+      role="dialog"
+      [attr.aria-label]="label()"
+      [attr.aria-labelledby]="label() ? null : labelledBy()"
+      cdkTrapFocus
+      cdkTrapFocusAutoCapture
+    >
       <div class="content">
         @if (content(); as template) {
           <ng-container
@@ -197,6 +211,10 @@ export class DswPopoverTriggerDirective {
 export class DswPopoverComponent {
   /** The body template when opened by the trigger; direct projection uses `<ng-content>`. */
   readonly content = input<TemplateRef<unknown>>();
+  /** The dialog's accessible name; when empty, `labelledBy` (the trigger's id) names it. */
+  readonly label = input("");
+  /** The id of the element that names the dialog, set by the trigger. */
+  readonly labelledBy = input<string | null>(null);
   /** Fires when the panel's Close button dismisses it. */
   readonly closed = output();
 

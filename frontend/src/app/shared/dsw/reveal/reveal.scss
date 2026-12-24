@@ -1,0 +1,19 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Reveal (kit.md Catalogue, "reveal"): fade an element in and out, inert while hidden, tokens only. Loaded once from
+// styles.scss through kit.scss.
+.dsw-reveal {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dsw-duration) var(--dsw-ease-out);
+}
+
+.dsw-reveal-shown {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsw-reveal {
+    transition: none;
+  }
+}

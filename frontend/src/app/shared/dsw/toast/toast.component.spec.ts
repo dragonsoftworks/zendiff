@@ -1,7 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { DSW_TOAST_TIMEOUT_MS, ToastComponent } from "./toast.component";
+import { element, found } from "../../util/dom.testing";
 
 @Component({
   imports: [ToastComponent],
@@ -42,8 +43,7 @@ function setup(duration?: number) {
   };
   flush();
   const root = (): HTMLElement => {
-    const el: unknown = fixture.nativeElement;
-    if (!(el instanceof HTMLElement)) throw new Error("no host");
+    const el = element(fixture.nativeElement);
     return el;
   };
   const action = (): HTMLButtonElement | null => {
@@ -51,8 +51,7 @@ function setup(duration?: number) {
     return el instanceof HTMLButtonElement ? el : null;
   };
   const toast = (): HTMLElement => {
-    const el = root().querySelector("dsw-toast");
-    if (!(el instanceof HTMLElement)) throw new Error("no toast");
+    const el = found(root(), "dsw-toast", HTMLElement);
     return el;
   };
   return { host: fixture.componentInstance, flush, root, action, toast };

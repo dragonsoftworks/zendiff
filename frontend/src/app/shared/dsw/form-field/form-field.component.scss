@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 @use "./input";
 
 :host {
@@ -11,7 +11,12 @@
 }
 
 .field-prefix {
-  margin-inline: var(--dsw-pad-bar) var(--dsw-space-2);
+  margin-inline: var(--dsw-space-card) var(--dsw-space-label);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+:host(:focus-within) .field-prefix,
+:host(:focus-within) .compact-prefix {
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -33,11 +38,7 @@
   cursor: pointer;
 
   &:hover {
-    background-color: color-mix(
-      in srgb,
-      var(--mat-sys-on-surface) 12%,
-      transparent
-    );
+    background-color: var(--dsw-state-hover);
   }
 
   &:focus-visible {
@@ -59,15 +60,17 @@
 .compact {
   display: flex;
   flex-direction: column;
-  gap: var(--dsw-space-1);
+  gap: var(--dsw-space-line);
 }
 
-.compact-disabled {
-  opacity: 0.7;
+// The input dims its own text.
+.compact-disabled .label,
+.compact-disabled .compact-prefix {
+  opacity: var(--dsw-disabled-opacity);
 }
 
 .label {
-  font: var(--mat-sys-label-small);
+  font: var(--dsw-text-label);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -79,21 +82,21 @@
 
 .compact-prefix {
   position: absolute;
-  inset-inline-start: var(--dsw-space-2);
+  inset-inline-start: var(--dsw-space-label);
   color: var(--mat-sys-on-surface-variant);
   pointer-events: none;
 }
 
 .trailing {
   position: absolute;
-  inset-inline-end: var(--dsw-space-2);
+  inset-inline-end: var(--dsw-space-label);
   display: inline-flex;
   align-items: center;
-  gap: var(--dsw-space-1);
+  gap: var(--dsw-space-line);
 }
 
 .subscript {
-  font: var(--mat-sys-body-small);
+  font: var(--dsw-text-detail);
   color: var(--mat-sys-on-surface-variant);
 }
 

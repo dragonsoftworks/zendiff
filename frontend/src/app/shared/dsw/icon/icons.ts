@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 /*
  * Lucide icons (https://lucide.dev), ISC License.
  * Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT).
@@ -6,7 +6,8 @@
  * Permission to use, copy, modify, and/or distribute this software for any purpose with or without
  * fee is hereby granted, provided that the above copyright notice and this permission notice appear
  * in all copies. THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND.
- * Source: https://github.com/lucide-icons/lucide/tree/main/icons (<name>.svg); github, linkedin and
+ * Pinned Lucide version: 1.96.0 (https://github.com/lucide-icons/lucide/releases/tag/1.96.0).
+ * Source: https://github.com/lucide-icons/lucide/tree/1.96.0/icons (<name>.svg); github, linkedin and
  * youtube are Lucide's former brand icons. Inner elements only; viewBox 0 0 24 24, stroke style set
  * in IconComponent. "circle-alert" is the file circle-exclamation-point.svg (upstream rename).
  */
@@ -48,6 +49,7 @@ const KIT_ICONS = {
   ],
   check: [{ tag: "path", attrs: { d: "M20 6 9 17l-5-5" } }],
   "chevron-down": [{ tag: "path", attrs: { d: "m6 9 6 6 6-6" } }],
+  "chevron-left": [{ tag: "path", attrs: { d: "m15 18-6-6 6-6" } }],
   "chevron-right": [{ tag: "path", attrs: { d: "m9 18 6-6-6-6" } }],
   "chevron-up": [{ tag: "path", attrs: { d: "m18 15-6-6-6 6" } }],
   "circle-alert": [
@@ -224,6 +226,11 @@ const KIT_ICONS = {
     { tag: "path", attrs: { d: "M7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0" } },
     { tag: "path", attrs: { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" } },
   ],
+  info: [
+    { tag: "circle", attrs: { cx: "12", cy: "12", r: "10" } },
+    { tag: "path", attrs: { d: "M12 16v-4" } },
+    { tag: "path", attrs: { d: "M12 8h.01" } },
+  ],
   italic: [
     { tag: "path", attrs: { d: "M19 4h-9" } },
     { tag: "path", attrs: { d: "M14 20H5" } },
@@ -309,6 +316,14 @@ const KIT_ICONS = {
     { tag: "path", attrs: { d: "M20 10h-6V4" } },
     { tag: "path", attrs: { d: "M14 10l7-7" } },
     { tag: "path", attrs: { d: "M3 21l7-7" } },
+  ],
+  monitor: [
+    {
+      tag: "rect",
+      attrs: { width: "20", height: "14", x: "2", y: "3", rx: "2" },
+    },
+    { tag: "line", attrs: { x1: "8", x2: "16", y1: "21", y2: "21" } },
+    { tag: "line", attrs: { x1: "12", x2: "12", y1: "17", y2: "21" } },
   ],
   moon: [
     {
@@ -436,6 +451,18 @@ const KIT_ICONS = {
       tag: "path",
       attrs: { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" },
     },
+  ],
+  "undo-2": [
+    { tag: "path", attrs: { d: "M9 14 4 9l5-5" } },
+    {
+      tag: "path",
+      attrs: { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" },
+    },
+  ],
+  upload: [
+    { tag: "path", attrs: { d: "M12 3v12" } },
+    { tag: "path", attrs: { d: "m17 8-5-5-5 5" } },
+    { tag: "path", attrs: { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" } },
   ],
   user: [
     { tag: "path", attrs: { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" } },

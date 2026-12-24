@@ -1,0 +1,199 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// dswProse: HTML nobody here wrote. Loaded once from kit.scss. Element selectors weigh nothing (:where), so each rule
+// weighs one class: a kit part inside keeps its own look, and a later rule here wins over an earlier one.
+@use "../../../../../dsw.theme" as dsw;
+
+.dsw-prose {
+  @include dsw.prose-font;
+  overflow-wrap: break-word;
+}
+
+// Rhythm: space goes before a block, never after, so the first and last child add none outside.
+.dsw-prose > * + *,
+.dsw-prose * + :where(p, ul, ol, pre, blockquote, figure, hr, table),
+.dsw-prose * + :where(.dsw-prose-scroll) {
+  margin-block-start: var(--dsw-prose-gap);
+}
+
+.dsw-prose :where(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--dsw-prose-heading-font);
+  font-weight: bold;
+  line-height: var(--dsw-prose-heading-leading);
+  text-wrap: balance;
+  scroll-margin-block-start: var(--dsw-space-group);
+}
+
+.dsw-prose :where(h1) {
+  @include dsw.prose-size(h1);
+}
+
+.dsw-prose :where(h2) {
+  @include dsw.prose-size(h2);
+}
+
+.dsw-prose :where(h3) {
+  @include dsw.prose-size(h3);
+}
+
+.dsw-prose :where(h4) {
+  @include dsw.prose-size(h4);
+}
+
+.dsw-prose :where(h5, h6) {
+  @include dsw.prose-size(h5);
+}
+
+.dsw-prose :where(h6) {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.dsw-prose * + :where(h3, h4, h5, h6) {
+  margin-block-start: var(--dsw-prose-heading-gap);
+}
+
+.dsw-prose * + :where(h1, h2) {
+  margin-block-start: var(--dsw-prose-section-gap);
+}
+
+.dsw-prose :where(ul, ol) {
+  padding-inline-start: var(--dsw-prose-inset);
+}
+
+// Items of a list, and a list inside an item, sit closer than blocks.
+.dsw-prose * + :where(li),
+.dsw-prose li > :where(ul),
+.dsw-prose li > :where(ol) {
+  margin-block-start: var(--dsw-space-line);
+}
+
+// Task lists: the box replaces the marker.
+.dsw-prose :where(li:has(> input[type="checkbox"])),
+.dsw-prose :where(li:has(> label)) {
+  list-style: none;
+}
+
+// An editor's task item is a label with the box beside the text's box.
+.dsw-prose :where(li:has(> label)) {
+  display: flex;
+  align-items: baseline;
+  gap: var(--dsw-space-label);
+}
+
+.dsw-prose label + :where(div) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.dsw-prose :where(input[type="checkbox"]) {
+  accent-color: var(--mat-sys-primary);
+}
+
+.dsw-prose :where(a) {
+  text-decoration: underline;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 45%,
+    transparent
+  );
+  text-decoration-thickness: var(--dsw-hairline);
+  text-underline-offset: var(--dsw-prose-underline-offset);
+  color: var(--mat-sys-primary);
+}
+
+.dsw-prose :where(a:focus-visible) {
+  outline: var(--dsw-focus-outline);
+  outline-offset: var(--dsw-focus-offset);
+}
+
+.dsw-prose :where(strong) {
+  font-weight: bold;
+}
+
+.dsw-prose :where(code) {
+  @include dsw.code-type;
+  @include dsw.prose-size(code-size);
+  padding-inline: var(--dsw-space-line);
+  border-radius: var(--dsw-radius);
+  overflow-wrap: anywhere;
+  background-color: var(--mat-sys-surface-container);
+  box-decoration-break: clone;
+}
+
+.dsw-prose :where(pre) {
+  @include dsw.code-block-type;
+  @include dsw.prose-size(pre-size);
+  padding: var(--dsw-space-card);
+  border-radius: var(--dsw-radius);
+  overflow-wrap: anywhere;
+  line-height: var(--dsw-prose-pre-leading);
+  white-space: pre-wrap;
+  background-color: var(--mat-sys-surface-container);
+}
+
+.dsw-prose :where(pre code) {
+  padding: 0;
+  font: inherit;
+  background-color: transparent;
+}
+
+.dsw-prose :where(blockquote) {
+  padding-inline-start: var(--dsw-space-card);
+  font-style: var(--dsw-prose-quote-style);
+  color: var(--dsw-prose-quote-colour);
+  box-shadow: inset var(--dsw-row-edge-width) 0 0 var(--mat-sys-primary);
+}
+
+.dsw-prose :where(img) {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.dsw-prose > :where(img) {
+  display: block;
+}
+
+.dsw-prose :where(figcaption) {
+  @include dsw.prose-font(caption);
+  margin-block-start: var(--dsw-space-label);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// A table wider than the column scrolls in its box; the page never does.
+.dsw-prose :where(.dsw-prose-scroll) {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.dsw-prose :where(.dsw-prose-scroll:focus-visible) {
+  outline: var(--dsw-focus-outline);
+  outline-offset: var(--dsw-focus-offset);
+}
+
+.dsw-prose :where(table) {
+  border-collapse: collapse;
+}
+
+// A table with no box of its own is its own scroll box.
+.dsw-prose :where(:not(.dsw-prose-scroll) > table) {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.dsw-prose :where(th, td) {
+  align-content: start;
+  min-inline-size: var(--dsw-prose-cell-min);
+  padding: var(--dsw-prose-cell-padding);
+  border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+.dsw-prose :where(th) {
+  @include dsw.prose-font(th);
+  text-align: start;
+  background-color: var(--mat-sys-surface-container);
+}
+
+// Last, so it wins over every block rule: what follows a heading belongs to it.
+.dsw-prose :where(h1, h2, h3, h4, h5, h6) + :where(*) {
+  margin-block-start: var(--dsw-prose-title-gap);
+}

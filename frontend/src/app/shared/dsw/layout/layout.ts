@@ -1,17 +1,33 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
-import { computed, Directive, inject, input } from "@angular/core";
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+import {
+  booleanAttribute,
+  computed,
+  DestroyRef,
+  Directive,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  signal,
+} from "@angular/core";
 import { Layout, WindowClass } from "../../../core/layout/window-class";
 
-/** A step of the --dsw-space-* scale a layout primitive's `gap` takes. */
-export enum DswSpaceStep {
-  One = "1",
-  OneHalf = "1h",
-  Two = "2",
-  TwoHalf = "2h",
-  Three = "3",
-  Four = "4",
-  Five = "5",
-  Six = "6",
+/** What a gap separates, tightest first. Each name is one `--dsw-space-*` token. */
+export enum DswGap {
+  /** Parts that touch: icon buttons in a row, rows of a list. */
+  None = "none",
+  /** Lines of one item: a title and its detail. */
+  Line = "line",
+  /** Parts of one item: an icon and its label, buttons in a row. */
+  Label = "label",
+  /** Between a frame's edge and its content. */
+  Card = "card",
+  /** Items or groups side by side: form fields, cards, toolbar groups. */
+  Group = "group",
+  /** Sections of a page. */
+  Section = "section",
+  /** The columns of a page. */
+  Page = "page",
 }
 
 /** The horizontal alignment of a cluster's children. */
@@ -22,47 +38,80 @@ export enum DswJustify {
   Between = "between",
 }
 
-const rank = (windowClass: string): number =>
-  windowClass === "large"
-    ? 3
-    : windowClass === "expanded"
-      ? 2
-      : windowClass === "medium"
-        ? 1
-        : 0;
+/** Where a cluster's children sit across it. */
+export enum DswRowAlign {
+  Center = "center",
+  /** A control or icon beside a text of several lines. */
+  Start = "start",
+  /** Texts of different sizes on one line. */
+  Baseline = "baseline",
+}
 
-const spaceVar = (step: string): string => `var(--dsw-space-${step})`;
+/** Where a stack's children sit across it. */
+export enum DswAlign {
+  /** As wide as the stack: text, fields, cards. */
+  Stretch = "stretch",
+  Start = "start",
+  Center = "center",
+  End = "end",
+}
+
+/** Order of the window classes. A `Record` over `WindowClass`, so a new member fails to compile until it is ranked. */
+export const WINDOW_CLASS_RANK: Record<`${WindowClass}`, number> = {
+  [WindowClass.Compact]: 0,
+  [WindowClass.Medium]: 1,
+  [WindowClass.Expanded]: 2,
+  [WindowClass.Large]: 3,
+};
+
+const rank = (windowClass: `${WindowClass}`): number =>
+  WINDOW_CLASS_RANK[windowClass];
+
+const spaceVar = (gap: `${DswGap}`): string =>
+  gap === "none" ? "0" : `var(--dsw-space-${gap})`;
 
 /**
- * Vertical layout: children in one column, the space step between them and no child margins.
+ * Vertical layout: children in one column with one gap between them and no child margins.
  *
  *     <div dswStack>…</div>
- *     <div dswStack gap="5">…</div>
+ *     <div dswStack gap="section">…</div>
+ *     <div dswStack align="start">…text, then a button as wide as its label…</div>
  */
 @Directive({
   selector: "[dswStack]",
   host: {
     class: "dsw-stack",
-    "[style.--dsw-stack-gap]": "gapVar()",
+    "[style.--_stack-gap]": "gapVar()",
+    "[class.dsw-stack-align-start]": "align() === 'start'",
+    "[class.dsw-stack-align-center]": "align() === 'center'",
+    "[class.dsw-stack-align-end]": "align() === 'end'",
   },
 })
 export class StackDirective {
-  /** The gap between children: a space step (`1`, `1h`, `2`, `2h`, `3`, `4`, `5`, `6`); default `3`. */
-  readonly gap = input<`${DswSpaceStep}`>(DswSpaceStep.Three);
+  /** What the gap separates: `none`, `line`, `label`, `card`, `group`, `section` or `page`; default `group`. */
+  readonly gap = input<`${DswGap}`>(DswGap.Group);
+  /** Across the stack: `stretch` (default), `start`, `center` or `end`. Only `stretch` widens a child. */
+  readonly align = input<`${DswAlign}`>(DswAlign.Stretch);
   protected readonly gapVar = computed(() => spaceVar(this.gap()));
 }
 
 /**
- * Horizontal row: children wrap and align at center, with a gap step and an optional justify.
+ * Horizontal row: children wrap and align at center, with one gap and an optional justify. The child that takes the free
+ * width has `flex: 1` in its own sheet. `nowrap` keeps one line, for
+ * a row inside a bar whose height is fixed: a text in it truncates (`dswTruncate`).
  *
- *     <div dswCluster gap="2">…</div>
+ *     <div dswCluster gap="label">…</div>
  *     <div dswCluster justify="between">…</div>
+ *     <span dswToolbarEnd dswCluster nowrap gap="label">…</span>
  */
 @Directive({
   selector: "[dswCluster]",
   host: {
     class: "dsw-cluster",
-    "[style.--dsw-cluster-gap]": "gapVar()",
+    "[style.--_cluster-gap]": "gapVar()",
+    "[class.dsw-cluster-nowrap]": "nowrap()",
+    "[class.dsw-cluster-align-start]": "align() === 'start'",
+    "[class.dsw-cluster-align-baseline]": "align() === 'baseline'",
     "[class.dsw-cluster-justify-start]": "justify() === 'start'",
     "[class.dsw-cluster-justify-center]": "justify() === 'center'",
     "[class.dsw-cluster-justify-end]": "justify() === 'end'",
@@ -70,59 +119,78 @@ export class StackDirective {
   },
 })
 export class ClusterDirective {
-  /** The gap between children: a space step; default `3`. */
-  readonly gap = input<`${DswSpaceStep}`>(DswSpaceStep.Three);
+  /** What the gap separates; default `group`. */
+  readonly gap = input<`${DswGap}`>(DswGap.Group);
   /** Main-axis alignment: `start`, `center`, `end` or `between`; default `start`. */
   readonly justify = input<`${DswJustify}`>(DswJustify.Start);
+  /** Across the row: `center` (default), `start` or `baseline`. */
+  readonly align = input<`${DswRowAlign}`>(DswRowAlign.Center);
+  /** One line at every width, for a row inside a bar. */
+  readonly nowrap = input(false, { transform: booleanAttribute });
   protected readonly gapVar = computed(() => spaceVar(this.gap()));
 }
 
 /**
- * Two parts: the first child takes the free width, the last keeps its width; below `stackBelow` they stack vertically.
+ * Two parts: the first child takes the free width, the last keeps its width; when the split itself is narrower than
+ * `stackBelow` they stack, so it also works in a narrow panel of a wide window. With `startWidth` it is mirrored: the
+ * first child is that wide, in a column shared by sibling splits of one token, at the top, and the last takes the rest.
  *
  *     <div dswSplit>
  *       <h2>…</h2>
  *       <div dswCluster>…</div>
  *     </div>
  *     <div dswSplit stackBelow="expanded">…</div>
+ *     <section dswSplit startWidth="--app-month-width"><h2>…</h2><div dswGrid>…</div></section>
  */
 @Directive({
   selector: "[dswSplit]",
   host: {
     class: "dsw-split",
-    "[class.dsw-split-stacked]": "stacked()",
-    "[style.--dsw-split-gap]": "gapVar()",
+    "[class.dsw-split-medium]": "stackBelow() === 'medium'",
+    "[class.dsw-split-expanded]": "stackBelow() === 'expanded'",
+    "[class.dsw-split-large]": "stackBelow() === 'large'",
+    "[class.dsw-split-start-width]": "startWidth() !== undefined",
+    "[style.--_split-start]": "startVar()",
+    "[style.--_split-gap]": "gapVar()",
   },
 })
 export class SplitDirective {
-  /** The window class at which the two parts sit side by side; below it they stack; default `medium`. */
+  /** The width of the split, named as a window class, from which its parts sit side by side; `compact` never stacks. Default `medium`. */
   readonly stackBelow = input<`${WindowClass}`>(WindowClass.Medium);
-  /** The gap between the two parts: a space step; default `3`. */
-  readonly gap = input<`${DswSpaceStep}`>(DswSpaceStep.Three);
-  private readonly windowClass = inject(Layout).windowClass;
-  protected readonly stacked = computed(
-    () => rank(this.windowClass()) < rank(this.stackBelow()),
-  );
+  /** What the gap separates; default `group`. */
+  readonly gap = input<`${DswGap}`>(DswGap.Group);
+  /** The size token of the first part's width, which lets the last grow; default none, so the first grows. */
+  readonly startWidth = input<`--${string}`>();
   protected readonly gapVar = computed(() => spaceVar(this.gap()));
+  protected readonly startVar = computed(() => {
+    const token = this.startWidth();
+    return token ? `var(${token})` : null;
+  });
 }
 
 /**
- * Centred column of at most one width token: inline padding space-3 on compact windows, space-4 from medium up.
+ * Centred column of at most one width token: inline padding `group` on compact windows, `section` from medium up.
+ * `vertical` also centres the children on the block axis and fills at least the parent's height; on the page's own
+ * `<main>`, which is a page root outside the shell, at least the window's.
  *
  *     <div dswCenter>…</div>
- *     <div dswCenter maxWidth="--dsw-reading-width">…</div>
+ *     <main dswCenter vertical>…</main>
+ *     <div dswCenter maxWidth="--app-form-width">…</div>
  */
 @Directive({
   selector: "[dswCenter]",
   host: {
     class: "dsw-center",
     "[class.dsw-center-wide]": "wide()",
-    "[style.--dsw-center-max-width]": "maxWidthVar()",
+    "[class.dsw-center-vertical]": "vertical()",
+    "[style.--_center-max-width]": "maxWidthVar()",
   },
 })
 export class CenterDirective {
-  /** The max-width token for the column; default `--dsw-page-width`. */
+  /** The width token of the column's text, sides not counted; default `--dsw-page-width`. */
   readonly maxWidth = input("--dsw-page-width");
+  /** Also centre on the block axis and fill the parent's height, or the window's on a `<main>`. */
+  readonly vertical = input(false, { transform: booleanAttribute });
   private readonly windowClass = inject(Layout).windowClass;
   protected readonly wide = computed(
     () => rank(this.windowClass()) >= rank(WindowClass.Medium),
@@ -134,9 +202,193 @@ export class CenterDirective {
   });
 }
 
+/**
+ * Cards or tiles of one kind: as many equal columns as fit, one on a narrow screen, with no query.
+ *
+ *     <div dswGrid>…</div>
+ *     <div dswGrid minWidth="--app-tile" gap="label">…</div>
+ */
+@Directive({
+  selector: "[dswGrid]",
+  host: {
+    class: "dsw-grid",
+    "[style.--_grid-min]": "minVar()",
+    "[style.--_grid-gap]": "gapVar()",
+  },
+})
+export class GridDirective {
+  /** The size token below which a column is not made; default `--dsw-menu-max-width`. */
+  readonly minWidth = input<`--${string}`>("--dsw-menu-max-width");
+  /** What the gap separates; default `group`. */
+  readonly gap = input<`${DswGap}`>(DswGap.Group);
+  protected readonly minVar = computed(() => `var(${this.minWidth()})`);
+  protected readonly gapVar = computed(() => spaceVar(this.gap()));
+}
+
+/**
+ * Children share one grid cell, so one sits over another without `position`: a skeleton over content, a line over a
+ * bar. The first child sets the size; `dswOverlapTop` on a child lifts it above its siblings.
+ *
+ *     <div dswOverlap><img … /><span dswOverlapTop>Badge</span></div>
+ */
+@Directive({ selector: "[dswOverlap]", host: { class: "dsw-overlap" } })
+export class OverlapDirective {}
+
+/** Lifts one child of a `dswOverlap` above its siblings (`--dsw-z-raised`). */
+@Directive({ selector: "[dswOverlapTop]", host: { class: "dsw-overlap-top" } })
+export class OverlapTopDirective {}
+
+/**
+ * A row of equal columns counted at run time: the days of a month, the hours of a day. Children place themselves with
+ * `dswTrack`; rows of one count line up under each other.
+ *
+ *     <div [dswTracks]="days().length" minWidth="--app-day">
+ *       <div [dswTrack]="loan.day" [span]="loan.days">…</div>
+ *     </div>
+ */
+@Directive({
+  selector: "[dswTracks]",
+  host: {
+    class: "dsw-tracks",
+    "[style.--_tracks]": "dswTracks()",
+    "[style.--_tracks-min]": "minVar()",
+  },
+})
+export class TracksDirective {
+  /** The number of columns. */
+  readonly dswTracks = input.required<number>();
+  /** The size token a column never gets narrower than; default none, so columns shrink with the row. */
+  readonly minWidth = input<`--${string}`>();
+  protected readonly minVar = computed(() => {
+    const token = this.minWidth();
+    return token ? `var(${token})` : null;
+  });
+}
+
+/** Places a child of `dswTracks`: its first column, from 1, and how many it spans. All share the first row. */
+@Directive({
+  selector: "[dswTrack]",
+  host: {
+    class: "dsw-track",
+    "[style.--_track]": "dswTrack()",
+    "[style.--_track-span]": "span()",
+  },
+})
+export class TrackDirective {
+  /** The first column, from 1. */
+  readonly dswTrack = input.required<number>();
+  /** The number of columns covered; default 1. */
+  readonly span = input(1);
+}
+
+/** The edge a sticky element sticks to. */
+export enum DswStickyEdge {
+  Top = "top",
+  Bottom = "bottom",
+  Start = "start",
+}
+
+/**
+ * A scroll region. What `dswSticky` pins inside it never covers the focused element: the region keeps the measured size
+ * of each pinned edge free when the browser scrolls to focus. Give it a `max-block-size` to scroll vertically.
+ *
+ *     <div dswScroll class="days"><div dswSticky>…</div>…</div>
+ */
+@Directive({
+  selector: "[dswScroll]",
+  host: {
+    class: "dsw-scroll",
+    "[style.--_scroll-top.px]": "sizes().top",
+    "[style.--_scroll-bottom.px]": "sizes().bottom",
+    "[style.--_scroll-start.px]": "sizes().start",
+  },
+})
+export class ScrollDirective {
+  protected readonly sizes = signal<Record<`${DswStickyEdge}`, number>>({
+    top: 0,
+    bottom: 0,
+    start: 0,
+  });
+  private readonly pinned = new Map<
+    Element,
+    { edge: `${DswStickyEdge}`; size: number }
+  >();
+  private readonly observer =
+    typeof ResizeObserver === "undefined"
+      ? undefined
+      : new ResizeObserver((entries) => this.measure(entries));
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.observer?.disconnect());
+  }
+
+  /** Keeps the size of a pinned element free at its edge; returns the function that lets it go. */
+  pin(element: Element, edge: `${DswStickyEdge}`): () => void {
+    this.pinned.set(element, { edge, size: 0 });
+    this.observer?.observe(element);
+    return () => {
+      this.observer?.unobserve(element);
+      this.pinned.delete(element);
+      this.update();
+    };
+  }
+
+  private measure(entries: readonly ResizeObserverEntry[]): void {
+    for (const { target, borderBoxSize } of entries) {
+      const pin = this.pinned.get(target);
+      const box = borderBoxSize[0];
+      if (pin && box)
+        pin.size = pin.edge === "start" ? box.inlineSize : box.blockSize;
+    }
+    this.update();
+  }
+
+  private update(): void {
+    const sizes = { top: 0, bottom: 0, start: 0 };
+    for (const { edge, size } of this.pinned.values())
+      sizes[edge] = Math.max(sizes[edge], size);
+    this.sizes.set(sizes);
+  }
+}
+
+/**
+ * Sticks to an edge of its scroll container, above the content (`--dsw-z-bar`); a start edge stays under a top or bottom
+ * one, so a pinned column slides below a pinned header. Inside a `dswScroll` focus stays clear of it.
+ *
+ *     <nav dswSticky>…</nav>
+ *     <div dswSticky edge="start">…</div>
+ */
+@Directive({
+  selector: "[dswSticky]",
+  host: {
+    class: "dsw-sticky",
+    "[class.dsw-sticky-bottom]": "edge() === 'bottom'",
+    "[class.dsw-sticky-start]": "edge() === 'start'",
+  },
+})
+export class StickyDirective {
+  /** The edge to stick to: `top`, `bottom` or `start`; default `top`. */
+  readonly edge = input<`${DswStickyEdge}`>(DswStickyEdge.Top);
+
+  constructor() {
+    const scroll = inject(ScrollDirective, { optional: true });
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    effect((onCleanup) => {
+      if (scroll) onCleanup(scroll.pin(element, this.edge()));
+    });
+  }
+}
+
 export const DSW_LAYOUT = [
   StackDirective,
   ClusterDirective,
   SplitDirective,
   CenterDirective,
+  GridDirective,
+  OverlapDirective,
+  OverlapTopDirective,
+  TracksDirective,
+  TrackDirective,
+  ScrollDirective,
+  StickyDirective,
 ] as const;

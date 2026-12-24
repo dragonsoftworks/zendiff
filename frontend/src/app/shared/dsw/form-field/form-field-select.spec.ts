@@ -1,5 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
-import { Component } from "@angular/core";
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { By } from "@angular/platform-browser";
@@ -13,6 +13,7 @@ import { FormFieldComponent } from "./form-field.component";
     <dsw-form-field
       class="select"
       [kind]="kind"
+      [size]="size()"
       [inputId]="id"
       [formControl]="provider"
       [options]="options"
@@ -21,6 +22,7 @@ import { FormFieldComponent } from "./form-field.component";
 })
 class SelectHost {
   readonly kind = "select";
+  readonly size = signal<"md" | "sm">("md");
   readonly id = "cf-provider";
   readonly provider = new FormControl("ado", { nonNullable: true });
   readonly options = [
@@ -43,6 +45,13 @@ describe("FormFieldComponent select", () => {
     expect(select.id).toBe("cf-provider");
     expect(select.value).toBe("ado");
     expect(fixture.nativeElement.querySelector("input")).toBeNull();
+  });
+
+  it("stays a select at size sm", async () => {
+    const fixture = TestBed.createComponent(SelectHost);
+    fixture.componentInstance.size.set("sm");
+    await fixture.whenStable();
+    expect(fixture.debugElement.query(By.directive(MatSelect))).not.toBeNull();
   });
 
   it("writes the picked option back to the form control", async () => {

@@ -1,19 +1,20 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
-// A list row (kit.md Components, "list"): Zendiff's 30px file, 32px nav and 52px inbox rows from tokens only.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// A list row (kit.md Components, "list"): the row scale: sm dense 32, md 36, lg two-line 52, side padding 16.
 // The selected emerald start edge and tint come from --dsw-row-*, hover from --dsw-row-hover.
 :host {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-2);
+  gap: var(--dsw-space-label);
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: var(--dsw-list-height-md);
-  padding: var(--dsw-space-1h) var(--dsw-space-3);
+  min-block-size: var(--dsw-row);
+  padding-block: 0;
+  padding-inline: var(--dsw-row-pad-start) var(--dsw-row-pad);
   border: 0 solid transparent;
   border-block-end: 0 solid var(--mat-sys-outline-variant);
   border-inline-start: var(--dsw-row-edge-width) solid transparent;
   border-radius: 0;
-  font: var(--mat-sys-body-medium);
+  font: var(--dsw-text-body);
   letter-spacing: normal;
   text-align: start;
   color: var(--mat-sys-on-surface);
@@ -23,16 +24,12 @@
 }
 
 :host(.dsw-list-item-sm) {
-  gap: var(--dsw-space-1h);
-  min-block-size: var(--dsw-list-height-sm);
-  padding: var(--dsw-space-1h) var(--dsw-space-3) var(--dsw-space-1h)
-    var(--dsw-pad-row);
+  gap: var(--dsw-space-line);
+  min-block-size: var(--dsw-row-dense);
 }
 
 :host(.dsw-list-item-lg) {
-  min-block-size: var(--dsw-list-height-lg);
-  padding: var(--dsw-space-1) var(--dsw-space-2) var(--dsw-space-1)
-    var(--dsw-pad-row);
+  min-block-size: var(--dsw-row-two-line);
   border-block-end-width: var(--dsw-hairline);
 }
 
@@ -42,7 +39,7 @@
 
 :host(:focus-visible) {
   outline: var(--dsw-focus-outline);
-  outline-offset: calc(-1 * var(--dsw-focus-width));
+  outline-offset: var(--dsw-focus-inset);
 }
 
 :host(.dsw-list-item-active) {
@@ -65,7 +62,7 @@
 
 :host([aria-disabled="true"]) {
   background-color: transparent;
-  opacity: 0.38;
+  opacity: var(--dsw-disabled-opacity);
   cursor: default;
 }
 
@@ -82,8 +79,8 @@
 }
 
 .trailing {
-  gap: var(--dsw-space-1h);
-  font: var(--mat-sys-label-medium);
+  gap: var(--dsw-space-line);
+  font: var(--dsw-text-label);
   letter-spacing: normal;
   color: var(--mat-sys-on-surface-variant);
 }
@@ -92,7 +89,7 @@
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: var(--dsw-space-1h);
+  gap: var(--dsw-space-line);
   min-inline-size: 0;
 }
 
@@ -106,37 +103,40 @@
 
 .title {
   flex: 0 1 auto;
-  font: var(--mat-sys-body-medium);
+  font: var(--dsw-text-body);
   letter-spacing: normal;
   color: var(--mat-sys-on-surface);
 }
 
 .meta {
   flex: 0 1 auto;
-  font: var(--mat-sys-body-small);
+  font: var(--dsw-text-detail);
   letter-spacing: normal;
   color: var(--mat-sys-on-surface-variant);
 }
 
 :host(.dsw-list-item-sm) .title {
-  flex: none;
-  font-weight: var(--mat-sys-label-large-weight);
+  flex: 0 1 auto;
   line-height: 1.29;
+}
+
+// The name is what identifies a row, so the detail gives way first.
+:host(.dsw-list-item-sm) .meta {
+  flex: 0 999 auto;
 }
 
 :host(.dsw-list-item-md) .title {
   flex: 1 1 auto;
-  font-weight: var(--mat-sys-body-medium-weight);
 }
 
 :host(.dsw-list-item-lg) .body {
   flex-direction: column;
   align-items: stretch;
-  gap: var(--dsw-space-1);
+  gap: var(--dsw-space-line);
 }
 
 :host(.dsw-list-item-lg) .title {
-  font-weight: var(--mat-sys-label-large-weight-prominent);
+  font-weight: bold;
   line-height: 1.15;
 }
 

@@ -1,8 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-23-g1c591ae1; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
+  type AfterViewInit,
   booleanAttribute,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   contentChild,
@@ -10,14 +13,25 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   output,
   signal,
+  type Signal,
   TemplateRef,
   viewChild,
 } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import type { ControlValueAccessor } from "@angular/forms";
-import { FormControl, NgControl, ReactiveFormsModule } from "@angular/forms";
+import {
+  FormControl,
+  FormResetEvent,
+  FormSubmittedEvent,
+  NgControl,
+  ReactiveFormsModule,
+  TouchedChangeEvent,
+} from "@angular/forms";
+import { merge, scan } from "rxjs";
 import { ErrorStateMatcher } from "@angular/material/core";
 import {
   MatAutocompleteModule,
@@ -50,9 +64,10 @@ class FieldErrorMatcher extends ErrorStateMatcher {
   }
 }
 
-/** What the md field hosts: a text input (default), a Material select or an input with a Material autocomplete (`options` fill the list). */
+/** What the md field hosts: a text input (default), a multi-line text area, a Material select or an input with a Material autocomplete (`options` fill the list). */
 export enum DswFormFieldKind {
   Text = "text",
+  Textarea = "textarea",
   Select = "select",
   Autocomplete = "autocomplete",
 }
@@ -65,7 +80,7 @@ export interface DswFieldOption {
 
 /**
  * Marks the content projected into the md field's suffix slot (an icon button, a status glyph):
- * `<button dswButton="quiet" icon dswFieldSuffix aria-label="Show">…</button>`. It sits after the suffix icon and clear button.
+ * `<button type="button" dswButton="quiet" icon dswFieldSuffix aria-label="Show">…</button>`. It sits after the suffix icon and clear button.
  */
 @Directive({ selector: "[dswFieldSuffix]" })
 export class DswFieldSuffixDirective {}
@@ -90,26 +105,57 @@ export class DswFieldErrorDirective {
 
 let nextFieldId = 0;
 
+/** Public form events as state: submitted since the last reset, resets so far, and a tick per touched change. */
+interface FormEventState {
+  readonly submitted: boolean;
+  readonly resets: number;
+  readonly ticks: number;
+}
+
+const NO_FORM_EVENTS: FormEventState = {
+  submitted: false,
+  resets: 0,
+  ticks: 0,
+};
+
+function foldFormEvent(state: FormEventState, event: unknown): FormEventState {
+  if (event instanceof FormSubmittedEvent)
+    return { ...state, submitted: true, ticks: state.ticks + 1 };
+  if (event instanceof FormResetEvent)
+    return {
+      submitted: false,
+      resets: state.resets + 1,
+      ticks: state.ticks + 1,
+    };
+  if (event instanceof TouchedChangeEvent)
+    return { ...state, ticks: state.ticks + 1 };
+  return state;
+}
+
 /**
  * The compact kit input directive: `<input dswInput>`, styled by `input.scss`, which `styles.scss` loads once:
- * `@use "./app/shared/dsw/form-field/input";`. 34 px tall, space-1h/space-2 padding, outline hairline and 2 px corners.
- * Add `trailing` when suffix content sits beside it, so the inline end padding grows to 64 px
- * (Zendiff's "Filter changed files"; without trailing content the padding is 6 px 8 px).
+ * `@use "./app/shared/dsw/form-field/input";`. md height without a context; in a `data-dsw-size` container or a top bar
+ * it takes that control size, and touch keeps 44 px. Outline hairline and 2 px corners.
+ * Add `leading` when an icon lies over its start and `trailing` when something lies over its end: the padding on that
+ * side makes room for it.
  */
 @Directive({
   selector: "input[dswInput]",
   host: {
     class: "dsw-input",
+    "[class.dsw-input-prefix]": "leading()",
     "[class.dsw-input-trailing]": "trailing()",
   },
 })
 export class DswInputDirective {
-  /** Suffix content sits beside the input: reserve 64 px at the inline end. */
+  /** An icon lies over the input's start: reserve its room. */
+  readonly leading = input(false, { transform: booleanAttribute });
+  /** Suffix content lies over the input's end: reserve its room. */
   readonly trailing = input(false, { transform: booleanAttribute });
 }
 
 /**
- * The kit form field (kit.md "Form field"): one API over Material's outline `mat-form-field` (md, 40 px, styled through
+ * The kit form field (kit.md "Form field hosts"): one API over Material's outline `mat-form-field` (md, 40 px, styled through
  * `mat.form-field-overrides` in the theme) and the compact plain `input[dswInput]` (sm, 34 px). It works as a reactive
  * form control (`[formControl]` / `formControlName`), has prefix and suffix icon slots, an optional clear button, and
  * dynamic hint/error text that replaces the hint while the control is invalid and touched.
@@ -146,7 +192,7 @@ export class DswInputDirective {
         <svg appIcon name="x"></svg>
       </button>
     </ng-template>
-    @if (size() === "sm") {
+    @if (compact()) {
       <div class="compact" [class.compact-disabled]="isDisabled()">
         @if (label()) {
           <label class="label" [for]="fieldId()">{{ label() }}</label>
@@ -156,8 +202,9 @@ export class DswInputDirective {
             <svg appIcon [name]="prefixIcon()" class="compact-prefix"></svg>
           }
           <input
+            #nativeInput
             dswInput
-            [class.dsw-input-prefix]="hasPrefix()"
+            [leading]="hasPrefix()"
             [trailing]="hasTrailing()"
             [id]="fieldId()"
             [type]="type()"
@@ -170,6 +217,8 @@ export class DswInputDirective {
             [readonly]="readOnly()"
             [required]="required()"
             [disabled]="isDisabled()"
+            [attr.aria-invalid]="showError() ? 'true' : null"
+            [attr.aria-describedby]="message() ? subscriptId() : null"
             (input)="handleInput($event)"
             (blur)="handleBlur()"
           />
@@ -185,7 +234,11 @@ export class DswInputDirective {
           }
         </div>
         @if (message()) {
-          <span class="subscript" [class.subscript-error]="showError()">
+          <span
+            class="subscript"
+            [id]="subscriptId()"
+            [class.subscript-error]="showError()"
+          >
             {{ message() }}
           </span>
         }
@@ -224,8 +277,25 @@ export class DswInputDirective {
               <mat-option [value]="option.value">{{ option.label }}</mat-option>
             }
           </mat-select>
+        } @else if (kind() === "textarea") {
+          <textarea
+            matInput
+            rows="5"
+            [formControl]="materialControl"
+            [id]="fieldId()"
+            [placeholder]="placeholder()"
+            [attr.aria-label]="
+              ariaLabel() || (label() ? null : placeholder() || null)
+            "
+            [readonly]="readOnly()"
+            [required]="required()"
+            [errorStateMatcher]="errorMatcher"
+            (input)="handleInput($event)"
+            (blur)="handleBlur()"
+          ></textarea>
         } @else if (kind() === "autocomplete") {
           <input
+            #nativeInput
             matInput
             [formControl]="materialControl"
             [id]="fieldId()"
@@ -252,6 +322,7 @@ export class DswInputDirective {
           </mat-autocomplete>
         } @else {
           <input
+            #nativeInput
             matInput
             [formControl]="materialControl"
             [id]="fieldId()"
@@ -301,10 +372,13 @@ export class DswInputDirective {
   styleUrl: "./form-field.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FormFieldComponent implements ControlValueAccessor {
-  /** `md` (default): Material outline mat-form-field, 40 px. `sm`: plain `input[dswInput]`, 34 px. */
+export class FormFieldComponent implements ControlValueAccessor, AfterViewInit {
+  /** `md` (default): Material outline mat-form-field, 40 px; `sm`: compact `input[dswInput]`, for `kind` text only. another kind stays md. The `sm` height follows a `data-dsw-size` container or a top bar. */
   readonly size = input<`${DswFormFieldSize}`>(DswFormFieldSize.Md);
-  /** `text` (default), `select` (Material select) or `autocomplete` (input with a Material autocomplete); `options` fill the list. */
+  protected readonly compact = computed(
+    () => this.size() === "sm" && this.kind() === "text",
+  );
+  /** `text` (default), `textarea` (five rows of text, md only), `select` (Material select) or `autocomplete` (input with a Material autocomplete); `options` fill the list. */
   readonly kind = input<`${DswFormFieldKind}`>(DswFormFieldKind.Text);
   /** The select entries (kind `select`). */
   readonly options = input<readonly DswFieldOption[]>([]);
@@ -343,6 +417,8 @@ export class FormFieldComponent implements ControlValueAccessor {
   private readonly errorSlot = contentChild(DswFieldErrorDirective);
   private readonly suffixSlot = contentChild(DswFieldSuffixDirective);
   private readonly trigger = viewChild(MatAutocompleteTrigger);
+  private readonly nativeInput =
+    viewChild<ElementRef<HTMLInputElement>>("nativeInput");
   private readonly ngControl = inject(NgControl, {
     self: true,
     optional: true,
@@ -351,14 +427,32 @@ export class FormFieldComponent implements ControlValueAccessor {
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly autoId = `dsw-field-${++nextFieldId}`;
   private readonly formDisabled = signal(false);
-  private readonly touched = signal(false);
+  /** The form's reset count when this field was last blurred; `null` until the first blur. */
+  private readonly blurredAt = signal<number | null>(null);
+  private readonly injector = inject(Injector);
+  private readonly cdr = inject(ChangeDetectorRef);
+  /** The control's and its form's public events, folded into one state; `null` before the view inits. */
+  private readonly formEvents = signal<Signal<FormEventState> | null>(null);
+  private readonly formState = computed(
+    () => this.formEvents()?.() ?? NO_FORM_EVENTS,
+  );
   private readonly value = signal("");
   /** Material's input needs its own control so the outline field can read error and disabled state. */
   private readonly materialControl = new FormControl("", { nonNullable: true });
+  /**
+   * The field's native `<input>` (kinds `text` and `autocomplete`, both sizes), `null` for kinds `select` and `textarea` or before the first
+   * render. Anchor an overlay or `dsw-insert-panel` to it: `<dsw-insert-panel [field]="ff.control()" ...>`.
+   */
+  readonly control: Signal<HTMLInputElement | null> = computed(
+    () => this.nativeInput()?.nativeElement ?? null,
+  );
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
 
   protected readonly fieldId = computed(() => this.inputId() || this.autoId);
+  protected readonly subscriptId = computed(
+    () => `${this.fieldId()}-subscript`,
+  );
   protected readonly isDisabled = computed(() => this.formDisabled());
   protected readonly clearVisible = computed(
     () => this.clearable() && this.value() !== "" && !this.isDisabled(),
@@ -380,6 +474,26 @@ export class FormFieldComponent implements ControlValueAccessor {
       if (this.isDisabled()) this.materialControl.disable({ emitEvent: false });
       else this.materialControl.enable({ emitEvent: false });
     });
+    // Material reads the error state through `errorMatcher` in its own check, outside this template's signal reads.
+    effect(() => {
+      this.formState();
+      this.cdr.markForCheck();
+    });
+  }
+
+  ngAfterViewInit(): void {
+    const control = this.ngControl?.control;
+    if (!control) return;
+    const sources =
+      control.root === control
+        ? [control.events]
+        : [control.events, control.root.events];
+    this.formEvents.set(
+      toSignal(merge(...sources).pipe(scan(foldFormEvent, NO_FORM_EVENTS)), {
+        initialValue: NO_FORM_EVENTS,
+        injector: this.injector,
+      }),
+    );
   }
 
   writeValue(value: unknown): void {
@@ -409,7 +523,11 @@ export class FormFieldComponent implements ControlValueAccessor {
 
   protected handleInput(event: Event): void {
     const target = event.target;
-    if (!(target instanceof HTMLInputElement)) return;
+    if (
+      !(target instanceof HTMLInputElement) &&
+      !(target instanceof HTMLTextAreaElement)
+    )
+      return;
     this.value.set(target.value);
     this.onChange(target.value);
   }
@@ -420,7 +538,7 @@ export class FormFieldComponent implements ControlValueAccessor {
   }
 
   protected handleBlur(): void {
-    this.touched.set(true);
+    this.blurredAt.set(this.formState().resets);
     this.onTouched();
   }
 
@@ -436,13 +554,17 @@ export class FormFieldComponent implements ControlValueAccessor {
     this.handleBlur();
     this.onChange("");
     this.cleared.emit();
-    this.host.querySelector<HTMLInputElement>("input")?.focus();
+    this.host.querySelector<HTMLElement>("input, textarea")?.focus();
   }
 
   protected invalid(): boolean {
     const control = this.ngControl;
+    const form = this.formState();
     return (
-      control?.invalid === true && (control.touched === true || this.touched())
+      control?.invalid === true &&
+      (control.touched === true ||
+        this.blurredAt() === form.resets ||
+        form.submitted)
     );
   }
 

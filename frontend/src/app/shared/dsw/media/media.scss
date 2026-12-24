@@ -1,0 +1,15 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Media frames: a fixed ratio so the box holds its shape before the picture arrives. Loaded from kit.scss.
+.dsw-media {
+  display: block;
+  aspect-ratio: var(--_media-ratio, 16 / 9);
+  box-sizing: border-box;
+  inline-size: var(--_media-size, 100%);
+  max-inline-size: 100%;
+  overflow: hidden;
+  object-fit: cover;
+}
+
+.dsw-media.dsw-media-contain {
+  object-fit: contain;
+}

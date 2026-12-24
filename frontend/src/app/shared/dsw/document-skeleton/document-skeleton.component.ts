@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -9,23 +9,27 @@ import {
 
 /**
  * The shape of a page while it loads: the breadcrumb, title and subtitle above the first text lines, or only text
- * lines. Each box takes its final size so nothing moves when the page arrives. An app whose title grows on wide
- * windows sets --dsw-document-skeleton-title-height there.
+ * lines. Each box takes its final size so nothing moves when the page arrives.
  */
 @Component({
   selector: "dsw-document-skeleton",
   template: `
     <div class="dsw-skeleton" aria-hidden="true">
       @if (crumbs()) {
-        <div class="crumbs"><div class="dsw-bar crumb-bar"></div></div>
+        <div class="crumbs">
+          <div class="dsw-bar dsw-bar-short crumb-bar"></div>
+        </div>
       }
       @if (heading()) {
         <div class="title"><div class="dsw-block title-block"></div></div>
-        <div class="dsw-bar dek-bar"></div>
+        <div class="dsw-bar dsw-bar-medium dek-bar"></div>
       }
       <div class="prose-skeleton" [class.only]="!heading()">
         @for (line of rows(); track line) {
-          <div class="dsw-bar line" [class.short]="shortLast() && $last"></div>
+          <div
+            class="dsw-bar line"
+            [class.dsw-bar-medium]="shortLast() && $last"
+          ></div>
         }
       </div>
     </div>

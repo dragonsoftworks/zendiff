@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import type { OverlayRef } from "@angular/cdk/overlay";
 import type { OutputRef } from "@angular/core";
 import { Subscription } from "rxjs";
@@ -17,12 +17,13 @@ export function bindPopoverOverlay(
   const subs = new Subscription();
   subs.add(
     panelClosed.subscribe(() => {
-      queueMicrotask(close);
+      close();
     }),
   );
   subs.add(
     ref.keydownEvents().subscribe((event) => {
-      if (event.key !== "Escape") return;
+      // A field inside the popover that already used Escape (closing its own list) keeps the popover open.
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
       close();
     }),

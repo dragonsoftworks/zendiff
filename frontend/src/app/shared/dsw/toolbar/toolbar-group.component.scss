@@ -1,17 +1,17 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
-// A toolbar group: controls sit space-2 apart; a hairline divider is centred in the toolbar's space-4 group gap.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// A toolbar group: controls sit a label gap apart; a hairline divider is centred in the toolbar's gap.
 :host {
   position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--dsw-space-2);
+  gap: var(--dsw-space-label);
 }
 
 :host(.dsw-toolbar-group-divided)::before {
   position: absolute;
-  inset-block: var(--dsw-space-1);
-  inset-inline-start: calc(-1 * var(--dsw-space-2h));
+  inset-block: var(--dsw-space-line);
+  inset-inline-start: var(--dsw-toolbar-divider-shift);
   inline-size: var(--dsw-hairline);
   background: var(--mat-sys-outline-variant);
   content: "";

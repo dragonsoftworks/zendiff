@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   CdkMenuItem,
   CdkMenuItemCheckbox,
@@ -9,6 +9,7 @@ import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { DSW_MENU, DSW_MENU_POSITIONS, DswMenuSize } from "./menu.component";
+import { found, host } from "../../util/dom.testing";
 
 @Component({
   imports: [CdkMenuItem, CdkMenuItemCheckbox, CdkMenuItemRadio, DSW_MENU],
@@ -138,8 +139,7 @@ function panel(selector = "dsw-menu.panel"): HTMLElement | null {
 }
 
 function item(cls: string): HTMLElement {
-  const el = document.querySelector(`dsw-menu.panel .${cls}`);
-  if (!(el instanceof HTMLElement)) throw new Error(`no item ${cls}`);
+  const el = found(document, `dsw-menu.panel .${cls}`, HTMLElement);
   return el;
 }
 
@@ -154,12 +154,8 @@ async function render(): Promise<{
   const fixture = TestBed.createComponent(Host);
   await fixture.whenStable();
   const de = fixture.debugElement.query(By.css(".trigger"));
-  const trigger: unknown = de.nativeElement;
-  const dense: unknown = fixture.debugElement.query(
-    By.css(".dense-trigger"),
-  ).nativeElement;
-  if (!(trigger instanceof HTMLElement)) throw new Error("no trigger");
-  if (!(dense instanceof HTMLElement)) throw new Error("no dense trigger");
+  const trigger = host(de);
+  const dense = host(fixture.debugElement.query(By.css(".dense-trigger")));
   return {
     fixture,
     trigger,
@@ -347,8 +343,7 @@ describe("Kit menu (CDK): actions and sizes", () => {
     await stable();
     const submenu = panel("dsw-menu.submenu");
     expect(submenu).not.toBeNull();
-    const subItem = document.querySelector(".sub-item");
-    if (!(subItem instanceof HTMLElement)) throw new Error("no sub item");
+    const subItem = found(document, ".sub-item", HTMLElement);
     subItem.click();
     await stable();
     expect(host.subPicked()).toBe(1);
@@ -356,7 +351,7 @@ describe("Kit menu (CDK): actions and sizes", () => {
     expect(panel("dsw-menu.panel")).toBeNull();
   });
 
-  it("uses dense 32px rows for xs/sm menus and Zendiff's 48px default otherwise", async () => {
+  it("uses dense 32px rows for xs/sm menus and the 36px default otherwise", async () => {
     const { fixture, trigger, denseTrigger, stable } = await render();
     await open(fixture, trigger);
     expect(panel("dsw-menu.panel")?.classList.contains("dsw-menu-dense")).toBe(

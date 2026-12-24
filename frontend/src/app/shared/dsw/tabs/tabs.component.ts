@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
@@ -44,10 +44,10 @@ export class DswTabPanelDirective {
 }
 
 /**
- * Tabs on Angular Aria Tabs (kit.md "Tabs"): a horizontal tab list and its panels, roving focus with arrow keys,
- * Home/End, automatic or manual activation, disabled tabs, and the selected tab's Zendiff segmented highlight
+ * Tabs on Angular Aria Tabs (kit.md "Catalogue"): a horizontal tab list and its panels, roving focus with arrow keys,
+ * Home/End, automatic or manual activation, disabled tabs, and the selected tab's segmented highlight
  * (`--dsw-tabs-selected-bg`, `--dsw-tabs-selected-ring`). Sizes follow the control model (`xs|sm|md|lg`, default sm);
- * the default sm matches Zendiff's quick filter (28px list, 12/16 500 label, 10px pad).
+ * the default sm is the segmented quick filter (28px list, 12/16 500 label, 10px pad).
  *
  *     <dsw-tabs [tabs]="[{ value: 'all', label: 'All' }]" [(selected)]="tab" ariaLabel="Filter">
  *       <ng-template dswTabPanel="all">…</ng-template>

@@ -1,5 +1,5 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
-// A recorded API response (angular/rules.md rule 56): the backend tests write src/testing/recorded/<operationId>[.<case>].json
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// A recorded API response (specs-use-recorded-api-responses): the backend tests write src/testing/recorded/<operationId>[.<case>].json
 // from the real controller, so a spec sees the shape the API sends. Import the file and type it here:
 //   import tree from "../../../../testing/recorded/getPageTree.json";
 //   const nodes = recorded<TreeNodeResponse[]>(tree);

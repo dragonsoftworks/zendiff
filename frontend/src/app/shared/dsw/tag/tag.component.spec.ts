@@ -1,7 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { DSW_TAG, DswTagTone } from "./tag.component";
+import { element } from "../../util/dom.testing";
 
 @Component({
   imports: [DSW_TAG],
@@ -36,8 +37,7 @@ async function render(): Promise<{
 }> {
   const fixture = TestBed.createComponent(Host);
   await fixture.whenStable();
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no element");
+  const el = element(fixture.nativeElement);
   return {
     el,
     host: fixture.componentInstance,
@@ -61,6 +61,16 @@ describe("DswTagComponent (static)", () => {
     expect(tag?.classList.contains("dsw-tag")).toBe(true);
     expect(tag?.classList.contains("dsw-tag-accent")).toBe(true);
     expect(tag?.classList.contains("dsw-tag-button")).toBe(false);
+  });
+
+  it("a status badge is a neutral tag with its text", async () => {
+    const { el, host, stable } = await render();
+    host.tone.set(DswTagTone.Neutral);
+    await stable();
+    const tag = el.querySelector("dsw-tag.static");
+    expect(tag?.textContent).toBe("harbor-api");
+    expect(tag?.classList.contains("dsw-tag-neutral")).toBe(true);
+    expect(tag?.classList.contains("dsw-tag-accent")).toBe(false);
   });
 
   it.each(TONES)("takes tone %s", async (tone, cls) => {
@@ -122,5 +132,18 @@ describe("DswTagButtonComponent (clickable)", () => {
     const anchor = el.querySelector("a.anchor");
     expect(anchor?.classList.contains("dsw-tag-button")).toBe(true);
     expect(anchor?.classList.contains("dsw-tag-accent")).toBe(true);
+  });
+});
+
+describe("DswTagButtonComponent (hit area)", () => {
+  it("a clickable tag has an invisible hit area, a static tag has none", async () => {
+    const { el } = await render();
+    const button = el.querySelector<HTMLButtonElement>("button.click");
+    const chip = el.querySelector<HTMLElement>("dsw-tag.static");
+    if (!button || !chip) throw new Error("no tags");
+    const hit = getComputedStyle(button, "::after");
+    expect(hit.content).toBe('""');
+    expect(hit.position).toBe("absolute");
+    expect(getComputedStyle(chip, "::after").content).not.toBe('""');
   });
 });

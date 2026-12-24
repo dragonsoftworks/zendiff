@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   computed,
   effect,
@@ -8,7 +8,7 @@ import {
 } from "@angular/core";
 
 /**
- * Route data stays on screen while the next loads (rule 61). A `resource` / `rxResource` with `params` clears its
+ * Route data stays on screen while the next loads (route-data-stays-on-screen-while-the-next-loads). A `resource` / `rxResource` with `params` clears its
  * value the moment `params` change; `keepPrevious(res)` keeps the last resolved value until the new one arrives, whether or not anything read it in between.
  * `idle` (params undefined) clears it; an error clears it too (the error replaces the content, `res.error()` reports it).
  *

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
   CdkDrag,
@@ -9,7 +9,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   Directive,
-  HostListener,
   TemplateRef,
   booleanAttribute,
   computed,
@@ -105,11 +104,11 @@ export class DswTreeRowEndDirective {
 }
 
 /**
- * Tree on Angular Aria Tree (kit.md "Tree"): expand/collapse (click a parent or ArrowRight/ArrowLeft), roving focus
+ * Tree on Angular Aria Tree (kit.md "Catalogue"): expand/collapse (click a parent or ArrowRight/ArrowLeft), roving focus
  * (one tab stop; arrows, Home/End, typeahead over `label`), single selection (`selected` model, two-way), disabled
  * nodes and row slots for the row body, a leading drag handle and a trailing menu. Row height is the control model's
- * `--dsw-tree-row-height` (default `--dsw-control-row`, 30px like Zendiff's file row); each level indents by
- * `--dsw-tree-indent`. `<ng-template dswTreeRowEnd let-node>` adds a trailing actions slot whose clicks and keys do
+ * `--dsw-tree-row-height` (default `--dsw-row-dense`, 32px); each level indents by
+ * `--dsw-space-group`. `<ng-template dswTreeRowEnd let-node>` adds a trailing actions slot whose clicks and keys do
  * not reach the tree (see `DswTreeRowEndDirective`).
  *
  *     <dsw-tree [nodes]="nodes" [(selected)]="selected" [(expanded)]="expanded" [draggable]="true">
@@ -118,7 +117,7 @@ export class DswTreeRowEndDirective {
  *         <svg appIcon name="grip-vertical" cdkDragHandle></svg>
  *       </ng-template>
  *       <ng-template dswTreeMenu let-node>
- *         <button dswButton="quiet" size="xs" icon aria-label="Actions" [dswMenuTriggerFor]="menu">
+ *         <button type="button" dswButton="quiet" size="xs" icon aria-label="Actions" [dswMenuTriggerFor]="menu">
  *           <svg appIcon name="ellipsis-vertical"></svg>
  *         </button>
  *         <ng-template #menu>…</ng-template>
@@ -131,6 +130,7 @@ export class DswTreeRowEndDirective {
  */
 @Component({
   selector: "dsw-tree",
+  host: { "(document:keydown.escape)": "onEscape($event)" },
   imports: [
     NgTemplateOutlet,
     Tree,
@@ -179,10 +179,9 @@ export class DswTreeRowEndDirective {
             !(draggable() || reorderable()) ||
             (reorderable() && (node.disabled || !node.draggable))
           "
-          [style.--dsw-tree-level]="node.indent"
+          [style.--_tree-level]="node.indent"
         >
           <div class="row">
-            <span class="indent" aria-hidden="true"></span>
             <span class="chevron" aria-hidden="true">
               @if (node.hasChildren) {
                 <svg
@@ -193,47 +192,52 @@ export class DswTreeRowEndDirective {
                 ></svg>
               }
             </span>
-            <div class="content">
-              @if (rowTemplate(); as row) {
-                <ng-container
-                  [ngTemplateOutlet]="row.templateRef"
-                  [ngTemplateOutletContext]="{ $implicit: node, node: node }"
-                />
-              } @else {
-                <span class="label">{{ node.label }}</span>
+            <div class="main">
+              <div class="content">
+                @if (rowTemplate(); as row) {
+                  <ng-container
+                    [ngTemplateOutlet]="row.templateRef"
+                    [ngTemplateOutletContext]="{ $implicit: node, node: node }"
+                  />
+                } @else {
+                  <span class="label">{{ node.label }}</span>
+                }
+              </div>
+              @if (dragHandleTemplate(); as handle) {
+                <span
+                  class="slot drag-slot"
+                  [attr.data-reveal]="handleReveal()"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="handle.templateRef"
+                    [ngTemplateOutletContext]="{ $implicit: node, node: node }"
+                  />
+                </span>
+              }
+              @if (menuTemplate(); as menu) {
+                <span class="slot menu-slot">
+                  <ng-container
+                    [ngTemplateOutlet]="menu.templateRef"
+                    [ngTemplateOutletContext]="{ $implicit: node, node: node }"
+                  />
+                </span>
+              }
+              @if (rowEndTemplate(); as end) {
+                <span
+                  class="slot actions"
+                  [attr.data-reveal]="rowEndReveal()"
+                  role="presentation"
+                  (click)="$event.stopPropagation()"
+                  (pointerdown)="$event.stopPropagation()"
+                  (keydown)="onActionsKeydown($event)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="end.templateRef"
+                    [ngTemplateOutletContext]="{ $implicit: node, node: node }"
+                  />
+                </span>
               }
             </div>
-            @if (dragHandleTemplate(); as handle) {
-              <span class="slot drag-slot" [attr.data-reveal]="handleReveal()">
-                <ng-container
-                  [ngTemplateOutlet]="handle.templateRef"
-                  [ngTemplateOutletContext]="{ $implicit: node, node: node }"
-                />
-              </span>
-            }
-            @if (menuTemplate(); as menu) {
-              <span class="slot">
-                <ng-container
-                  [ngTemplateOutlet]="menu.templateRef"
-                  [ngTemplateOutletContext]="{ $implicit: node, node: node }"
-                />
-              </span>
-            }
-            @if (rowEndTemplate(); as end) {
-              <span
-                class="slot actions"
-                [attr.data-reveal]="rowEndReveal()"
-                role="presentation"
-                (click)="$event.stopPropagation()"
-                (pointerdown)="$event.stopPropagation()"
-                (keydown)="onActionsKeydown($event)"
-              >
-                <ng-container
-                  [ngTemplateOutlet]="end.templateRef"
-                  [ngTemplateOutletContext]="{ $implicit: node, node: node }"
-                />
-              </span>
-            }
           </div>
           @if (node.hasChildren) {
             <ul class="group" role="group" [id]="node.groupId">
@@ -287,11 +291,11 @@ export class DswTreeComponent {
     undefined,
   );
   /**
-   * When the `dswTreeRowEnd` slot shows: `always` (default), or `hover` (hidden until the row is hovered or has focus
-   * within; always shown on devices without hover).
+   * When the `dswTreeRowEnd` slot shows: `always` (default), or `hover` (over the row's end while the row is hovered or
+   * has focus within, before the row menu, taking no space; on devices without hover always shown, in the flow).
    */
   readonly rowEndReveal = input<"always" | "hover">("always");
-  /** `hover` hides the drag-handle slot until the row is hovered or focused (always shown on touch); default `always`. */
+  /** `hover` shows the drag handle only on hover or focus, first among the revealed actions; default `always`. */
   readonly handleReveal = input<"always" | "hover">("always");
   /** Fires on a drop or an Alt+Arrow move; the app owns the data and updates `nodes`. */
   readonly moved = output<DswTreeMove>();
@@ -357,7 +361,6 @@ export class DswTreeComponent {
     this.dragging.set(id);
   }
 
-  @HostListener("document:keydown.escape", ["$event"])
   protected onEscape(event: Event): void {
     if (event.defaultPrevented || inOverlay(event.target)) return;
     if (this.dragging() === undefined) return;

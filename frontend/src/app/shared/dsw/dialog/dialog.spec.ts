@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { InteractivityChecker } from "@angular/cdk/a11y";
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import type { ComponentFixture } from "@angular/core/testing";
@@ -18,6 +18,7 @@ import {
   DswConfirmKind,
   DswDialog,
 } from "./dialog";
+import { host } from "../../util/dom.testing";
 
 interface DemoData {
   readonly title: string;
@@ -177,6 +178,27 @@ describe("DswDialog", () => {
     await settle(fixture);
     expect(await secondClosed).toBeUndefined();
     expect(dialogRegion()).toBeNull();
+  });
+});
+
+@Component({
+  imports: [DSW_DIALOG],
+  template: `
+    <div class="plain" dswDialogActions></div>
+    <div class="centred" dswDialogActions justify="center"></div>
+  `,
+})
+class JustifyHost {}
+
+describe("dswDialogActions", () => {
+  it("adds a justify class only away from the end", async () => {
+    const fixture = TestBed.createComponent(JustifyHost);
+    await fixture.whenStable();
+    const root = host(fixture);
+    expect(root.querySelector(".plain")?.className).not.toContain("justify");
+    expect(root.querySelector(".centred")?.classList).toContain(
+      "dsw-dialog-actions-justify-center",
+    );
   });
 });
 

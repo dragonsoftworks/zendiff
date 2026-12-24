@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import type { ComponentType } from "@angular/cdk/portal";
 import type { AfterViewInit, ElementRef } from "@angular/core";
 import {
@@ -7,6 +7,7 @@ import {
   Directive,
   Injectable,
   inject,
+  input,
   viewChild,
 } from "@angular/core";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@angular/material/dialog";
 import { firstValueFrom } from "rxjs";
 import { ButtonDirective, DswButtonKind } from "../button/button";
+import { DswJustify } from "../layout/layout";
 
 /** The kind of a confirm dialog: `danger` for a destructive ask, `primary` otherwise. */
 export enum DswConfirmKind {
@@ -53,13 +55,26 @@ export class DswDialogTitleDirective {}
 })
 export class DswDialogContentDirective {}
 
-/** Actions slot of a kit dialog: `<div dswDialogActions>` holding `dswButton` buttons, end aligned. */
+/**
+ * Actions slot of a kit dialog: `<div dswDialogActions>` holding `dswButton` buttons, end aligned unless `justify` says
+ * `start`, `center` or `between`, the words of `dswCluster`.
+ *
+ *     <div dswDialogActions justify="between">…</div>
+ */
 @Directive({
   selector: "[dswDialogActions]",
-  hostDirectives: [{ directive: MatDialogActions, inputs: ["align"] }],
-  host: { class: "dsw-dialog-actions" },
+  hostDirectives: [MatDialogActions],
+  host: {
+    class: "dsw-dialog-actions",
+    "[class.dsw-dialog-actions-justify-start]": "justify() === 'start'",
+    "[class.dsw-dialog-actions-justify-center]": "justify() === 'center'",
+    "[class.dsw-dialog-actions-justify-between]": "justify() === 'between'",
+  },
 })
-export class DswDialogActionsDirective {}
+export class DswDialogActionsDirective {
+  /** Where the actions sit: `start`, `center`, `end` or `between`; default `end`. */
+  readonly justify = input<`${DswJustify}`>(DswJustify.End);
+}
 
 /** The slots and services of the kit dialog. */
 export const DSW_DIALOG = [

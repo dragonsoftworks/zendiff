@@ -1,10 +1,11 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import type { DswButtonGroupValue } from "./button-group.component";
 import { ButtonGroupComponent } from "./button-group.component";
 import { ButtonGroupItemComponent } from "./button-group-item.component";
+import { element, found } from "../../util/dom.testing";
 
 @Component({
   imports: [
@@ -176,15 +177,12 @@ async function render(): Promise<{
 }> {
   const fixture = TestBed.createComponent(Host);
   await fixture.whenStable();
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no host element");
+  const el = element(fixture.nativeElement);
   return { fixture, el, host: fixture.componentInstance };
 }
 
 function pick(root: ParentNode, selector: string): HTMLElement {
-  const found = root.querySelector<HTMLElement>(selector);
-  if (!found) throw new Error(`no ${selector}`);
-  return found;
+  return found(root, selector, HTMLElement);
 }
 
 function key(target: Element, value: string): KeyboardEvent {

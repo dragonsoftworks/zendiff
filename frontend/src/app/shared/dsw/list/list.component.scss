@@ -1,6 +1,7 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 :host {
   display: block;
+  min-inline-size: 0;
 }
 
 .list-items {

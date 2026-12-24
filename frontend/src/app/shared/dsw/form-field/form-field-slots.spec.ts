@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -7,6 +7,7 @@ import {
   DswFieldHintDirective,
   FormFieldComponent,
 } from "./form-field.component";
+import { host } from "../../util/dom.testing";
 
 @Component({
   imports: [
@@ -39,7 +40,7 @@ describe("FormFieldComponent hint and error slots", () => {
   it("renders hint markup in mat-hint while the control is valid or untouched", async () => {
     const fixture = TestBed.createComponent(SlotHost);
     await fixture.whenStable();
-    const el: HTMLElement = fixture.nativeElement;
+    const el = host(fixture);
     expect(el.querySelector("mat-hint .scopes")?.textContent).toBe("Scopes");
     expect(el.querySelector("mat-hint a.link")).not.toBeNull();
     expect(el.querySelector("mat-error")).toBeNull();
@@ -48,7 +49,7 @@ describe("FormFieldComponent hint and error slots", () => {
   it("swaps to the error markup once the control is invalid and touched", async () => {
     const fixture = TestBed.createComponent(SlotHost);
     await fixture.whenStable();
-    const el: HTMLElement = fixture.nativeElement;
+    const el = host(fixture);
     el.querySelector("input")?.dispatchEvent(new Event("blur"));
     fixture.detectChanges();
     await fixture.whenStable();

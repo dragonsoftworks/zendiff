@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 :host {
   position: relative;
   display: block;
@@ -6,8 +6,8 @@
 }
 
 mat-progress-bar {
-  --mat-progress-bar-active-indicator-height: 2px; // dsw-exception: the thin bar is 2px by design
-  --mat-progress-bar-track-height: 2px; // dsw-exception: the thin bar is 2px by design
+  --mat-progress-bar-active-indicator-height: calc(var(--dsw-hairline) * 2);
+  --mat-progress-bar-track-height: calc(var(--dsw-hairline) * 2);
   --mat-progress-bar-active-indicator-color: var(--mat-sys-primary);
   --mat-progress-bar-track-color: transparent;
   position: absolute;

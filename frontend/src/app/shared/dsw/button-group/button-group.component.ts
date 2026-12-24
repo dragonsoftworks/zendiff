@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -18,10 +18,8 @@ import { Toolbar } from "@angular/aria/toolbar";
 /**
  * The look of a kit button group.
  *
- * - `segmented` (default): Zendiff's plain segmented buttons (`.mode-btn`, `.scope-btn`): 28px high, 12px/16px 500
- *   text, 0 10px padding, selected `surface-container-high` in both themes, 4px gap before a count.
- * - `toggle`: Zendiff's `mat-button-toggle` groups (route-inbox quick filters): 28px high, 12px/16px 500 text with
- *   the label-large tracking, 0 12px padding, selected `surface` with a 1px `outline` inset in light and
+ * - `segmented` (default): plain segmented buttons: 28px high, control text, 0 10px padding, selected `surface-container-high` in both themes, 4px gap before a count.
+ * - `toggle`: `mat-button-toggle` groups (quick filters): 28px high, control text, 0 12px padding, selected `surface` with a 1px `outline` inset in light and
  *   `surface-container-high` in dark, one normal space before a count.
  */
 export enum DswButtonGroupVariant {
@@ -46,9 +44,9 @@ function selectionOf(
  * `ngToolbar` on the host; items are `button[dswButtonGroupItem]`.
  *
  *     <dsw-button-group [(value)]="scope" aria-label="Filter threads">
- *       <button dswButtonGroupItem value="active" [count]="6">Active</button>
- *       <button dswButtonGroupItem value="resolved" [count]="2">Resolved</button>
- *       <button dswButtonGroupItem value="all" [count]="8">All</button>
+ *       <button type="button" dswButtonGroupItem value="active" [count]="6">Active</button>
+ *       <button type="button" dswButtonGroupItem value="resolved" [count]="2">Resolved</button>
+ *       <button type="button" dswButtonGroupItem value="all" [count]="8">All</button>
  *     </dsw-button-group>
  *
  * Single selection keeps one value (a click on the selected item keeps it); `multiple` keeps an array and toggles
@@ -70,6 +68,7 @@ function selectionOf(
   ],
   host: {
     class: "dsw-button-group",
+    "data-dsw-size": "sm",
     "[attr.data-variant]": "variant()",
     "[attr.aria-disabled]": "disabledState() ? 'true' : null",
     "[attr.inert]": "disabledState() ? '' : null",

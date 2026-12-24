@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   CDK_MENU,
   CdkMenu,
@@ -21,27 +21,27 @@ import { IconComponent } from "../icon/icon.component";
 import { MenuDividerComponent } from "./menu-divider.component";
 
 /**
- * The kit menu on Angular CDK Menu: Zendiff's mat-menu look and behaviour, with dense control-model sizes for app
+ * The kit menu on Angular CDK Menu: the mat-menu look and behaviour, with dense control-model sizes for app
  * chrome. Keyboard (arrows, Home/End, typeahead, Escape back to the trigger), roles, submenus, outside-click close and
  * the overlay come from CDK; the kit adds the look, the position and the divider.
  *
- *     <button mat-button [dswMenuTriggerFor]="sort">Sort</button>
+ *     <button type="button" mat-button [dswMenuTriggerFor]="sort">Sort</button>
  *     <ng-template #sort>
  *       <dsw-menu>
- *         <button cdkMenuItem dswMenuItem icon="copy" hint="Ctrl C" (cdkMenuItemTriggered)="copy()">Copy</button>
- *         <button cdkMenuItemRadio dswMenuItem [cdkMenuItemChecked]="by() === 'name'">Name</button>
+ *         <button type="button" cdkMenuItem dswMenuItem icon="copy" hint="Ctrl C" (cdkMenuItemTriggered)="copy()">Copy</button>
+ *         <button type="button" cdkMenuItemRadio dswMenuItem [cdkMenuItemChecked]="by() === 'name'">Name</button>
  *         <dsw-menu-divider />
- *         <button cdkMenuItem dswMenuItem="danger" (cdkMenuItemTriggered)="remove()">Delete</button>
- *         <button cdkMenuItem dswMenuItem [cdkMenuItemDisabled]="true">Archive</button>
+ *         <button type="button" cdkMenuItem dswMenuItem="danger" (cdkMenuItemTriggered)="remove()">Delete</button>
+ *         <button type="button" cdkMenuItem dswMenuItem [cdkMenuItemDisabled]="true">Archive</button>
  *       </dsw-menu>
  *     </ng-template>
  *
  * Import `DSW_MENU` plus the CDK item directives the template uses (`CdkMenuItem`, `CdkMenuItemRadio`,
  * `CdkMenuItemCheckbox` from `@angular/cdk/menu`). A submenu is a `dswMenuItem` with `[dswMenuTriggerFor]` and its own
- * `<dsw-menu>` template. Default rows are 48px like Zendiff; `size="xs"` or `size="sm"` makes them dense 32px rows.
+ * `<dsw-menu>` template. Default rows are 36px; `size="xs"` or `size="sm"` makes them dense 32px rows.
  */
 
-/** Control-model sizes accepted by `dsw-menu`: `xs`/`sm` are dense 32px rows, `md`/`lg` keep Zendiff's 48px rows. */
+/** Control-model sizes accepted by `dsw-menu`: `xs`/`sm` are dense 32px rows, `md`/`lg` keep 36px rows. */
 export enum DswMenuSize {
   Xs = "xs",
   Sm = "sm",
@@ -49,7 +49,7 @@ export enum DswMenuSize {
   Lg = "lg",
 }
 
-/** Dense rows for the control model's xs/sm sizes; md/lg and unset keep Zendiff's 48px rows. */
+/** Dense rows for the control model's xs/sm sizes; md/lg and unset keep 36px rows. */
 const DENSE_SIZE: Record<`${DswMenuSize}`, boolean> = {
   [DswMenuSize.Xs]: true,
   [DswMenuSize.Sm]: true,
@@ -66,7 +66,7 @@ export const DSW_MENU_POSITIONS: readonly ConnectedPosition[] = [
 ];
 
 /**
- * Opens a `dsw-menu` template: `<button mat-button [dswMenuTriggerFor]="menu">`. Top-level triggers open below the
+ * Opens a `dsw-menu` template: `<button type="button" mat-button [dswMenuTriggerFor]="menu">`. Top-level triggers open below the
  * origin at the kit's position; on a submenu item inside a menu, CDK's adjacent submenu position stays in place.
  */
 @Directive({
@@ -94,7 +94,7 @@ export class MenuTriggerDirective {
 
 /**
  * The menu panel (`CdkMenu`): surface-container, square corners, level-2 shadow, 112–280px wide, 8px block padding.
- * Default rows are 48px (Zendiff's mat-menu); `size="xs"` or `size="sm"` gives dense 32px rows for app chrome.
+ * Default rows are 36px; `size="xs"` or `size="sm"` gives dense 32px rows for app chrome.
  */
 @Component({
   selector: "dsw-menu",
@@ -112,7 +112,7 @@ export class MenuTriggerDirective {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MenuComponent {
-  /** Control-model size: `xs`/`sm` dense 32px rows, `md`/`lg` or unset Zendiff's 48px rows. */
+  /** Control-model size: `xs`/`sm` dense 32px rows, `md`/`lg` or unset 36px rows. */
   readonly size = input<`${DswMenuSize}` | "">("");
   protected readonly dense = computed(() => {
     const size = this.size();
@@ -121,7 +121,7 @@ export class MenuComponent {
 }
 
 /**
- * A 48px Zendiff mat-menu row (dense 32px via `dsw-menu size="xs|sm"`) on a CDK item button (`cdkMenuItem`,
+ * A 36px mat-menu row (dense 32px via `dsw-menu size="xs|sm"`) on a CDK item button (`cdkMenuItem`,
  * `cdkMenuItemRadio`, `cdkMenuItemCheckbox`). `icon` draws a leading kit icon (or project an `svg[appIcon]`),
  * `hint` adds a trailing shortcut, `dswMenuItem="danger"` (or `danger`) colours a destructive action, and radio and
  * checkbox items show a Check icon while checked and keep its space while not. An item with `[dswMenuTriggerFor]`

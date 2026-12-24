@@ -1,0 +1,96 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+:host {
+  --_shell-inset: var(--_keyboard-inset, 0);
+  display: grid;
+  grid-template:
+    "header header header" auto
+    "start main end" minmax(0, 1fr)
+    "dock dock dock" auto
+    / auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  block-size: var(--dsw-window-block-size);
+  padding-block-end: var(--_shell-inset);
+  overflow: hidden;
+}
+
+.header {
+  grid-area: header;
+}
+
+.start {
+  grid-area: start;
+  box-sizing: border-box;
+  inline-size: var(--dsw-shell-panel-width);
+  min-inline-size: 0;
+  overflow-y: auto;
+}
+
+.end {
+  grid-area: end;
+  box-sizing: border-box;
+  inline-size: var(--dsw-shell-panel-width);
+  min-inline-size: 0;
+  overflow-y: auto;
+}
+
+.dock {
+  grid-area: dock;
+}
+
+// The one scroll region and the skip-link target: focusing it by script never draws a ring.
+.main {
+  grid-area: main;
+  min-inline-size: 0;
+  overflow: auto;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.start.is-lined {
+  border-inline-end: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+.end.is-lined {
+  border-inline-start: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+}
+
+// A drawer shares the grid cells it covers, from the header down, so nothing needs a position.
+.is-drawer {
+  --dsw-tree-surface: var(--mat-sys-surface-container);
+  z-index: var(--dsw-z-popover);
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+  justify-self: start;
+  inline-size: var(--dsw-shell-drawer-width);
+  max-inline-size: 85%;
+  background: var(--dsw-tree-surface);
+
+  &:focus {
+    outline: none;
+  }
+
+  &:not(.is-open) {
+    display: none;
+  }
+}
+
+.end.is-drawer {
+  justify-self: end;
+}
+
+.scrim {
+  z-index: var(--dsw-z-popover);
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+  background: color-mix(in srgb, var(--mat-sys-scrim) 40%, transparent);
+}
+
+// A slot the app does not fill takes no space; an element left in a panel keeps the panel's width, also while it is empty.
+.header:empty,
+.start:empty,
+.end:empty,
+.dock:empty {
+  display: none;
+}

@@ -1,8 +1,9 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
-// Tabs on Angular Aria Tabs: the Zendiff segmented quick filter (28px list, 12/16 500 label, 10px inset, outline-variant
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Tabs on Angular Aria Tabs: the segmented quick filter (28px list, 12/16 500 label, 10px inset, outline-variant
 // hairline, surface-container-high selected in dark, surface with an inset outline in light) at the control scale.
 :host {
   display: block;
+  min-inline-size: 0;
 }
 
 .tab-list {
@@ -12,22 +13,24 @@
   max-inline-size: 100%;
   border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
   border-radius: var(--dsw-radius);
-  overflow: hidden;
+  overflow: auto hidden;
+  scrollbar-width: none;
   color: var(--mat-sys-on-surface-variant);
   background-color: transparent;
 }
 
+// Tabs that do not fit scroll; the one cut at the edge shows there is more, and focus scrolls to its tab.
 .tab {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  gap: var(--dsw-space-2);
+  gap: var(--dsw-space-label);
   box-sizing: border-box;
-  min-block-size: var(--dsw-control-sm);
-  padding: 0 var(--dsw-pad-decision);
+  min-block-size: var(--dsw-control-size);
+  padding: 0 var(--dsw-control-pad);
   border: 0 solid transparent;
-  font: var(--dsw-font-decision);
-  line-height: 1;
+  font: var(--dsw-text-control);
   white-space: nowrap;
   color: var(--mat-sys-on-surface-variant);
   background-color: transparent;
@@ -42,7 +45,7 @@
 
 .tab:hover:not([aria-selected="true"]):not([aria-disabled="true"]) {
   color: var(--mat-sys-on-surface);
-  background-color: color-mix(in srgb, currentColor 12%, transparent);
+  background-color: var(--dsw-state-hover);
 }
 
 .tab[aria-selected="true"] {
@@ -57,33 +60,12 @@
 }
 
 .tab[aria-disabled="true"] {
-  opacity: 0.38;
+  opacity: var(--dsw-disabled-opacity);
   cursor: not-allowed;
 }
 
 .dsw-tabs-xs .tab {
-  gap: var(--dsw-space-1h);
-  min-block-size: var(--dsw-control-xs);
-  padding: 0 var(--dsw-space-2);
-  font: var(--mat-sys-label-medium);
-}
-
-.dsw-tabs-sm .tab {
-  min-block-size: var(--dsw-control-sm);
-  padding: 0 var(--dsw-pad-decision);
-  font: var(--dsw-font-decision);
-}
-
-.dsw-tabs-md .tab {
-  min-block-size: var(--dsw-control-md);
-  padding: 0 var(--dsw-pad-bar);
-  font: var(--dsw-font-bar);
-}
-
-.dsw-tabs-lg .tab {
-  min-block-size: var(--dsw-control-lg);
-  padding: 0 var(--dsw-pad-bar);
-  font: var(--dsw-font-bar);
+  gap: var(--dsw-space-line);
 }
 
 .dsw-tab-panel[inert] {

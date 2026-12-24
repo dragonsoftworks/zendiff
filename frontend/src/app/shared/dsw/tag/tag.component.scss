@@ -1,6 +1,6 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-904-gc22070b; do not edit, rerun bin/preset.
-// The kit tag (kit.md Components, "tag"): Zendiff's 16px chip, tokens only. Loaded by the tag component.
-// Knobs: --dsw-control-tag (height), --dsw-tag-bg, --dsw-tag-fg, --dsw-tag-border.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// The kit tag (kit.md Components, "tag"): the 16px chip (11px text, padding 6), tokens only. Loaded by the tag component.
+// Height --dsw-control-tag; the chip's surface and edge are the theme's --dsw-tag-bg and --dsw-tag-border.
 :host {
   display: inline-flex;
   flex: none;
@@ -9,11 +9,10 @@
   box-sizing: border-box;
   max-inline-size: 100%;
   block-size: var(--dsw-control-tag);
-  padding: 0 var(--dsw-space-1h);
+  padding: 0 var(--dsw-tag-pad);
   border: 0;
   border-radius: var(--dsw-radius);
-  font: var(--mat-sys-label-small);
-  letter-spacing: normal;
+  font: var(--dsw-text-tag);
   text-decoration: none;
   white-space: nowrap;
   color: var(--mat-sys-primary);
@@ -25,12 +24,23 @@
 }
 
 :host(.dsw-tag-button) {
+  position: relative;
   cursor: pointer;
+}
+
+// A clickable tag keeps its look and gets a hit area of at least the xs control size (24px, WCAG 2.5.8): the invisible ::after centres on the tag and grows past it.
+:host(.dsw-tag-button)::after {
+  position: absolute;
+  inset: 0;
+  inline-size: max(100%, var(--dsw-control-xs));
+  block-size: max(100%, var(--dsw-control-xs));
+  margin: auto;
+  content: "";
 }
 
 :host(.dsw-tag-button:focus-visible) {
   outline: var(--dsw-focus-outline);
-  outline-offset: calc(-1 * var(--dsw-hairline));
+  outline-offset: var(--dsw-focus-inset);
 }
 
 :host(.dsw-tag-accent) {
@@ -50,5 +60,5 @@
 }
 
 :host(.dsw-tag-neutral) {
-  color: var(--dsw-tag-fg);
+  color: var(--mat-sys-on-surface-variant);
 }

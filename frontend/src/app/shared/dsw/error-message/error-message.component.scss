@@ -1,5 +1,27 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-label);
+}
+
+.message.inline {
+  flex-flow: row wrap;
+  align-items: center;
+}
+
 .error {
   margin: 0;
-  color: var(--mat-sys-error);
+  color: var(--dsw-danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dsw-space-label);
+}
+
+.actions:empty {
+  display: none;
 }

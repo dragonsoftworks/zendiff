@@ -1,0 +1,9 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// dswEyebrow: the small uppercase label over a group. Loaded once from kit.scss.
+
+.dsw-eyebrow {
+  font: var(--dsw-text-label);
+  letter-spacing: var(--dsw-caps-tracking);
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}

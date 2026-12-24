@@ -1,26 +1,23 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 :host {
-  // Quiet md buttons are Material text buttons (label font) everywhere else; the bar's are the 400 bar font.
-  --dsw-button-quiet-font: var(--dsw-font-bar);
-  --dsw-bar-control: var(--dsw-control-md);
-  --dsw-control-size: var(--dsw-control-md);
-  --dsw-control-icon: var(--dsw-icon-md);
+  --dsw-input-height: var(--dsw-control-sm);
   display: block;
   flex: none;
 }
 
-// Zendiff's shell bar: one row, the bar gap between parts, space-1 above and below 32px controls.
+// Shell bar: one row, the bar gap between parts, the bar pad above and below the controls.
 .bar {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-3);
+  gap: var(--dsw-space-group);
   box-sizing: border-box;
   min-block-size: var(--dsw-top-bar-height);
-  padding: var(--dsw-space-1) var(--dsw-space-3);
-  font: var(--mat-sys-body-medium);
+  padding: var(--dsw-bar-pad) var(--dsw-row-pad);
+  font: var(--dsw-text-body);
   white-space: nowrap;
   background: var(--dsw-bar-bg);
-  box-shadow: 0 var(--dsw-hairline) 0 var(--dsw-bar-top-line);
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the line is inside the bar, so no positioned content below covers it: an inset at the end edge is negative */
+  box-shadow: inset 0 calc(-1 * var(--dsw-hairline)) 0 var(--dsw-bar-top-line);
 }
 
 .start,
@@ -28,12 +25,13 @@
 .end {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-3);
+  gap: var(--dsw-space-group);
   min-inline-size: 0;
 }
 
+// Gives way first: it shrinks this much faster than the middle.
 .start {
-  flex: 0 1 auto;
+  flex: 0 999 auto;
 }
 
 // The free width: an empty middle still pushes the end slot to the edge.
@@ -45,4 +43,9 @@
   flex: none;
   justify-content: flex-end;
   min-inline-size: var(--dsw-top-bar-slot);
+}
+
+:host(.is-middle-only) .start,
+:host(.is-middle-only) .end {
+  display: none;
 }

@@ -1,7 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { DSW_LIST, DswListSize } from "./list.component";
+import { element, found } from "../../util/dom.testing";
 
 @Component({
   imports: [DSW_LIST],
@@ -59,8 +60,7 @@ async function render(set?: (host: Host) => void): Promise<{
   fixture.detectChanges();
   TestBed.tick();
   await fixture.whenStable();
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no element");
+  const el = element(fixture.nativeElement);
   return {
     el,
     host,
@@ -74,9 +74,7 @@ async function render(set?: (host: Host) => void): Promise<{
 }
 
 function row(el: HTMLElement, cls: string): HTMLElement {
-  const found = el.querySelector<HTMLElement>(`.${cls}`);
-  if (!found) throw new Error(`no .${cls}`);
-  return found;
+  return found(el, `.${cls}`, HTMLElement);
 }
 
 function key(target: HTMLElement, k: string): void {

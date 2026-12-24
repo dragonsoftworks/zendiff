@@ -1,0 +1,7 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Icon and running text on one line (dswIconText): inline flex, centred, space-1 gap.
+.dsw-icon-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dsw-space-line);
+}

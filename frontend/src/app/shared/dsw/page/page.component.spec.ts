@@ -1,7 +1,8 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { PageComponent, PageCrumbsDirective } from "./page.component";
+import { element } from "../../util/dom.testing";
 
 @Component({
   imports: [PageComponent, PageCrumbsDirective],
@@ -30,8 +31,7 @@ async function render(
   const fixture = TestBed.createComponent(Host);
   set(fixture.componentInstance);
   await fixture.whenStable();
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no element");
+  const el = element(fixture.nativeElement);
   return el;
 }
 

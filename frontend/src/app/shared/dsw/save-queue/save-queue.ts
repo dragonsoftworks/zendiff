@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   computed,
   effect,
@@ -87,7 +87,9 @@ class SaveQueueStore<T> implements SaveQueue {
     effect(() => {
       const settledRevision = settled();
       if (settledRevision > 0 && untracked(this.dirty) && autosave()) {
-        untracked(() => void this.flush());
+        untracked(
+          () => void this.flush().catch((err: unknown) => console.error(err)),
+        );
       }
     });
   }

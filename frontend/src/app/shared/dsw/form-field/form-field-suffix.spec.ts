@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-889-gb2e353b; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
@@ -6,6 +6,7 @@ import {
   DswFieldSuffixDirective,
   FormFieldComponent,
 } from "./form-field.component";
+import { host } from "../../util/dom.testing";
 
 @Component({
   imports: [ReactiveFormsModule, FormFieldComponent, DswFieldSuffixDirective],
@@ -37,7 +38,7 @@ describe("FormFieldComponent suffix slot", () => {
   it("projects the slot content into a matSuffix after the input and keeps it interactive", async () => {
     const fixture = TestBed.createComponent(SuffixHost);
     await fixture.whenStable();
-    const el: HTMLElement = fixture.nativeElement;
+    const el = host(fixture);
     const button = el.querySelector(".slot-suffix button.reveal");
     expect(button).not.toBeNull();
     expect(el.querySelector("input")?.type).toBe("password");

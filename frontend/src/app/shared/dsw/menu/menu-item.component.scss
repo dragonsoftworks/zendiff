@@ -1,19 +1,18 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-831-geea5b47; do not edit, rerun bin/preset.
-// A menu row reproducing Zendiff's mat-menu: --dsw-control-menu (48px) tall, 0 12px padding, 14/20 500 on-surface,
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// A menu row: --dsw-row (36px) tall, 0 16px padding, body text on-surface,
 // leading icon-md (16px), trailing hint or submenu chevron, check slot for radio/checkbox items.
-// Dense xs/sm menus set --dsw-menu-row to --dsw-control-md (32px); touch raises it with the control scale.
+// Dense xs/sm menus set --_menu-row to --dsw-row-dense (32px).
 :host {
   display: flex;
   align-items: center;
-  gap: var(--dsw-space-2h);
+  gap: var(--dsw-space-label);
   box-sizing: border-box;
   inline-size: 100%;
-  block-size: var(--dsw-menu-row, var(--dsw-control-menu));
-  padding: 0 var(--dsw-pad-bar);
+  block-size: var(--_menu-row, var(--dsw-row));
+  padding: 0 var(--dsw-row-pad);
   border: 0;
   border-radius: 0;
-  font: var(--mat-sys-label-large);
-  letter-spacing: var(--mat-sys-label-large-tracking);
+  font: var(--dsw-text-body);
   text-align: start;
   color: var(--mat-sys-on-surface);
   background: none;
@@ -28,7 +27,7 @@
   }
 
   &:not([aria-disabled="true"]):hover {
-    background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+    background: var(--dsw-state-hover);
   }
 
   &:not([aria-disabled="true"]).cdk-keyboard-focused,
@@ -42,7 +41,7 @@
   color: var(--dsw-danger);
 
   &:not([aria-disabled="true"]):hover {
-    background: color-mix(in srgb, var(--dsw-danger) 8%, transparent);
+    background: var(--dsw-state-hover);
   }
 
   &:not([aria-disabled="true"]).cdk-keyboard-focused,
@@ -54,7 +53,7 @@
 
 :host([aria-disabled="true"]) {
   background: none;
-  opacity: 0.38;
+  opacity: var(--dsw-disabled-opacity);
   cursor: default;
 }
 
@@ -67,8 +66,7 @@
 }
 
 .hint {
-  font: var(--mat-sys-label-small);
-  letter-spacing: var(--mat-sys-label-small-tracking);
+  font: var(--dsw-text-detail);
   color: var(--mat-sys-on-surface-variant);
 }
 

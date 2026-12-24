@@ -1,0 +1,76 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+@use "@angular/material" as mat;
+
+// The kit data table (kit.md Components, "data table"): CDK table behaviour, kit look, tokens only.
+// Knobs: --dsw-table-max-height (scroll area; header sticks inside it).
+:host {
+  display: block;
+  min-inline-size: 0;
+}
+
+.scroll {
+  max-block-size: var(--dsw-table-max-height, none);
+  overflow: auto;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--dsw-text-body);
+  color: var(--mat-sys-on-surface);
+}
+
+.cell {
+  box-sizing: border-box;
+  block-size: var(--_table-row);
+  padding: 0 var(--dsw-row-pad);
+  border-block-end: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  text-align: start;
+}
+
+// The header sticks through CDK (`sticky: true` sets the inline position), not through this sheet.
+th.cell {
+  font: var(--dsw-text-label);
+  color: var(--mat-sys-on-surface-variant);
+  background-color: var(--mat-sys-surface-container);
+}
+
+.end {
+  text-align: end;
+}
+
+.select {
+  // As high as the other controls of a dense row, so the row keeps its height.
+  @include mat.checkbox-overrides(
+    (
+      state-layer-size: var(--dsw-fill-sm),
+    )
+  );
+}
+
+.select,
+.actions {
+  inline-size: 1%;
+  white-space: nowrap;
+}
+
+.row:hover .cell {
+  background-color: var(--dsw-row-hover);
+}
+
+.row.selected .cell {
+  background-color: var(--dsw-row-selected);
+}
+
+.sort {
+  // dswButton quiet gives the look; the header text keeps the column's weight.
+  font: inherit;
+  color: inherit;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--dsw-space-label) var(--dsw-row-pad);
+}

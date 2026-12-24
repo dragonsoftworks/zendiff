@@ -1,17 +1,26 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-914-gb5dfd37; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 // Dialog slots (kit DswDialog): Material lays out title, content and actions through its public token overrides in
-// dsw.theme.scss; the action row keeps its dswButton actions one space-2 apart in Material's label-large type.
+// dsw.theme.scss; the action row keeps its dswButton actions a label gap apart (md buttons take 14px text).
 .dsw-dialog-actions {
-  gap: var(--dsw-space-2);
-
-  .dsw-button {
-    --dsw-button-font: var(--mat-sys-label-large);
-    --dsw-button-tracking: var(--mat-sys-label-large-tracking);
-  }
+  gap: var(--dsw-space-label);
 }
 
-// Zendiff's dialog (Material, `cdkFocusInitial` on Cancel) shows no focus ring for the button the dialog focuses by
+// Material's own row is end aligned through a single class, so two outweigh it in any load order.
+.dsw-dialog-actions.dsw-dialog-actions-justify-start {
+  justify-content: flex-start;
+}
+
+.dsw-dialog-actions.dsw-dialog-actions-justify-center {
+  justify-content: center;
+}
+
+.dsw-dialog-actions.dsw-dialog-actions-justify-between {
+  justify-content: space-between;
+}
+
+// A Material dialog (`cdkFocusInitial` on Cancel) shows no focus ring for the button the dialog focuses by
 // code: the ring follows keyboard focus only, as in Material.
-.dsw-dialog-actions .dsw-button.cdk-program-focused:not(:focus-visible) {
+.dsw-dialog-actions
+  .dsw-button.cdk-program-focused:not(:focus-visible)::before {
   outline: none;
 }

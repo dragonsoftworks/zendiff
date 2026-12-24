@@ -1,14 +1,16 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
 } from "@angular/core";
+import { CLOCK } from "../../../core/clock";
 import { ButtonDirective } from "../button/button";
 
 /** Default time a toast stays on screen, in milliseconds. */
@@ -82,6 +84,7 @@ export class ToastComponent {
   protected readonly hovered = signal(false);
   protected readonly focused = signal(false);
   private readonly paused = computed(() => this.hovered() || this.focused());
+  private readonly clock = inject(CLOCK);
   private remaining = 0;
   private lastDuration: number | undefined;
 
@@ -93,14 +96,17 @@ export class ToastComponent {
         this.remaining = Math.max(0, duration);
       }
       if (this.paused() || this.remaining <= 0) return;
-      const started = Date.now();
+      const started = this.clock.now();
       const timer = setTimeout(() => {
         this.remaining = 0;
         this.dismissed.emit();
       }, this.remaining);
       onCleanup(() => {
         clearTimeout(timer);
-        this.remaining = Math.max(0, this.remaining - (Date.now() - started));
+        this.remaining = Math.max(
+          0,
+          this.remaining - (this.clock.now() - started),
+        );
       });
     });
   }

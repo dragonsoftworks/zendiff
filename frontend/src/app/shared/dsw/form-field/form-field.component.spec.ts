@@ -1,10 +1,17 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-851-gc7c22e1; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-23-g1c591ae1; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed, type ComponentFixture } from "@angular/core/testing";
-import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from "@angular/forms";
 import { By } from "@angular/platform-browser";
 import { MatFormField } from "@angular/material/form-field";
 import { DswInputDirective, FormFieldComponent } from "./form-field.component";
+import { element, found } from "../../util/dom.testing";
 
 @Component({
   imports: [DswInputDirective],
@@ -98,8 +105,7 @@ async function render(): Promise<Rendered> {
   const fixture = TestBed.createComponent(Host);
   await fixture.whenStable();
   fixture.detectChanges();
-  const el: unknown = fixture.nativeElement;
-  if (!(el instanceof HTMLElement)) throw new Error("no element");
+  const el = element(fixture.nativeElement);
   return {
     fixture,
     el,
@@ -112,8 +118,7 @@ async function render(): Promise<Rendered> {
 }
 
 function inputIn(el: HTMLElement, selector: string): HTMLInputElement {
-  const input = el.querySelector(`${selector} input`);
-  if (!(input instanceof HTMLInputElement)) throw new Error("no input");
+  const input = found(el, `${selector} input`, HTMLInputElement);
   return input;
 }
 
@@ -121,8 +126,7 @@ describe("DswInputDirective", () => {
   it("marks the plain input and reserves the trailing padding only when trailing is set", async () => {
     const fixture = TestBed.createComponent(InputHost);
     await fixture.whenStable();
-    const el: unknown = fixture.nativeElement;
-    if (!(el instanceof HTMLElement)) throw new Error("no element");
+    const el = element(fixture.nativeElement);
     const plain = el.querySelector("input.plain");
     const trailing = el.querySelector("input.trailing");
     expect(plain?.classList.contains("dsw-input")).toBe(true);
@@ -145,8 +149,7 @@ describe("FormFieldComponent md rendering", () => {
 
   it("renders label, hint, prefix and suffix slots and the clear button", async () => {
     const { el } = await render();
-    const md = el.querySelector(".md");
-    if (!(md instanceof HTMLElement)) throw new Error("no md field");
+    const md = found(el, ".md", HTMLElement);
     expect(md.querySelector("mat-label")?.textContent).toBe("Server URL");
     expect(md.querySelector("mat-hint")?.textContent?.trim()).toBe(
       "On-premises URL",
@@ -189,8 +192,7 @@ describe("FormFieldComponent md form behaviour", () => {
     host.md.setValue("");
     host.md.markAsUntouched();
     await stable();
-    const field = el.querySelector(".md");
-    if (!(field instanceof HTMLElement)) throw new Error("no md field");
+    const field = found(el, ".md", HTMLElement);
     expect(field.textContent).not.toContain("Enter the server URL.");
     expect(field.querySelector("mat-error")).toBeNull();
     inputIn(el, ".md").dispatchEvent(new Event("blur"));
@@ -215,8 +217,7 @@ describe("FormFieldComponent md form behaviour", () => {
 describe("FormFieldComponent sm (compact plain input)", () => {
   it("uses input[dswInput] with prefix icon, suffix clear button and trailing padding", async () => {
     const { el } = await render();
-    const sm = el.querySelector(".sm");
-    if (!(sm instanceof HTMLElement)) throw new Error("no sm field");
+    const sm = found(el, ".sm", HTMLElement);
     expect(sm.querySelector("mat-form-field")).toBeNull();
     const input = inputIn(el, ".sm");
     expect(input.classList.contains("dsw-input")).toBe(true);
@@ -247,8 +248,7 @@ describe("FormFieldComponent sm (compact plain input)", () => {
     host.sm.setValue("");
     host.sm.markAsUntouched();
     await stable();
-    const sm = el.querySelector(".sm");
-    if (!(sm instanceof HTMLElement)) throw new Error("no sm field");
+    const sm = found(el, ".sm", HTMLElement);
     expect(sm.querySelector(".subscript")?.textContent?.trim()).toBe(
       "Use -term to exclude",
     );
@@ -265,5 +265,116 @@ describe("FormFieldComponent sm (compact plain input)", () => {
     expect(el.querySelector(".disabled-sm button.clear")).toBeNull();
     expect(el.querySelector(".sm button.clear")).not.toBeNull();
     await stable();
+  });
+});
+
+describe("FormFieldComponent touched and submitted error state", () => {
+  it("shows no error before touch or submit, in both sizes", async () => {
+    const { el, host, stable } = await render();
+    host.md.setValue("");
+    host.md.markAsUntouched();
+    host.sm.setValidators([Validators.required]);
+    host.sm.setValue("");
+    host.sm.markAsUntouched();
+    await stable();
+    expect(el.querySelector(".md mat-error")).toBeNull();
+    const sm = el.querySelector(".sm");
+    expect(sm?.querySelector(".subscript-error")).toBeNull();
+    expect(inputIn(el, ".sm").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("shows the md error after markAllAsTouched on an empty required field", async () => {
+    const { el, host, stable } = await render();
+    host.md.setValue("");
+    host.md.markAsUntouched();
+    await stable();
+    host.md.markAsTouched();
+    await stable();
+    expect(el.querySelector(".md mat-error")?.textContent?.trim()).toBe(
+      "Enter the server URL.",
+    );
+  });
+
+  it("shows the sm error and aria attributes after markAllAsTouched", async () => {
+    const { el, host, stable } = await render();
+    host.sm.setValidators([Validators.required]);
+    host.sm.setValue("");
+    host.sm.markAsUntouched();
+    await stable();
+    const input = inputIn(el, ".sm");
+    expect(input.getAttribute("aria-invalid")).toBeNull();
+    const hintId = input.getAttribute("aria-describedby");
+    expect(hintId).toBeTruthy();
+    expect(el.querySelector(`#${hintId}`)?.textContent?.trim()).toBe(
+      "Use -term to exclude",
+    );
+    host.sm.markAllAsTouched();
+    await stable();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    const id = input.getAttribute("aria-describedby");
+    expect(id).toBeTruthy();
+    expect(el.querySelector(`#${id}`)?.textContent?.trim()).toBe(
+      "Enter a filter.",
+    );
+  });
+});
+
+const required = (): FormControl<string> =>
+  new FormControl("", { nonNullable: true, validators: [Validators.required] });
+
+@Component({
+  imports: [ReactiveFormsModule, FormFieldComponent],
+  template: `
+    <form [formGroup]="group">
+      <dsw-form-field class="a" formControlName="a" [error]="needA" />
+      <dsw-form-field class="b" size="sm" formControlName="b" [error]="needB" />
+    </form>
+  `,
+})
+class GroupHost {
+  readonly group = new FormGroup({ a: required(), b: required() });
+  readonly needA = "Need a.";
+  readonly needB = "Need b.";
+}
+
+async function renderGroup(): Promise<{
+  host: GroupHost;
+  el: HTMLElement;
+  stable: () => Promise<void>;
+}> {
+  const fixture = TestBed.createComponent(GroupHost);
+  const stable = async (): Promise<void> => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  await stable();
+  return { host: fixture.componentInstance, el: fixture.nativeElement, stable };
+}
+
+const textOf = (el: HTMLElement, selector: string): string | undefined =>
+  el.querySelector(selector)?.textContent?.trim();
+
+describe("FormFieldComponent parent form events", () => {
+  it("shows the error in both sizes after markAllAsTouched on the parent group", async () => {
+    const { host, el, stable } = await renderGroup();
+    expect(el.querySelector(".a mat-error")).toBeNull();
+    expect(el.querySelector(".b .subscript-error")).toBeNull();
+    host.group.markAllAsTouched();
+    await stable();
+    expect(textOf(el, ".a mat-error")).toBe("Need a.");
+    expect(textOf(el, ".b .subscript-error")).toBe("Need b.");
+    expect(inputIn(el, ".b").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("shows the error after the parent form is submitted without touching, and clears it on reset", async () => {
+    const { host, el, stable } = await renderGroup();
+    expect(el.querySelector(".a mat-error")).toBeNull();
+    el.querySelector("form")?.dispatchEvent(new Event("submit"));
+    await stable();
+    expect(textOf(el, ".a mat-error")).toBe("Need a.");
+    el.querySelector("form")?.dispatchEvent(new Event("reset"));
+    await stable();
+    expect(el.querySelector(".a mat-error")).toBeNull();
+    expect(host.group.touched).toBe(false);
   });
 });

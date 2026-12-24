@@ -1,8 +1,9 @@
-// Copied from dsw-guidelines presets/angular @ v1.0.0-818-gf240c2a; do not edit, rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
 import { Component } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import { IconComponent } from "./icon.component";
+import { IconComponent, IconTextDirective } from "./icon.component";
 import { DSW_KIT_ICONS, provideDswIcons } from "./icons";
+import { host } from "../../util/dom.testing";
 
 @Component({
   imports: [IconComponent],
@@ -11,15 +12,14 @@ import { DSW_KIT_ICONS, provideDswIcons } from "./icons";
 class ButtonHost {}
 
 @Component({
-  imports: [IconComponent],
-  template: `<p><svg appIcon name="check" inline></svg></p>`,
+  imports: [IconComponent, IconTextDirective],
+  template: `<p>
+    <span dswIconText i18n="@@dsw.icon.text"
+      ><svg appIcon name="check"></svg>Copy</span
+    >
+  </p>`,
 })
-class InlineHost {}
-
-function elementOf(node: unknown): Element {
-  if (!(node instanceof Element)) throw new Error("the fixture has no element");
-  return node;
-}
+class IconTextHost {}
 
 async function svgOf(inputs: Record<string, unknown>): Promise<Element> {
   const fixture = TestBed.createComponent(IconComponent);
@@ -27,7 +27,7 @@ async function svgOf(inputs: Record<string, unknown>): Promise<Element> {
     fixture.componentRef.setInput(key, value);
   }
   await fixture.whenStable();
-  return elementOf(fixture.nativeElement);
+  return host(fixture);
 }
 
 describe("IconComponent", () => {
@@ -45,33 +45,34 @@ describe("IconComponent", () => {
     expect(svg.hasAttribute("aria-label")).toBe(false);
   });
 
-  it("takes the md size token only when asked, sm by default", async () => {
-    expect((await svgOf({ name: "check" })).classList).not.toContain(
-      "dsw-icon-md",
-    );
-    expect((await svgOf({ name: "check", size: "md" })).classList).toContain(
-      "dsw-icon-md",
-    );
+  it("maps size xs, sm, md and lg to their classes, with none by default", async () => {
+    const sizes = ["xs", "sm", "md", "lg"];
+    const plain = await svgOf({ name: "check" });
+    for (const size of sizes) {
+      expect(plain.classList).not.toContain(`dsw-icon-${size}`);
+    }
+    for (const size of sizes) {
+      const svg = await svgOf({ name: "check", size });
+      expect(svg.classList).toContain(`dsw-icon-${size}`);
+    }
   });
 
-  it("is a block flex-none icon by default, with no inline class", async () => {
+  it("is a block flex-none square with no inline class", async () => {
     const svg = await svgOf({ name: "check" });
     expect(svg.classList).not.toContain("dsw-icon-inline");
+    expect(svg.hasAttribute("stroke-width")).toBe(false);
     const style = getComputedStyle(svg);
     expect(style.display).toBe("block");
     expect(style.flexShrink).toBe("0");
   });
 
-  it("takes the inline class and vertical-align from the input or attribute", async () => {
-    const byInput = await svgOf({ name: "check", inline: true });
-    expect(byInput.classList).toContain("dsw-icon-inline");
-    const style = getComputedStyle(byInput);
-    expect(style.display).toBe("inline-block");
-    expect(style.verticalAlign).toBe("-2px"); // -0.125em at the 16px root
-    const fixture = TestBed.createComponent(InlineHost);
+  it("wraps an icon and running text in dswIconText", async () => {
+    const fixture = TestBed.createComponent(IconTextHost);
     await fixture.whenStable();
-    const marked = elementOf(fixture.nativeElement).querySelector("svg");
-    expect(marked?.classList).toContain("dsw-icon-inline");
+    const wrapper = host(fixture).querySelector("[dswIconText]");
+    expect(wrapper?.classList).toContain("dsw-icon-text");
+    expect(wrapper?.querySelector("svg[appIcon]")).not.toBeNull();
+    expect(wrapper?.textContent).toContain("Copy");
   });
 });
 
@@ -125,9 +126,7 @@ describe("IconComponent icon sets", () => {
   it("is the svg itself, so buttons and rows align it with no wrapper element", async () => {
     const fixture = TestBed.createComponent(ButtonHost);
     await fixture.whenStable();
-    const icon = elementOf(fixture.nativeElement).querySelector(
-      "button",
-    )?.firstElementChild;
+    const icon = host(fixture).querySelector("button")?.firstElementChild;
     expect(icon).toBeInstanceOf(SVGSVGElement);
     expect(icon?.namespaceURI).toBe("http://www.w3.org/2000/svg");
     expect(icon?.querySelectorAll("path").length).toBeGreaterThan(0);

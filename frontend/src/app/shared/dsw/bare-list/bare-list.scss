@@ -1,0 +1,8 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// dswBareList: a list without markers, margin or padding. Loaded once from kit.scss.
+
+.dsw-bare-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
