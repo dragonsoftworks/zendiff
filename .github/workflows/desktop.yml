@@ -1,4 +1,4 @@
-# Copied from dsw-guidelines presets/desktop @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+# Copied from dsw-guidelines presets/desktop @ guidelines-v1.0.0-265-g7bee9806; rerun bin/preset.
 # The CI workflow of a desktop app, owned by dsw-guidelines (presets/desktop/desktop.yml): bin/preset installs it, and bin/preset --diff
 # reports an edit. The gates run on Linux for every push and pull request; packaging (macOS, Windows and Linux runners, billed at
 # 10x, 2x and 1x) runs only on a release tag (v*) or a manual run.
@@ -263,7 +263,9 @@ jobs:
   # A v* tag publishes the GitHub Release: every installer, SHA256SUMS, the version's CHANGELOG section and GitHub's generated notes (merged PRs).
   release:
     needs: package
-    if: ${{ !failure() && !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    # Only when every installer was built: a cancelled package job (no macOS runner) is not a failure, yet its installer is missing.
+    # `!cancelled()` lets the job run when the gates were skipped for want of the token.
+    if: ${{ !cancelled() && needs.package.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -282,4 +284,9 @@ jobs:
           mkdir out && find dist -type f -exec mv {} out/ \;
           (cd out && sha256sum * > SHA256SUMS)
           awk -v v="${TAG#v}" 'index($0, "## [" v "]") == 1 { on = 1; next } /^## \[/ { on = 0 } on' CHANGELOG.md > notes.md
-          gh release create "$TAG" out/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
+          # A run after a partial publish completes the release that exists.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --verify-tag --title "$TAG" --notes-file notes.md --generate-notes
+          fi

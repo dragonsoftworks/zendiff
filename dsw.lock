@@ -1,10 +1,10 @@
 # dsw.lock: written by bin/preset; commit it, never edit it. checks/preset-lock.mjs compares every file below with its hash.
-commit ae8283c63054b0e87f74b8962f80a772e6b89598
+commit 7bee9806723055fef3eceda9803b7fea23c77699
 tag -
 profile desktop
-7994beff93fc425bd79e166195cb156745079d0b598eaee0b8dbc9d2568fecbd  .githooks/pre-commit
-d9a65a7663bc0f48412917c6e4cb54f8f1a87b28f5df0b9f1183ca0df12ae1ec  .githooks/pre-merge-commit
-e6c46ae8f42df4be3e3c280b9eb3b7430aaa5cd6fac0b83f0111bbb334d1e2bc  .github/workflows/desktop.yml
+ac94627d768b6660364dbbb53a60e0d46dbb9546b0f980c2905451ad7613a32d  .githooks/pre-commit
+45d3709df191b63eb4c98cfe56f46da77b1df1b5f8beb9983da8d34a7fd6c7b8  .githooks/pre-merge-commit
+3a6e271064811b1619af10ff2d07c795a24fa8e997d9c38ffa288ad3df134f11  .github/workflows/desktop.yml
 e0311ff5497487eee14a3fdbb9ad8050fcff2fd5df921f9125fe94ce9e2b98d8  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswClockConfig.java
 3b86ab502862eae850f0b857615cd1dd07f585dbae831f2563e091ed08e8ec4a  backend/src/main/java/com/dragonsoftworks/zendiff/core/internal/DswEventResubmission.java
 952a6db2f25a75e32aa9c30d53db8846d935e9f722f6fad83179af5eb116211b  backend/src/test/java/com/dragonsoftworks/zendiff/DswAccessProofSupport.java
