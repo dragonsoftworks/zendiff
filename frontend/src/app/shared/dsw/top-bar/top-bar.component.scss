@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 :host {
   display: block;
   flex: none;
@@ -34,6 +34,28 @@
 .end {
   justify-content: flex-end;
   min-inline-size: var(--dsw-top-bar-slot);
+}
+
+// On a coarse pointer neighbouring icon buttons touch, in a slot and where two slots meet: each box holds the room around
+// its icon.
+@media (pointer: coarse) {
+  .start:has(> .dsw-button-icon + .dsw-button-icon),
+  .middle:has(> .dsw-button-icon + .dsw-button-icon),
+  .end:has(> .dsw-button-icon + .dsw-button-icon) {
+    gap: 0;
+  }
+
+  .bar:has(> .start > .dsw-button-icon:last-child) {
+    &:has(> .middle > .dsw-button-icon:first-child) {
+      column-gap: 0;
+    }
+  }
+
+  .bar:has(> .middle > .dsw-button-icon:last-child) {
+    &:has(> .end > .dsw-button-icon:first-child) {
+      column-gap: 0;
+    }
+  }
 }
 
 :host(.is-middle-only) .bar {

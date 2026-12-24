@@ -161,7 +161,6 @@ frontend/dsw-lint/stylelint/selectors.js
 frontend/dsw-lint/stylelint/shapes.js
 frontend/dsw-lint/stylelint/shared-controls.js
 frontend/dsw-lint/stylelint/sheet-scope.js
-frontend/dsw-lint/stylelint/stable-gutter.js
 frontend/dsw-lint/stylelint/styles-values.js
 frontend/dsw-lint/stylelint/theme-transition.js
 frontend/dsw-lint/stylelint/vocabulary.js

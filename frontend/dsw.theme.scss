@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 @use "sass:list";
 @use "sass:map";
 @use "sass:math";
@@ -7,9 +7,8 @@
 
 // The dsw house look: graphite surfaces, one accent, 2px corners, density -2 (0 on touch), system fonts.
 // Use it inside `html {}`:  html { @include dsw.theme(); }  or  html { @include dsw.theme($accent: teal); }
-// Accent, theme and density also switch at runtime through root data attributes, tokens only:
-// data-dsw-accent="jade|teal|blue|iris" (jade is #34d399), data-dsw-density="compact|comfortable",
-// data-dsw-theme="dark|light" (the html.light / html.dark classes stay the app theme service's switch; no class follows the system).
+// Accent and theme also switch at runtime through root data attributes, tokens only:
+// data-dsw-accent="jade|teal|blue|iris" (jade is #34d399), data-dsw-theme="dark|light" (the html.light / html.dark classes stay the app theme service's switch; no class follows the system).
 // Responsive layout: write styles compact-first, then widen with @include dsw.from(medium|expanded) or @include dsw.container-from(medium|expanded).
 // Follows the system preference when html has no class (dark when none matches); add "light" or "dark" to html for an explicit choice. Neutrals: our own graphite (dark) and Radix sage (light).
 // Accents (Radix Colors, MIT; jade dark is our own emerald): light primary = step 11, darkened where a tinted surface
@@ -116,12 +115,6 @@ $disabled-text: color-mix(
   transparent
 );
 
-// The text of a control: one line, medium weight, in the theme's label font; xs and sm take 12px, md and lg 14px.
-$control-text-sm: var(--mat-sys-label-medium-weight)
-  var(--mat-sys-label-medium-size) / 1 var(--mat-sys-label-medium-font);
-$control-text-md: var(--mat-sys-label-large-weight)
-  var(--mat-sys-label-large-size) / 1 var(--mat-sys-label-large-font);
-
 // Spacing scale on a 4px unit (rem so space grows with reader font size). No half steps. Private: a sheet writes what
 // the space is for (--dsw-space-line and its siblings).
 $_space-1: 0.25rem;
@@ -132,26 +125,33 @@ $_space-5: 1.5rem;
 $_space-6: 2rem;
 $_space-7: 3rem;
 
-// The size of a control: its box, what shows of it, its text and side padding.
-@mixin _control-size(
-  $size,
-  $pad,
-  $text: $control-text-sm,
-  $role: label-medium
-) {
+// The size of a control: its box, what shows of it, its side padding, the gap to an icon, its text and its two icon
+// sizes. A kit control takes the icon beside text, or alone when it shows an icon only. A row is as high as the control.
+@mixin _control-size($size, $pad, $gap: line) {
   --dsw-control-size: var(--dsw-control-#{$size});
   --dsw-control-fill: var(--dsw-fill-#{$size});
   --dsw-control-pad: #{$pad};
-  --dsw-text-control: #{$text};
-  --dsw-control-text-size: var(--mat-sys-#{$role}-size);
+  --dsw-control-gap: var(--dsw-space-#{$gap});
+  --dsw-row: var(--dsw-control-size);
+  --dsw-text-control: var(--mat-sys-label-large-weight)
+    var(--dsw-text-size-#{$size}) / 1 var(--mat-sys-label-large-font);
+  --dsw-control-text-size: var(--dsw-text-size-#{$size});
   --dsw-text-field: var(--mat-sys-body-medium-weight)
-    var(--mat-sys-#{$role}-size) / var(--dsw-field-line)
+    var(--dsw-text-size-#{$size}) / var(--dsw-field-line)
     var(--mat-sys-body-medium-font);
+}
+
+// The same, set by `data-dsw-size`: icons in the container take the size's too.
+@mixin _control-context($size, $pad, $gap: line) {
+  @include _control-size($size, $pad, $gap);
+  --dsw-control-icon-beside: var(--dsw-icon-beside-#{$size});
+  --dsw-control-icon-alone: var(--dsw-icon-alone-#{$size});
+  --dsw-control-icon: var(--dsw-control-icon-beside);
 }
 
 // What the clickable box of a control adds above and below its look: nothing, 8px on touch. A panel takes it off its pad
 // around a row of buttons, so the panel looks the same on touch.
-$_control-air: calc((var(--dsw-control-sm) - var(--dsw-fill-sm)) / 2);
+$_control-air: calc((var(--dsw-control-md) - var(--dsw-fill-md)) / 2);
 
 // Material 3 window classes in em (compact < 37.5em / 600px, medium 37.5–52.4375em / 600–839px, expanded 52.5–74.9375em / 840–1199px, large >= 75em / 1200px).
 $breakpoints: (
@@ -357,16 +357,20 @@ $breakpoints: (
   --dsw-focus: light-dark(#{map.get($light, focus)}, #{map.get($dark, focus)});
 }
 
-@mixin theme($accent: jade, $scrollbar-gutter: false, $focus: kit) {
+@mixin theme($accent: jade, $focus: kit) {
   $key: _accent-key($accent);
   $dark: map.get($accents, $key, dark);
   $light: map.get($accents, $key, light);
 
   color-scheme: dark;
-  // Web apps pass $scrollbar-gutter: stable, so the page does not shift when a view starts or stops scrolling (stable-scrollbar-gutter); desktop leaves it off.
-  @if $scrollbar-gutter {
-    scrollbar-gutter: stable;
+  // No scrollbar shows. scrollbar-width is not inherited, so the root and every element say it; `scrollbar` on dswScroll
+  // is the one opt-in.
+  scrollbar-width: none;
+
+  * {
+    scrollbar-width: none;
   }
+
   @include mat.theme(
     (
       typography: system-ui,
@@ -434,7 +438,7 @@ $breakpoints: (
   // Geometry, not a space: each is named for what it makes. A part cannot derive one in its own stylesheet.
   --dsw-toolbar-divider-shift: calc(var(--dsw-space-group) / -2);
   --dsw-input-pad-prefix: calc(
-    var(--dsw-space-card) + var(--dsw-icon-md) + var(--dsw-space-label)
+    var(--dsw-space-card) + var(--dsw-icon-beside-md) + var(--dsw-space-label)
   );
   --dsw-input-pad-trailing: #{$_space-7};
   --dsw-pager-position-width: #{$_space-7};
@@ -459,7 +463,7 @@ $breakpoints: (
   // The line of a field that has the focus; at rest it is a hairline.
   --dsw-field-focus-width: 2px;
 
-  // Icon sizes: xs 12 (row status), sm 14 (xs and sm controls), md 16 (md controls, menu rows, field prefixes), lg 20 (lg controls).
+  // Icon sizes outside the control scale: xs 12 (row status), sm 14, md 16, lg 20.
   --dsw-icon-xs: 0.75rem;
   --dsw-icon-sm: 0.875rem;
   --dsw-icon-md: 1rem;
@@ -470,12 +474,26 @@ $breakpoints: (
     --dsw-icon-stroke: 2px;
   }
 
-  // Control scale (kit.md "Controls"); the touch block below raises all four sizes to --dsw-target, not the tag.
+  // Control scale (kit.md "Controls"); the touch block below raises all four boxes to --dsw-target, not the tag, and
+  // each icon by 4.
   // Fill: the height a button, field, button group or tab paints. Touch raises the control, its clickable box, and leaves the fill.
   --dsw-fill-xs: 1.5rem;
   --dsw-fill-sm: 1.75rem;
   --dsw-fill-md: 2rem;
-  --dsw-fill-lg: 2.25rem;
+  --dsw-fill-lg: 2.5rem;
+  --dsw-text-size-xs: 0.75rem;
+  --dsw-text-size-sm: 0.8125rem;
+  --dsw-text-size-md: 0.875rem;
+  --dsw-text-size-lg: 1rem;
+  // An icon beside text is smaller than one that stands alone.
+  --dsw-icon-beside-xs: 0.75rem;
+  --dsw-icon-beside-sm: 0.875rem;
+  --dsw-icon-beside-md: 1rem;
+  --dsw-icon-beside-lg: 1.125rem;
+  --dsw-icon-alone-xs: 0.875rem;
+  --dsw-icon-alone-sm: 1rem;
+  --dsw-icon-alone-md: 1.125rem;
+  --dsw-icon-alone-lg: 1.25rem;
   --dsw-control-xs: var(--dsw-fill-xs);
   --dsw-control-sm: var(--dsw-fill-sm);
   --dsw-control-md: var(--dsw-fill-md);
@@ -486,11 +504,11 @@ $breakpoints: (
   --dsw-target: 1.5rem;
   // The window's visible height, the height of dsw-app-shell and the least a centred page root is (dswCenter vertical).
   --dsw-window-block-size: 100dvh;
-  // Row scale (kit.md "Rows"): a row is as high as its control, no air added: dense 28 (tree, file list) the sm one, row 32
-  // (menu, one-line list) the md one; two-line 44 (two-line list). A clickable row is so 44 on touch. Side padding 16.
+  // Row scale (kit.md "Rows"): a row (tree, menu, list, navigation) is as high as the control of its context
+  // (--dsw-row, set with the size), no air added; dense is the sm one by choice; two-line 48. A clickable row is so 44 on
+  // touch. Side padding 16.
   --dsw-row-dense: var(--dsw-control-sm);
-  --dsw-row: var(--dsw-control-md);
-  --dsw-row-two-line: 2.75rem;
+  --dsw-row-two-line: 3rem;
   --dsw-row-pad: #{$_space-4};
   // Before the text of a row that has an edge mark: with the mark, the row pad.
   --dsw-row-pad-start: calc(var(--dsw-row-pad) - var(--dsw-row-edge-width));
@@ -518,42 +536,35 @@ $breakpoints: (
     --dsw-focus-border: var(--dsw-field-border);
     --dsw-focus-tab-outline: auto;
   }
-  // Control size: every control is sm, unless it or a container around it has `data-dsw-size="xs|sm|md|lg"`, which sets
-  // height, icon, text and side padding.
-  @include _control-size(sm, $_space-3);
+  // Control size: every control is md, unless it, a container around it or the app's root has
+  // `data-dsw-size="xs|sm|md|lg"`, which sets height, text, icons and side padding.
+  @include _control-size(md, $_space-3, label);
+  &[data-dsw-size="xs"],
   [data-dsw-size="xs"] {
-    @include _control-size(xs, $_space-2);
-    --dsw-control-icon: var(--dsw-icon-xs);
+    @include _control-context(xs, $_space-2);
   }
+  &[data-dsw-size="sm"],
   [data-dsw-size="sm"] {
-    @include _control-size(sm, $_space-3);
-    --dsw-control-icon: var(--dsw-icon-sm);
+    @include _control-context(sm, $_space-3);
   }
+  &[data-dsw-size="md"],
   [data-dsw-size="md"] {
-    @include _control-size(md, $_space-4, $control-text-md, label-large);
-    --dsw-control-icon: var(--dsw-icon-md);
+    @include _control-context(md, $_space-3, label);
   }
+  &[data-dsw-size="lg"],
   [data-dsw-size="lg"] {
-    @include _control-size(lg, $_space-5, $control-text-md, label-large);
-    --dsw-control-icon: var(--dsw-icon-lg);
+    @include _control-context(lg, $_space-4, label);
   }
-  // Bar (dsw-top-bar, the pager under a table): what an sm control shows with the pad above and below, 36, and at least
+  // Bar (dsw-top-bar, the pager under a table): what an md control shows with the pad above and below, 40, and at least
   // the control's clickable box, 44 on touch, which holds that pad already. Slot of the top bar: the width the end slot keeps, so
   // signed-in and signed-out bars hold the other parts still; an app sets it in styles.scss.
   --dsw-bar-pad: #{$_space-1};
   --dsw-bar-height: max(
-    var(--dsw-control-sm),
-    calc(var(--dsw-fill-sm) + 2 * var(--dsw-bar-pad))
+    var(--dsw-control-md),
+    calc(var(--dsw-fill-md) + 2 * var(--dsw-bar-pad))
   );
   --dsw-top-bar-height: var(--dsw-bar-height);
   --dsw-top-bar-slot: 0;
-  // Density choice on the root: data-dsw-density="compact" is the default; "comfortable" raises the kit controls and bar.
-  &:root[data-dsw-density="comfortable"] {
-    --dsw-fill-xs: 2rem;
-    --dsw-fill-sm: 2.125rem;
-    --dsw-fill-md: 2.25rem;
-    --dsw-fill-lg: 2.5rem;
-  }
   // Shell panels (kit dsw-app-shell): beside main a panel is as wide as its content, as a drawer as wide as a menu.
   --dsw-shell-panel-width: auto;
   --dsw-shell-drawer-width: var(--dsw-menu-max-width);
@@ -585,12 +596,13 @@ $breakpoints: (
     0px 1px 5px 0px rgba(0, 0, 0, 0.12);
   // Toast (kit DswToast): the widest a toast grows.
   --dsw-toast-width: 32rem;
-  // Tree (kit dsw-tree): row height follows the control model (dense row), and the bottom inset
+  // Tree (kit dsw-tree): its rows are --dsw-row (an app's --dsw-tree-row-height overrides them), and the bottom inset
   // keeps the last row clear of the edge below it.
-  --dsw-tree-row-height: var(--dsw-row-dense);
   --dsw-tree-bottom-inset: #{$_space-4};
   // Form (kit dswForm): the widest a form and its fields get, and the narrowest a field in a row of fields gets.
   --dsw-form-width: 32rem;
+  // The most of a word that holds a table column open; a longer token breaks.
+  --dsw-table-word: 16ch;
   --dsw-form-field-min-width: 10rem;
   // Page (kit dsw-page): the reading width; its rhythm is the spacing roles.
   --dsw-page-width: 42.5rem;
@@ -629,13 +641,12 @@ $breakpoints: (
     --dsw-prose-inset: 1.5em;
     --dsw-prose-underline-offset: 0.15em;
     --dsw-prose-code-size: var(--mat-sys-body-large-size);
-    --dsw-prose-pre-size: var(--mat-sys-body-medium-size);
-    --dsw-prose-pre-leading: 1.6;
+    --dsw-prose-pre-size: 0.8125rem;
+    --dsw-prose-pre-leading: 1.5;
     --dsw-prose-caption: var(--dsw-text-body);
     --dsw-prose-quote-style: italic;
     --dsw-prose-quote-colour: inherit;
     --dsw-prose-cell-padding: var(--dsw-space-label);
-    --dsw-prose-cell-min: 6rem;
     --dsw-prose-th: var(--mat-sys-label-large);
   }
   .dsw-prose-compact {
@@ -657,7 +668,6 @@ $breakpoints: (
     --dsw-prose-quote-style: normal;
     --dsw-prose-quote-colour: var(--mat-sys-on-surface-variant);
     --dsw-prose-cell-padding: var(--dsw-space-line) var(--dsw-space-label);
-    --dsw-prose-cell-min: 4rem;
     --dsw-prose-th: var(--mat-sys-label-medium);
   }
 
@@ -763,7 +773,7 @@ $breakpoints: (
     )
   );
   // Its height is the fill of its size, so it equals the button beside it, on touch too: the size of a data-dsw-size
-  // container (dsw-form-field is one), else sm. Read on the field itself, where the container's size is known. The rest of
+  // container (dsw-form-field is one), else md. Read on the field itself, where the container's size is known. The rest of
   // the height is split above and below the line of text. The date picker's toggle fits inside.
   mat-form-field {
     --_field-fill: var(--dsw-control-fill);
@@ -791,7 +801,7 @@ $breakpoints: (
     @include mat.icon-button-overrides(
       (
         state-layer-size: var(--dsw-fill-xs),
-        icon-size: var(--dsw-icon-md),
+        icon-size: var(--dsw-icon-alone-xs),
       )
     );
     @include mat.select-overrides(
@@ -818,10 +828,10 @@ $breakpoints: (
       label-text-tracking: normal,
     )
   );
-  // The group's frame lies outside its toggles, so a toggle is as high as the sm fill less that frame.
+  // The group's frame lies outside its toggles, so a toggle is as high as the md fill less that frame.
   @include mat.button-toggle-overrides(
     (
-      height: calc(var(--dsw-fill-sm) - 2 * var(--dsw-hairline)),
+      height: calc(var(--dsw-fill-md) - 2 * var(--dsw-hairline)),
       shape: 2px,
       background-color: transparent,
       text-color: var(--mat-sys-on-surface-variant),
@@ -829,7 +839,7 @@ $breakpoints: (
       selected-state-text-color: var(--mat-sys-on-surface),
       divider-color: var(--mat-sys-outline-variant),
       state-layer-color: var(--mat-sys-on-surface),
-      label-text-size: 12px,
+      label-text-size: var(--dsw-text-size-md),
       label-text-weight: 500,
       label-text-line-height: 16px,
     )
@@ -1077,6 +1087,14 @@ $breakpoints: (
     --dsw-control-md: 2.75rem;
     --dsw-control-lg: 2.75rem;
     --dsw-target: 2.75rem;
+    --dsw-icon-beside-xs: 1rem;
+    --dsw-icon-beside-sm: 1.125rem;
+    --dsw-icon-beside-md: 1.25rem;
+    --dsw-icon-beside-lg: 1.375rem;
+    --dsw-icon-alone-xs: 1.125rem;
+    --dsw-icon-alone-sm: 1.25rem;
+    --dsw-icon-alone-md: 1.375rem;
+    --dsw-icon-alone-lg: 1.5rem;
     @include mat.button-overrides(
       (
         filled-touch-target-display: block,

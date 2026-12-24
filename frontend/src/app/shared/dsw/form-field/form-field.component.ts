@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-217-g6edcfa6a; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-23-g1c591ae1; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
@@ -140,7 +140,7 @@ function foldFormEvent(state: FormEventState, event: unknown): FormEventState {
 
 /**
  * The plain kit input: `<input dswInput>`, styled by `input.scss`, which `styles.scss` loads once:
- * `@use "./app/shared/dsw/form-field/input";`. It looks as `dsw-form-field` without a label does: sm without a context, the size of the
+ * `@use "./app/shared/dsw/form-field/input";`. It looks as `dsw-form-field` without a label does: md without a context, the size of the
  * container in a `data-dsw-size` container or a top bar.
  * Add `leading` when an icon lies over its start and `trailing` when something lies over its end: the padding on that
  * side makes room for it.
@@ -172,7 +172,7 @@ export class DswInputDirective {
  * its children at the start, so a hint or error that appears below the field moves none of them.
  *
  *     <dsw-form-field [formControl]="filter" prefixIcon="search" placeholder="Filter open PRs…" clearable />
- *     <dsw-form-field [formControl]="url" size="sm" label="Server URL" hint="On-premises URL" error="Enter the server URL." />
+ *     <dsw-form-field [formControl]="url" label="Server URL" hint="On-premises URL" error="Enter the server URL." />
  */
 @Component({
   selector: "dsw-form-field",
@@ -224,7 +224,6 @@ export class DswInputDirective {
           <svg
             appIcon
             [name]="prefixIcon()"
-            size="sm"
             matPrefix
             class="field-prefix"
           ></svg>
@@ -356,7 +355,7 @@ export class DswInputDirective {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormFieldComponent implements ControlValueAccessor, AfterViewInit {
-  /** `md` or `sm`; unset, the size a container sets (`data-dsw-size`, the top bar), else `sm`, as a button. */
+  /** `md` or `sm`; unset, the size a container sets (`data-dsw-size`, the top bar), else `md`, as a button. */
   readonly size = input<`${DswFormFieldSize}` | "">("");
   /** `text` (default), `textarea` (`rows` lines of text), `select` (Material select) or `autocomplete` (input with a Material autocomplete); `options` fill the list. */
   readonly kind = input<`${DswFormFieldKind}`>(DswFormFieldKind.Text);

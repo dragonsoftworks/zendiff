@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { CdkTableModule } from "@angular/cdk/table";
 import { NgTemplateOutlet } from "@angular/common";
 import {
@@ -21,7 +21,11 @@ import { ButtonDirective } from "../button/button";
 import { EmptyStateComponent } from "../empty-state/empty-state.component";
 import { ErrorMessageComponent } from "../error-message/error-message.component";
 import { IconComponent } from "../icon/icon.component";
-import { OverlapDirective, OverlapTopDirective } from "../layout/layout";
+import {
+  OverlapDirective,
+  OverlapTopDirective,
+  StickyDirective,
+} from "../layout/layout";
 import { DSW_MENU } from "../menu/menu.component";
 import { PagerComponent } from "../pager/pager.component";
 import {
@@ -71,7 +75,9 @@ const ACTIONS_COLUMN = "dsw-actions";
  * selects the page). Columns are templates (`dswColumn`), the trailing menu is `dswRowActions`, the header sticks,
  * `loading` without rows draws a row skeleton, with rows a `dsw-slow-progress` over them. No rows draws the empty state:
  * the content is its text, an element with `dswEmptyStateAction` its action. `error` stands over the rows, or in place of
- * the skeleton and the empty state, with a button that fires `retry` and is busy while `loading`.
+ * the skeleton and the empty state, with a button that fires `retry` and is busy while `loading`. Unless `wide`, a
+ * table narrower than 30rem stacks each row: the first column is its title, every other cell a labelled line under it,
+ * and the header row is a bar of select-all and the sortable headers. The table takes its width from its parent.
  *
  *     <dsw-data-table label="People" [rows]="rows()" [rowLabel]="nameOf" [pages]="pages()" [(sort)]="sort"
  *       [(page)]="page" [(selected)]="ids" selectable [loading]="loading()" [error]="error()" (retry)="reload()">
@@ -92,6 +98,7 @@ const ACTIONS_COLUMN = "dsw-actions";
     ErrorMessageComponent,
     OverlapDirective,
     OverlapTopDirective,
+    StickyDirective,
     RowSkeletonComponent,
     SlowProgressComponent,
     PagerComponent,
@@ -139,12 +146,13 @@ const ACTIONS_COLUMN = "dsw-actions";
               </td>
             </ng-container>
           }
-          @for (head of headers(); track head.column.id()) {
+          @for (head of headers(); track head.column.id(); let first = $first) {
             <ng-container [cdkColumnDef]="head.column.id()">
               <th
                 cdk-header-cell
                 *cdkHeaderCellDef
                 class="cell"
+                [class.plain]="!head.column.sortable()"
                 [class.end]="head.column.align() === 'end'"
                 [attr.aria-sort]="head.ariaSort"
               >
@@ -170,18 +178,31 @@ const ACTIONS_COLUMN = "dsw-actions";
                 cdk-cell
                 *cdkCellDef="let vm"
                 class="cell"
+                [class.title]="first"
                 [class.end]="head.column.align() === 'end'"
               >
-                <ng-container
-                  [ngTemplateOutlet]="head.column.template"
-                  [ngTemplateOutletContext]="{ $implicit: vm.row }"
-                />
+                @if (!first) {
+                  <!-- The column header already names the cell to a screen reader; this is the sighted label of a stacked row. -->
+                  <span class="column-label" aria-hidden="true">{{
+                    head.column.header()
+                  }}</span>
+                }
+                <div class="value">
+                  <ng-container
+                    [ngTemplateOutlet]="head.column.template"
+                    [ngTemplateOutletContext]="{ $implicit: vm.row }"
+                  />
+                </div>
               </td>
             </ng-container>
           }
           @if (actions(); as menu) {
             <ng-container [cdkColumnDef]="actionsColumn">
-              <th cdk-header-cell *cdkHeaderCellDef class="cell actions"></th>
+              <th
+                cdk-header-cell
+                *cdkHeaderCellDef
+                class="cell actions plain"
+              ></th>
               <td cdk-cell *cdkCellDef="let vm" class="cell actions">
                 <button
                   dswButton="quiet"
@@ -198,7 +219,12 @@ const ACTIONS_COLUMN = "dsw-actions";
               </td>
             </ng-container>
           }
-          <tr cdk-header-row *cdkHeaderRowDef="displayed(); sticky: true"></tr>
+          <tr
+            cdk-header-row
+            *cdkHeaderRowDef="displayed(); sticky: true"
+            dswSticky
+            class="header-row"
+          ></tr>
           <tr
             cdk-row
             *cdkRowDef="let vm; columns: displayed()"
@@ -231,7 +257,10 @@ const ACTIONS_COLUMN = "dsw-actions";
   `,
   styleUrl: "./data-table.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { "[class.is-text]": "!selectable() && !actions()" },
+  host: {
+    "[class.is-text]": "!selectable() && !actions()",
+    "[class.is-wide]": "wide()",
+  },
 })
 export class DataTableComponent<T> {
   /** The accessible name of the table, already in the user's language. */
@@ -262,6 +291,8 @@ export class DataTableComponent<T> {
   readonly retry = output();
   /** Row height: dense 28, row 32, two-line 44; on touch 44, unless the rows are text alone. */
   readonly density = input<`${DswRowDensity}`>(DswRowDensity.Row);
+  /** A wide table: its cells stay on one line and the table scrolls sideways; default wraps cells to fit. */
+  readonly wide = input(false, { transform: booleanAttribute });
   /** Skeleton rows while loading without rows. */
   readonly skeletonRows = input(5);
   /** Empty state icon and heading; the content is its text. */

@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { Component, ViewEncapsulation } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { ProseDirective } from "./prose";
@@ -62,6 +62,27 @@ describe("dswProse", () => {
       "--dsw-prose-title-gap",
     );
     expect(spaceBefore(root, ".only")).toBe("");
+  });
+
+  it("fits tables in their column with wrapping cells and no scroll box", async () => {
+    await render();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).not.toContain("dsw-prose-scroll");
+    expect(css).not.toContain("overflow-x:auto");
+    expect(css).not.toContain("--dsw-prose-cell-min");
+    expect(css).toMatch(/\.dsw-prose:where\(table\)\{[^}]*inline-size:100%/);
+    expect(css).toMatch(
+      /\.dsw-prose:where\(th,td\)\{[^}]*overflow-wrap:anywhere/,
+    );
+    expect(css).toMatch(
+      /\.dsw-prose:where\(table\)\{[^}]*font:var\(--dsw-text-body\)/,
+    );
+    expect(css).toMatch(
+      /\.dsw-prose:where\(th\)\{[^}]*overflow-wrap:break-word/,
+    );
   });
 
   it("drops the marker of a task item only", async () => {

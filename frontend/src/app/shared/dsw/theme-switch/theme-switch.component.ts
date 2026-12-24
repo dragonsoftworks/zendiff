@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -41,19 +41,19 @@ export function isDswThemeChoice(value: unknown): value is `${DswThemeChoice}` {
     >
       <button dswButtonGroupItem type="button" value="system" class="system">
         <span class="item"
-          ><svg appIcon name="monitor" size="sm"></svg
+          ><svg appIcon name="monitor"></svg
           ><span i18n="@@dsw.theme-switch.system">System</span></span
         >
       </button>
       <button dswButtonGroupItem type="button" value="light" class="light">
         <span class="item"
-          ><svg appIcon name="sun" size="sm"></svg
+          ><svg appIcon name="sun"></svg
           ><span i18n="@@dsw.theme-switch.light">Light</span></span
         >
       </button>
       <button dswButtonGroupItem type="button" value="dark" class="dark">
         <span class="item"
-          ><svg appIcon name="moon" size="sm"></svg
+          ><svg appIcon name="moon"></svg
           ><span i18n="@@dsw.theme-switch.dark">Dark</span></span
         >
       </button>

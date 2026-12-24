@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { TopBarComponent } from "./top-bar.component";
@@ -41,9 +41,6 @@ describe("TopBarComponent", () => {
     const { el } = await render();
     const headers = el.querySelectorAll("header");
     expect(headers.length).toBe(1);
-    expect(el.querySelector("dsw-top-bar")?.getAttribute("data-dsw-size")).toBe(
-      "sm",
-    );
     const slots = [...(headers[0]?.children ?? [])].map((c) => c.className);
     expect(slots).toEqual(["start", "middle", "end"]);
   });
@@ -109,6 +106,11 @@ describe("TopBarComponent", () => {
     expect(css).toContain("min-inline-size:var(--dsw-top-bar-slot)");
     // The knob is the whole height: a pad on top of the 44px box of a control made the bar 52 on touch.
     expect(css).toContain("padding-inline:var(--dsw-row-pad)");
+    // Encapsulation must leave the projected buttons inside :has() unscoped, or the rule meets nothing.
+    expect(css).toMatch(/:has\(>\.dsw-button-icon\+\.dsw-button-icon\)/);
+    expect(css).toMatch(
+      /:has\(>\.start(\[[^\]]+\])?>\.dsw-button-icon:last-child\)/,
+    );
     expect(css).not.toContain("var(--dsw-bar-pad)");
   });
 });

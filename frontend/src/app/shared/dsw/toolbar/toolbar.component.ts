@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { Directionality } from "@angular/cdk/bidi";
 import { CdkMenuItemCheckbox, CdkMenuTrigger } from "@angular/cdk/menu";
 import { Toolbar, ToolbarWidget } from "@angular/aria/toolbar";
@@ -60,7 +60,7 @@ export class DswToolbarItemDirective {
 /**
  * The kit toolbar on Angular Aria Toolbar: roving tabindex, arrow keys and Home/End; groups (`dsw-toolbar-group`) with
  * hairline dividers; a required `aria-label`; children without a `size` take the container's
- * (`data-dsw-size`), else sm. Items that do not fit fold, in order, into a trailing More menu (the kit dense menu on CDK): a `pressed` button as a checked item, a
+ * (`data-dsw-size`), else md. Items that do not fit fold, in order, into a trailing More menu (the kit dense menu on CDK): a `pressed` button as a checked item, a
  * `dswMenuTriggerFor` as a submenu, a `dswPopoverTrigger` as an item whose popover opens at More. A ResizeObserver
  * reflows on width changes, and focus moves to More when the focused item folds.
  *
@@ -486,7 +486,7 @@ export class DswToolbarComponent {
     const el = this.moreButton()?.nativeElement;
     const measured = el ? this.width(el) : 0;
     if (measured > 0) return measured;
-    return this.tokenLength("--dsw-control-size", 28);
+    return this.tokenLength("--dsw-control-size", 32);
   }
 
   private gap(el: HTMLElement, token: string, fallback: number): number {

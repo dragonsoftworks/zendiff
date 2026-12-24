@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import {
   afterNextRender,
   booleanAttribute,
@@ -59,10 +59,10 @@ const TONED: Record<`${DswButtonKind}`, boolean> = {
 /**
  * The kit button (kit.md "Controls"): a plain `<button type="button">` or `<a>` styled by `button.scss` from tokens, which `styles.scss`
  * loads once: `@use "./app/shared/dsw/button/button";`.
- * `<button type="button" dswButton>Save</button>` is primary at the context size (default sm); `dswButton="quiet"`, `size="md"`;
+ * `<button type="button" dswButton>Save</button>` is primary at the context size (default md); `dswButton="quiet"`, `size="md"`;
  * `<button type="button" dswButton="quiet" icon aria-label="Undo"><svg appIcon name="undo-2"></svg></button>` is square and needs a label.
- * `<button type="button" dswButton="quiet" icon flush="end" aria-label="Close">` puts the glyph on the container's edge.
- * Without `size` the button takes the size a container sets (`data-dsw-size`, the top bar sets sm).
+ * `<button type="button" dswButton="quiet" icon flush="end" aria-label="Close">` puts the glyph's strokes on the container's edge.
+ * Without `size` the button takes the size a container sets (`data-dsw-size`).
  * `disabled` sets aria-disabled (the button keeps focus and ignores clicks); `busy` sets aria-busy, pulses, keeps the width and
  * ignores clicks.
  */
@@ -103,7 +103,7 @@ export class ButtonDirective {
   readonly kind = input<`${DswButtonKind}` | "">("", { alias: "dswButton" });
   /** A tone colours the label of a `secondary` or `quiet` button. */
   readonly tone = input<`${DswButtonTone}` | "">("");
-  /** `xs`, `sm`, `md` or `lg`; unset follows the size the surrounding container sets, else sm. */
+  /** `xs`, `sm`, `md` or `lg`; unset follows the size the surrounding container sets, else md. */
   readonly size = input<`${DswButtonSize}` | "">("");
   /** Square, for an icon alone; needs an `aria-label`. */
   readonly icon = input(false, { transform: booleanAttribute });

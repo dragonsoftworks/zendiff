@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // The theme sizes and colours the frame (mat.form-field-overrides). Here: the clickable box and what sits in the frame.
 // The box is as high as the size's control, the frame as high as its fill and centred in it, so on touch the box grows
 // and the look does not.
@@ -57,8 +57,6 @@
 
 // One line, no higher than the text: a button in it, whose box is larger on touch, cannot stretch the field.
 .suffixes {
-  --dsw-control-icon: var(--dsw-icon-sm);
-
   display: inline-flex;
   align-items: center;
   block-size: var(--dsw-fill-xs);
@@ -67,9 +65,4 @@
 
 .suffix {
   margin-inline-end: var(--dsw-space-label);
-}
-
-.clear svg[appIcon] {
-  inline-size: var(--dsw-icon-sm);
-  block-size: var(--dsw-icon-sm);
 }

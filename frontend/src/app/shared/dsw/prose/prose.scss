@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-132-gaebc4b8d; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // dswProse: HTML nobody here wrote. Loaded once from kit.scss. Element selectors weigh nothing (:where), so each rule
 // weighs one class: a kit part inside keeps its own look, and a later rule here wins over an earlier one.
 @use "../../../../../dsw.theme" as dsw;
@@ -10,8 +10,7 @@
 
 // Rhythm: space goes before a block, never after, so the first and last child add none outside.
 .dsw-prose > * + *,
-.dsw-prose * + :where(p, ul, ol, pre, blockquote, figure, hr, table),
-.dsw-prose * + :where(.dsw-prose-scroll) {
+.dsw-prose * + :where(p, ul, ol, pre, blockquote, figure, hr, table) {
   margin-block-start: var(--dsw-prose-gap);
 }
 
@@ -158,37 +157,28 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-// A table wider than the column scrolls in its box; the page never does.
-.dsw-prose :where(.dsw-prose-scroll) {
-  max-inline-size: 100%;
-  overflow-x: auto;
-}
-
-.dsw-prose :where(.dsw-prose-scroll:focus-visible) {
-  outline: var(--dsw-focus-outline);
-  outline-offset: var(--dsw-focus-offset);
-}
-
+// A table fits its column: cells wrap and a long token breaks. On a phone its text is the interface's, and a
+// header's words, which hold its column open, never split.
 .dsw-prose :where(table) {
+  inline-size: 100%;
   border-collapse: collapse;
-}
+  font: var(--dsw-text-body);
 
-// A table with no box of its own is its own scroll box.
-.dsw-prose :where(:not(.dsw-prose-scroll) > table) {
-  display: block;
-  max-inline-size: 100%;
-  overflow-x: auto;
+  @include dsw.from(medium) {
+    font: inherit;
+  }
 }
 
 .dsw-prose :where(th, td) {
   align-content: start;
-  min-inline-size: var(--dsw-prose-cell-min);
   padding: var(--dsw-prose-cell-padding);
   border: var(--dsw-hairline) solid var(--mat-sys-outline-variant);
+  overflow-wrap: anywhere;
 }
 
 .dsw-prose :where(th) {
   @include dsw.prose-font(th);
+  overflow-wrap: break-word;
   text-align: start;
   background-color: var(--mat-sys-surface-container);
 }

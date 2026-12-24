@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -23,8 +23,7 @@ import {
  * `middleOnly` gives the room of start and end to the middle, for an opened search on a phone: they are not drawn and
  * cannot be focused meanwhile, so move the focus into the middle when you set it.
  *
- * Bar actions are the kit's quiet buttons with no `size` (`dswButton="quiet"`, `icon` alone): the bar sets sm for its
- * children.
+ * Bar actions are the kit's quiet buttons with no `size` (`dswButton="quiet"`, `icon` alone).
  */
 @Component({
   selector: "dsw-top-bar",
@@ -36,7 +35,7 @@ import {
     </header>
   `,
   styleUrl: "./top-bar.component.scss",
-  host: { "data-dsw-size": "sm", "[class.is-middle-only]": "middleOnly()" },
+  host: { "[class.is-middle-only]": "middleOnly()" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TopBarComponent {

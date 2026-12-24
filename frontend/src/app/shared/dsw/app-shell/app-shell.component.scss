@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 :host {
   --_shell-inset: var(--_keyboard-inset, 0);
   display: grid;
@@ -18,19 +18,23 @@
 }
 
 .start {
+  position: relative;
   grid-area: start;
   box-sizing: border-box;
   inline-size: var(--dsw-shell-panel-width);
   min-inline-size: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
 }
 
 .end {
+  position: relative;
   grid-area: end;
   box-sizing: border-box;
   inline-size: var(--dsw-shell-panel-width);
   min-inline-size: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
 }
 
 .dock {
@@ -39,9 +43,11 @@
 
 // The one scroll region and the skip-link target: focusing it by script never draws a ring.
 .main {
+  position: relative;
   grid-area: main;
   min-inline-size: 0;
-  overflow: auto;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
 
   &:focus {
     outline: none;

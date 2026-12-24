@@ -1,8 +1,9 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // The menu panel: a surface-container card with the kit corner, a level-2 shadow and 112-280px width.
 // Widths and shadow are the theme's; the row height follows the size.
 :host {
   --_menu-row: var(--dsw-row);
+  position: relative;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -10,7 +11,8 @@
   max-inline-size: var(--dsw-menu-max-width);
   padding-block: var(--dsw-space-line);
   border-radius: var(--dsw-radius);
-  overflow: auto;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
   font: var(--dsw-text-body);
   color: var(--mat-sys-on-surface);
   background: var(--mat-sys-surface-container);

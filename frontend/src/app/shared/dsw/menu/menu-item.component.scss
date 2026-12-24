@@ -1,10 +1,12 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // A menu row: --dsw-row tall, 0 16px padding, body text on-surface,
-// leading icon-md (16px), trailing hint or submenu chevron, check slot for radio/checkbox items.
+// leading icon beside text, trailing hint or submenu chevron, check slot for radio/checkbox items.
 // Dense xs/sm menus set --_menu-row to --dsw-row-dense.
 @use "../../../../../dsw.theme" as dsw;
 
 :host {
+  --dsw-control-icon: var(--dsw-control-icon-beside, var(--dsw-icon-beside-md));
+
   display: flex;
   align-items: center;
   gap: var(--dsw-space-label);
@@ -25,8 +27,8 @@
 
   svg[appIcon] {
     flex: none;
-    inline-size: var(--dsw-icon-md);
-    block-size: var(--dsw-icon-md);
+    inline-size: var(--dsw-control-icon);
+    block-size: var(--dsw-control-icon);
   }
 
   &:not([aria-disabled="true"]):hover {

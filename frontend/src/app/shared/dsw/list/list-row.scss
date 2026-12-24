@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // A list row of dsw-list and dsw-listbox: the row scale: sm --dsw-row-dense, md --dsw-row, lg --dsw-row-two-line.
 // The selected emerald start edge and tint come from --dsw-row-*, the hover of a control from --dsw-row-hover.
 @use "../../../../../dsw.theme" as dsw;
@@ -71,6 +71,14 @@
   background-color: transparent;
   opacity: var(--dsw-disabled-opacity);
   cursor: default;
+}
+
+// Inside a dswListRow the wrapper draws the shades, which cover the action too.
+:host(.dsw-list-item-in-row) {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline-end: var(--dsw-space-label);
+  background-color: transparent;
 }
 
 .leading,

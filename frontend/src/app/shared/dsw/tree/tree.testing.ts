@@ -1,6 +1,6 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // Shared harness for the DswTree specs: hosts, mount and a drag helper.
-import { CdkDrag, CdkDragHandle } from "@angular/cdk/drag-drop";
+import { CdkDrag } from "@angular/cdk/drag-drop";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
@@ -25,7 +25,7 @@ export const NODES: readonly DswTreeNode[] = [
 ];
 
 @Component({
-  imports: [DSW_TREE, ButtonDirective, CdkDragHandle],
+  imports: [DSW_TREE, ButtonDirective],
   template: `
     <dsw-tree
       [nodes]="nodes()"
@@ -34,17 +34,13 @@ export const NODES: readonly DswTreeNode[] = [
       [draggable]="draggable()"
       [reorderable]="reorderable()"
       [rowEndReveal]="reveal()"
-      [handleReveal]="handleReveal()"
       [canDrop]="canDrop()"
       [canDrag]="canDrag()"
       (moved)="moves.push($event)"
       [ariaLabel]="ariaLabel"
     >
       <ng-template dswTreeRow let-node>
-        <span class="row-label">{{ node.label }}</span>
-      </ng-template>
-      <ng-template dswTreeDragHandle let-node>
-        <span class="handle" cdkDragHandle>{{ handleLabel }}{{ node.id }}</span>
+        <a class="row-label" [href]="'#' + node.id">{{ node.label }}</a>
       </ng-template>
       <ng-template dswTreeMenu let-node>
         <button
@@ -76,7 +72,6 @@ export class Host {
   readonly moves: DswTreeMove[] = [];
   readonly reorderable = signal(false);
   readonly reveal = signal<"always" | "hover">("always");
-  readonly handleReveal = signal<"always" | "hover">("always");
   readonly canDrag = signal<((node: DswTreeNode) => boolean) | undefined>(
     undefined,
   );
@@ -84,7 +79,6 @@ export class Host {
     undefined,
   );
   readonly ariaLabel = "Files";
-  readonly handleLabel = "handle:";
   readonly actionLabel = "Actions";
   readonly nodes = signal<readonly DswTreeNode[]>(NODES);
   readonly selected = signal<string | undefined>(undefined);
@@ -193,9 +187,9 @@ export async function dragOver(
   };
   const target = item(over);
   vi.spyOn(row(over), "getBoundingClientRect").mockReturnValue(rect);
-  Object.defineProperty(document, "elementFromPoint", {
+  Object.defineProperty(document, "elementsFromPoint", {
     configurable: true,
-    value: () => row(over),
+    value: () => [row(over)],
   });
   const base = {
     source: drag,

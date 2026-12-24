@@ -1,0 +1,49 @@
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
+// A dswListRow: the row's control and its action side by side. It draws the hover, selected and current shade over both.
+@use "../../../../../dsw.theme" as dsw;
+
+:host {
+  display: flex;
+  background-color: transparent;
+}
+
+:host(:hover) {
+  background-color: var(--_row-hover, transparent);
+}
+
+:host(.dsw-list-row-control) {
+  --_row-hover: var(--dsw-row-hover);
+}
+
+:host(.dsw-list-row-active) {
+  color: var(--mat-sys-on-secondary-container);
+  background-color: var(--mat-sys-secondary-container);
+}
+
+:host(.dsw-list-row-selected) {
+  background-color: var(--dsw-row-selected);
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--dsw-space-line);
+  padding-inline-end: var(--dsw-row-pad);
+  border-block-end: 0 solid var(--mat-sys-outline-variant);
+}
+
+// The row's line runs on under the action.
+:host(.dsw-list-row-lg) .actions {
+  border-block-end-width: var(--dsw-hairline);
+}
+
+@media (forced-colors: active) {
+  :host(.dsw-list-row-active) {
+    @include dsw.forced-state(current);
+  }
+
+  :host(.dsw-list-row-selected) {
+    @include dsw.forced-state(selected);
+  }
+}

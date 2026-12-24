@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import {
   ChangeDetectionStrategy,
   Component,
@@ -53,7 +53,7 @@ export class HintActionDirective {}
  *
  *     <dsw-hint-panel hintId="inbox-filters" heading="Filter the inbox" icon="info">
  *       Type a repository name to narrow the list.
- *       <button dswHintAction dswButton="quiet" size="sm" type="button">Show me</button>
+ *       <button dswHintAction dswButton="quiet" type="button">Show me</button>
  *     </dsw-hint-panel>
  *
  * A failed store write brings the hint back and reports the error.

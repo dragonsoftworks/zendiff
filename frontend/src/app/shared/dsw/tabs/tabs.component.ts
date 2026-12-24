@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
   ChangeDetectionStrategy,
@@ -46,7 +46,7 @@ export class DswTabPanelDirective {
 /**
  * Tabs on Angular Aria Tabs (kit.md "Catalogue"): a horizontal tab list and its panels, roving focus with arrow keys,
  * Home/End, automatic or manual activation, disabled tabs, and the selected tab's segmented highlight
- * (`--dsw-tabs-selected-bg`, `--dsw-tabs-selected-ring`). Sizes follow the control model (`xs|sm|md|lg`, default sm);
+ * (`--dsw-tabs-selected-bg`, `--dsw-tabs-selected-ring`). Sizes follow the control model (`xs|sm|md|lg`, unset follows the context);
  * the default sm is the segmented quick filter.
  *
  *     <dsw-tabs [tabs]="[{ value: 'all', label: 'All' }]" [(selected)]="tab" ariaLabel="Filter">
@@ -103,7 +103,7 @@ export class DswTabPanelDirective {
     "[class.dsw-tabs-sm]": "size() === 'sm'",
     "[class.dsw-tabs-md]": "size() === 'md'",
     "[class.dsw-tabs-lg]": "size() === 'lg'",
-    "[attr.data-dsw-size]": "size()",
+    "[attr.data-dsw-size]": "size() || null",
   },
 })
 export class DswTabsComponent {
@@ -115,8 +115,8 @@ export class DswTabsComponent {
   readonly activation = input<`${DswTabsActivation}`>(
     DswTabsActivation.Automatic,
   );
-  /** Control-scale size: `xs`, `sm` (default), `md` or `lg`. */
-  readonly size = input<`${DswTabsSize}`>(DswTabsSize.Sm);
+  /** Control-scale size: `xs`, `sm`, `md` or `lg`; unset follows the size the container sets, else md. */
+  readonly size = input<`${DswTabsSize}` | "">("");
   /** Accessible name of the tab list, when no visible heading labels it. */
   readonly ariaLabel = input<string>();
 

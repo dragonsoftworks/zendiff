@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-89-g5a832ac0; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -56,6 +56,8 @@ import { found, host } from "../../util/dom.testing";
     <div class="columns-free" [dswTracks]="7"></div>
     <div class="sticky" dswSticky></div>
     <div class="sticky-bottom" dswSticky [edge]="bottom"></div>
+    <div class="scroll-bar" dswScroll scrollbar></div>
+    <div class="scroll-both" dswScroll axis="both"></div>
     <div class="scroll" dswScroll>
       <div class="pinned-top" dswSticky></div>
       <div class="pinned-start" dswSticky edge="start"></div>
@@ -90,6 +92,20 @@ describe("Stack align", () => {
     const { find } = await render();
     expect(find(".stack").className).not.toContain("align");
     expect(find(".stack-start").classList).toContain("dsw-stack-align-start");
+  });
+});
+
+describe("Scroll region", () => {
+  it("shows a scrollbar only when asked", async () => {
+    const { find } = await render();
+    expect(find(".scroll").classList).not.toContain("dsw-scroll-bar");
+    expect(find(".scroll-bar").classList).toContain("dsw-scroll-bar");
+  });
+
+  it("scrolls only the block axis by default and both axes on request", async () => {
+    const { find } = await render();
+    expect(find(".scroll").classList).not.toContain("dsw-scroll-both");
+    expect(find(".scroll-both").classList).toContain("dsw-scroll-both");
   });
 });
 

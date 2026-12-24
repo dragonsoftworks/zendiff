@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // A toolbar group: controls sit a label gap apart; a hairline divider is centred in the toolbar's gap.
 :host {
   position: relative;
@@ -15,6 +15,13 @@
   inline-size: var(--dsw-hairline);
   background: var(--mat-sys-outline-variant);
   content: "";
+}
+
+// Neighbouring icon buttons touch: each box holds the room around its icon.
+@media (pointer: coarse) {
+  :host:has(> .dsw-button-icon + .dsw-button-icon) {
+    gap: 0;
+  }
 }
 
 // A line drawn by its background needs a system colour in forced colours.

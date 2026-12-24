@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -47,7 +47,6 @@ function inOverlay(target: EventTarget | null): boolean {
       @if (action()) {
         <button
           dswButton="quiet"
-          size="sm"
           class="action"
           type="button"
           (click)="actionTriggered.emit()"
@@ -59,7 +58,6 @@ function inOverlay(target: EventTarget | null): boolean {
         <button
           dswButton="quiet"
           icon
-          size="sm"
           class="dismiss"
           type="button"
           aria-label="Dismiss"

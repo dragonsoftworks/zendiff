@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import {
   booleanAttribute,
   computed,
@@ -304,22 +304,37 @@ export enum DswStickyEdge {
   Start = "start",
 }
 
+/** Which axes a `dswScroll` region scrolls on: `block` (default) is vertical only, `both` also scrolls sideways. */
+export enum DswScrollAxis {
+  Block = "block",
+  Both = "both",
+}
+
 /**
- * A scroll region. What `dswSticky` pins inside it never covers the focused element: the region keeps the measured size
- * of each pinned edge free when the browser scrolls to focus. Give it a `max-block-size` to scroll vertically.
+ * A scroll region on the block axis. What `dswSticky` pins inside it never covers the focused element: the region keeps
+ * the measured size of each pinned edge free when the browser scrolls to focus. Long words wrap inside it. Give it a
+ * `max-block-size` to scroll vertically, or `axis="both"` for a wide surface such as a chart. No element shows a
+ * scrollbar; `scrollbar` shows this one's, for a surface that needs it.
  *
  *     <div dswScroll class="days"><div dswSticky>…</div>…</div>
+ *     <div dswScroll axis="both" class="chart">…</div>
  */
 @Directive({
   selector: "[dswScroll]",
   host: {
     class: "dsw-scroll",
+    "[class.dsw-scroll-bar]": "scrollbar()",
+    "[class.dsw-scroll-both]": "axis() === 'both'",
     "[style.--_scroll-top.px]": "sizes().top",
     "[style.--_scroll-bottom.px]": "sizes().bottom",
     "[style.--_scroll-start.px]": "sizes().start",
   },
 })
 export class ScrollDirective {
+  /** Which axes scroll: `block` (default, vertical only) or `both` (also sideways for a wide surface). */
+  readonly axis = input<`${DswScrollAxis}`>(DswScrollAxis.Block);
+  /** Shows the region's scrollbar, which the theme hides everywhere. */
+  readonly scrollbar = input(false, { transform: booleanAttribute });
   protected readonly sizes = signal<Record<`${DswStickyEdge}`, number>>({
     top: 0,
     bottom: 0,

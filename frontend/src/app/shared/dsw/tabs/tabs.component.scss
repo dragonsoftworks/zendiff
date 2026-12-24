@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // Tabs on Angular Aria Tabs: the segmented quick filter (outline-variant hairline, surface-container-high selected in dark,
 // surface with an inset outline in light) at the control scale. A tab is the clickable box, as high as the control; its
 // .segment is what shows, as high as the size's fill, so on touch the box grows and the look does not. The frame is an
@@ -12,16 +12,16 @@
 
 .tab-list {
   --_tab-pad: var(--dsw-hairline);
-  display: inline-flex;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
   box-sizing: border-box;
   max-inline-size: 100%;
   padding-inline-start: var(--_tab-pad);
-  overflow: auto hidden;
-  scrollbar-width: none;
 }
 
-// Tabs that do not fit scroll; the one cut at the edge shows there is more, and focus scrolls to its tab.
+// Tabs that do not fit wrap onto another row; the frame stays with each tab.
 .tab {
   display: inline-flex;
   flex: none;

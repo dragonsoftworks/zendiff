@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // One item of the kit button group. The button is the clickable box, as high as the control; .segment is what shows, as high as
 // the size's fill, so on touch the box grows and the look does not. The frame is an outline on the segment: neighbours share
 // one line, in the hairline of padding each item (and the group, before the first) keeps for it.
@@ -6,6 +6,7 @@
 
 :host {
   --_item-pad: var(--dsw-hairline);
+  --dsw-control-icon: var(--dsw-control-icon-beside, var(--dsw-icon-beside-md));
   display: inline-flex;
   flex: none;
   align-items: center;

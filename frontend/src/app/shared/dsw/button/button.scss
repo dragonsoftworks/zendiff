@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // The kit button (kit.md "Controls"): tokens only. Loaded once, globally, from the app's styles.scss.
 // Control table (kit.md "Controls"): size fixes height, fill, padding, icon, gap and font; kind changes colour only.
 // Knobs: --dsw-button-fg and --dsw-button-pad (the toast sets them).
@@ -15,13 +15,14 @@
   --_button-border: transparent;
   --_button-tint: transparent;
   --dsw-button-pad: var(--dsw-control-pad);
+  --dsw-control-icon: var(--dsw-control-icon-beside, var(--dsw-icon-beside-md));
   --_button-flush: var(--dsw-button-pad);
   /* stylelint-disable-next-line property-disallowed-list -- the box its own ::before is centred in */
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--dsw-space-line);
+  gap: var(--dsw-control-gap);
   box-sizing: border-box;
   block-size: var(--_button-height);
   margin: 0;
@@ -52,8 +53,8 @@
 
   svg[appIcon] {
     flex: none;
-    inline-size: var(--dsw-control-icon, var(--dsw-icon-sm));
-    block-size: var(--dsw-control-icon, var(--dsw-icon-sm));
+    inline-size: var(--dsw-control-icon);
+    block-size: var(--dsw-control-icon);
   }
 
   &:hover {
@@ -100,18 +101,6 @@
     opacity: var(--dsw-disabled-opacity);
     animation: none;
   }
-}
-
-// Sizes: the control table. The theme's data-dsw-size context (button.ts) sets height, icon and text padding (height - 16);
-// each size adds its gap.
-.dsw-button-xs,
-.dsw-button-sm {
-  gap: var(--dsw-space-line);
-}
-
-.dsw-button-md,
-.dsw-button-lg {
-  gap: var(--dsw-space-label);
 }
 
 // Kinds (colour only).
@@ -206,11 +195,13 @@ a.dsw-button-icon.dsw-button-pressed {
   inline-size: 100%;
 }
 
-// Icon-only: square at the control size.
-button.dsw-button-icon,
-a.dsw-button-icon {
+// Icon-only: square at the control size, and its icon the size that stands alone.
+button.dsw-button.dsw-button-icon,
+a.dsw-button.dsw-button-icon {
+  --dsw-control-icon: var(--dsw-control-icon-alone, var(--dsw-icon-alone-md));
+  // To the drawn strokes, not the svg box: a lucide icon leaves an eighth of it empty on each side.
   --_button-flush: calc(
-    (var(--_button-height) - var(--dsw-control-icon, var(--dsw-icon-sm))) / 2
+    (var(--_button-height) - var(--dsw-control-icon) * 0.75) / 2
   );
   inline-size: var(--_button-height);
   padding: 0;
@@ -226,7 +217,7 @@ a.dsw-button-quiet.dsw-button-icon {
   --dsw-button-fg: var(--mat-sys-on-surface-variant);
 }
 
-// Flush: the content lies on the container's edge and the box reaches past it by --_button-flush.
+// Flush: the text, or the icon's strokes, lie on the container's edge and the box reaches past it by --_button-flush.
 .dsw-button-flush-start {
   /* stylelint-disable-next-line declaration-property-value-allowed-list, declaration-property-value-disallowed-list -- the box reaches past the container edge */
   margin-inline-start: calc(-1 * var(--_button-flush));

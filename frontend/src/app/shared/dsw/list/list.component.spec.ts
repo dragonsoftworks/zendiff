@@ -1,8 +1,15 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { DSW_LIST, DswListSize } from "./list.component";
 import { element, found } from "../../util/dom.testing";
+
+const KEY_CODES: Record<string, number> = {
+  ArrowUp: 38,
+  ArrowDown: 40,
+  Home: 36,
+  End: 35,
+};
 
 @Component({
   imports: [DSW_LIST],
@@ -234,6 +241,224 @@ describe("DswListComponent row kinds", () => {
     expect(look("as-link")).toEqual(["pointer", "red"]);
     expect(look("as-static")).toEqual(["default", ""]);
     expect(look("between")).toEqual(["default", ""]);
+  });
+});
+
+@Component({
+  imports: [DSW_LIST],
+  template: `
+    <dsw-list class="controls" size="lg">
+      <div dswListRow class="with-action">
+        <button
+          dswListItem
+          type="button"
+          class="open"
+          [selected]="selected()"
+          [disabled]="disabled()"
+          (click)="opened.set(opened() + 1)"
+        >
+          {{ label }}
+        </button>
+        <button
+          type="button"
+          dswListAction
+          class="remove"
+          (click)="removed.set(removed() + 1)"
+        >
+          {{ label }}
+        </button>
+      </div>
+    </dsw-list>
+    <dsw-list class="static">
+      <div dswListRow class="static-row">
+        <div dswListItem class="static-item">{{ label }}</div>
+        <button type="button" dswListAction>{{ label }}</button>
+      </div>
+    </dsw-list>
+  `,
+})
+class ActionRows {
+  readonly label = "x";
+  readonly selected = signal(false);
+  readonly disabled = signal(false);
+  readonly opened = signal(0);
+  readonly removed = signal(0);
+}
+
+describe("DswListComponent row with an action", () => {
+  async function renderRows(): Promise<{
+    el: HTMLElement;
+    host: ActionRows;
+    stable: () => Promise<void>;
+  }> {
+    const fixture = TestBed.createComponent(ActionRows);
+    await fixture.whenStable();
+    return {
+      el: element(fixture.nativeElement),
+      host: fixture.componentInstance,
+      stable: async () => {
+        await fixture.whenStable();
+      },
+    };
+  }
+
+  it("puts the action beside the row's control, sized xs, each with its own click", async () => {
+    const { el, host } = await renderRows();
+    const open = row(el, "open");
+    const remove = row(el, "remove");
+    expect(open.contains(remove)).toBe(false);
+    expect(
+      remove.closest("[data-dsw-size]")?.getAttribute("data-dsw-size"),
+    ).toBe("xs");
+    remove.click();
+    expect([host.opened(), host.removed()]).toEqual([0, 1]);
+    open.click();
+    expect([host.opened(), host.removed()]).toEqual([1, 1]);
+  });
+
+  it("keeps the roles: a group of controls, a list of static rows", async () => {
+    const { el } = await renderRows();
+    expect(row(el, "controls").getAttribute("role")).toBe("group");
+    expect(row(el, "with-action").hasAttribute("role")).toBe(false);
+    expect(row(el, "open").hasAttribute("role")).toBe(false);
+    expect(row(el, "static").getAttribute("role")).toBe("list");
+    expect(row(el, "static-row").getAttribute("role")).toBe("listitem");
+    expect(row(el, "static-item").hasAttribute("role")).toBe(false);
+  });
+
+  it("draws the state of the row's control on the whole row", async () => {
+    const { el, host, stable } = await renderRows();
+    const wrapper = row(el, "with-action");
+    expect(wrapper.classList).toContain("dsw-list-row-lg");
+    expect(wrapper.classList).toContain("dsw-list-row-control");
+    expect(row(el, "static-row").classList).not.toContain(
+      "dsw-list-row-control",
+    );
+    expect(wrapper.classList).not.toContain("dsw-list-row-selected");
+    host.selected.set(true);
+    await stable();
+    expect(wrapper.classList).toContain("dsw-list-row-selected");
+    host.disabled.set(true);
+    await stable();
+    expect(wrapper.classList).not.toContain("dsw-list-row-control");
+  });
+});
+
+@Component({
+  imports: [DSW_LIST],
+  template: `
+    <dsw-list [arrowKeys]="arrows()">
+      <div dswListRow>
+        <button dswListItem type="button" class="one">{{ label }}</button>
+        <button type="button" dswListAction class="one-action">
+          {{ label }}
+        </button>
+      </div>
+      <button dswListItem type="button" class="two" [disabled]="true">
+        {{ label }}
+      </button>
+      <div dswListItem class="note">{{ label }}</div>
+      <div dswListRow>
+        <a dswListItem href="#c" class="three" [selected]="selected()">{{
+          label
+        }}</a>
+        <button type="button" dswListAction class="three-action">
+          {{ label }}
+        </button>
+      </div>
+    </dsw-list>
+  `,
+})
+class ArrowRows {
+  readonly label = "x";
+  readonly arrows = signal(true);
+  readonly selected = signal(false);
+}
+
+describe("DswListComponent arrow keys", () => {
+  async function renderArrows(set?: (host: ArrowRows) => void) {
+    const fixture = TestBed.createComponent(ArrowRows);
+    set?.(fixture.componentInstance);
+    await fixture.whenStable();
+    const el = element(fixture.nativeElement);
+    const tabindex = () =>
+      ["one", "one-action", "two", "note", "three", "three-action"].map(
+        (name) => row(el, name).getAttribute("tabindex"),
+      );
+    const press = async (key: string, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        ...init,
+      });
+      // CDK's key manager reads keyCode, which jsdom does not fill.
+      Object.defineProperty(event, "keyCode", { get: () => KEY_CODES[key] });
+      document.activeElement?.dispatchEvent(event);
+      await fixture.whenStable();
+      return event;
+    };
+    const focus = async (name: string) => {
+      row(el, name).focus();
+      await fixture.whenStable();
+    };
+    document.body.append(el);
+    return { el, fixture, tabindex, press, focus };
+  }
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("leaves every row a tab stop unless asked", async () => {
+    const { tabindex } = await renderArrows((host) => {
+      host.arrows.set(false);
+    });
+    expect(tabindex()).toEqual([null, null, null, null, null, null]);
+  });
+
+  it("has one tab stop, the selected row or else the first, with its actions", async () => {
+    const first = await renderArrows();
+    expect(first.tabindex()).toEqual(["0", "0", "-1", null, "-1", "-1"]);
+    document.body.replaceChildren();
+    const chosen = await renderArrows((host) => {
+      host.selected.set(true);
+    });
+    expect(chosen.tabindex()).toEqual(["-1", "-1", "-1", null, "0", "0"]);
+  });
+
+  it("moves between the rows that act with Up, Down, Home and End, disabled ones too", async () => {
+    const { el, tabindex, press, focus } = await renderArrows();
+    await focus("one");
+    for (const [key, name] of [
+      ["ArrowDown", "two"],
+      ["ArrowDown", "three"],
+      ["ArrowDown", "three"],
+      ["ArrowUp", "two"],
+      ["Home", "one"],
+      ["ArrowUp", "one"],
+      ["End", "three"],
+    ] as const) {
+      expect((await press(key)).defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(row(el, name));
+    }
+    expect(tabindex()).toEqual(["-1", "-1", "-1", null, "0", "0"]);
+  });
+
+  it("moves from a row's action to the next row, and follows focus", async () => {
+    const { el, tabindex, press, focus } = await renderArrows();
+    await focus("three-action");
+    expect(tabindex()).toEqual(["-1", "-1", "-1", null, "0", "0"]);
+    await press("ArrowUp");
+    expect(document.activeElement).toBe(row(el, "two"));
+  });
+
+  it("leaves modified keys alone", async () => {
+    const { el, press, focus } = await renderArrows();
+    await focus("one");
+    const event = await press("ArrowDown", { altKey: true });
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(row(el, "one"));
   });
 });
 

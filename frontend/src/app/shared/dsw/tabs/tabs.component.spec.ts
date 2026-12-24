@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import {
@@ -272,6 +272,20 @@ describe("DswTabs manual activation", () => {
     expect(tab("Requires my approval").getAttribute("aria-selected")).toBe(
       "true",
     );
+  });
+});
+
+describe("DswTabs in a narrow place", () => {
+  it("wraps its tabs onto another row and never scrolls sideways", async () => {
+    await render();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    const list = /\.tab-list\[[^\]]+\]\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(list).toContain("flex-wrap:wrap");
+    expect(list).not.toContain("overflow");
+    expect(css).toMatch(/\.tab\[[^\]]+\]\{[^}]*flex:none/);
   });
 });
 

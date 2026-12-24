@@ -1,5 +1,7 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-120-gb6b66e5f; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-92-g0f175ead; rerun bin/preset.
+import { CdkDrag } from "@angular/cdk/drag-drop";
+import { By } from "@angular/platform-browser";
 import { DswTreeDropPosition } from "./tree.component";
 import { render, dragOver } from "./tree.testing";
 
@@ -105,16 +107,41 @@ describe("DswTree rowEndReveal", () => {
   });
 });
 
-describe("DswTree handleReveal", () => {
-  it("marks the drag-handle slot only for hover and defaults to always", async () => {
+describe("DswTree whole-row drag", () => {
+  it("has no drag handle, waits for a long press on touch and keeps a link from dragging itself", async () => {
     const ctx = await render();
-    const slot = (): HTMLElement | null =>
-      ctx.item("src").querySelector<HTMLElement>(".drag-slot");
-    expect(slot()?.getAttribute("data-reveal")).toBe("always");
-    ctx.host.handleReveal.set("hover");
+    ctx.host.reorderable.set(true);
     await ctx.settle();
-    expect(slot()?.getAttribute("data-reveal")).toBe("hover");
-    expect(slot()?.querySelector(".handle")).toBeTruthy();
+    const item = ctx.item("readme.md");
+    const drag = ctx.fixture.debugElement
+      .queryAll(By.directive(CdkDrag))
+      .find((entry) => entry.nativeElement === item)
+      ?.injector.get(CdkDrag);
+    expect(drag?.dragStartDelay).toEqual({ touch: 400, mouse: 0 });
+    expect(item.querySelector(".drag-slot, .cdk-drag-handle")).toBeNull();
+    const dragstart = new Event("dragstart", {
+      bubbles: true,
+      cancelable: true,
+    });
+    item.querySelector("a")?.dispatchEvent(dragstart);
+    expect(dragstart.defaultPrevented).toBe(true);
+  });
+
+  it("covers the window with the grabbing cursor only while a row drags", async () => {
+    const ctx = await render();
+    ctx.host.reorderable.set(true);
+    await ctx.settle();
+    const shield = ctx.el.querySelector<HTMLElement>(".drag-shield");
+    if (!shield) throw new Error("no shield");
+    const toggle = vi.fn();
+    shield.togglePopover = toggle;
+    await dragOver(ctx, "readme.md", "src", 0.5);
+    expect(toggle.mock.calls).toEqual([[true], [false]]);
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent)
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).toMatch(/\.drag-shield\[[^{]*\{[^}]*cursor:grabbing/);
   });
 });
 
@@ -195,7 +222,7 @@ describe("DswTree knobs", () => {
     const styles = [...document.head.querySelectorAll("style")]
       .map((style) => style.textContent)
       .join("\n");
-    expect(styles).toContain("var(--dsw-tree-row-height)");
+    expect(styles).toContain("var(--dsw-tree-row-height, var(--dsw-row))");
   });
 });
 
@@ -207,7 +234,7 @@ describe("DswTree row box", () => {
       .join("")
       .replace(/\s+/g, "");
     expect(css).toContain(
-      "padding-block:calc((var(--dsw-tree-row-height)-1lh)/2)",
+      "padding-block:calc((var(--dsw-tree-row-height,var(--dsw-row))-1lh)/2)",
     );
     expect(css).toContain(
       "padding-inline:var(--dsw-row-pad-start)var(--dsw-row-pad)",
@@ -237,27 +264,25 @@ describe("DswTree hidden actions", () => {
   });
 });
 
-describe("DswTree revealed handle", () => {
-  it("is placed just before the revealed actions, with no menu size assumed", async () => {
+describe("DswTree revealed actions", () => {
+  it("lie just before the row menu and add nothing to the row's height", async () => {
     await render();
     const css = [...document.head.querySelectorAll("style")]
       .map((style) => style.textContent)
       .join("")
       .replace(/\s+/g, "");
     const hover = css.slice(css.indexOf("@media(hover:hover)"));
-    expect(hover).toMatch(/\.drag-slot\[[^{]*\{grid-column:2;?\}/);
-    expect(hover).toMatch(/\.actions\[[^{]*\{grid-column:3;?\}/);
-    // The revealed controls add nothing to the row's height.
+    expect(hover).toMatch(/\.actions\[[^{]*\{grid-column:2;?\}/);
     expect(hover).toContain("block-size:0;min-block-size:100%");
     expect(css).not.toContain("--dsw-control-xs))");
   });
 
-  it("keeps the handle before the menu in the DOM, after the content", async () => {
+  it("stay after the menu and the content in the DOM", async () => {
     const ctx = await render();
     const main = ctx.item("readme.md").querySelector(".row > .main");
     expect(
       [...(main?.children ?? [])].map((child) => child.classList[0]),
-    ).toEqual(["content", "slot", "slot", "slot"]);
-    expect(main?.children[1]?.classList.contains("drag-slot")).toBe(true);
+    ).toEqual(["content", "slot", "slot"]);
+    expect(main?.children[2]?.classList.contains("actions")).toBe(true);
   });
 });

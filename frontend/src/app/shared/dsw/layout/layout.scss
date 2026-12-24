@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 // Layout primitives: spacing between siblings and centring from the theme's tokens. Loaded once from styles.scss:
 // `@use "./app/shared/dsw/layout/layout";`. The directives in layout.ts put the classes and custom properties on.
 @use "sass:map";
@@ -47,6 +47,13 @@
   align-items: center;
   /* stylelint-disable-next-line declaration-property-value-allowed-list -- gap is the directive's gap custom property (layout.ts) */
   gap: var(--_cluster-gap, var(--dsw-space-group));
+}
+
+// On a coarse pointer an icon button's box holds the room around its icon, so a row of them alone has no gap.
+@media (pointer: coarse) {
+  .dsw-cluster:not(:has(> :not(.dsw-button-icon))) {
+    gap: 0;
+  }
 }
 
 .dsw-cluster-nowrap {
@@ -217,8 +224,21 @@ main.dsw-center.dsw-center-vertical {
 }
 
 // The room dswSticky takes at each edge, measured by layout.ts.
+// What is absolute in the region stays in it and never lengthens the page; containment, not position, so a dswSticky
+// region stays sticky. The block axis wraps long words; `axis="both"` opts into sideways scrolling for a wide surface.
 .dsw-scroll {
-  overflow: auto;
+  contain: layout;
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
   scroll-padding-block: var(--_scroll-top, 0) var(--_scroll-bottom, 0);
   scroll-padding-inline-start: var(--_scroll-start, 0);
+}
+
+.dsw-scroll.dsw-scroll-both {
+  contain: layout;
+  overflow: auto;
+}
+
+.dsw-scroll.dsw-scroll-bar {
+  scrollbar-width: thin;
 }

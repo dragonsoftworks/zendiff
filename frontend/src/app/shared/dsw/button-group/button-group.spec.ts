@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
@@ -245,16 +245,15 @@ describe("Button group look", () => {
 });
 
 describe("Button group in a narrow place", () => {
-  it("scrolls in its own row and never wraps", async () => {
+  it("wraps its items onto another row and never scrolls sideways", async () => {
     const { el } = await render();
     const css = [...document.head.querySelectorAll("style")]
       .map((style) => style.textContent ?? "")
       .join("")
       .replace(/\s+/g, "");
-    expect(css).toMatch(
-      /\{[^}]*--_button-group-pad:[^}]*overflow:autohidden[^}]*\}/,
-    );
-    expect(css).not.toMatch(/--_button-group-pad:[^}]*flex-wrap/);
+    const group = /\{[^}]*--_button-group-pad:[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(group).toContain("flex-wrap:wrap");
+    expect(group).not.toContain("overflow");
     expect(css).toMatch(/\{[^}]*--_item-pad:[^}]*flex:none[^}]*\}/);
     expect(pick(el, ".single .active")).not.toBeNull();
   });

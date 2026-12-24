@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { found } from "../../util/dom.testing";
 import { labelOf, render, renderDefault } from "./tree.testing";
 
@@ -28,10 +28,8 @@ describe("DswTree structure and slots", () => {
     expect(list[2]?.getAttribute("aria-disabled")).toBe("true");
     expect(list[0]?.classList.contains("cdk-drag")).toBe(true);
     expect(list[0]?.classList.contains("cdk-drag-disabled")).toBe(true);
-    expect(el.querySelectorAll(".handle").length).toBe(3);
     expect(el.querySelectorAll(".menu-trigger").length).toBe(3);
     expect(el.querySelectorAll(".row-label").length).toBe(3);
-    expect(el.querySelector(".handle")?.textContent).toBe("handle:src");
     expect(el.querySelector(".menu-trigger")?.getAttribute("aria-label")).toBe(
       "Actions src",
     );
@@ -200,7 +198,7 @@ describe("DswTree selection", () => {
     expect(host.selected()).toBe("readme");
   });
 
-  it("turns the CDK drag handle on and off with draggable", async () => {
+  it("turns CDK drag on and off with draggable", async () => {
     const { host, items, settle } = await render();
     host.draggable.set(true);
     await settle();

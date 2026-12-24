@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { NgTemplateOutlet } from "@angular/common";
 import {
   CdkDrag,
@@ -18,6 +18,8 @@ import {
   model,
   output,
   signal,
+  viewChild,
+  type ElementRef,
 } from "@angular/core";
 import { Tree, TreeItem, TreeItemGroup } from "@angular/aria/tree";
 import { IconComponent } from "../icon/icon.component";
@@ -66,6 +68,9 @@ interface DswTreeViewNode {
 
 let nextTreeId = 0;
 
+/** A finger rests this long on a row before it drags, so a swipe still scrolls; a mouse drags at once. */
+const DRAG_DELAY = { touch: 400, mouse: 0 } as const;
+
 /** True when the key came from an open overlay (dialog or menu): Escape belongs to it. */
 function inOverlay(target: EventTarget | null): boolean {
   return (
@@ -78,12 +83,6 @@ function inOverlay(target: EventTarget | null): boolean {
 /** The row body template: `<ng-template dswTreeRow let-node>…</ng-template>`. */
 @Directive({ selector: "ng-template[dswTreeRow]" })
 export class DswTreeRowDirective {
-  readonly templateRef = inject<TemplateRef<DswTreeRowContext>>(TemplateRef);
-}
-
-/** The leading drag-handle slot, for an element carrying CDK's `cdkDragHandle`: `<ng-template dswTreeDragHandle let-node>`. */
-@Directive({ selector: "ng-template[dswTreeDragHandle]" })
-export class DswTreeDragHandleDirective {
   readonly templateRef = inject<TemplateRef<DswTreeRowContext>>(TemplateRef);
 }
 
@@ -109,16 +108,13 @@ export class DswTreeRowEndDirective {
 /**
  * Tree on Angular Aria Tree (kit.md "Catalogue"): expand/collapse (click a parent or ArrowRight/ArrowLeft), roving focus
  * (one tab stop; arrows, Home/End, typeahead over `label`), single selection (`selected` model, two-way), disabled
- * nodes and row slots for the row body, a leading drag handle and a trailing menu. Row height is the control model's
- * `--dsw-tree-row-height` (default `--dsw-row-dense`); each level indents by
+ * nodes and row slots for the row body and a trailing menu. Row height is the control model's
+ * `--dsw-tree-row-height` (default `--dsw-row`); each level indents by
  * `--dsw-space-group`. `<ng-template dswTreeRowEnd let-node>` adds a trailing actions slot; clicks and keys in it or in
  * the menu slot do not reach the tree (see `DswTreeRowEndDirective`).
  *
  *     <dsw-tree [nodes]="nodes" [(selected)]="selected" [(expanded)]="expanded" [draggable]="true">
  *       <ng-template dswTreeRow let-node>…</ng-template>
- *       <ng-template dswTreeDragHandle let-node>
- *         <svg appIcon name="grip-vertical" cdkDragHandle></svg>
- *       </ng-template>
  *       <ng-template dswTreeMenu let-node>
  *         <button type="button" dswButton="quiet" size="xs" icon aria-label="Actions" [dswMenuTriggerFor]="menu">
  *           <svg appIcon name="ellipsis-vertical"></svg>
@@ -128,7 +124,7 @@ export class DswTreeRowEndDirective {
  *     </dsw-tree>
  *
  * `draggable` puts CDK's public `cdkDrag` on each row (data = node); wrap the tree in a `cdkDropList` and handle
- * `cdkDropListDropped` in the app, using a `cdkDragHandle` in the slot to limit the grab area. `expanded` holds the
+ * `cdkDropListDropped` in the app. `expanded` holds the
  * ids of open parent nodes. Import `DSW_TREE`.
  */
 @Component({
@@ -156,6 +152,14 @@ export class DswTreeRowEndDirective {
         [ngTemplateOutletContext]="{ nodes: viewNodes(), parent: tree }"
       />
     </ul>
+    @if (reorderable()) {
+      <div
+        #shield
+        class="drag-shield"
+        popover="manual"
+        aria-hidden="true"
+      ></div>
+    }
     <ng-template #rows let-nodes="nodes" let-parent="parent">
       @for (node of nodes; track node.id) {
         <li
@@ -178,6 +182,7 @@ export class DswTreeRowEndDirective {
           [expanded]="node.expanded"
           (expandedChange)="onExpandedChange(node.id, $event)"
           [cdkDragData]="node"
+          [cdkDragStartDelay]="reorderable() ? dragDelay : 0"
           [cdkDragDisabled]="
             !(draggable() || reorderable()) ||
             (reorderable() && (node.disabled || !node.draggable))
@@ -206,17 +211,6 @@ export class DswTreeRowEndDirective {
                   <span class="label">{{ node.label }}</span>
                 }
               </div>
-              @if (dragHandleTemplate(); as handle) {
-                <span
-                  class="slot drag-slot"
-                  [attr.data-reveal]="handleReveal()"
-                >
-                  <ng-container
-                    [ngTemplateOutlet]="handle.templateRef"
-                    [ngTemplateOutletContext]="{ $implicit: node, node: node }"
-                  />
-                </span>
-              }
               @if (menuTemplate(); as menu) {
                 <span
                   class="slot menu-slot"
@@ -282,8 +276,8 @@ export class DswTreeComponent {
   /** Puts CDK `cdkDrag` on every row (data = the node) so an ancestor `cdkDropList` can reorder them. */
   readonly draggable = input(false, { transform: booleanAttribute });
   /**
-   * Opt-in reordering: rows are draggable (limit the grab area with a `cdkDragHandle` in the `dswTreeDragHandle` slot),
-   * a drop indicator shows before, after or inside the row under the pointer, and `moved` fires on drop. The keyboard
+   * Opt-in reordering: the whole row drags (a click still follows a link in it; touch drags after a long press), a drop
+   * line shows before, after or inside the row under the pointer, and `moved` fires on drop. The keyboard
    * alternative on the focused row: Alt+ArrowUp or Alt+ArrowDown moves it before the previous or after the next
    * visible row, Alt+ArrowRight inside the previous sibling, Alt+ArrowLeft after its parent.
    */
@@ -304,19 +298,16 @@ export class DswTreeComponent {
    * has focus within, before the row menu, taking no space; on devices without hover always shown, in the flow).
    */
   readonly rowEndReveal = input<"always" | "hover">("always");
-  /** `hover` shows the drag handle only on hover or focus, first among the revealed actions; default `always`. */
-  readonly handleReveal = input<"always" | "hover">("always");
   /** Fires on a drop or an Alt+Arrow move; the app owns the data and updates `nodes`. */
   readonly moved = output<DswTreeMove>();
   /** Accessible name of the tree. */
   readonly ariaLabel = input<string>();
 
   protected readonly rowTemplate = contentChild(DswTreeRowDirective);
-  protected readonly dragHandleTemplate = contentChild(
-    DswTreeDragHandleDirective,
-  );
   protected readonly menuTemplate = contentChild(DswTreeMenuDirective);
   protected readonly rowEndTemplate = contentChild(DswTreeRowEndDirective);
+  protected readonly dragDelay = DRAG_DELAY;
+  private readonly shield = viewChild<ElementRef<HTMLElement>>("shield");
   private cancelled = false;
   private readonly uid = `dsw-tree-${(nextTreeId += 1)}`;
   protected readonly dragging = signal<string | undefined>(undefined);
@@ -368,6 +359,7 @@ export class DswTreeComponent {
   protected onDragStarted(id: string): void {
     this.cancelled = false;
     this.dragging.set(id);
+    this.toggleShield(true);
   }
 
   protected onEscape(event: Event): void {
@@ -377,10 +369,18 @@ export class DswTreeComponent {
     this.drop.set(undefined);
   }
 
+  /** Covers the window while a row drags, in the top layer, so the cursor is one everywhere. */
+  private toggleShield(open: boolean): void {
+    const shield = this.shield()?.nativeElement;
+    if (shield && "togglePopover" in shield) shield.togglePopover(open);
+  }
+
   protected onDragMoved(event: CdkDragMove<unknown>, id: string): void {
     const { x, y } = event.pointerPosition;
+    const shield = this.shield()?.nativeElement;
     const hit = document
-      .elementFromPoint(x, y)
+      .elementsFromPoint(x, y)
+      .find((element) => element !== shield)
       ?.closest<HTMLElement>('[role="treeitem"]');
     const row = hit?.querySelector<HTMLElement>(":scope > .row");
     const targetId = hit?.getAttribute("data-id") ?? undefined;
@@ -419,6 +419,7 @@ export class DswTreeComponent {
     this.cancelled = false;
     this.drop.set(undefined);
     this.dragging.set(undefined);
+    this.toggleShield(false);
     event.source.reset();
     const node = this.find(id);
     const target = drop ? this.find(drop.id) : undefined;
@@ -514,7 +515,6 @@ export class DswTreeComponent {
 export const DSW_TREE = [
   DswTreeComponent,
   DswTreeRowDirective,
-  DswTreeDragHandleDirective,
   DswTreeMenuDirective,
   DswTreeRowEndDirective,
 ] as const;

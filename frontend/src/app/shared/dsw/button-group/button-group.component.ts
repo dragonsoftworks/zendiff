@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -68,7 +68,6 @@ function selectionOf(
   ],
   host: {
     class: "dsw-button-group",
-    "data-dsw-size": "sm",
     "[attr.data-variant]": "variant()",
     "[attr.aria-disabled]": "disabledState() ? 'true' : null",
     "[attr.inert]": "disabledState() ? '' : null",

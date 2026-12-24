@@ -1,4 +1,4 @@
-// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-208-g0843a7d2; rerun bin/preset.
+// Copied from dsw-guidelines presets/angular @ guidelines-v1.0.0-246-g31b2f97b; rerun bin/preset.
 import { CdkMenuItem } from "@angular/cdk/menu";
 import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
@@ -18,6 +18,7 @@ interface Person {
       label="People"
       i18n-label="@@dsw.data-table.spec.label"
       [rows]="rows()"
+      [wide]="wide()"
       [rowLabel]="rowLabel()"
       [error]="error()"
       (retry)="retries.set(retries() + 1)"
@@ -75,6 +76,7 @@ class HostComponent {
   readonly loading = signal(false);
   readonly selectable = signal(true);
   readonly density = signal<"dense" | "row" | "two-line">("row");
+  readonly wide = signal(false);
   readonly sort = signal<DswTableSort | null>(null);
   readonly page = signal(1);
   readonly selected = signal<readonly string[]>([]);
@@ -136,7 +138,65 @@ describe("DataTableComponent layout", () => {
     ]);
     expect(all("tr.row").length).toBe(2);
     expect(all(".name").map((n) => n.textContent)).toEqual(["Ada", "Bo"]);
-    expect(all("td.end")[0]?.textContent?.trim()).toBe("a");
+    expect(all("td.end .value")[0]?.textContent?.trim()).toBe("a");
+  });
+});
+
+describe("DataTableComponent wrapping and wide tables", () => {
+  it("wraps its cells to fit by default and scrolls sideways only with wide", async () => {
+    const { host, one, settle } = await render();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    const scroll = /\.scroll\[[^\]]+\]\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(scroll).toContain("overflow:hiddenauto");
+    const cell = /\.cell\[[^\]]+\]\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(cell).toContain("overflow-wrap:break-word");
+    const value = /\.value\[[^\]]+\]\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(value).toContain("max-inline-size:var(--dsw-table-word)");
+    expect(value).toContain("min-inline-size:100%");
+    const table = one("dsw-data-table");
+    expect(table.classList).not.toContain("is-wide");
+    host.wide.set(true);
+    await settle();
+    expect(table.classList).toContain("is-wide");
+  });
+});
+
+describe("DataTableComponent stacked rows", () => {
+  it("keeps explicit table roles, and labels every cell but the title once", async () => {
+    const { all, one } = await render();
+    expect(one("table").getAttribute("role")).toBe("table");
+    expect(all("tr").map((tr) => tr.getAttribute("role"))).toEqual([
+      "row",
+      "row",
+      "row",
+    ]);
+    expect(all("th").every((th) => th.role === "columnheader")).toBe(true);
+    expect(all("td").every((td) => td.role === "cell")).toBe(true);
+    expect(all("td.title .value").map((v) => v.textContent?.trim())).toEqual([
+      "Ada",
+      "Bo",
+    ]);
+    const labels = all(".column-label");
+    expect(labels.map((l) => l.textContent?.trim())).toEqual(["Id", "Id"]);
+    expect(labels.every((l) => l.getAttribute("aria-hidden") === "true")).toBe(
+      true,
+    );
+  });
+
+  it("stacks rows in a narrow container unless wide, keeping select-all and the sort buttons", async () => {
+    const { all } = await render();
+    const css = [...document.head.querySelectorAll("style")]
+      .map((style) => style.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, "");
+    expect(css).toContain("container-type:inline-size");
+    expect(css).toContain("@container(max-width:30rem){");
+    expect(css).toMatch(/:not\(\.is-wide\)[^{]*\.row\[[^\]]+\]\{display:grid/);
+    expect(all("th.plain").length).toBe(2);
+    expect(all("tr.header-row")[0]?.classList).toContain("dsw-sticky");
   });
 });
 
