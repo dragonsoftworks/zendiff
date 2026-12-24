@@ -46,7 +46,6 @@
     "core.shell.logo": "ZenDiff",
     "core.shell.connection.add": "Add connection…",
     "core.shell.connection.manage": "Manage connections…",
-    "core.shell.theme": "Switch theme",
     "core.shell.refresh": "Refresh",
     "core.shell.sync.pending": "Not synced yet",
     "core.shell.sync.refreshing": "Refreshing…",
