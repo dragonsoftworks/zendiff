@@ -1,41 +1,52 @@
-import type { DestroyRef } from "@angular/core";
+import { DestroyRef } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
-import type { RouterStateSnapshot } from "@angular/router";
 import { ActivatedRouteSnapshot, type CanDeactivateFn } from "@angular/router";
+import type { RouterStateSnapshot } from "@angular/router";
 import {
   UNSAVED_CHANGES_CONFIRM,
   UnsavedChanges,
   unsavedChangesGuard,
 } from "./unsaved-changes";
 
+class FakeDestroyRef extends DestroyRef {
+  readonly #callbacks: (() => void)[] = [];
+  #destroyed = false;
+
+  get destroyed(): boolean {
+    return this.#destroyed;
+  }
+
+  onDestroy(callback: () => void): () => void {
+    this.#callbacks.push(callback);
+    return () => {
+      const index = this.#callbacks.indexOf(callback);
+      if (index !== -1) this.#callbacks.splice(index, 1);
+    };
+  }
+
+  destroy(): void {
+    this.#destroyed = true;
+    for (const callback of [...this.#callbacks]) callback();
+  }
+}
+
 function makeDestroyRef(): { ref: DestroyRef; destroy: () => void } {
-  const callbacks: (() => void)[] = [];
-  const ref = {
-    destroyed: false,
-    onDestroy(cb: () => void) {
-      callbacks.push(cb);
-      return () => {
-        const index = callbacks.indexOf(cb);
-        if (index !== -1) callbacks.splice(index, 1);
-      };
-    },
-  } as unknown as DestroyRef;
+  const ref = new FakeDestroyRef();
+  return { ref, destroy: () => ref.destroy() };
+}
+
+function routerState(): RouterStateSnapshot {
   return {
-    ref,
-    destroy: () => {
-      for (const cb of [...callbacks]) cb();
-    },
+    root: new ActivatedRouteSnapshot(),
+    url: "",
+    toString: () => "",
   };
 }
 
 function runGuard(guard: CanDeactivateFn<unknown>): unknown {
+  const state = routerState();
   return TestBed.runInInjectionContext(() =>
-    guard(
-      {},
-      new ActivatedRouteSnapshot(),
-      {} as RouterStateSnapshot,
-      {} as RouterStateSnapshot,
-    ),
+    guard({}, new ActivatedRouteSnapshot(), state, state),
   );
 }
 

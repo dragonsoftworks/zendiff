@@ -9,6 +9,7 @@ import {
 import { Router } from "@angular/router";
 import { firstValueFrom, isObservable, type Observable } from "rxjs";
 import { ClientErrorsService } from "../../api";
+import { CLOCK } from "../clock";
 
 /** Bounded payload sent to POST /api/client-errors through the generated client. */
 export interface ClientErrorReport {
@@ -72,13 +73,14 @@ export class ClientErrorHandler implements ErrorHandler {
   readonly #router = inject(Router, { optional: true });
   readonly #reporter = inject(CLIENT_ERROR_REPORTER, { optional: true });
   readonly #appVersion = inject(APP_VERSION, { optional: true }) ?? "dev";
+  readonly #clock = inject(CLOCK);
   readonly #timestamps: number[] = [];
   #reporting = false;
 
   handleError(error: unknown): void {
     console.error(error);
     if (!this.#reporter || this.#reporting) return;
-    if (!this.#allowReport(Date.now())) return;
+    if (!this.#allowReport(this.#clock.now())) return;
     const { message, stack } = sanitizeError(error);
     const report: ClientErrorReport = {
       message,

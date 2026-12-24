@@ -15,15 +15,18 @@ async function failWith(error: HttpErrorResponse): Promise<{
   caught: AppError;
   navigateByUrl: ReturnType<typeof vi.fn>;
 }> {
-  const navigateByUrl = vi.fn();
+  const navigateByUrl = vi.fn(() => Promise.resolve(true));
   TestBed.configureTestingModule({
     providers: [{ provide: Router, useValue: { navigateByUrl } }],
   });
   const next = (): Observable<HttpEvent<unknown>> => throwError(() => error);
-  const caught = await TestBed.runInInjectionContext(() =>
+  const failure = await TestBed.runInInjectionContext(() =>
     firstValueFrom(errorInterceptor(new HttpRequest("GET", "/api/x"), next)),
-  ).catch((e: unknown) => e as AppError);
-  return { caught: caught as AppError, navigateByUrl };
+  ).catch((error: unknown) => error);
+  if (!(failure instanceof AppError)) {
+    throw new Error("expected the interceptor to fail with an AppError");
+  }
+  return { caught: failure, navigateByUrl };
 }
 
 describe("errorInterceptor", () => {
